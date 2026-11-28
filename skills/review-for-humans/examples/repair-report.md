@@ -61,6 +61,16 @@ Repair coverage is three non-test files. Main progress remains 4 / 9 files with 
 
 If all three files were re-reviewed but the required application check could not run, keep the three file blocks and report M2 as incomplete. Name the missing check and the unavailable runner in the evidence paragraph. With no selectable workaround, close by explaining that the runner must be restored to finish the repair.
 
+## A delivery scope decision is still open
+
+In another PR review, the M13 repair passed its checks and re-review. The selected worktree also contains an existing change to the IPFS submodule reference. The user asked to preserve that change and has yet to decide whether to publish it with M13. Read-only review can proceed.
+
+> Should the IPFS submodule change be included in this delivery with M13?
+>
+> - A. **Continue** (recommended): Review the next group read-only, keeping the changes in the worktree.
+
+Once the scope is settled and the other review prerequisites are met, offer Pass and Continue. For example, if the user includes the IPFS change, describe the delivery of both changes and have Pass start the remaining coverage and checks for that scope.
+
 ## The selected item was an independent observation
 
 If Optimize O1 standardizes an existing menu label across `draft_menu.ts` and `draft_toolbar.ts`, show “**O1** · Modify | Use the same label for the draft action” once under the menu file, with ⏪ the previous menu label and ⏩ its replacement. Describe the supporting change in the toolbar file's overview and report the label test with the verification evidence. Main counts stay unchanged.
