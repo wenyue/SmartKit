@@ -65,7 +65,7 @@ If all three files were re-reviewed but the required application check could not
 
 In this variation, `/work/catalog` also contains a separate gallery layout change that the user asked to preserve. The M2 repair is complete.
 
-> Pass is pending the decision on whether to publish the gallery layout change with M2.
+> **Pass** is pending the decision on whether to publish the gallery layout change with M2.
 >
 > - A. **Continue** (recommended): Review the next group read-only, keeping both changes in the worktree.
 
