@@ -41,6 +41,10 @@ Fill the placeholders in the report language. The [worked review group](../examp
 
 **M2** · Modify | <CHANGED_BEHAVIOR>
 
+> ⏪ <PRIOR_BEHAVIOR>
+>
+> ⏩ <CORRESPONDING_NEW_BEHAVIOR>
+>
 > ❌ ⚖️ **<VERDICT>** · **P2** · <TRIGGER_AND_IMPACT>
 >
 > 💡 <REMEDY>
@@ -69,7 +73,7 @@ In each item heading, bold only the stable ID. For a change item, follow it with
 | Kind | What the reader needs |
 | --- | --- |
 | **Add** | Name what is newly available and the purpose it serves. Identify who uses it or the problem it solves. |
-| **Modify** | Name the existing behavior or responsibility and what changed about it. Explain it directly, or use ⏪ for the specific prior behavior and ⏩ for its counterpart when pairing them makes the effect clearer. |
+| **Modify** | In every report, show a concrete ⏪ prior / ⏩ new pair about the same behavior or responsibility, in one blockquote under the heading and before any verdict. Include the pair even for a tiny edit; a sentence on each side can suffice. |
 | **Delete** | Name what was removed, why, and the material effect on existing callers. If an alternative exists, explain which uses it covers and what affected callers still need to do. |
 
 Explain additions and deletions directly. Ground the reason in requirements, callers, or the diff. When only the effect is established, report it. Call out missing rationale only when it affects a judgment. Keep any body and judgments together in one Markdown blockquote below the heading. When using arrows, start the prose immediately after each arrow. Separate items with ordinary paragraph spacing.
@@ -78,14 +82,14 @@ Explain additions and deletions directly. Ground the reason in requirements, cal
 
 Assess reasonableness and elegance before choosing how much to write. All four approaches apply to any kind. A request that only limits the review to a file uses ordinary review judgment.
 
-- **At a glance.** Use the heading alone when the change is tiny, you can confidently judge it reasonable and elegant, and the heading conveys everything the reader needs for its kind. For example, “**M6** · Modify | Correct the size label from KB to KiB to match the displayed 1,024-byte units” is a complete item.
+- **At a glance.** For Add or Delete, use the heading alone when the change is tiny, you can confidently judge it reasonable and elegant, and the heading conveys everything the reader needs for its kind. For Modify, keep the required pair and make each side brief.
 - **Ordinary explanation.** When the heading needs context, add the reason, mechanism, or consequence that helps the reader understand the change. Include a guarantee callers depend on when it explains the choice.
 - **Issue detail.** Whenever the assessment yields a defect, worthwhile optional improvement, or material uncertainty, put it under the item's heading. Give only the change context needed to understand the finding. For a behavior defect, open with the trigger and what the user or caller observes, then explain the cause and remedy. For a structural defect, identify the violated obligation, the consequence for callers or maintainers, and the correction. For an optional improvement, explain the burden, the remedy, and its benefit. For material uncertainty, give the known facts, which judgment depends on the missing evidence, and what would settle it.
 - **Requested walkthrough.** When the user explicitly asks to explain a particular file or item, answer their question directly. Trace a concrete case as far as needed. When expanding a reported change, keep its original heading, including the ID and kind, and carry forward any applicable finding. If the question concerns that finding, explain it once in the answer.
 
 Give each item enough context to stand alone. If an old bug motivated a modification, a simple trigger and outcome can make the comparison clear. Where they help, use concise actual excerpts, a diagram of paths or states, or enough proposed code to follow a fix. Preserve relevant state, error, and lifecycle context and label illustrative simplifications or proposed code. Define unfamiliar terms where they first appear. Quote UI text as displayed in the assessed version and leave paraphrases unquoted.
 
-Show only defects, worthwhile optional improvements, or material uncertainty as judgments. Explain each issue once under the relevant axis. Prefix defects with ❌ ⚖️ or ❌ 🎨 and show their severity. A structural defect shown as ❌ 🎨 **Needs improvement** retains its classification as an unreasonable finding under the entry. Use 🎨 **Optional improvement** for a worthwhile optional remedy and ⚠️ ⚖️ or ⚠️ 🎨 for an **Uncertain** judgment. Prefix a concrete remedy or the evidence needed to resolve an uncertainty with 💡 alone.
+Show only defects, worthwhile optional improvements, or material uncertainty as judgments. Explain each issue once under the relevant axis. Prefix defects with ❌ ⚖️ or ❌ 🎨 and show their severity. A structural defect shown as ❌ 🎨 **Needs improvement** retains its classification as an unreasonable finding under the entry. Use 🎨 **Optional improvement** for a worthwhile optional remedy and ⚠️ ⚖️ or ⚠️ 🎨 for an **Uncertain** judgment. Prefix a concrete remedy or the evidence needed to resolve an uncertainty with 💡 alone. Place a finding that involves several files under the item where its cause is clearest; refer to that item from related file blocks instead of repeating the finding.
 
 ## Preserve identities and visible coverage
 
@@ -130,4 +134,4 @@ Use the same rendering for workspace menus. At scope end use Finish rather than 
 
 Confirm the first group places the standalone Change Overview section after verified scope and workspace context and before the horizontal rule that introduces the first file block. Check that the overview explains why the change is needed. Read each item on its own, then read each finding's first sentence by itself from the perspective of a reader new to the project. If understanding a behavior finding's trigger or outcome requires knowing an internal state name, storage operation, or project-specific term, rewrite the opening. Describe the concrete action or situation in everyday words and state what the user or caller observes. Put the exact technical condition and cause in the following explanation and briefly define unfamiliar terms there. Verify that quoted UI text matches the displayed wording.
 
-Check that file counts and link destinations match the assessed versions. Check that every required file has a usable link and that each screen, caller, or owner named from another file is linked at its mention. Check each item's ID and kind against the assessed change. Read additions and deletions for purpose and caller impact, and each before/after pair for a specific counterpart. Check that each item appears once with its judgments after the explanation. Check O placement, accurate repair status and checks, unchanged main progress for additional coverage, visible uncertainty warnings, and the menu's punctuation, scope, recommendation, and effects.
+Check that file counts and link destinations match the assessed versions. Check that every required file has a usable link and that each screen, caller, or owner named from another file is linked at its mention. Check each item's ID and kind against the assessed change. Read additions and deletions for purpose and caller impact, and every Modify item for a concrete, matched pair before any verdict. Check that each item appears once with its judgments after the explanation. Check O placement, accurate repair status and checks, unchanged main progress for additional coverage, visible uncertainty warnings, and the menu's punctuation, scope, recommendation, and effects.
