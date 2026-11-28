@@ -63,13 +63,11 @@ If all three files were re-reviewed but the required application check could not
 
 ## A delivery scope decision is still open
 
-In another PR review, the M13 repair passed its checks and re-review. The selected worktree also contains an existing change to the IPFS submodule reference. The user asked to preserve that change and has yet to decide whether to publish it with M13. Read-only review can proceed.
+In this variation, `/work/catalog` also contains a separate gallery layout change that the user asked to preserve. The M2 repair is complete.
 
-> Should the IPFS submodule change be included in this delivery with M13?
+> Pass is pending the decision on whether to publish the gallery layout change with M2.
 >
-> - A. **Continue** (recommended): Review the next group read-only, keeping the changes in the worktree.
-
-Once the scope is settled and the other review prerequisites are met, offer Pass and Continue. For example, if the user includes the IPFS change, describe the delivery of both changes and have Pass start the remaining coverage and checks for that scope.
+> - A. **Continue** (recommended): Review the next group read-only, keeping both changes in the worktree.
 
 ## The selected item was an independent observation
 
