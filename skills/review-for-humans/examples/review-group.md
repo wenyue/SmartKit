@@ -26,10 +26,16 @@ This PR aims to show which files succeeded and which failed, then let you retry 
 
 **M2** · Modify | Show each file's upload result
 
-> The screen replaces its batch failure message with a status for each file. `runUploads` uses the [per-file outcomes](http://127.0.0.1:47821/diff?example=upload-results) to update the rows for this attempt, keeping earlier successes visible when the user retries.
+> ⏪ The screen shows one failure message for the entire batch.
+>
+> ⏩ The screen uses the [per-file outcomes](http://127.0.0.1:47821/diff?example=upload-results) to update individual rows and keep earlier successes visible during a retry.
 
 **M3** · Modify | Retry failed files without uploading successful ones again
 
+> ⏪ Retry resends the entire original batch, including files that succeeded.
+>
+> ⏩ Retry sends the first failed file only, leaving successful files untouched.
+>
 > ❌ ⚖️ **Unreasonable** · **P2** · If two files fail, choosing Retry leaves the second file untouched. The handler uses `find`, which stops at the first failed result, even though the screen offers to retry all failed files.
 >
 > 💡 Collect all failed results, pass their files to `runUploads` together, and cover a batch with two failures in the retry checks.
