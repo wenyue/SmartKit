@@ -61,6 +61,14 @@ Repair coverage is three non-test files. Main progress remains 4 / 9 files with 
 
 If all three files were re-reviewed but the required application check could not run, keep the three file blocks and report M2 as incomplete. Name the missing check and the unavailable runner in the evidence paragraph. With no selectable workaround, close by explaining that the runner must be restored to finish the repair.
 
+## A delivery scope decision is still open
+
+In this variation, `/work/catalog` also contains a separate gallery layout change that the user asked to preserve. The M2 repair is complete.
+
+> **Pass** is pending the decision on whether to publish the gallery layout change with M2.
+>
+> - A. **Continue** (recommended): Review the next group read-only, keeping both changes in the worktree.
+
 ## The selected item was an independent observation
 
 If Optimize O1 standardizes an existing menu label across `draft_menu.ts` and `draft_toolbar.ts`, show “**O1** · Modify | Use the same label for the draft action” once under the menu file, with ⏪ the previous menu label and ⏩ its replacement. Describe the supporting change in the toolbar file's overview and report the label test with the verification evidence. Main counts stay unchanged.

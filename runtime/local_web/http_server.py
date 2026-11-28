@@ -14,6 +14,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 from . import HOST, PORT, ORIGIN, SERVICE_SCHEMA
 from . import artifacts
 from .apps import diff, status
+from .apps.comparisons import ForeignWorktree
 
 
 class WebHandler(BaseHTTPRequestHandler):
@@ -74,13 +75,23 @@ class WebHandler(BaseHTTPRequestHandler):
             if path in ("/diff", "/diff/html"):
                 try:
                     target = diff.target_from_query(parsed.query)
+                except ForeignWorktree as error:
+                    body = diff.render_unavailable(error.fields, "此工作区路径不适用于本机。")
+                    self.respond(200, body, "text/html; charset=utf-8")
+                    return
                 except ValueError as error:
                     self.respond(400, str(error).encode("utf-8"))
                     return
                 # An untrusted preview can navigate, despite its blocked fetch access.
                 automatic = (self.headers.get("Sec-Fetch-User") == "?1"
                              or self.headers.get("Sec-Fetch-Site") in ("none", "same-origin"))
-                page = diff.render_page(target, html_only=path.endswith("/html"), automatic=automatic)
+                try:
+                    page = diff.render_page(target, html_only=path.endswith("/html"), automatic=automatic)
+                except OSError as error:
+                    code = 404 if isinstance(error, FileNotFoundError) else 409
+                    body = diff.render_unavailable(target.fields(), str(error))
+                    self.respond(code, body, "text/html; charset=utf-8")
+                    return
                 if page.redirect:
                     self.send_response(303)
                     self.send_header("Location", page.redirect)

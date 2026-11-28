@@ -93,9 +93,11 @@ An O item adds no main file, change item, progress, or automatic Viewed eligibil
 
 After displaying the complete group, include unresolved items from earlier groups. Close with conclusions, actual checks and limitations, pending unreasonable IDs with severity and impact, accepted trade-offs, and optional remedies and benefits. A completed, checked and re-reviewed repair uses the same decision here unless delivery or another compound action is already pending.
 
-Pass and Continue/Finish both need current version and correctness evidence, successful applicable repair or explicitly requested verification checks, completed affected re-review, and resolution or explicit retention of pending unreasonable findings. Elegance uncertainty alone can travel as a warning. Optional improvements and unselected O advice remain optional. Investigate derivable facts first. Ask directly for a genuinely user-owned missing fact or scope decision. Explain a verified blocker without a supported remedy instead of inventing an action.
+Pass and Continue/Finish both need current version and correctness evidence, successful checks required for the current review or repair, including those explicitly requested for either, completed affected re-review, and resolution or explicit retention of pending unreasonable findings. Elegance uncertainty alone can travel as a warning. Optional improvements and unselected O advice remain optional. Investigate derivable facts first. Ask directly for a genuinely user-owned missing fact or scope decision. Explain a verified blocker without a supported remedy instead of inventing an action.
 
-When delivery effects remain, read [Delivery](references/delivery.md) and proactively offer Pass alongside Continue/Finish wherever advancement is available. Describe the selected workspace, applicable full-workspace commit, outgoing publication, Viewed effects, and subsequent advancement. Outstanding staged or local work, uncovered outgoing commits, and remaining delivery checks can be part of what Pass starts. Prior delivery selection or completed preparation is unnecessary. Offer only effects supported by known conditions and resolved scope.
+When advancement is available and delivery effects remain, read [Delivery](references/delivery.md). Proactively offer **Pass** alongside Continue/Finish when delivery scope is settled. Describe the selected workspace, applicable full-workspace commit, outgoing publication, Viewed effects, and subsequent advancement as supported by known conditions. **Pass** starts delivery preparation, including outstanding coverage and checks that apply only to delivery.
+
+If **Pass** is unavailable, explain the concrete reason and offer the other applicable actions, including read-only Continue/Finish when review can advance.
 
 | Current situation | Recommended action | Choices, in order |
 | --- | --- | --- |
@@ -163,6 +165,6 @@ Consult the example for the decision at hand. The current review's evidence and 
 | --- | --- |
 | Explain additions, modifications, and deletions at different depths, present independent observations, or expand an item on request | [Review group](examples/review-group.md) |
 | Judge an added boundary or decide whether uncertainty blocks advancement | [Design judgments](examples/design-judgments.md) |
-| Format a repair across supporting files or report a missing required check | [Repair report](examples/repair-report.md) |
+| Format a repair across supporting files, report a missing required check, or explain why **Pass** is unavailable | [Repair report](examples/repair-report.md) |
 | Resume selected delivery after supplementary findings or partial Viewed recording | [Delivery follow-through](examples/delivery-follow-through.md) |
 | Present a workspace choice or resolve missing Viewed evidence | [Review preparation](examples/review-preparation.md) |

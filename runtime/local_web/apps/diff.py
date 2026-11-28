@@ -14,14 +14,15 @@ import subprocess
 import sys
 import threading
 from pathlib import Path
-from typing import Dict, List, NamedTuple, Optional, Sequence
+from typing import Dict, List, Mapping, NamedTuple, Optional, Sequence
 from urllib.parse import quote, urlsplit, urlunsplit
 
 from .. import artifacts
 from ..storage import prepare_state, redirected
 from .presentation import icon, page
-from .comparisons import (Comparison, Target, git, github_pr_url, inspect_worktrees, parse_pr, pin_baseline,
-                          read_comparison, resolve_targets, target_from_fields, target_from_query, validate_base)
+from .comparisons import (Comparison, Target, git, github_pr_repository, github_pr_url, inspect_worktrees,
+                          parse_pr, pin_baseline, read_comparison, resolve_targets, target_from_fields,
+                          target_from_query, validate_base)
 
 
 class DiffPage(NamedTuple):
@@ -41,26 +42,60 @@ def render_choices(target: Target, choices: Sequence[Target], *, html_only: bool
 
 
 def render_page(target: Target, *, html_only: bool = False, automatic: bool = True) -> DiffPage:
-    if (target.head and target.view == "auto") or target.base.startswith("commit:"):
-        resolution = resolve_targets(target)
-        if not resolution.targets:
-            return DiffPage(render_unavailable(target, resolution.message))
-        if len(resolution.targets) > 1:
-            return DiffPage(render_choices(target, resolution.targets, html_only=html_only))
-        target = resolution.targets[0]
     try:
+        if (target.head and target.view == "auto") or target.base.startswith("commit:"):
+            resolution = resolve_targets(target)
+            if not resolution.targets:
+                return DiffPage(render_unavailable(target.fields(), resolution.message))
+            if len(resolution.targets) > 1:
+                return DiffPage(render_choices(target, resolution.targets, html_only=html_only))
+            target = resolution.targets[0]
         comparison = read_comparison(target)
         content = render_diff(comparison) if html_only else render_open_page(target, automatic=automatic)
     except (OSError, ValueError) as error:
         if not target.github:
             raise
-        return DiffPage(render_unavailable(target, str(error)))
+        return DiffPage(render_unavailable(target.fields(), str(error)))
     return DiffPage(content)
 
 
-def render_unavailable(target: Target, message: str) -> bytes:
-    github = ('<p><a href="' + html.escape(target.github, quote=True) + '">A. 查看 GitHub PR diff</a></p>') if target.github else ''
-    return page("比较不可用", '<h1>无法读取比较</h1><p>' + html.escape(message) + '</p>' + github,
+def github_file_anchor(path: str) -> str:
+    # GitHub hashes the current UTF-8 path, including for renamed files.
+    return "#diff-" + hashlib.sha256(path.encode("utf-8")).hexdigest()
+
+
+def render_unavailable(fields: Mapping[str, str], message: str) -> bytes:
+    notes = []
+    link = ""
+    github = fields.get("github")
+    if github:
+        repository = github_pr_repository(github)
+        base, head = fields.get("base_commit"), fields.get("head")
+        if fields["base"].startswith("commit:"):
+            base = fields["base"][len("commit:"):]
+        if base and head:
+            github = "https://github.com/" + repository + "/compare/" + base + ".." + head
+            github += github_file_anchor(fields["path"])
+            label = "查看 GitHub 上固定提交之间的文件差异"
+        elif head and fields.get("view") == "snapshot" and fields["base"] == "absent":
+            github = "https://github.com/" + repository + "/blob/" + head + "/" + quote(fields["path"], safe="/")
+            label = "查看 GitHub 上固定提交中的新增文件"
+        else:
+            parsed = urlsplit(github)
+            path = parsed.path.rstrip("/")
+            if not path.endswith("/files"):
+                path += "/files"
+            anchor = "#" + parsed.fragment if parsed.fragment else github_file_anchor(fields["path"])
+            github = urlunsplit((parsed.scheme, parsed.netloc, path, "", "")) + anchor
+            label = "查看 GitHub 上当前 PR 的差异"
+            notes.append("当前 PR 可能随推送更新。此链接无法还原固定审阅版本。")
+        link = '<p><a href="' + html.escape(github, quote=True) + '">' + label + '</a></p>'
+    else:
+        notes.append("此链接没有可用的 GitHub 比较目标。")
+    if not github or fields.get("view") != "snapshot":
+        notes.append("未发布的本地修改只能在生成链接的原机器上查看。")
+    details = "".join("<p>" + note + "</p>" for note in notes)
+    return page("比较不可用", '<h1>无法读取比较</h1><p>' + html.escape(message) + '</p>' + details + link,
                 label="文件对比", compact=True)
 
 
@@ -117,8 +152,7 @@ def links(batch: object) -> List[Dict[str, str]]:
             fields["github"] += "#" + anchor
         target = target_from_fields(fields)
         if target.github and "github_anchor" not in entry:
-            # GitHub's file fragment hashes the current UTF-8 path, not base_path.
-            target = replace(target, github=target.github + "#diff-" + hashlib.sha256(target.path.encode("utf-8")).hexdigest())
+            target = replace(target, github=target.github + github_file_anchor(target.path))
         resolution = resolve_targets(target)
         if len(resolution.targets) == 1:
             target = resolution.targets[0]

@@ -5,7 +5,7 @@ import html
 import os
 from contextlib import contextmanager
 from dataclasses import replace
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import subprocess
 import sys
 import tempfile
@@ -825,7 +825,9 @@ class PrDiffTests(DiffFixture, unittest.TestCase):
                 page = diff.render_page(prepared)
                 self.assertIsNone(page.redirect)
                 self.assertIn("无法读取比较".encode(), page.content)
-                self.assertIn(self.github_file.encode(), page.content)
+                anchor = urllib.parse.urlsplit(self.github_file).fragment
+                fixed = "https://github.com/o/r/compare/" + target.base[7:] + ".." + target.head + "#" + anchor
+                self.assertIn(fixed.encode(), page.content)
                 self.assertEqual(diff.open_editor(prepared)["url"], prepared.url())
 
     def source_context(self):
@@ -1099,7 +1101,9 @@ class PrDiffTests(DiffFixture, unittest.TestCase):
         with patch.object(diff, "read_comparison", side_effect=OSError("retained blob unavailable")), patch.object(diff, "find_vscode") as find:
             page = diff.render_page(target)
             self.assertIn(b"retained blob unavailable", page.content)
-            self.assertIn(target.github.encode(), page.content)
+            fragment = urllib.parse.urlsplit(target.github).fragment
+            expected = "https://github.com/o/r/compare/" + self.before + ".." + self.head + "#" + fragment
+            self.assertIn(expected.encode(), page.content)
             self.assertNotIn(b"fetch(", page.content)
             self.assertEqual(diff.open_editor(target)["url"], target.url())
         find.assert_not_called()
@@ -1213,8 +1217,87 @@ class DiffHttpTests(DiffFixture, unittest.TestCase):
                     body = response.read()
                     self.assertIn("无法读取比较".encode(), body)
                     self.assertIn(github.encode(), body)
+                    self.assertIn("无法还原固定审阅版本".encode(), body)
                     self.assertNotIn(b"fetch(", body)
         find.assert_not_called()
+
+    def test_foreign_worktree_uses_fixed_github_file_only_on_get(self):
+        # This is a Pin Server URL shape with the actual base/head and file
+        # from SmartKit PR #55. On Linux, use pathlib's Windows path semantics.
+        path = "skills/review-for-humans/SKILL.md"
+        anchor = diff.github_file_anchor(path)
+        base = "f093983bd9c97ae6511e4923ffc4b78ba81df5aa"
+        head = "c30a106d121b2a5407b33a24663ca1909b084d15"
+        github = "https://github.com/wenyue/SmartKit/pull/55/files" + anchor
+        fields = dict(repo="/root/work/SmartKit", path=path, base="blob:fe1d72c6a2e8ca243740421fed02b3d1bac20e41",
+                      github=github, base_commit=base, head=head, view="snapshot")
+        query = urllib.parse.urlencode(fields)
+        compare = ("https://github.com/wenyue/SmartKit/compare/" + base + ".." + head + anchor).encode()
+        with patch.object(comparisons, "Path", Path if os.name == "nt" else PureWindowsPath), \
+                patch.object(diff, "read_comparison") as read, patch.object(diff, "open_editor") as launch:
+            for route in ("/diff", "/diff/html"):
+                status, headers, body = self.request(self.origin + route + "?" + query)
+                self.assertEqual(status, 200)
+                self.assertNotIn("Location", headers)
+                self.assertIn(compare, body)
+                self.assertNotIn(github.encode(), body)
+                self.assertNotIn(b"fetch(", body)
+            self.assertEqual(self.request(self.origin + "/diff?" + query, headers={"Origin": "null"})[0], 403)
+            self.assertEqual(self.request(self.origin + "/api/diff/open?" + query, post=True,
+                                          headers={"Origin": self.origin})[0], 400)
+        read.assert_not_called()
+        launch.assert_not_called()
+
+    def test_foreign_added_snapshot_links_to_the_fixed_file(self):
+        head = "b" * 40
+        fields = dict(repo="/root/work/SmartKit", path=self.name, base="absent", head=head, view="snapshot",
+                      github="https://github.com/wenyue/SmartKit/pull/55/files")
+        query = urllib.parse.urlencode(fields)
+        with patch.object(comparisons, "Path", Path if os.name == "nt" else PureWindowsPath):
+            status, _, body = self.request(self.origin + "/diff?" + query)
+        self.assertEqual(status, 200)
+        expected = "https://github.com/wenyue/SmartKit/blob/" + head + "/" + urllib.parse.quote(self.name)
+        self.assertIn(expected.encode(), body)
+
+    def test_foreign_worktree_distinguishes_legacy_unpublished_and_invalid_links(self):
+        github = "https://github.com/wenyue/SmartKit/pull/55/files#diff-observedR12-R18"
+        fields = dict(repo="/root/work/SmartKit", path="skills/review-for-humans/SKILL.md",
+                      base="blob:" + self.oid)
+        with patch.object(comparisons, "Path", Path if os.name == "nt" else PureWindowsPath):
+            status, _, body = self.request(self.origin + "/diff?" + urllib.parse.urlencode(dict(fields, github=github)))
+            self.assertEqual(status, 200)
+            self.assertIn(github.encode(), body)
+            self.assertIn("无法还原固定审阅版本".encode(), body)
+
+            bare = "https://github.com/wenyue/SmartKit/pull/55"
+            status, _, body = self.request(self.origin + "/diff?" + urllib.parse.urlencode(dict(fields, github=bare)))
+            self.assertEqual(status, 200)
+            self.assertIn((bare + "/files" + diff.github_file_anchor(fields["path"])).encode(), body)
+
+            status, _, body = self.request(self.origin + "/diff?" + urllib.parse.urlencode(fields))
+            self.assertEqual(status, 200)
+            self.assertIn("原机器上查看".encode(), body)
+            self.assertNotIn(b"https://github.com", body)
+
+            for invalid in (dict(github="https://example.com/wenyue/SmartKit/pull/55/files"),
+                            dict(github="https://github.com/wenyue/../pull/55/files"),
+                            dict(github=github, path="../SKILL.md"),
+                            dict(github=github, base="index"),
+                            dict(github=github, head="master"),
+                            dict(github=github, repo="relative/SmartKit")):
+                with self.subTest(invalid=invalid):
+                    query = urllib.parse.urlencode(dict(fields, **invalid))
+                    status, headers, body = self.request(self.origin + "/diff?" + query)
+                    self.assertEqual(status, 400)
+                    self.assertNotIn("Location", headers)
+                    self.assertNotIn(b"<a ", body)
+
+    def test_unpublished_missing_native_worktree_has_no_remote_comparison(self):
+        target = replace(self.target, repo=self.base / "unavailable")
+        status, _, body = self.request(target.url())
+        self.assertEqual(status, 404)
+        self.assertIn("原机器上查看".encode(), body)
+        self.assertNotIn(b"https://github.com", body)
 
 
 if __name__ == "__main__":

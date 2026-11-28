@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 import os
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 import re
 import stat
 import subprocess
@@ -30,7 +30,7 @@ class Target:
     source_repository: Optional[str] = None
     view: Literal["auto", "worktree", "snapshot"] = "auto"
 
-    def query(self) -> str:
+    def fields(self) -> Dict[str, str]:
         values = {"repo": str(self.repo), "path": self.path, "base": self.base}
         if self.github:
             values["github"] = self.github
@@ -45,7 +45,10 @@ class Target:
             values["source_repository"] = self.source_repository
         if self.view != "auto":
             values["view"] = self.view
-        return urlencode(values)
+        return values
+
+    def query(self) -> str:
+        return urlencode(self.fields())
 
     def url(self, *, html_only: bool = False) -> str:
         return ORIGIN + ("/diff/html?" if html_only else "/diff?") + self.query()
@@ -79,6 +82,14 @@ class PullRequest:
     head: str
     branch: Optional[str] = None
     source_repository: Optional[str] = None
+
+
+class ForeignWorktree(ValueError):
+    """A validated link whose absolute worktree path uses another OS's syntax."""
+
+    def __init__(self, fields: Mapping[str, str]) -> None:
+        super().__init__("repo must be an absolute worktree root")
+        self.fields = fields
 
 
 def parse_pr(value: object) -> PullRequest:
@@ -116,15 +127,30 @@ def validate_base(base: object) -> None:
         raise ValueError("base must be index, absent, blob:<full OID>, or commit:<full OID>")
 
 
-def github_pr_url(repository: str, number: int) -> str:
-    """Build a Files changed URL from the PR-owning repository and number."""
+def validate_github_repository(repository: str) -> None:
     if (not isinstance(repository, str)
             or re.fullmatch(r"[A-Za-z0-9-]+/[A-Za-z0-9_.-]+", repository) is None
             or repository.split("/")[1] in (".", "..")):
         raise ValueError("pr.repository must be a GitHub owner/name, not a URL")
+
+
+def github_pr_url(repository: str, number: int) -> str:
+    """Build a Files changed URL from the PR-owning repository and number."""
+    validate_github_repository(repository)
     if type(number) is not int or number < 1:
         raise ValueError("pr.number must be a positive integer")
     return "https://github.com/" + repository + "/pull/" + str(number) + "/files"
+
+
+def github_pr_repository(url: str) -> str:
+    parsed = urlsplit(url)
+    match = re.fullmatch(r"/([^/]+/[^/]+)/pull/[1-9][0-9]*(?:/files)?/?", parsed.path)
+    if (parsed.scheme != "https" or parsed.netloc != "github.com" or not match
+            or parsed.query or (parsed.fragment and not re.fullmatch(r"diff-[A-Za-z0-9_-]+", parsed.fragment))):
+        raise ValueError("github must be an HTTPS GitHub PR or Files changed URL")
+    repository = match[1]
+    validate_github_repository(repository)
+    return repository
 
 
 def target_from_fields(fields: Mapping[str, str]) -> Target:
@@ -132,9 +158,6 @@ def target_from_fields(fields: Mapping[str, str]) -> Target:
         raise ValueError("unexpected or missing diff context")
     if not all(isinstance(value, str) and value and not any(ord(c) < 32 for c in value) for value in fields.values()):
         raise ValueError("diff parameters must be nonempty single-line strings")
-    repo = Path(fields["repo"])
-    if not repo.is_absolute():
-        raise ValueError("repo must be an absolute worktree root")
     for name in (fields["path"], fields.get("base_path", fields["path"])):
         if (PurePosixPath(name).is_absolute() or "\\" in name or ":" in name
                 or any(part in ("", ".", "..") or part.lower() == ".git" for part in name.split("/"))):
@@ -148,10 +171,7 @@ def target_from_fields(fields: Mapping[str, str]) -> Target:
         raise ValueError("base_path needs an index, commit, or a blob with base_commit")
     github = fields.get("github")
     if github:
-        parsed = urlsplit(github)
-        if (parsed.scheme != "https" or parsed.netloc != "github.com"
-                or re.fullmatch(r"/[^/]+/[^/]+/pull/[1-9][0-9]*(?:/files)?/?", parsed.path) is None):
-            raise ValueError("github must be an HTTPS GitHub PR or Files changed URL")
+        github_pr_repository(github)
     head = fields.get("head")
     if head and (re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", head) is None or not github or base == "index"):
         raise ValueError("PR head needs a full commit OID, github URL, and a fixed baseline")
@@ -159,6 +179,11 @@ def target_from_fields(fields: Mapping[str, str]) -> Target:
     view = fields.get("view", "auto")
     if view not in ("auto", "worktree", "snapshot") or ((view != "auto" or "branch" in fields) and not head):
         raise ValueError("PR view and source branch require a fixed reviewed head")
+    repo = Path(fields["repo"])
+    if not repo.is_absolute():
+        if PurePosixPath(fields["repo"]).is_absolute() or PureWindowsPath(fields["repo"]).is_absolute():
+            raise ForeignWorktree(fields)
+        raise ValueError("repo must be an absolute worktree root")
     return Target(repo, fields["path"], base, github, head, fields.get("base_path"), base_commit,
                   fields.get("branch"), fields.get("source_repository"), view)
 
@@ -167,10 +192,10 @@ def target_from_query(query: str) -> Target:
     fields = parse_qs(query, keep_blank_values=True, strict_parsing=True, max_num_fields=10)
     if any(len(values) != 1 for values in fields.values()):
         raise ValueError("duplicate diff parameter")
-    target = target_from_fields({name: values[0] for name, values in fields.items()})
-    if target.base == "index":
+    parameters = {name: values[0] for name, values in fields.items()}
+    if parameters.get("base") == "index":
         raise ValueError("URLs must pin a baseline; index is a link-generation input only")
-    return target
+    return target_from_fields(parameters)
 
 
 def git(repo: Path, *arguments: str) -> bytes:
