@@ -83,8 +83,8 @@ can still locate an exact-head checkout. One match binds automatically; multiple
 matches show a selection page. No usable match compares fixed base to fixed PR head
 using existing Git objects. Optional batch view="snapshot" forces that fixed comparison
 even when a local worktree exists. Missing objects show diagnostics and a GitHub link.
-Batch view="worktree" explicitly binds repo to a user-selected or newly prepared
-worktree, including a local branch alias; validate that target in the review preflight.
+Batch view="worktree" explicitly binds repo to the exact workspace verified by
+the review workflow, including a local branch alias.
 It never fetches, checks out, clones, or creates worktrees. Bound worktree URLs keep
 the selected path after edits/commits; they do not reselect. Snapshot URLs keep both
 fixed versions. Unresolved URLs retain discovery context for opening.
@@ -120,8 +120,8 @@ cannot establish remote freshness from a stale input. An empty worktrees list me
 no verified match, not an unrelated current repository. Discovery/identity read
 errors fail with diagnostics, never an empty/clean result. Reinspect the selected
 path after an authorized checkout or synchronization, before preparing live links.
-The review Skill owns lettered checkout/sync choices and verification of authorized
-effects; neither inspection nor browser opening performs those effects.
+The review Skill owns workspace selection and the authorization and verification
+of checkout or synchronization. Inspection and browser opening leave checkout state unchanged.
 Output: per-file id, title, url, markdown. url and markdown identify the same
 localhost /diff entry. Use that entry for every filename link; local_web owns
 VS Code detection and GitHub/HTML fallback when the browser opens it.

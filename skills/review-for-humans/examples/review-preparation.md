@@ -1,14 +1,14 @@
 # Preparing a PR Review
 
-## Verify the selected workspace
+## Reuse an existing workspace and fast-forward
 
-In this fictional PR review, `/work/app` is clean on `main`. The `contributor` remote points to the verified source fork. The local `feature/export` branch tracks `contributor/feature/export`, is free to check out, and can fast-forward from `b1ce402` to the pinned head `38bf06d` at that remote-tracking ref. No existing task worktree qualifies.
+In this fictional PR review, `/work/app` is on `main`. The only verified worktree for the PR is `/work/app/.worktrees/export-review`. Its local branch `codex/export-review` tracks `contributor/feature/export`, and `contributor` identifies the verified source fork. The worktree is at `b1ce402`, a strict ancestor of the pinned PR head `38bf06d`.
 
-- A. **Create** (recommended): Create `/work/app/.worktrees/export-review` on `codex/export-review` at `38bf06d`, configure that new branch to track `contributor/feature/export`, and check readiness, keeping `/work/app` on `main`.
-- B. **Switch**: Switch `/work/app` to `feature/export` and fast-forward it to `38bf06d`, preserving the clean state and the `main` tip.
-- C. **Snapshot**: Review the verified fixed PR comparison without changing local work.
+The local index has edits to `notes.md`, and that file also has additional unstaged edits. The incoming changes affect `src/export.ts` only. With no conflicting or running Git operation and preservation established, disclose the path, tracking alias, commits, and both layers of edits. Fast-forward without an alignment question. Confirm the tip and the two layers of edits, refresh PR and Viewed evidence, and begin review with live links to that worktree.
 
-The user chooses Create. After creation returns `ready`, verify the pinned commit and original checkout. Apply the selected tracking change, then confirm the new branch's upstream remote and merge ref map to the verified source fork and `feature/export`. Refresh the PR comparison and Viewed evidence before live review.
+## Ask when an update cannot preserve local work
+
+If the same worktree instead has local staged and unstaged edits to `src/export.ts` and the incoming changes would replace them, leave the worktree intact. Explain which edits prevent the update and ask whether to review the fixed Snapshot or use another verified workspace if one is available.
 
 ## When the Viewed filter is unavailable
 
