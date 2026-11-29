@@ -120,7 +120,7 @@ Read letters case-insensitively against the latest applicable menu. Clear natura
 - **Pass** prepares and completes applicable delivery, then advances or finishes under Delivery's completion and concurrency rules. Its selection explicitly retains only assessed optional items named in that choice. A request to **deliver** or **only deliver** selects the same delivery while preserving the current review position unless continuation is also selected. Delivery alone needs no routine menu entry. Neither action authorizes PR approval or merging.
 - **Continue** advances the fully displayed group without delivery. **Finish** ends the fully displayed review without delivery. Optional items may remain deferred without being declined.
 
-When the user explicitly accepts existing behavior or another reviewed trade-off, check whether the code or its documentation already explains the verified rationale and material consequence. Add any necessary source comment as part of carrying out that decision, even if no behavior changes. Do not offer a separate action or ask again. In an explicitly read-only review or under a no-edit instruction, record the missing explanation without editing. Do not duplicate adequate documentation.
+In a review decision, “keep as is” means keep the behavior; it does not prohibit a necessary source comment. When the user explicitly accepts the behavior or another reviewed trade-off, check whether the code or its documentation already explains the verified reason and material consequence. If not, add the necessary comment without offering a separate action or asking again, then use the repair checks below. Do not reopen the decision if the accepted behavior and consequences are unchanged. If the review is explicitly read-only or the user prohibits edits, record the missing explanation without editing. Clarify only if the context leaves the intended edit scope genuinely unclear.
 
 Act on a ready selection without routine reconfirmation. A question, recommendation, or disagreement grants no new authority. Honor an explicit change of request, pause, or stop, and report completed and residual work when stopping. The user can stop or cancel without a menu option.
 
@@ -130,7 +130,7 @@ Carry the selected findings, supporting paths, verified reasons for corrections,
 
 At the start of a selected repair, establish the target project's applicable verification process in the workspace being edited. Complete any required initialization or baseline checks before editing, and pause dependent edits if a required prerequisite is unavailable.
 
-Limit edits to the selected remedy and necessary supporting changes. Put any necessary comment beside the relevant code. Inspect the diff to verify that it explains the accepted trade-off and that any behavior change stays within the user's decision. A comment-only repair leaves behavior unchanged. If a preservation request could mean either retaining behavior or prohibiting all edits, clarify before editing.
+Limit edits to the selected remedy and necessary supporting changes. Put any necessary comment beside the relevant code. Inspect the diff to verify that it explains the accepted trade-off and that any behavior change stays within the user's decision. A comment-only repair leaves behavior unchanged.
 
 When any repair touches a PR file not yet fully reviewed, read [Delivery](references/delivery.md) before determining whole-file Viewed eligibility.
 
