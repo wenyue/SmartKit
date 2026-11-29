@@ -43,9 +43,11 @@ Fill the placeholders in the report language. The [worked review group](../examp
 
 > ⏪ <PRIOR_BEHAVIOR>
 >
-> ⏩ <CORRESPONDING_NEW_BEHAVIOR>
+> ⏩ <CORRESPONDING_NEW_BEHAVIOR_AND_EXPECTED_GUARANTEE>
 >
-> ❌ ⚖️ **<VERDICT>** · **P2** · <TRIGGER_AND_IMPACT>
+> <CONCRETE_TRIGGER_OBSERVABLE_IMPACT_AND_CAUSE>
+>
+> ❌ ⚖️ **<VERDICT>** · **P2**
 >
 > 💡 <REMEDY>
 
@@ -84,7 +86,7 @@ Assess reasonableness and elegance before choosing how much to write. All four a
 
 - **At a glance.** For Add or Delete, use the heading alone when the change is tiny, you can confidently judge it reasonable and elegant, and the heading conveys everything the reader needs for its kind. For Modify, keep the required pair and make each side brief.
 - **Ordinary explanation.** When the heading needs context, add the reason, mechanism, or consequence that helps the reader understand the change. Include a guarantee callers depend on when it explains the choice.
-- **Issue detail.** Whenever the assessment yields a defect, worthwhile optional improvement, or material uncertainty, put it under the item's heading. Give only the change context needed to understand the finding. For a behavior defect, open with the trigger and what the user or caller observes, then explain the cause and remedy. For a structural defect, identify the violated obligation, the consequence for callers or maintainers, and the correction. For an optional improvement, explain the burden, the remedy, and its benefit. For material uncertainty, give the known facts, which judgment depends on the missing evidence, and what would settle it.
+- **Issue detail.** For a change with a defect, worthwhile optional improvement, or material uncertainty, build the explanation before giving the judgment. Explain what changed, why it matters in the relevant workflow, and what the affected user or caller should be able to rely on. Use the Modify pair to carry that context where it fits. For a behavior defect, describe a concrete situation and what the user or caller observes, then connect that outcome to its cause. Follow with the severity and remedy. For a structural defect, identify the violated obligation, the consequence for callers or maintainers, and the correction. For an optional improvement, explain the burden, the remedy, and its benefit. For material uncertainty, give the known facts, which judgment depends on the missing evidence, and what would settle it.
 - **Requested walkthrough.** When the user explicitly asks to explain a particular file or item, answer their question directly. Trace a concrete case as far as needed. When expanding a reported change, keep its original heading, including the ID and kind, and carry forward any applicable finding. If the question concerns that finding, explain it once in the answer.
 
 Give each item enough context to stand alone. If an old bug motivated a modification, a simple trigger and outcome can make the comparison clear. Where they help, use concise actual excerpts, a diagram of paths or states, or enough proposed code to follow a fix. Preserve relevant state, error, and lifecycle context and label illustrative simplifications or proposed code. Define unfamiliar terms where they first appear. Quote UI text as displayed in the assessed version and leave paraphrases unquoted.
@@ -132,6 +134,6 @@ Use the same rendering for workspace menus. At scope end use Finish rather than 
 
 ## Check the report before sending
 
-Confirm the first group places the standalone Change Overview section after verified scope and workspace context and before the horizontal rule that introduces the first file block. Check that the overview explains why the change is needed. Read each item on its own, then read each finding's first sentence by itself from the perspective of a reader new to the project. If understanding a behavior finding's trigger or outcome requires knowing an internal state name, storage operation, or project-specific term, rewrite the opening. Describe the concrete action or situation in everyday words and state what the user or caller observes. Put the exact technical condition and cause in the following explanation and briefly define unfamiliar terms there. Verify that quoted UI text matches the displayed wording.
+Confirm the first group places the standalone Change Overview section after verified scope and workspace context and before the horizontal rule that introduces the first file block. Check that the overview explains why the change is needed. Read each item on its own from the perspective of a reader new to the project. For a change with a finding, check that the reader can identify the change's role, the expected behavior or obligation, and why the evidence matters before reaching the judgment. Describe the situation and observable result in everyday words before introducing exact technical conditions or unfamiliar terms. Verify that quoted UI text matches the displayed wording.
 
 Check that file counts and link destinations match the assessed versions. Check that every required file has a usable link and that each screen, caller, or owner named from another file is linked at its mention. Check each item's ID and kind against the assessed change. Read additions and deletions for purpose and caller impact, and every Modify item for a concrete, matched pair before any verdict. Check that each item appears once with its judgments after the explanation. Check O placement, accurate repair status and checks, unchanged main progress for additional coverage, visible uncertainty warnings, and the menu's punctuation, scope, recommendation, and effects.

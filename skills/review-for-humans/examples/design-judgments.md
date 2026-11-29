@@ -12,15 +12,15 @@ The only shared loading step for two configuration readers calls a third-party l
 
 ## When a structural requirement blocks delivery
 
-A project's settings rule requires migrations and new installations to read the same published defaults.
-
 **M7** · Modify | Put the default timeout directly in the migration
 
-> ⏪ The migration reads the timeout from the [settings defaults](https://example.test/repo/blob/0123456/src/settings/defaults.ts), the same source used for new installations.
+> ⏪ When upgrading settings, the migration reads the timeout from the [settings defaults](https://example.test/repo/blob/0123456/src/settings/defaults.ts). The project's settings rule requires the migration and new installations to read the same published defaults.
 >
 > ⏩ The migration copies today's timeout into its own code to avoid the lookup during migration.
 >
-> ❌ 🎨 **Needs improvement** · **P2** · The copy breaks the shared-default requirement. The next default change can give migrated installations a different timeout from new installations.
+> If the published timeout changes, new installations get the new value while migrated installations can still get the value copied into the migration.
+>
+> ❌ 🎨 **Needs improvement** · **P2**
 >
 > 💡 Read the timeout from the shared defaults again.
 
@@ -30,15 +30,17 @@ M7 remains an unreasonable finding. A selected Pass waits for repair or explicit
 
 A parser starts rejecting a value the old version accepted. The new test proves rejection, and the supported input policy remains unresolved. Mark reasonableness **Uncertain**, name the missing policy decision and possible compatibility effect, and keep advancement pending until the correctness evidence is resolved.
 
-In a separate review, M12 adds implicit context while preserving verified callback order and error handling. Source and checks establish supported behavior, and the reason for this extra mechanism remains open. Pass is pending and all other delivery prerequisites are satisfied.
+In a separate review, Pass is pending and all other delivery prerequisites are satisfied.
 
 **M12** · Modify | Share callback context
 
 > ⏪ Callers pass context directly to each callback. New callbacks need to wire the same context again.
 >
-> ⏩ Callbacks retrieve the context from one shared location, which removes repeated wiring and preserves the verified order and failure behavior.
+> ⏩ Callbacks retrieve the context from one shared location, which removes repeated wiring. Source and checks confirm that callbacks keep their order and handle failures as before.
 >
-> ⚠️ 🎨 **Uncertain** · The shared context makes it harder to tell which caller supplied it. The need for sharing it in this way is still unverified.
+> The shared location makes it harder for maintainers to tell which caller supplied the context. The available evidence leaves open whether any caller needs this arrangement.
+>
+> ⚠️ 🎨 **Uncertain**
 >
 > 💡 Check which callers need to set or use the context at different times before deciding whether direct arguments would suffice.
 

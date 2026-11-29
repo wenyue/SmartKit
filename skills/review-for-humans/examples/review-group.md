@@ -32,11 +32,13 @@ This PR aims to show which files succeeded and which failed, then let you retry 
 
 **M3** · Modify | Retry failed files without uploading successful ones again
 
-> ⏪ Retry resends the entire original batch, including files that succeeded.
+> ⏪ When an upload batch fails, the upload screen's Retry action resends the entire original selection, including files that already uploaded.
 >
-> ⏩ Retry sends the first failed file only, leaving successful files untouched.
+> ⏩ The screen offers to retry every failed file in one action while keeping earlier successes. The handler now chooses from the [per-file results](http://127.0.0.1:47821/diff?example=upload-results) and sends the first failure it finds.
 >
-> ❌ ⚖️ **Unreasonable** · **P2** · If two files fail, choosing Retry leaves the second file untouched. The handler uses `find`, which stops at the first failed result, even though the screen offers to retry all failed files.
+> Suppose `cover.jpg` uploads and both `map.png` and `notes.txt` fail. Choosing Retry sends only `map.png`, so `notes.txt` stays failed without another attempt. The call to `find` stops at the first failed result.
+>
+> ❌ ⚖️ **Unreasonable** · **P2**
 >
 > 💡 Collect all failed results, pass their files to `runUploads` together, and cover a batch with two failures in the retry checks.
 
@@ -92,7 +94,7 @@ Choosing B authorizes work on the two named observations. After their checks and
 > }
 > ```
 >
-> ⏩ The [revised handler](http://127.0.0.1:47821/diff?example=upload-controller) can read the [outcome for each file](http://127.0.0.1:47821/diff?example=upload-results). It skips the successful upload of `cover.jpg` when choosing what to retry.
+> ⏩ The screen offers to retry every failed file in one action while keeping earlier successes. The [revised handler](http://127.0.0.1:47821/diff?example=upload-controller) chooses from the [outcome for each file](http://127.0.0.1:47821/diff?example=upload-results), so it skips the successful upload of `cover.jpg`.
 >
 > ```typescript
 > async function retryUploads() {
@@ -101,7 +103,9 @@ Choosing B authorizes work on the two named observations. After their checks and
 > }
 > ```
 >
-> ❌ ⚖️ **Unreasonable** · **P2** · When both `map.png` and `notes.txt` fail, choosing Retry sends only `map.png`. The call to `find` stops at that first match, so `notes.txt` never reaches `runUploads` on this attempt.
+> Choosing Retry sends only `map.png`, so `notes.txt` stays failed without another attempt. The call to `find` stops at the first match, so `notes.txt` never reaches `runUploads`.
+>
+> ❌ ⚖️ **Unreasonable** · **P2**
 >
 > 💡 This proposed fix collects every failed file and makes one upload call when the list has entries.
 >
