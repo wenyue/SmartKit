@@ -6,11 +6,11 @@ disable-model-invocation: true
 
 # Review for Humans
 
-Help the reader decide whether a change solves the right problem, whether its implementation earns its cost, and what to do next. Pin the evidence, explain one complete group of files, then act on the user's choice. The review request authorizes evidence capture, link preparation, and the current PR workspace defaults in [Preparation](references/preparation.md). Repairs, delivery, and advancement take their authority from the selected action.
+Help the reader decide whether a change solves the right problem, whether its implementation earns its cost, and what to do next. Pin the evidence, explain one complete group of files, then act on the user's choice. The review request authorizes evidence capture and link preparation. Repairs, delivery, and advancement take their authority from the selected action.
 
 ## Fix the comparison and reading order
 
-For a PR or remote-aligned branch, read [Preparation](references/preparation.md) before selecting a workspace or gathering version evidence. It owns default workspace reuse, source alignment, and the authenticated viewer's file filter. For a deliberately local branch, use the comparison below and read Preparation if you need to choose a workspace to display it. For unstaged work, use the local comparison below. If a required guide is unavailable, report the gap and leave its dependent work incomplete.
+For a PR or remote-aligned branch, read [Preparation](references/preparation.md) before selecting a workspace or gathering version evidence. It owns workspace choices, source alignment, and the authenticated viewer's file filter. For a deliberately local branch, use the comparison below and read Preparation if you need to choose a workspace to display it. For unstaged work, use the local comparison below. If a required guide is unavailable, report the gap and leave its dependent work incomplete.
 
 | Request | Comparison and initial evidence |
 | --- | --- |
@@ -167,4 +167,4 @@ Consult the example for the decision at hand. The current review's evidence and 
 | Judge an added boundary or decide whether uncertainty blocks advancement | [Design judgments](examples/design-judgments.md) |
 | Format a repair across supporting files, report a missing required check, or explain why **Pass** is unavailable | [Repair report](examples/repair-report.md) |
 | Resume selected delivery after supplementary findings or partial Viewed recording | [Delivery follow-through](examples/delivery-follow-through.md) |
-| Reuse and fast-forward a PR workspace, resolve an unsafe update, or handle missing Viewed evidence | [Review preparation](examples/review-preparation.md) |
+| Present a workspace choice or resolve missing Viewed evidence | [Review preparation](examples/review-preparation.md) |

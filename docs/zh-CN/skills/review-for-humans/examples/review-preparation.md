@@ -1,14 +1,14 @@
 # 准备 PR 审查
 
-## 复用现有工作区并快进
+## 核实选定的工作区
 
-在这个虚构的 PR 审查中，`/work/app` 位于 `main` 分支。唯一已核实对应 PR 的工作树是 `/work/app/.worktrees/export-review`。它的本地分支 `codex/export-review` 跟踪 `contributor/feature/export`，且 `contributor` 指向已核实的源 fork。工作树位于 `b1ce402`，它是固定 PR head `38bf06d` 的严格祖先。
+在这个虚构的 PR 审查中，`/work/app` 位于干净的 `main` 分支。`contributor` 远端指向已核实的源 fork。本地 `feature/export` 分支跟踪 `contributor/feature/export`，目前可签出，也可从 `b1ce402` 快进到该远端跟踪引用上的固定 head `38bf06d`。现有任务工作树均不符合条件。
 
-本地暂存区中有对 `notes.md` 的改动，该文件还有其他未暂存改动。传入改动只涉及 `src/export.ts`。确认没有冲突或正在进行的 Git 操作，并确认能保留原有工作后，说明路径、跟踪别名、相关提交及已暂存和未暂存两部分改动。直接快进。确认分支顶端和两部分改动，刷新 PR 和 Viewed 证据，再用指向该工作树的实时链接开始审查。
+- A． **创建** （推荐）：在 `38bf06d` 上使用 `codex/export-review` 分支创建 `/work/app/.worktrees/export-review`，配置新分支跟踪 `contributor/feature/export`，并检查工作区是否就绪。`/work/app` 保持在 `main` 分支。
+- B． **切换** ：将 `/work/app` 切换到 `feature/export`，并快进至 `38bf06d`，保留干净状态及 `main` 的分支顶端。
+- C． **快照** ：审查已经核实的固定 PR 比较，保留本地工作。
 
-## 更新无法保留本地工作时询问用户
-
-如果同一工作树的已暂存和未暂存改动都位于 `src/export.ts`，且传入改动会替换这些改动，则保持工作树原状。说明哪些改动妨碍了更新，并询问用户要审查固定快照，还是在另有已核实工作区可用时改用该工作区。
+用户选择创建。创建返回 `ready` 后，核实固定提交和原有检出。按已选方案设置跟踪，再确认新分支的上游远端及合并引用分别指向已核实的源 fork 和 `feature/export`。开始实时审查前，刷新 PR 比较和 Viewed 证据。
 
 ## Viewed 筛选不可用时
 
