@@ -18,9 +18,7 @@ The only shared loading step for two configuration readers calls a third-party l
 >
 > ⏩ The migration copies today's timeout into its own code to avoid the lookup during migration.
 >
-> If the published timeout changes, new installations get the new value while migrated installations can still get the value copied into the migration.
->
-> ❌ 🎨 **Needs improvement** · **P2**
+> ❌ 🎨 **Needs improvement** · **P2** · The copy breaks the shared-default requirement. If the published timeout changes, new installations get the updated value while migrated installations can still get the copied value.
 >
 > 💡 Read the timeout from the shared defaults again.
 
@@ -38,9 +36,7 @@ In a separate review, Pass is pending and all other delivery prerequisites are s
 >
 > ⏩ Callbacks retrieve the context from one shared location, which removes repeated wiring. Source and checks confirm that callbacks keep their order and handle failures as before.
 >
-> The shared location makes it harder for maintainers to tell which caller supplied the context. The available evidence leaves open whether any caller needs this arrangement.
->
-> ⚠️ 🎨 **Uncertain**
+> ⚠️ 🎨 **Uncertain** · The shared location makes it harder for maintainers to tell which caller supplied the context. The available evidence leaves open whether any caller needs this arrangement.
 >
 > 💡 Check which callers need to set or use the context at different times before deciding whether direct arguments would suffice.
 
