@@ -51,7 +51,7 @@ Honor an explicit viable workspace, alignment, or display choice. Keep historica
 
 ### Default for a current PR
 
-Reuse a previously selected verified workspace first. Otherwise reuse the current checkout if it is a verified match for the PR source, then the sole verified match among registered worktrees. Disclose the path and branch mapping, including any tracking alias, before proceeding. Apply the Workspace Policy for authority to reuse and fast-forward the verified worktree.
+Reuse a previously selected verified workspace first. Otherwise reuse the current checkout if it is a verified match for the PR source, then the sole verified match among registered worktrees. Disclose the path and branch mapping, including any tracking alias, before proceeding. An explicit request to review a current PR with this Skill includes this default preparation. Follow applicable project and Harness permissions. Obtain the user’s explicit choice for creating a branch or worktree, switching branches, and the workspace decisions below.
 
 If no worktree matches, use the independently verified fixed Snapshot when read-only review suffices. When a live worktree is required, explain the missing prerequisite or the choice that can establish it. For a selected matching worktree that needs the pinned PR head to classify its version, obtain that commit through an authorized fetch from the verified source and re-inspect. Keep the authoritative PR metadata as the target.
 

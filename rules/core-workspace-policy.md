@@ -16,8 +16,6 @@ Before creating a worktree or branch, switching branches in a checkout, or perfo
 
 Reuse agreement already present in the conversation when it covers the planned operations and target. Direct instructions and workspace or branch choices made through another Skill count; one choice may cover both a worktree and its branch. General permission to implement does not by itself authorize these operations.
 
-An explicit request to run `review-for-humans` on a current PR supplies the workspace agreement above for its default reuse of a determinate, verified existing PR worktree and, when behind, a safe fast-forward to the pinned PR head. Disclose the exact path, branch, operations, and effects on existing work before proceeding. Establish preservation before the fast-forward. Independent project and Harness requirements still apply. Other actions, including creating a branch or worktree and switching branches, retain their own approval requirements.
-
 ## Keep commit authority scoped
 
 Commit task changes only when an applicable Skill, Rule, or conversation instruction explicitly requires or permits it, within that instruction's scope and conditions. Otherwise leave them uncommitted.
