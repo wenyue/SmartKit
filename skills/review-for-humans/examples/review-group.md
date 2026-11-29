@@ -126,3 +126,15 @@ Choosing B authorizes work on the two named observations. After their checks and
 **M5** · Delete | Retire the shortcut for resending the entire batch
 
 > No. Enter activates Retry, which skips successful uploads. If `cover.jpg` uploaded and `map.png` failed, pressing Enter sends only `map.png`. If several files failed, the M3 defect limits that attempt to the first failure.
+
+## When an addition has a defect
+
+This item comes from a separate fictional review of the upload application.
+
+**M1** · Add | Check file sizes before upload
+
+> Users can select several files for one upload. The new size check runs after selection and before sending the files. It is meant to catch files above the server's limit of 10 MB per file.
+>
+> ❌ ⚖️ **Unreasonable** · **P2** · Selecting an 8 MB file and a 5 MB file blocks the upload. The check adds the sizes and compares the 13 MB total with the limit for one file, so the user gets a size error even though both files meet the limit.
+>
+> 💡 Check the limit for each file and cover a selection with two valid files whose combined size exceeds the per-file limit.
