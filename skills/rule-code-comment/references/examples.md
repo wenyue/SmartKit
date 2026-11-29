@@ -16,6 +16,17 @@ Suppose a refactor gives a preview repository responsibility for choosing how to
 
 In review, a title that is forty seconds old fits the accepted behavior. Serving a cached list title for longer than a minute exceeds the accepted bound. Opening an item without fetching its current title would violate the separate detail contract. The prior decision helps evaluate these observations without turning either into a blanket claim about caching.
 
+## An accepted limitation without a recorded reason
+
+A review confirms that if a rating is edited after the collection snapshot, its original and updated values can each be counted in separate rounds. The user explicitly accepts that outcome but gives no reason, and the code and documentation do not establish one.
+
+```dart
+// If a rating changes after the collection snapshot, the old and new
+// versions can each count in a separate round. We accept this limitation.
+```
+
+The comment records what was accepted, not why. In a later review, check the original decision before relying on this acceptance. Do not reopen the same outcome; if an unchanged rating is counted twice, assess it separately because the trigger differs.
+
 ## What callers need before a retry
 
 A ledger commits each batch atomically. A timeout can occur after the commit. A retry with the same key and entries commits the batch if the first attempt did not commit. If it did commit, the retry returns the existing receipt. Reusing a committed key with different entries fails. Even with only one caller, the signature leaves a consequential retry choice open.
