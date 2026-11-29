@@ -32,11 +32,11 @@ This PR aims to show which files succeeded and which failed, then let you retry 
 
 **M3** · Modify | Retry failed files without uploading successful ones again
 
-> ⏪ Retry resends the entire original batch, including files that succeeded.
+> ⏪ When an upload batch fails, the upload screen's Retry action resends the entire original selection, including files that already uploaded.
 >
-> ⏩ Retry sends the first failed file only, leaving successful files untouched.
+> ⏩ The screen offers to retry every failed file in one action while keeping earlier successes. The handler now uses the [per-file results](http://127.0.0.1:47821/diff?example=upload-results) to select files for retry.
 >
-> ❌ ⚖️ **Unreasonable** · **P2** · If two files fail, choosing Retry leaves the second file untouched. The handler uses `find`, which stops at the first failed result, even though the screen offers to retry all failed files.
+> ❌ ⚖️ **Unreasonable** · **P2** · Suppose `cover.jpg` uploads and both `map.png` and `notes.txt` fail. Choosing Retry sends only `map.png`, so `notes.txt` stays failed without another attempt. The call to `find` stops at the first failed result.
 >
 > 💡 Collect all failed results, pass their files to `runUploads` together, and cover a batch with two failures in the retry checks.
 
@@ -92,7 +92,9 @@ Choosing B authorizes work on the two named observations. After their checks and
 > }
 > ```
 >
-> ⏩ The [revised handler](http://127.0.0.1:47821/diff?example=upload-controller) can read the [outcome for each file](http://127.0.0.1:47821/diff?example=upload-results). It skips the successful upload of `cover.jpg` when choosing what to retry.
+> ⏩ The screen offers to retry every failed file in one action while keeping earlier successes. The [revised handler](http://127.0.0.1:47821/diff?example=upload-controller) uses the [outcome for each file](http://127.0.0.1:47821/diff?example=upload-results) to select files for retry.
+>
+> ❌ ⚖️ **Unreasonable** · **P2** · Choosing Retry sends only `map.png`, so `notes.txt` stays failed without another attempt. The call to `find` stops at the first failed result, so `notes.txt` never reaches `runUploads`.
 >
 > ```typescript
 > async function retryUploads() {
@@ -100,8 +102,6 @@ Choosing B authorizes work on the two named observations. After their checks and
 >   if (firstFailed) await runUploads([firstFailed.file]);
 > }
 > ```
->
-> ❌ ⚖️ **Unreasonable** · **P2** · When both `map.png` and `notes.txt` fail, choosing Retry sends only `map.png`. The call to `find` stops at that first match, so `notes.txt` never reaches `runUploads` on this attempt.
 >
 > 💡 This proposed fix collects every failed file and makes one upload call when the list has entries.
 >
@@ -126,3 +126,15 @@ Choosing B authorizes work on the two named observations. After their checks and
 **M5** · Delete | Retire the shortcut for resending the entire batch
 
 > No. Enter activates Retry, which skips successful uploads. If `cover.jpg` uploaded and `map.png` failed, pressing Enter sends only `map.png`. If several files failed, the M3 defect limits that attempt to the first failure.
+
+## When an addition has a defect
+
+This item comes from a separate fictional review of the upload application.
+
+**M1** · Add | Check file sizes before upload
+
+> Users can select several files for one upload. The new size check runs after selection and before sending the files. It is meant to catch files above the server's limit of 10 MB per file.
+>
+> ❌ ⚖️ **Unreasonable** · **P2** · Selecting an 8 MB file and a 5 MB file blocks the upload. The check adds the sizes and compares the 13 MB total with the limit for one file, so the user gets a size error even though both files meet the limit.
+>
+> 💡 Check the limit for each file and cover a selection with two valid files whose combined size exceeds the per-file limit.
