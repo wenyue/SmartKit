@@ -522,7 +522,7 @@ class BatchInputTests(DiffFixture, unittest.TestCase):
             self.assertEqual(target.head, pr["head"])
             page = diff.render_page(target)
             self.assertIsNone(page.redirect)
-            self.assertIn(github.encode(), page.content)
+            self.assertNotIn(github.encode(), page.content)
 
     def test_pr_context_is_complete_and_cannot_supply_a_url(self):
         pr = {"repository": "o/r", "number": 507, "head": "f" * 40}
@@ -727,6 +727,17 @@ class PrDiffTests(DiffFixture, unittest.TestCase):
         self.assertEqual(self.run_git("ls-files", "--stage"), index)
         self.assertEqual(self.run_git("count-objects", "-v"), objects)
 
+    def test_live_link_only_carries_published_fallback_for_the_reviewed_checkout_and_file(self):
+        self.assertTrue(self.prepare().published)
+
+        self.file.write_bytes(b"uncommitted repair\n")
+        self.assertFalse(self.prepare().published)
+
+        self.run_git("add", "--", self.name)
+        self.run_git("commit", "-m", "unpublished repair")
+        context = replace(self.context, view="worktree")
+        self.assertFalse(self.prepare(context).published)
+
     def test_pr_without_checkout_compares_fixed_sides_without_reading_current_file(self):
         self.run_git("checkout", "--detach", self.before)
         self.assertEqual(self.run_git("cat-file", "-t", self.head).strip(), b"commit")
@@ -817,7 +828,7 @@ class PrDiffTests(DiffFixture, unittest.TestCase):
         self.assertEqual(target.base, "absent")
         self.assertIsNone(diff.read_comparison(target).before)
 
-    def test_missing_before_commit_or_repository_explains_and_offers_github(self):
+    def test_missing_before_commit_or_repository_does_not_offer_unverified_comparison(self):
         for target in (replace(self.context, base="commit:" + "f" * 40),
                        replace(self.context, repo=self.base / "missing")):
             with self.subTest(target=target):
@@ -827,7 +838,7 @@ class PrDiffTests(DiffFixture, unittest.TestCase):
                 self.assertIn("无法读取比较".encode(), page.content)
                 anchor = urllib.parse.urlsplit(self.github_file).fragment
                 fixed = "https://github.com/o/r/compare/" + target.base[7:] + ".." + target.head + "#" + anchor
-                self.assertIn(fixed.encode(), page.content)
+                self.assertNotIn(fixed.encode(), page.content)
                 self.assertEqual(diff.open_editor(prepared)["url"], prepared.url())
 
     def source_context(self):
@@ -1108,6 +1119,11 @@ class PrDiffTests(DiffFixture, unittest.TestCase):
             self.assertEqual(diff.open_editor(target)["url"], target.url())
         find.assert_not_called()
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 class DiffHttpTests(DiffFixture, unittest.TestCase):
     def setUp(self):
         super().setUp()
@@ -1124,8 +1140,11 @@ class DiffHttpTests(DiffFixture, unittest.TestCase):
         self.server.server_close()
         self.thread.join(timeout=3)
 
-    def request(self, url, *, post=False, headers=None):
-        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    def request(self, url, *, post=False, headers=None, follow_redirects=True):
+        handlers = [urllib.request.ProxyHandler({})]
+        if not follow_redirects:
+            handlers.append(NoRedirect())
+        opener = urllib.request.build_opener(*handlers)
         request = urllib.request.Request(url, headers=headers or {}, data=b"" if post else None)
         try:
             response = opener.open(request, timeout=5)
@@ -1202,11 +1221,7 @@ class DiffHttpTests(DiffFixture, unittest.TestCase):
         self.assertIn(before[:12], file_uri_path(command[-3]).name)
         self.assertIn(head[:12], file_uri_path(command[-1]).name)
 
-    def test_missing_pr_objects_show_reason_and_manual_github_without_editor(self):
-        class NoRedirect(urllib.request.HTTPRedirectHandler):
-            def redirect_request(self, req, fp, code, msg, headers, newurl):
-                return None
-
+    def test_missing_pr_objects_show_reason_without_substituting_remote_content(self):
         github = "https://github.com/o/r/pull/1/files"
         target = diff.Target(self.repo, self.name, self.target.base, github, "f" * 40)
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
@@ -1216,8 +1231,8 @@ class DiffHttpTests(DiffFixture, unittest.TestCase):
                     self.assertEqual(response.code, 200)
                     body = response.read()
                     self.assertIn("无法读取比较".encode(), body)
-                    self.assertIn(github.encode(), body)
-                    self.assertIn("无法还原固定审阅版本".encode(), body)
+                    self.assertNotIn(github.encode(), body)
+                    self.assertIn("没有可验证的远端审阅版本".encode(), body)
                     self.assertNotIn(b"fetch(", body)
         find.assert_not_called()
 
@@ -1247,6 +1262,73 @@ class DiffHttpTests(DiffFixture, unittest.TestCase):
                                           headers={"Origin": self.origin})[0], 400)
         read.assert_not_called()
         launch.assert_not_called()
+
+    def test_pin_server_live_review_redirects_only_for_a_published_user_navigation(self):
+        path = "lib/workshop/services/workshop_service/service_internal_cache_pool.dart"
+        base = "1e28eb7af0c299bde2c358ae1d4b8a7d8695d07c"
+        head = "594b339fd867b47322d690b511bb350079d17305"
+        fields = dict(
+            repo="/root/work/OtakuRoom/.worktrees/workshop-cache-reclaim-admission",
+            path=path,
+            base="blob:65c585a40fb95e950694926f4314daefed6b7934",
+            github="https://github.com/wenyue/OtakuRoom/pull/653/files" + diff.github_file_anchor(path),
+            base_commit=base, head=head, view="worktree",
+            branch="codex/workshop-cache-reclaim-admission", source_repository="wenyue/OtakuRoom",
+        )
+        expected = f"https://github.com/wenyue/OtakuRoom/compare/{base}..{head}" + diff.github_file_anchor(path)
+        navigation = {"Sec-Fetch-User": "?1", "Sec-Fetch-Mode": "navigate", "Sec-Fetch-Dest": "document"}
+        with patch.object(comparisons, "Path", Path if os.name == "nt" else PureWindowsPath):
+            for overrides, headers, redirects in (
+                ({"published": "1"}, navigation, True),
+                ({"published": "1"}, {}, False),
+                ({"published": "1"}, dict(navigation, **{"Sec-Fetch-Dest": "iframe"}), False),
+                ({}, navigation, False),
+                ({"published": "1", "base_commit": head}, navigation, False),
+            ):
+                with self.subTest(overrides=overrides, headers=headers):
+                    query = urllib.parse.urlencode(dict(fields, **overrides))
+                    status, response, body = self.request(
+                        self.origin + "/diff?" + query, headers=headers, follow_redirects=False,
+                    )
+                    if redirects:
+                        self.assertEqual(status, 303)
+                        self.assertEqual(response["Location"], expected)
+                        self.assertEqual(response["Referrer-Policy"], "no-referrer")
+                    else:
+                        self.assertEqual(status, 200)
+                        self.assertNotIn("Location", response)
+                        if not overrides or overrides.get("base_commit") == head:
+                            self.assertNotIn(b"https://github.com", body)
+                        else:
+                            self.assertIn(expected.encode(), body)
+
+    def test_missing_same_os_worktree_redirects_but_a_usable_worktree_stays_local(self):
+        self.run_git("config", "user.name", "SmartKit Test")
+        self.run_git("config", "user.email", "smartkit-test@example.test")
+        self.file.write_bytes(b"baseline\n")
+        self.run_git("add", "--", self.name)
+        self.run_git("commit", "-m", "comparison baseline")
+        before = self.run_git("rev-parse", "HEAD").decode().strip()
+        self.file.write_bytes(b"published edit\n")
+        self.run_git("add", "--", self.name)
+        self.run_git("commit", "-m", "published update")
+        head = self.run_git("rev-parse", "HEAD").decode().strip()
+        batch = self.batch(base="commit:" + before, view="worktree",
+                           pr={"repository": "o/r", "number": 1, "head": head})
+        with patch.object(service, "ensure_service"):
+            target = diff.target_from_query(urllib.parse.urlsplit(diff.links(batch)[0]["url"]).query)
+        self.assertTrue(target.published)
+        navigation = {"Sec-Fetch-User": "?1", "Sec-Fetch-Mode": "navigate", "Sec-Fetch-Dest": "document"}
+        code, headers, body = self.request(target.url(html_only=True), headers=navigation, follow_redirects=False)
+        self.assertEqual(code, 200)
+        self.assertNotIn("Location", headers)
+        self.assertIn(b"published&nbsp;edit", body)
+
+        missing = replace(target, repo=self.base / "missing")
+        code, headers, _ = self.request(missing.url(), headers=navigation, follow_redirects=False)
+        self.assertEqual(code, 303)
+        self.assertEqual(headers["Location"],
+                         f"https://github.com/o/r/compare/{before}..{head}" + diff.github_file_anchor(self.name))
 
     def test_foreign_added_snapshot_links_to_the_fixed_file(self):
         head = "b" * 40

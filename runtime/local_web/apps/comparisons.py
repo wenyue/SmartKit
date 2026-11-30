@@ -29,6 +29,7 @@ class Target:
     branch: Optional[str] = None
     source_repository: Optional[str] = None
     view: Literal["auto", "worktree", "snapshot"] = "auto"
+    published: bool = False
 
     def fields(self) -> Dict[str, str]:
         values = {"repo": str(self.repo), "path": self.path, "base": self.base}
@@ -45,6 +46,8 @@ class Target:
             values["source_repository"] = self.source_repository
         if self.view != "auto":
             values["view"] = self.view
+        if self.published:
+            values["published"] = "1"
         return values
 
     def query(self) -> str:
@@ -154,7 +157,9 @@ def github_pr_repository(url: str) -> str:
 
 
 def target_from_fields(fields: Mapping[str, str]) -> Target:
-    if set(fields) - {"repo", "path", "base", "github", "head", "base_path", "base_commit", "branch", "source_repository", "view"} or not {"repo", "path", "base"} <= set(fields):
+    required = {"repo", "path", "base"}
+    optional = {"github", "head", "base_path", "base_commit", "branch", "source_repository", "view", "published"}
+    if set(fields) - required - optional or not required <= set(fields):
         raise ValueError("unexpected or missing diff context")
     if not all(isinstance(value, str) and value and not any(ord(c) < 32 for c in value) for value in fields.values()):
         raise ValueError("diff parameters must be nonempty single-line strings")
@@ -179,17 +184,20 @@ def target_from_fields(fields: Mapping[str, str]) -> Target:
     view = fields.get("view", "auto")
     if view not in ("auto", "worktree", "snapshot") or ((view != "auto" or "branch" in fields) and not head):
         raise ValueError("PR view and source branch require a fixed reviewed head")
+    published = fields.get("published")
+    if published is not None and (published != "1" or view != "worktree" or not head):
+        raise ValueError("published requires a fixed PR head and a bound worktree")
     repo = Path(fields["repo"])
     if not repo.is_absolute():
         if PurePosixPath(fields["repo"]).is_absolute() or PureWindowsPath(fields["repo"]).is_absolute():
             raise ForeignWorktree(fields)
         raise ValueError("repo must be an absolute worktree root")
     return Target(repo, fields["path"], base, github, head, fields.get("base_path"), base_commit,
-                  fields.get("branch"), fields.get("source_repository"), view)
+                  fields.get("branch"), fields.get("source_repository"), view, published == "1")
 
 
 def target_from_query(query: str) -> Target:
-    fields = parse_qs(query, keep_blank_values=True, strict_parsing=True, max_num_fields=10)
+    fields = parse_qs(query, keep_blank_values=True, strict_parsing=True, max_num_fields=11)
     if any(len(values) != 1 for values in fields.values()):
         raise ValueError("duplicate diff parameter")
     parameters = {name: values[0] for name, values in fields.items()}

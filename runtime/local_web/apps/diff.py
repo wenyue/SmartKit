@@ -41,12 +41,13 @@ def render_choices(target: Target, choices: Sequence[Target], *, html_only: bool
             + entries + github + '</ol></html>').encode('utf-8')
 
 
-def render_page(target: Target, *, html_only: bool = False, automatic: bool = True) -> DiffPage:
+def render_page(target: Target, *, html_only: bool = False, automatic: bool = True,
+                redirect_published: bool = False) -> DiffPage:
     try:
         if (target.head and target.view == "auto") or target.base.startswith("commit:"):
             resolution = resolve_targets(target)
             if not resolution.targets:
-                return DiffPage(render_unavailable(target.fields(), resolution.message))
+                return unavailable_page(target.fields(), resolution.message, redirect_published=redirect_published)
             if len(resolution.targets) > 1:
                 return DiffPage(render_choices(target, resolution.targets, html_only=html_only))
             target = resolution.targets[0]
@@ -55,7 +56,7 @@ def render_page(target: Target, *, html_only: bool = False, automatic: bool = Tr
     except (OSError, ValueError) as error:
         if not target.github:
             raise
-        return DiffPage(render_unavailable(target.fields(), str(error)))
+        return unavailable_page(target.fields(), str(error), redirect_published=redirect_published)
     return DiffPage(content)
 
 
@@ -64,39 +65,71 @@ def github_file_anchor(path: str) -> str:
     return "#diff-" + hashlib.sha256(path.encode("utf-8")).hexdigest()
 
 
-def render_unavailable(fields: Mapping[str, str], message: str) -> bytes:
-    notes = []
+def published_destination(fields: Mapping[str, str]) -> Optional[str]:
+    """Build a fixed external destination, never a mutable PR or an empty comparison."""
+    github, head = fields.get("github"), fields.get("head")
+    if not github or not head or (fields.get("view") != "snapshot" and fields.get("published") != "1"):
+        return None
+    repository = github_pr_repository(github)
+    base = fields["base"]
+    before = base[len("commit:"):] if base.startswith("commit:") else fields.get("base_commit")
+    if before == head:
+        return None
+    if before:
+        return (f"https://github.com/{repository}/compare/{before}..{head}"
+                + github_file_anchor(fields["path"]))
+    if base == "absent":
+        return f"https://github.com/{repository}/blob/{head}/" + quote(fields["path"], safe="/")
+    return None
+
+
+def unavailable_page(fields: Mapping[str, str], message: str, *, redirect_published: bool = False) -> DiffPage:
+    destination = published_destination(fields)
+    if destination and redirect_published:
+        return DiffPage(b"", destination)
+    return DiffPage(render_unavailable(fields, message, destination))
+
+
+def render_unavailable(fields: Mapping[str, str], message: str, destination: Optional[str] = None) -> bytes:
+    note = ""
     link = ""
-    github = fields.get("github")
-    if github:
-        repository = github_pr_repository(github)
-        base, head = fields.get("base_commit"), fields.get("head")
-        if fields["base"].startswith("commit:"):
-            base = fields["base"][len("commit:"):]
-        if base and head:
-            github = "https://github.com/" + repository + "/compare/" + base + ".." + head
-            github += github_file_anchor(fields["path"])
-            label = "查看 GitHub 上固定提交之间的文件差异"
-        elif head and fields.get("view") == "snapshot" and fields["base"] == "absent":
-            github = "https://github.com/" + repository + "/blob/" + head + "/" + quote(fields["path"], safe="/")
-            label = "查看 GitHub 上固定提交中的新增文件"
-        else:
-            parsed = urlsplit(github)
-            path = parsed.path.rstrip("/")
-            if not path.endswith("/files"):
-                path += "/files"
-            anchor = "#" + parsed.fragment if parsed.fragment else github_file_anchor(fields["path"])
-            github = urlunsplit((parsed.scheme, parsed.netloc, path, "", "")) + anchor
-            label = "查看 GitHub 上当前 PR 的差异"
-            notes.append("当前 PR 可能随推送更新。此链接无法还原固定审阅版本。")
-        link = '<p><a href="' + html.escape(github, quote=True) + '">' + label + '</a></p>'
+    if destination:
+        label = ("查看 GitHub 上固定提交中的新增文件" if "/blob/" in destination
+                 else "查看 GitHub 上固定提交之间的文件差异")
+        link = '<p><a href="' + html.escape(destination, quote=True) + '">' + label + '</a></p>'
+    elif fields.get("github") and not fields.get("head"):
+        # Legacy PR links did not name a reviewed head and can only advertise the current PR.
+        parsed = urlsplit(fields["github"])
+        path = parsed.path.rstrip("/")
+        if not path.endswith("/files"):
+            path += "/files"
+        anchor = parsed.fragment or github_file_anchor(fields["path"])[1:]
+        github = urlunsplit((parsed.scheme, parsed.netloc, path, "", anchor))
+        link = '<p><a href="' + html.escape(github, quote=True) + '">查看 GitHub 上当前 PR 的差异</a></p>'
+        note = "当前 PR 可能随推送更新。此链接无法还原固定审阅版本。"
     else:
-        notes.append("此链接没有可用的 GitHub 比较目标。")
-    if not github or fields.get("view") != "snapshot":
-        notes.append("未发布的本地修改只能在生成链接的原机器上查看。")
-    details = "".join("<p>" + note + "</p>" for note in notes)
+        note = "没有可验证的远端审阅版本。未发布的本地修改只能在生成链接的原机器上查看。"
+    details = '<p>' + note + '</p>' if note else ""
     return page("比较不可用", '<h1>无法读取比较</h1><p>' + html.escape(message) + '</p>' + details + link,
                 label="文件对比", compact=True)
+
+
+def matches_published_comparison(target: Target) -> bool:
+    """Check a live file against the PR head observed by the link producer."""
+    snapshot = replace(target, view="snapshot")
+    if not published_destination(snapshot.fields()):
+        return False
+    try:
+        checkout = git(target.repo, "rev-parse", "--verify", "HEAD^{commit}").decode("ascii").strip()
+        if checkout != target.head:
+            return False
+        fixed = read_comparison(snapshot)
+        if fixed.before == fixed.after and not target.base_path:
+            return False
+        return read_comparison(target).after == fixed.after
+    except (OSError, ValueError):
+        # An unverified comparison remains local-only.
+        return False
 
 
 def inspect(batch: object) -> Dict[str, object]:
@@ -156,6 +189,8 @@ def links(batch: object) -> List[Dict[str, str]]:
         resolution = resolve_targets(target)
         if len(resolution.targets) == 1:
             target = resolution.targets[0]
+            if target.view == "worktree" and matches_published_comparison(target):
+                target = replace(target, published=True)
         label = re.sub(r"([\\`*\[\]])", r"\\\1", html.escape(title, quote=False)).replace("_", "&#95;")
         result = {"id": identity, "title": title, "url": target.url(),
                   "markdown": "[" + label + "](" + target.url() + ")"}
