@@ -48,7 +48,9 @@ This PR aims to show which files succeeded and which failed, then let you retry 
 
 **O1** · Reuse the existing upload-history ordering
 
-> 🎨 **Optional improvement** · The `recentUploads` and `pinnedUploads` getters repeat the ordering from [upload history](https://example.test/repo/blob/0123456/src/uploads/upload_history.ts). Both getters and their callers match in the pinned base and head. The result display and retry paths use neither getter.
+> The `recentUploads` and `pinnedUploads` getters sort the recent and pinned lists. Both lists should follow the same ordering as [upload history](https://example.test/repo/blob/0123456/src/uploads/upload_history.ts). Both getters and their callers match in the pinned base and head. The result display and retry paths use neither getter.
+>
+> 🎨 **Optional improvement** · Each getter implements the ordering independently, so a change to the ordering has to be made in several places.
 >
 > 💡 Reuse the history comparator to preserve the current order and keep future ordering changes in one place.
 
@@ -58,13 +60,15 @@ This PR aims to show which files succeeded and which failed, then let you retry 
 
 **O2** · Reuse the existing file-size formatter
 
-> 🎨 **Optional improvement** · `formatRecentSize` and `formatArchivedSize` each repeat the display rules in the [existing file-size formatter](https://example.test/repo/blob/0123456/src/files/format_size.ts). Both functions, their callers, and the shared formatter match in the pinned base and head. Per-file upload results and retrying do not use these history labels.
+> `formatRecentSize` and `formatArchivedSize` produce the size labels in upload history. Both labels should use the units and rounding rules of the [existing file-size formatter](https://example.test/repo/blob/0123456/src/files/format_size.ts). Both functions, their callers, and the shared formatter match in the pinned base and head. Per-file upload results and retrying do not use these history labels.
+>
+> 🎨 **Optional improvement** · The history functions implement those rules separately, so the labels can diverge when the rules change at only one site.
 >
 > 💡 Use the same formatter for both history labels so future changes to size units or rounding have one owner.
 
 ---
 
-M3 remains unreasonable at P2 because one Retry action leaves some failed files unattempted when several failed. O1 and O2 are optional improvements to reuse the history comparator and file-size formatter so each display policy has one owner.
+M3 remains unreasonable at P2 because one Retry action leaves some failed files unattempted when several failed. O1 flags duplicated upload ordering in the recent and pinned lists, which could share the history comparator so future ordering changes go in one place. O2 flags duplicated file-size formatting in the upload history, where sharing the existing formatter would keep units and rounding consistent as the display rules change.
 
 I inspected the retry handler and the changed test. The test sets up three files with one failure and checks that retrying sends only that file while retaining the successful rows. It does not cover two or more failures in the same batch. No tests or repair checks were run for this read-only review.
 
