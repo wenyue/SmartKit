@@ -24,7 +24,7 @@ Use one file block per assessed file, with a single horizontal rule before the f
 
 Place each cross-file link on the words that identify the other file, its symbol, or its behavior. Link to the verified diff or source. A file-level link is enough when discussing the file as a whole or a flow across files. Use link syntax the current viewer supports. For a Windows Markdown link to a local source file by path, start the destination immediately with the drive letter, as in `[label](D:/project/src/task.dart)`. Verify the file at the absolute path used in the link. Keep SmartKit diff targets exactly as generated.
 
-Fill the placeholders in the report language. The [worked review group](../examples/review-group.md) shows the first group's opening, titles, verdicts, and progress.
+Fill the placeholders in the report language. The [worked review group](../examples/review-group.md) shows the first group's opening, change items, verdicts, and progress.
 
 ````markdown
 <REPORT_INTRODUCTION>
@@ -33,25 +33,27 @@ Fill the placeholders in the report language. The [worked review group](../examp
 
 📄 **[<PATH_1>](<URL_1>)** · `+1 / −1`
 
-**M1** · Add | <NEW_CAPABILITY_AND_PURPOSE>
+**M1** · <ADD_LABEL> · <ONE_SENTENCE_EXPLAINING_THE_ADDITION_AND_PURPOSE>
 
 ---
 
 📄 **[<PATH_2>](<URL_2>)** · `+9 / −4`
 
-**M2** · Modify | <CHANGED_BEHAVIOR>
+**M2** · <MODIFY_LABEL>
 
+> <WORKFLOW_AND_PURPOSE>
+>
 > ⏪ <PRIOR_BEHAVIOR>
 >
-> ⏩ <CORRESPONDING_NEW_BEHAVIOR_AND_EXPECTED_GUARANTEE>
+> ⏩ <CORRESPONDING_NEW_BEHAVIOR>
 >
 > ❌ ⚖️ **<VERDICT>** · **P2** · <CONCRETE_TRIGGER_OBSERVABLE_IMPACT_AND_CAUSE>
 >
 > 💡 <REMEDY>
 
-**M3** · Delete | <REMOVED_ENTRY_POINT>
+**M3** · <DELETE_LABEL>
 
-> <REASON_AND_CALLER_IMPACT>
+> <REMOVAL_REASON_AND_CALLER_IMPACT>
 
 ---
 
@@ -68,24 +70,26 @@ The progress line shown here belongs to an ordinary main group. Supplementary an
 
 ## Explain each change in its own terms
 
-In each item heading, bold only the stable ID. For a change item, follow it with the kind and a concrete summary in the report language. In Chinese, use 新增、修改、删除, as in “**M2** · 修改｜重试失败的上传”. Name the behavior, entry point, responsibility, or contract the item explains. Choose the kind by tracing what happened to it across the assessed versions, following callers to a counterpart at another path when needed. One file can contain several kinds. For a repair or optimization, compare the contents immediately before and after that work.
+Index each change item with the stable ID in bold and the kind in the report language, such as “**M2** · 修改”. In Chinese, use 新增、修改、删除. Choose the kind by tracing what happened to the behavior, entry point, responsibility, or contract across the assessed versions, following callers to a counterpart at another path when needed. One file can contain several kinds. For a repair or optimization, compare the contents immediately before and after that work.
+
+Put the explanation directly after the index. For an expanded item, use one Markdown blockquote for the explanation and any judgment. Open with the minimum context a reader new to the project needs. Identify the relevant screen, workflow, or contract, who uses it, and what they are doing. Explain the problem the change addresses when the requirements, callers, or diff establish it. When only the effect is established, report it. Call out missing rationale only when it affects a judgment.
 
 | Kind | What the reader needs |
 | --- | --- |
 | **Add** | Name what is newly available and the purpose it serves. Identify who uses it or the problem it solves. |
-| **Modify** | In every report, show a concrete ⏪ prior / ⏩ new pair about the same behavior or responsibility, in one blockquote under the heading and before any verdict. Include the pair even for a tiny edit; a sentence on each side can suffice. |
+| **Modify** | Show a concrete ⏪ prior / ⏩ new pair about the same behavior or responsibility in one blockquote before any verdict. In expanded items, give the opening context before the pair. Include both sides even for a tiny edit. |
 | **Delete** | Name what was removed, why, and the material effect on existing callers. If an alternative exists, explain which uses it covers and what affected callers still need to do. |
 
-Explain additions and deletions directly. Ground the reason in requirements, callers, or the diff. When only the effect is established, report it. Call out missing rationale only when it affects a judgment. Keep any body and judgments together in one Markdown blockquote below the heading. When using arrows, start the prose immediately after each arrow. Separate items with ordinary paragraph spacing.
+Start the comparison prose immediately after each arrow. Separate items with ordinary paragraph spacing.
 
 ### Choose the depth the reader needs
 
 Assess reasonableness and elegance before choosing how much to write. All four approaches apply to any kind. A request that only limits the review to a file uses ordinary review judgment.
 
-- **At a glance.** For Add or Delete, use the heading alone when the change is tiny, you can confidently judge it reasonable and elegant, and the heading conveys everything the reader needs for its kind. For Modify, keep the required pair and make each side brief.
-- **Ordinary explanation.** When the heading needs context, add the reason, mechanism, or consequence that helps the reader understand the change. Include a guarantee callers depend on when it explains the choice.
-- **Issue detail.** For a change with a defect, worthwhile optional improvement, or material uncertainty, give neutral context before the judgment. For Modify, the matched ⏪/⏩ pair itself supplies the relevant background. For Add or Delete, open the body by explaining the purpose and role of the addition or removal in the workflow and what affected users, callers, or maintainers should be able to rely on. Then give the judgment with the explanation of the issue. For a behavior defect, describe a concrete situation and what the user or caller observes, then connect that outcome to its cause. For a structural defect, identify the violated obligation and the consequence for callers or maintainers. For an optional improvement, explain the burden and the benefit of relieving it. For material uncertainty, distinguish established facts from the missing evidence and name the judgment it affects. Follow the judgment with the remedy or the evidence that would resolve the uncertainty.
-- **Requested walkthrough.** When the user explicitly asks to explain a particular file or item, answer their question directly. Trace a concrete case as far as needed. When expanding a reported change, keep its original heading, including the ID and kind, and carry forward any applicable finding. If the question concerns that finding, explain it once in the answer.
+- **Compact presentation.** When the necessary context and effect of an Add or Delete fit in one sentence, write that sentence as the explanation on the index line. For a concise Modify, keep the required pair and make each side brief. Give comparisons and risks the space the reader needs to understand them.
+- **Ordinary explanation.** Expand the explanation when a reason, mechanism, consequence, or guarantee that callers depend on helps the reader understand the change.
+- **Issue detail.** Give the neutral context and expected behavior before the judgment. For a behavior defect, describe a concrete situation and what the user or caller observes, then connect that outcome to its cause. For a structural defect, identify the violated obligation and the consequence for callers or maintainers. For an optional improvement, explain the burden and the benefit of relieving it. For material uncertainty, distinguish established facts from the missing evidence and name the judgment it affects. Follow the judgment with the remedy or the evidence that would resolve the uncertainty.
+- **Requested walkthrough.** When the user explicitly asks to explain a particular file or item, answer their question directly. Trace a concrete case as far as needed. When expanding a reported change, keep its ID and kind and carry forward any applicable finding. If the question concerns that finding, explain it once in the answer.
 
 Give each item enough context to stand alone. If an old bug motivated a modification, a simple trigger and outcome can make the comparison clear. Where they help, use concise actual excerpts, a diagram of paths or states, or enough proposed code to follow a fix. Preserve relevant state, error, and lifecycle context and label illustrative simplifications or proposed code. Define unfamiliar terms where they first appear. Quote UI text as displayed in the assessed version and leave paraphrases unquoted.
 
@@ -132,6 +136,6 @@ Use the same rendering for workspace menus. At scope end use Finish rather than 
 
 ## Check the report before sending
 
-Confirm the first group places the standalone Change Overview section after verified scope and workspace context and before the horizontal rule that introduces the first file block. Check that the overview explains why the change is needed. Read each item on its own from the perspective of a reader new to the project. For Modify, check that the item has a concrete, matched before/after pair and that the pair itself gives the context needed for any judgment. For Add or Delete with a finding, check that the opening gives neutral context for the change and its intended behavior in the workflow. Check that the judgment itself explains the issue and why it matters. In a behavior finding, describe the situation and observable result in everyday words before introducing exact technical conditions or unfamiliar terms. Verify that quoted UI text matches the displayed wording.
+Confirm the first group places the standalone Change Overview section after verified scope and workspace context and before the horizontal rule that introduces the first file block. Check that the overview explains why the change is needed. Read each item on its own from the perspective of a reader new to the project. Check that a compact explanation carries the context needed to understand it and that an expanded body opens with the relevant workflow and supported purpose. For Modify, verify a concrete, matched before/after pair. Check that the judgment itself explains the issue and why it matters. In a behavior finding, describe the situation and observable result in everyday words before introducing exact technical conditions or unfamiliar terms. Verify that quoted UI text matches the displayed wording.
 
 Check that file counts and link destinations match the assessed versions. Check that every required file has a usable link and that each screen, caller, or owner named from another file is linked at its mention. Check each item's ID and kind against the assessed change. Read additions and deletions for purpose and caller impact. Check that each item appears once. Check O placement, accurate repair status and checks, unchanged main progress for additional coverage, visible uncertainty warnings, and the menu's punctuation, scope, recommendation, and effects.
