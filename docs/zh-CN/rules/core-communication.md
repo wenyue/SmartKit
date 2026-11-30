@@ -52,20 +52,20 @@
 已编号的请求可参考下列模板，按需选用相应的行。
 
 ```text
-❓ **Q<编号> | <任务> | <简短标题>**
-**需要决定：** <问题和相关影响>
-- A. <选项及其取舍>
-- B. <选项及其取舍>
-➡️ **建议：** <推荐选项和理由>
+❓ **Q<number> | <task> | <short title>**
+**Decision needed:** <question and what it affects>
+- A. <option and its trade-off>
+- B. <option and its trade-off>
+➡️ **Recommendation:** <preferred option and why>
 ```
 
 必须由用户本人完成某一步时，用 **A** 表示，并用 🛠️ 标记。说明要做什么、从哪里操作、为什么需要本人操作，以及之后会做什么。汇报进展、说明结果，或说明 Agent 能在授权范围内自行完成的工作时，用普通表达。
 
 ```text
-🛠️ **A<编号> | <任务> | <简短标题>**
-**需要操作：** <做什么、在哪里做>
-**原因：** <什么工作受阻，为什么必须由用户操作>
-➡️ **下一步：** <操作完成后 Agent 会做什么>
+🛠️ **A<number> | <task> | <short title>**
+**Action needed:** <what to do and where>
+**Why:** <what is blocked and why the user must act>
+➡️ **Next:** <what the Agent will do afterward>
 ```
 
 同轮有多个问题时编号，方便用户逐一作答。如果后续答复或更新需要指明是哪一项，也给问题或必须由用户本人执行的操作编号。例如，中间还会进行其他工作，或同时还有其他请求未关闭。其余单问用自然句子表达，不编号。有帮助时可加 ❓ 和简短标题。详略以实际请求所需为准。
