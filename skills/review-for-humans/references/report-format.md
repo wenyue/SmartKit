@@ -47,7 +47,7 @@ Fill the placeholders in the report language. The [worked review group](../examp
 >
 > ❌ ⚖️ **<VERDICT>** · **P2** · <CONCRETE_TRIGGER_OBSERVABLE_IMPACT_AND_CAUSE>
 >
-> 💡 <REMEDY>
+> 💡 <SOLUTION_CONFIDENCE> · <ESTIMATED_CHANGE_SIZE> · <REMEDY>
 
 **M3** · <DELETE_LABEL> | <REMOVAL_AND_REASON>
 
@@ -91,7 +91,15 @@ Assess reasonableness and elegance before choosing how much to write. All four a
 
 Give each item enough context to stand alone. If an old bug motivated a modification, a simple trigger and outcome can make the comparison clear. Where they help, use concise actual excerpts, a diagram of paths or states, or enough proposed code to follow a fix. Preserve relevant state, error, and lifecycle context and label illustrative simplifications or proposed code. Define unfamiliar terms where they first appear. Quote UI text as displayed in the assessed version and leave paraphrases unquoted.
 
-Show only defects, worthwhile optional improvements, or material uncertainty as judgments. Explain each issue once under the relevant axis. Prefix defects with ❌ ⚖️ or ❌ 🎨 and show their severity. A structural defect shown as ❌ 🎨 **Needs improvement** retains its classification as an unreasonable finding under the entry. Use 🎨 **Optional improvement** for a worthwhile optional remedy and ⚠️ ⚖️ or ⚠️ 🎨 for an **Uncertain** judgment. Prefix a concrete remedy or the evidence needed to resolve an uncertainty with 💡 alone. Place a finding that involves several files under the item where its cause is clearest; refer to that item from related file blocks instead of repeating the finding.
+Show only defects, worthwhile optional improvements, or material uncertainty as judgments. Explain each issue once under the relevant axis. Prefix defects with ❌ ⚖️ or ❌ 🎨 and show their severity. A structural defect shown as ❌ 🎨 **Needs improvement** retains its classification as an unreasonable finding under the entry. Use 🎨 **Optional improvement** for a worthwhile optional remedy and ⚠️ ⚖️ or ⚠️ 🎨 for an **Uncertain** judgment. Place a finding that involves several files under the item where its cause is clearest; refer to that item from related file blocks instead of repeating the finding.
+
+### Format remedies and evidence requests
+
+Write each concrete remedy as `💡 <solution confidence> · <estimated change size> · <remedy>` in the report language, after any judgment. Apply this format to defects, worthwhile optional improvements, and concrete incidental O recommendations, including a remedy that introduces proposed code.
+
+State how confident you are that the proposed change will solve the problem. The finding's verdict carries its P0–P3 severity where applicable. Estimate change size from the parts of the project the remedy would touch, including necessary supporting changes. Mark file and line counts as estimates when the evidence supports them. When the total scope is unclear, say what part is known and what still needs checking. If the evidence supports no estimate, say that the size is unknown.
+
+For a note that only identifies evidence needed to resolve uncertainty, write `💡 <evidence needed>`. In the closing and action choices, refer to the items and state their effects without repeating the confidence and size fields.
 
 ## Preserve identities and visible coverage
 
@@ -134,6 +142,6 @@ Use the same rendering for workspace menus. At scope end use Finish rather than 
 
 ## Check the report before sending
 
-Confirm the first group places the standalone Change Overview section after verified scope and workspace context and before the horizontal rule that introduces the first file block. Check that the overview explains why the change is needed. Read each item on its own from the perspective of a reader new to the project. Check that every change item begins its explanation after the localized pipe on the same line and that the opening gives the relevant context and supported purpose. For Modify, verify a concrete, matched before/after pair. Check that the judgment itself explains the issue and why it matters. In a behavior finding, describe the situation and observable result in everyday words before introducing exact technical conditions or unfamiliar terms. Verify that quoted UI text matches the displayed wording.
+Confirm the first group places the standalone Change Overview section after verified scope and workspace context and before the horizontal rule that introduces the first file block. Check that the overview explains why the change is needed. Read each item on its own from the perspective of a reader new to the project. Check that every change item begins its explanation after the localized pipe on the same line and that the opening gives the relevant context and supported purpose. For Modify, verify a concrete, matched before/after pair. Check that the judgment itself explains the issue and why it matters. In a behavior finding, describe the situation and observable result in everyday words before introducing exact technical conditions or unfamiliar terms. Verify that quoted UI text matches the displayed wording. Check that each concrete remedy uses the 💡 format in the report language.
 
 Check that file counts and link destinations match the assessed versions. Check that every required file has a usable link and that each screen, caller, or owner named from another file is linked at its mention. Check each item's ID and kind against the assessed change. Read additions and deletions for purpose and caller impact. Check that each item appears once. Check O placement, accurate repair status and checks, unchanged main progress for additional coverage, visible uncertainty warnings, and the menu's punctuation, scope, recommendation, and effects.

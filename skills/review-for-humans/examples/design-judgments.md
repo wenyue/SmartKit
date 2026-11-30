@@ -4,11 +4,21 @@ These fictional excerpts illustrate individual judgments and their effects on th
 
 ## When an extra result wrapper can be removed
 
-A service's `stop()` must return the same future on repeat calls, including re-entry from its cleanup callback. The PR adds a completer to make the result available before cleanup. The reviewer verifies that this mutex always defers the callback, even when idle, so `stop()` can cache the mutex's future before any re-entry and return it on every call. That evidence supports **Reasonable** for the behavior and **Optional improvement** to remove the extra completion bookkeeping. If the callback could run inline, direct caching after the call would leave a re-entry window.
+A service's `stop()` must return the same future on repeat calls, including re-entry from its cleanup callback. The PR adds a completer to make the result available before cleanup. The reviewer verifies that this mutex always defers the callback, even when idle, so `stop()` can cache the mutex's future before any re-entry and return it on every call. That evidence supports **Reasonable** for the behavior. If the callback could run inline, direct caching after the call would leave a re-entry window.
+
+> 🎨 **Optional improvement** · The completer adds separate completion bookkeeping to a result the mutex's future already provides.
+>
+> 💡 High confidence · Small change (est. 1 file) · Cache and return the mutex's future directly and remove the extra completer.
 
 ## When an adapter earns its boundary
 
-The only shared loading step for two configuration readers calls a third-party loader whose fixed interface takes a current-schema file and returns validated settings. The application still supports files saved in the previous schema, so a new application adapter converts them before calling the loader. Checks confirm the same settings and error behavior for both readers. Compatibility supports **Reasonable**. The shared adapter supports **Elegant** because converting inside the loader would require widening the library's schema contract and converting in each reader would duplicate the mapping. If all supported inputs already used the current schema and the adapter only forwarded calls, calling the loader directly could be an **Optional improvement**.
+The only shared loading step for two configuration readers calls a third-party loader whose fixed interface takes a current-schema file and returns validated settings. The application still supports files saved in the previous schema, so a new application adapter converts them before calling the loader. Checks confirm the same settings and error behavior for both readers. Compatibility supports **Reasonable**. The shared adapter supports **Elegant** because converting inside the loader would require widening the library's schema contract and converting in each reader would duplicate the mapping.
+
+In a variant, all supported inputs already use the current schema and the adapter only forwards calls from these two readers.
+
+> 🎨 **Optional improvement** · The forwarding step gives maintainers another layer to trace when investigating a load.
+>
+> 💡 High confidence · Small change (both readers and their adapter) · Call the loader directly from both readers and remove the forwarding adapter.
 
 ## When a structural requirement blocks delivery
 
@@ -20,7 +30,7 @@ The only shared loading step for two configuration readers calls a third-party l
 >
 > ❌ 🎨 **Needs improvement** · **P2** · The copy breaks the shared-default requirement. If the published timeout changes, new installations get the updated value while migrated installations can still get the copied value.
 >
-> 💡 Read the timeout from the shared defaults again.
+> 💡 High confidence · Size uncertain (one migration file identified, affected upgrade tests still to identify) · Read the timeout from the shared defaults again.
 
 M7 remains an unreasonable finding. A selected Pass waits for repair or explicit acceptance of the consequence before delivery.
 
