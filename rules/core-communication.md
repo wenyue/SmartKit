@@ -47,13 +47,42 @@ Before a non-obvious change, a change spanning several areas, a materially risky
 
 ### Ask for a reply or a user-only action
 
-Use a **Q** when the user needs to answer a question or make a decision. Ask the specific question and say what the answer affects. Offer options only for an actual trade-off. Give a recommendation only when evidence supports it, either beside the option or in a separate ➡️ paragraph if the reason needs space. Refer to options already explained. Group independent questions the user can answer now and defer any whose meaning or options depend on an earlier answer.
+Use a **Q** when the user needs to answer a question or make a decision. Ask the specific question and say what the answer affects. Offer options only for a real trade-off and recommend one only when evidence supports it. Put the recommendation beside the relevant option or use a separate ➡️ paragraph if the reason needs space. Refer to options already explained. Group independent questions the user can answer now and defer questions that depend on an earlier answer.
 
-Use an **A** when the user must perform a step personally. Use 🛠️ and say what to do, where to do it, why the user must do it, and what happens once it is done. Use ordinary language for progress, results, and work the Agent can perform within its authority.
+The import migration decision will stay open while the team reviews the rest of the release plan.
 
-Number multiple questions in one round so the user can match replies. Also number a question or user-only action when a later reply or update needs to identify which request it concerns, for example after intervening work or among other open requests. For any other single question, use a natural, unnumbered sentence, with ❓ and a short title when helpful.
+> ❓ **Q1 ｜ Import migration ｜ Legacy format support**
+>
+> **Decision needed**
+>
+> How should we handle legacy files in the next release? This determines when existing clients need to upgrade.
+>
+> - **A. Support both formats for one release.** Clients have one release to upgrade. We maintain both parsers during that transition.
+> - **B. Switch to the new format in this release.** The importer keeps one parser. Clients must upgrade by release day to keep importing.
+>
+> ➡️ **Recommendation**
+>
+> Choose A. Two clients still send the legacy format and deploy on separate schedules.
 
-A numbered heading can read “❓ `Q1` ｜ Task ｜ Short title” or “🛠️ `A1` ｜ Task ｜ Short title”. Use only the detail the request needs.
+Use an **A** with 🛠️ when the user must perform a step personally. Give the action, its entry point, why it requires the user, and what happens next. Use ordinary language for progress, results, and work the Agent can perform within its authority.
+
+The sign-in step is one of several open account setup requests.
+
+> 🛠️ **A1 ｜ Account connection ｜ Security key**
+>
+> **Action needed**
+>
+> Touch your security key at the browser sign-in prompt.
+>
+> **Why**
+>
+> The sign-in service requires a physical touch on the key registered to your account.
+>
+> ➡️ **Next**
+>
+> Once sign-in completes, I'll check the connection and resume the import.
+
+Number multiple questions in one round so the user can match replies. Also number a question or user-only action when a later reply or update needs to identify which request it concerns, for example after intervening work or among other open requests. For any other single question, use a natural, unnumbered sentence, with ❓ and a short title when helpful. Use only the detail the request needs.
 
 Assign numbered requests from separate Q and A series, each ranging from 1 to 99 within the conversation. Keep the same identifier on follow-up and reserve it until the item closes. If every number in a series is in use, make the new request clear in plain language until a number is free. These presentation formats leave authorization and approval requirements in force, including any required Harness controls.
 
