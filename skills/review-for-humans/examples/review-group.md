@@ -14,10 +14,8 @@ This PR aims to show which files succeeded and which failed, then let you retry 
 
 📄 **[src/uploads/batch_upload.ts](http://127.0.0.1:47821/diff?example=upload-results)** · `+9 / −1`
 
-**M1** · Modify
+**M1** · Modify | The [upload screen](http://127.0.0.1:47821/diff?example=upload-controller) sends the files the user selects and needs to tell them which uploads to retry.
 
-> The [upload screen](http://127.0.0.1:47821/diff?example=upload-controller) sends the files the user selects and needs to tell them which uploads to retry.
->
 > ⏪ `uploadFiles` reports whether the whole batch succeeded.
 >
 > ⏩ `uploadFiles` returns one result per file, containing the file and its `uploaded` or `failed` status.
@@ -26,18 +24,14 @@ This PR aims to show which files succeeded and which failed, then let you retry 
 
 📄 **[src/uploads/upload_controller.ts](http://127.0.0.1:47821/diff?example=upload-controller)** · `+16 / −6`
 
-**M2** · Modify
+**M2** · Modify | Users look at the upload screen to find out what happened after sending several files.
 
-> Users look at the upload screen to find out what happened after sending several files.
->
 > ⏪ The screen shows one failure message for the entire batch.
 >
 > ⏩ The screen uses the [per-file outcomes](http://127.0.0.1:47821/diff?example=upload-results) to update individual rows and keep earlier successes visible during a retry.
 
-**M3** · Modify
+**M3** · Modify | Users choose Retry on the upload screen after a batch fails. One retry is meant to send every failed file while keeping earlier successes visible.
 
-> Users choose Retry on the upload screen after a batch fails. One retry is meant to send every failed file while keeping earlier successes visible.
->
 > ⏪ Retry resends the entire original selection, including files that already uploaded.
 >
 > ⏩ Retry uses the [per-file results](http://127.0.0.1:47821/diff?example=upload-results) to send the first failed file. The screen keeps earlier successes visible.
@@ -48,9 +42,9 @@ This PR aims to show which files succeeded and which failed, then let you retry 
 
 **M4** · Add | The file picker now has a label so screen-reader users can identify it.
 
-**M5** · Delete
+**M5** · Delete | The upload screen removes the keyboard shortcut that resent the entire batch, avoiding repeat uploads of files already sent.
 
-> The upload screen removes the keyboard shortcut that resent the entire batch, avoiding repeat uploads of files already sent. Keyboard users can tab to Retry and press Enter to resend a failed file. M3 explains the limitation when several files fail.
+> Keyboard users can tab to Retry and press Enter to resend a failed file. M3 explains the limitation when several files fail.
 
 **O1** · Reuse the existing upload-history ordering
 
@@ -88,10 +82,8 @@ Choosing B authorizes work on the two named observations. After their checks and
 
 **User** · Walk me through M3. What would Retry send before and after this change, and what would the fix look like?
 
-**M3** · Modify
+**M3** · Modify | Suppose you select `cover.jpg`, `map.png`, and `notes.txt` on the upload screen. Only `cover.jpg` uploads successfully. Retry is meant to send both failed files in one attempt.
 
-> Suppose you select `cover.jpg`, `map.png`, and `notes.txt` on the upload screen. Only `cover.jpg` uploads successfully. Retry is meant to send both failed files in one attempt.
->
 > ⏪ Choosing Retry sends all three files again because the old handler uses the original selection.
 >
 > ```typescript
@@ -131,18 +123,16 @@ Choosing B authorizes work on the two named observations. After their checks and
 
 **User** · I used the shortcut to resend all my files. If I tab to Retry and press Enter, will it send the whole batch?
 
-**M5** · Delete
+**M5** · Delete | Pressing Enter on Retry skips successful uploads.
 
-> Pressing Enter on Retry skips successful uploads. If `cover.jpg` uploaded and `map.png` failed, pressing Enter sends only `map.png`. If several files failed, the M3 defect limits that attempt to the first failure.
+> If `cover.jpg` uploaded and `map.png` failed, pressing Enter sends only `map.png`. If several files failed, the M3 defect limits that attempt to the first failure.
 
 ## When an addition has a defect
 
 This item comes from a separate fictional review of the upload application.
 
-**M1** · Add
+**M1** · Add | Users can select several files for one upload. The new size check runs after selection and before sending the files. It is meant to catch files above the server's limit of 10 MB per file.
 
-> Users can select several files for one upload. The new size check runs after selection and before sending the files. It is meant to catch files above the server's limit of 10 MB per file.
->
 > ❌ ⚖️ **Unreasonable** · **P2** · Selecting an 8 MB file and a 5 MB file blocks the upload. The check adds the sizes and compares the 13 MB total with the limit for one file, so the user gets a size error even though both files meet the limit.
 >
 > 💡 Check the limit for each file and cover a selection with two valid files whose combined size exceeds the per-file limit.

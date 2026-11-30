@@ -12,10 +12,8 @@ The only shared loading step for two configuration readers calls a third-party l
 
 ## When a structural requirement blocks delivery
 
-**M7** · Modify
+**M7** · Modify | The project's settings rule requires users who upgrade to get the timeout from the same [published settings defaults](https://example.test/repo/blob/0123456/src/settings/defaults.ts) as new installations.
 
-> The project's settings rule requires users who upgrade to get the timeout from the same [published settings defaults](https://example.test/repo/blob/0123456/src/settings/defaults.ts) as new installations.
->
 > ⏪ The migration reads the timeout from those defaults.
 >
 > ⏩ The migration copies today's timeout into its own code to avoid the lookup during migration.
@@ -32,10 +30,8 @@ A parser starts rejecting a value the old version accepted. The new test proves 
 
 In a separate review, Pass is pending and all other delivery prerequisites are satisfied.
 
-**M12** · Modify
+**M12** · Modify | Callers supply the context their callbacks need to run.
 
-> Callers supply the context their callbacks need to run.
->
 > ⏪ Callers pass context directly to each callback. New callbacks need to wire the same context again.
 >
 > ⏩ Callbacks retrieve the context from one shared location, which removes repeated wiring. Source and checks confirm that callbacks keep their order and handle failures as before.

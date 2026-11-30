@@ -39,10 +39,8 @@ Fill the placeholders in the report language. The [worked review group](../examp
 
 📄 **[<PATH_2>](<URL_2>)** · `+9 / −4`
 
-**M2** · <MODIFY_LABEL>
+**M2** · <MODIFY_LABEL> | <WORKFLOW_AND_PURPOSE>
 
-> <WORKFLOW_AND_PURPOSE>
->
 > ⏪ <PRIOR_BEHAVIOR>
 >
 > ⏩ <CORRESPONDING_NEW_BEHAVIOR>
@@ -51,9 +49,9 @@ Fill the placeholders in the report language. The [worked review group](../examp
 >
 > 💡 <REMEDY>
 
-**M3** · <DELETE_LABEL>
+**M3** · <DELETE_LABEL> | <REMOVAL_AND_REASON>
 
-> <REMOVAL_REASON_AND_CALLER_IMPACT>
+> <CALLER_IMPACT>
 
 ---
 
@@ -70,14 +68,14 @@ The progress line shown here belongs to an ordinary main group. Supplementary an
 
 ## Explain each change in its own terms
 
-Index each change item with the stable ID in bold and the kind in the report language, such as “**M2** · 修改”. In Chinese, use 新增、修改、删除. Choose the kind by tracing what happened to the behavior, entry point, responsibility, or contract across the assessed versions, following callers to a counterpart at another path when needed. One file can contain several kinds. For a repair or optimization, compare the contents immediately before and after that work.
+Index each change item with the stable ID in bold and the kind in the report language. In Chinese, use 新增、修改、删除. Choose the kind by tracing what happened to the behavior, entry point, responsibility, or contract across the assessed versions, following callers to a counterpart at another path when needed. One file can contain several kinds. For a repair or optimization, compare the contents immediately before and after that work.
 
-Put the explanation directly after the index. For an expanded item, use one Markdown blockquote for the explanation and any judgment. Open with the minimum context a reader new to the project needs. Identify the relevant screen, workflow, or contract, who uses it, and what they are doing. Explain the problem the change addresses when the requirements, callers, or diff establish it. When only the effect is established, report it. Call out missing rationale only when it affects a judgment.
+Write the opening sentence or paragraph of the explanation on the index line. Separate the kind from the opening prose with `|` and a space on each side in English, or with `｜` and no surrounding spaces in Chinese. Open with the minimum context a reader new to the project needs. Identify the relevant screen, workflow, or contract, who uses it, and what they are doing. Explain the problem the change addresses when the requirements, callers, or diff establish it. When only the effect is established, report it. Call out missing rationale only when it affects a judgment. Put any continuation, comparison, and judgment together in one Markdown blockquote below the opening line.
 
 | Kind | What the reader needs |
 | --- | --- |
 | **Add** | Name what is newly available and the purpose it serves. Identify who uses it or the problem it solves. |
-| **Modify** | Show a concrete ⏪ prior / ⏩ new pair about the same behavior or responsibility in one blockquote before any verdict. In expanded items, give the opening context before the pair. Include both sides even for a tiny edit. |
+| **Modify** | Show a concrete ⏪ prior / ⏩ new pair about the same behavior or responsibility in the blockquote before any verdict. Include both sides even for a tiny edit. |
 | **Delete** | Name what was removed, why, and the material effect on existing callers. If an alternative exists, explain which uses it covers and what affected callers still need to do. |
 
 Start the comparison prose immediately after each arrow. Separate items with ordinary paragraph spacing.
@@ -86,7 +84,7 @@ Start the comparison prose immediately after each arrow. Separate items with ord
 
 Assess reasonableness and elegance before choosing how much to write. All four approaches apply to any kind. A request that only limits the review to a file uses ordinary review judgment.
 
-- **Compact presentation.** When the necessary context and effect of an Add or Delete fit in one sentence, write that sentence as the full explanation on the index line. Separate the kind from the sentence with `|` and a space on each side in English, or with `｜` and no surrounding spaces in Chinese. For a concise Modify, keep the required pair and make each side brief. Give comparisons and risks the space the reader needs to understand them.
+- **Compact presentation.** When the necessary context and effect of an Add or Delete fit in one sentence, use that sentence as the full explanation after the pipe. For a concise Modify, keep the required pair and make each side brief. Give comparisons and risks the space the reader needs to understand them.
 - **Ordinary explanation.** Expand the explanation when a reason, mechanism, consequence, or guarantee that callers depend on helps the reader understand the change.
 - **Issue detail.** Give the neutral context and expected behavior before the judgment. For a behavior defect, describe a concrete situation and what the user or caller observes, then connect that outcome to its cause. For a structural defect, identify the violated obligation and the consequence for callers or maintainers. For an optional improvement, explain the burden and the benefit of relieving it. For material uncertainty, distinguish established facts from the missing evidence and name the judgment it affects. Follow the judgment with the remedy or the evidence that would resolve the uncertainty.
 - **Requested walkthrough.** When the user explicitly asks to explain a particular file or item, answer their question directly. Trace a concrete case as far as needed. When expanding a reported change, keep its ID and kind and carry forward any applicable finding. If the question concerns that finding, explain it once in the answer.
@@ -101,7 +99,7 @@ Show every changed non-test file in a repair report, including supporting files.
 
 Keep an existing item's ID and explain it once under its responsible file. Separately explained supporting changes take the next unused M IDs from the entry's continuous sequence; connect them to the original repair in the introduction. For example, a repair after M1–M10 can contain M2, M11, and M12 across three files without changing main progress. References to M2 explain the relationship rather than creating another numbered item. Accompanying changes without a separate item can use a short file overview.
 
-In selected-O work, keep the selected O IDs and use file overviews for supporting changes; they create neither new O observations nor M items. Label and explain the implemented change under its selected O ID, with any resulting finding.
+In selected-O work, keep the selected O IDs and use file overviews for supporting changes; they create neither new O observations nor M items. Use the change-item format for the implemented change under its selected O ID, with any resulting finding.
 
 Keep the ID and title for an incidental O observation without a change label. Place these O items after M items under their source file. A file containing only O items has the same heading with a verified source link and follows the main file blocks. If no single-file attribution is useful, put the observations after the file blocks with a horizontal rule before them and before the closing. Include the entry's required evidence, impact, independence, and recommendation or benefit; any judgment lines follow the same icon and severity conventions. Placement changes neither main progress nor delivery or Viewed eligibility.
 
@@ -136,6 +134,6 @@ Use the same rendering for workspace menus. At scope end use Finish rather than 
 
 ## Check the report before sending
 
-Confirm the first group places the standalone Change Overview section after verified scope and workspace context and before the horizontal rule that introduces the first file block. Check that the overview explains why the change is needed. Read each item on its own from the perspective of a reader new to the project. Check that a compact explanation carries the context needed to understand it and that an expanded body opens with the relevant workflow and supported purpose. For Modify, verify a concrete, matched before/after pair. Check that the judgment itself explains the issue and why it matters. In a behavior finding, describe the situation and observable result in everyday words before introducing exact technical conditions or unfamiliar terms. Verify that quoted UI text matches the displayed wording.
+Confirm the first group places the standalone Change Overview section after verified scope and workspace context and before the horizontal rule that introduces the first file block. Check that the overview explains why the change is needed. Read each item on its own from the perspective of a reader new to the project. Check that every change item begins its explanation after the localized pipe on the same line and that the opening gives the relevant context and supported purpose. For Modify, verify a concrete, matched before/after pair. Check that the judgment itself explains the issue and why it matters. In a behavior finding, describe the situation and observable result in everyday words before introducing exact technical conditions or unfamiliar terms. Verify that quoted UI text matches the displayed wording.
 
 Check that file counts and link destinations match the assessed versions. Check that every required file has a usable link and that each screen, caller, or owner named from another file is linked at its mention. Check each item's ID and kind against the assessed change. Read additions and deletions for purpose and caller impact. Check that each item appears once. Check O placement, accurate repair status and checks, unchanged main progress for additional coverage, visible uncertainty warnings, and the menu's punctuation, scope, recommendation, and effects.
