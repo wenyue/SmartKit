@@ -33,7 +33,7 @@ Fill the placeholders in the report language. The [worked review group](../examp
 
 📄 **[<PATH_1>](<URL_1>)** · `+1 / −1`
 
-**M1** · <ADD_LABEL> · <ONE_SENTENCE_EXPLAINING_THE_ADDITION_AND_PURPOSE>
+**M1** · <ADD_LABEL> | <ONE_SENTENCE_EXPLAINING_THE_ADDITION_AND_PURPOSE>
 
 ---
 
@@ -86,7 +86,7 @@ Start the comparison prose immediately after each arrow. Separate items with ord
 
 Assess reasonableness and elegance before choosing how much to write. All four approaches apply to any kind. A request that only limits the review to a file uses ordinary review judgment.
 
-- **Compact presentation.** When the necessary context and effect of an Add or Delete fit in one sentence, write that sentence as the explanation on the index line. For a concise Modify, keep the required pair and make each side brief. Give comparisons and risks the space the reader needs to understand them.
+- **Compact presentation.** When the necessary context and effect of an Add or Delete fit in one sentence, write that sentence as the full explanation on the index line. Separate the kind from the sentence with `|` and a space on each side in English, or with `｜` and no surrounding spaces in Chinese. For a concise Modify, keep the required pair and make each side brief. Give comparisons and risks the space the reader needs to understand them.
 - **Ordinary explanation.** Expand the explanation when a reason, mechanism, consequence, or guarantee that callers depend on helps the reader understand the change.
 - **Issue detail.** Give the neutral context and expected behavior before the judgment. For a behavior defect, describe a concrete situation and what the user or caller observes, then connect that outcome to its cause. For a structural defect, identify the violated obligation and the consequence for callers or maintainers. For an optional improvement, explain the burden and the benefit of relieving it. For material uncertainty, distinguish established facts from the missing evidence and name the judgment it affects. Follow the judgment with the remedy or the evidence that would resolve the uncertainty.
 - **Requested walkthrough.** When the user explicitly asks to explain a particular file or item, answer their question directly. Trace a concrete case as far as needed. When expanding a reported change, keep its ID and kind and carry forward any applicable finding. If the question concerns that finding, explain it once in the answer.

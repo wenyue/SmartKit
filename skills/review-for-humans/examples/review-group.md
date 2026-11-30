@@ -46,7 +46,7 @@ This PR aims to show which files succeeded and which failed, then let you retry 
 >
 > 💡 Collect all failed results, pass their files to `runUploads` together, and cover a batch with two failures in the retry checks.
 
-**M4** · Add · The file picker now has a label so screen-reader users can identify it.
+**M4** · Add | The file picker now has a label so screen-reader users can identify it.
 
 **M5** · Delete
 
