@@ -15,7 +15,9 @@ Before the first edit or worker dispatch, apply the current pre-change alignment
 
 For a full specification, use the project's records and tracker conventions to find associated work items. Where applicable, check native sub-issue links and look for child tickets that reference the specification. Carry forward their accepted scope, acceptance criteria, recorded blocking relationships, and current completion status. Use the specification directly when it has no ticket breakdown. If an indispensable source or relationship is unavailable, report the specific gap and pause dependent work.
 
-Check that the approach still serves the outcome, what it must preserve, what could go wrong, and how to verify it. Investigate missing facts and resolve prerequisites. Keep routine alignment internal when authorized. Reuse decisions and permissions already given and honor any separate approval the action requires. Ask the user to resolve a material choice they own before taking the affected action. Reassess affected decisions if new evidence materially changes the basis for the work.
+When the change is simple and its interface is evident, align on the goal. For larger work or a consequential interface change, also align on the interfaces that callers or implementers will rely on. Settle which APIs to add or change, which key classes or modules are needed and what they own, and any file boundaries that form part of a contract or coordinate work. Leave algorithms, private helpers, and ordinary file layout to the implementer.
+
+Check that the approach serves the goal. Identify what it must preserve, what could go wrong, and how to verify the result. Keep routine alignment internal and proceed on settled decisions and existing authorization. Ask the user to resolve an open material interface choice or other decision they own before editing or dispatching the dependent work. Reassess affected agreements when new evidence materially changes the basis for them.
 
 ## Choose how to implement
 
@@ -31,12 +33,12 @@ Follow the project's required checks and any agreed test-first approach. Use app
 
 ## Coordinate complex work
 
-Start with the accepted breakdown when one exists. Give each implementer the work item's boundaries, acceptance criteria, relevant decisions, authoritative sources, writable scope, and required checks. Dispatch unfinished items as their blocking prerequisites are satisfied, using native tracker dependencies where recorded. Run ready items concurrently when their changes and side effects can be isolated safely. Review each returned change against its assignment and evidence before integrating it. Recheck readiness as work is integrated and verify the combined behavior against the whole request.
+Start with the accepted breakdown when one exists. Give each implementer the work item's boundaries, acceptance criteria, agreed interfaces, relevant decisions, authoritative sources, writable scope, and required checks. Dispatch unfinished items as their blocking prerequisites are satisfied, using native tracker dependencies where recorded. Run ready items concurrently when their changes and side effects can be isolated safely. Review each returned change against its assignment and evidence before integrating it. Recheck readiness as work is integrated. Verify that the integrated result delivers the agreed outcome and honors the shared interfaces.
 
 When the host supports model choice, select a suitable implementation model, normally one available tier below the parent. Start with a peer when the assignment requires comparable capability or the lower tier is unsuitable. Adjust the choice when evidence from the work shows a mismatch.
 
 ## Review and hand off
 
-For ordinary and complex work, start the independent reviewer with fresh context. Supply the actual diff, accepted request or specification, applicable work-item criteria, relevant decisions, and check results. Have the reviewer assess the implementation and its evidence against the requested behavior, including interactions across the integrated changes. Fix blocking findings and obtain review of the corrected final state, with affected checks rerun.
+For ordinary and complex work, start the independent reviewer with fresh context. Supply the actual diff, accepted request or specification, applicable work-item criteria, agreed interfaces, relevant decisions, and check results. Have the reviewer assess the implementation and its evidence against the requested behavior and interface agreements, including interactions across the integrated changes. Fix blocking findings and obtain review of the corrected final state, with affected checks rerun.
 
 Use the host's supported delegation and review capabilities. If a required role or check is unavailable, continue safe, independent work and report the specific gap. Completion requires the requested outcome, applicable checks, and the review required by the chosen mode. Deliver through the agreed route and report the verified result, assumptions that matter, and any remaining gaps.
