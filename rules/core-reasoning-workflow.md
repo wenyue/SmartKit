@@ -68,8 +68,6 @@ Reassess readiness when new evidence, failed verification, or changed scope mate
 
 For an authorized change you own, follow a more specific project or task workflow when it governs execution. If none governs the change, load and apply [Implement](../skills/implement/SKILL.md) before the first change or dispatch, whether the user directs the change in conversation or invokes the Skill. A bounded assignment inherits its governing workflow.
 
-For Implement, use the entry from native Skill discovery or resolve `skills/implement/SKILL.md` under the SmartKit plugin root supplied for the session. If the required entry is unavailable, report the gap and pause dependent work.
-
 ### Keep execution observable
 
 Run supported independent read-only operations concurrently. Sequence state changes, approvals, and waits in dependency and permission order. Run state changes concurrently only when the governing workflow supports it, the changes are independently authorized, and their effects are isolated.
