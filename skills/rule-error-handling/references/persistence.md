@@ -32,3 +32,11 @@ When persisted repair is required, verify the stored change and the next read; a
 Await the writes, flushes, or commit acknowledgements the storage contract requires. An in-memory update proves no persistence; an awaited backend call establishes only its documented guarantee.
 
 Serializing callers does not make several writes atomic. If replacing session metadata succeeds but clearing history fails, preserve the failed reset outcome and known remaining state. Use the accepted repair or partial-completion contract. Verify next reads after failed or interrupted write sequences that can change retained meaning.
+
+## Recover across invocations
+
+A valid record can outlive the state it describes. When it affects a later operation, compare it with current authoritative state to distinguish completed work, unfinished work, and effects whose outcome is uncertain.
+
+Resume unfinished work, recompute from authoritative inputs, or remove an obsolete record when that action is authorized and preserves required work without applying an effect twice. If progress must wait, identify the concrete change that would make it safe to proceed or a supported remedy someone in the deployment can carry out.
+
+Verify that the next normal invocation, after a restart when relevant, can complete from the retained state or can do so once the identified condition or remedy takes effect.
