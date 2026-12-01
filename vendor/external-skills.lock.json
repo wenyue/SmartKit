@@ -20,7 +20,7 @@
           "destination": "skills/ask-matt",
           "files": {
             "PHASE-BOUNDARIES.md": "a8aa20158609ef39e2b308b6ba0660c91066838d07a867202e63a7744a88a3ed",
-            "SKILL.md": "8ac7b780844645f08b87c194f83d30975a85018f24dbe6521f6125c423029155",
+            "SKILL.md": "865b9003afceb9d241393fe1bf30981b4e1e39e1316d7cbbb02357a4f629fa61",
             "agents/openai.yaml": "1c9997eacc0026d963d54f6ec2dc0b005257ab3ebbacf5c008ccdd325adf3beb",
             "assets/icon.svg": "fc5e830b132ca1f62a4c69bee4f24641dc374d9ab51b73e30a432fbc9ef739c3"
           },
@@ -35,7 +35,7 @@
             },
             {
               "path": "vendor/patches/mattpocock/ask-matt.implement.patch",
-              "sha256": "4b5fa70aae115ddd45647471357131a64b11a3255e209319f1c229df94aed600"
+              "sha256": "466acb3b8d27c64ae939a57468ffe1e27b5a9b6150ec22e75bc651e57f4062ae"
             }
           ]
         },

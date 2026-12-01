@@ -8,7 +8,7 @@ Turn the user's goal into an evidence-based plan, carry out authorized work, and
 | --- | --- |
 | [Reasoning Workflow](core-reasoning-workflow.md) | Goal continuity, pre-change alignment, readiness, permission, and cross-task execution, recovery, and verification safeguards. |
 | [Communication and Collaboration](core-communication.md) | Presentation of evidence, choices, progress, and results to the user. |
-| [Implement](../skills/implement/SKILL.md) | Procedures for execution and review when no more specific workflow governs the change. |
+| [Implement](../skills/implement/SKILL.md) | Modifications to deliverables when no more specific workflow governs them. |
 
 ## Keep the goal and the whole plan intact
 
@@ -66,9 +66,11 @@ An instruction to execute after discussion covers the latest complete active pla
 
 Reassess readiness when new evidence, failed verification, or changed scope materially undermines it. Update the affected decisions before another state change and explain the changed basis and consequences.
 
-### Use the implementation workflow
+### Choose the execution workflow
 
-For an authorized change you own, follow a more specific project or task workflow when it governs execution. If none governs the change, load and apply [Implement](../skills/implement/SKILL.md) before making or delegating the change, whether the user directs the change in conversation or invokes the Skill. A bounded assignment inherits its governing workflow.
+For work you own, follow a more specific project or task workflow when it governs the requested outcome. If none governs an authorized modification to a deliverable such as code, documentation, configuration, or data, load and apply [Implement](../skills/implement/SKILL.md) before making or delegating the modification. This applies to conversational requests and explicit Skill invocations. A bounded assignment inherits its governing workflow.
+
+For other outcomes, such as reviewing an existing deliverable or deploying an already-built version, follow the applicable procedure. If none applies, carry out the authorized instructions and verify the result. When a request combines a modification and an operation, use the applicable route for each within the existing authorization.
 
 ### Keep execution observable
 

@@ -8,9 +8,9 @@ The workflow keeps these as independent conditions because either can be missing
 
 Questions during execution update the active plan rather than automatically reopening approval. The explicit-change and compatibility boundaries remain firm so continuity cannot silently become authority to change the accepted result.
 
-## Use Implement when no more specific workflow governs the change
+## Route deliverable modifications through Implement
 
-The [Implement Skill](../../../skills/implement/SKILL.md) supplies a common execution method for authorized changes across domains. More specific workflows preserve the checks and procedures their tasks need. Keeping this choice with the owner of the requested change lets bounded assignments inherit their workflow.
+The [Implement Skill](../../../skills/implement/SKILL.md) supplies a common method for modifying deliverables across domains. The requested outcome determines the route because operations on an existing deliverable can change state while leaving the deliverable intact. More specific workflows supply the procedures their outcomes need. Bounded assignments inherit the workflow selected for the request.
 
 Permission to change a relied-on agreement remains general policy because it applies under every workflow. The workflow that carries out the change owns how it applies compatibility decisions and isolates concurrent changes. A one-sentence reminder at the point of use can keep a critical Rule requirement in view. Its full policy stays in the Rule.
 

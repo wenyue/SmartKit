@@ -25,7 +25,7 @@ The route most work travels. You have an idea and want it built.
    - **Yes** → **`/to-spec`** (turn the thread into a spec), then **`/to-tickets`** to split it into tracer-bullet tickets, each declaring its **blocking edges**. Give the spec and its tickets to [SmartKit Implement](../implement/SKILL.md) to schedule ready work and verify the integrated result. If you want to drive the build yourself, pass one self-contained ticket at a time in dependency order.
    - **No** → Give the task directly to [SmartKit Implement](../implement/SKILL.md) in the same context window.
 
-   Implement uses self-checks for simple changes, independent review for ordinary changes, and independent review of the integrated result for complex builds. Reach for **`/tdd`** on its own when you want to build a concrete behaviour test-first, and **`/code-review`** on its own when you want a two-axis review (Standards + Spec) of a branch or PR against a fixed point.
+   Implement verifies each change and coordinates workers for complex builds. Add independent review when required or when a reviewer can assess meaningful risks in the result. Reach for **`/tdd`** on its own when you want to build a concrete behaviour test-first, and **`/code-review`** on its own when you want a two-axis review (Standards + Spec) of a branch or PR against a fixed point.
 
    When the work goes up as a pull request, **`/pr`** shapes the body: the smallest visual that shows the change, before/after evidence that it works, and a one-way or two-way door call. It's model-invoked, so the agent reaches for it whenever it writes a PR.
 

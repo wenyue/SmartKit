@@ -12,7 +12,7 @@
 +   - **No** → Give the task directly to [SmartKit Implement](../implement/SKILL.md) in the same context window.
 
 -   Either way, the code gets built by driving **`/tdd`** (one red-green slice at a time) and closes out with **`/code-review`**, a two-axis review (Standards + Spec) of the diff. `/implement` runs both per ticket; `/implement-spec`'s implementers each drive `/tdd`, and it runs one `/code-review` over the integration branch. Reach for **`/tdd`** on its own when you just want to build a concrete behaviour test-first without a full spec, and **`/code-review`** on its own whenever you want to review a branch or PR against a fixed point.
-+   Implement uses self-checks for simple changes, independent review for ordinary changes, and independent review of the integrated result for complex builds. Reach for **`/tdd`** on its own when you want to build a concrete behaviour test-first, and **`/code-review`** on its own when you want a two-axis review (Standards + Spec) of a branch or PR against a fixed point.
++   Implement verifies each change and coordinates workers for complex builds. Add independent review when required or when a reviewer can assess meaningful risks in the result. Reach for **`/tdd`** on its own when you want to build a concrete behaviour test-first, and **`/code-review`** on its own when you want a two-axis review (Standards + Spec) of a branch or PR against a fixed point.
 
     When the work goes up as a pull request, **`/pr`** shapes the body: the smallest visual that shows the change, before/after evidence that it works, and a one-way or two-way door call. It's model-invoked, so the agent reaches for it whenever it writes a PR.
 
