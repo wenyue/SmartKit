@@ -510,11 +510,11 @@ class PluginManifestTest(unittest.TestCase):
             {'id': 'smartkit/implement', 'path': 'implement'},
             load_json('skills/registry.json')['custom'],
         )
-        prose = '\n'.join(
-            line for line in rule.read_text(encoding='utf-8').splitlines()
-            if not line.lstrip().startswith('|')
-        )
-        self.assertIn((entry, ''), markdown_link_targets(prose, rule, {}))
+        lines = rule.read_text(encoding='utf-8').splitlines()
+        prose = '\n'.join(line for line in lines if not line.lstrip().startswith('|'))
+        table = '\n'.join(line for line in lines if line.lstrip().startswith('|'))
+        self.assertIn('load and apply `smartkit:implement`', prose)
+        self.assertIn((entry, ''), markdown_link_targets(table, rule, {}))
         frontmatter = entry.read_text(encoding='utf-8').split('---', 2)[1]
         self.assertNotIn('disable-model-invocation: true', frontmatter)
 

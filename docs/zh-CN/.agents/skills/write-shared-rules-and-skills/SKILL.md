@@ -5,7 +5,7 @@ description: 编写或修订一份可跨项目使用的 SmartKit Rule 或 Skill�
 
 # 编写共享 Rules 和 Skills
 
-确认一个产物具备在受支持项目间使用的依据，将写作和审查委托给 [Write Rules and Skills](../../../skills/write-rules-and-skills/SKILL.md)，再验证返回证据是否闭合其可移植性义务。
+确认一个产物具备在受支持项目间使用的依据，将写作和审查委托给 `smartkit:write-rules-and-skills`，再验证返回证据是否闭合其可移植性义务。
 
 核心判断是：哪些含义属于共享产物，哪些事实属于目标项目。公开工作流负责写作和审查机制。
 

@@ -33,7 +33,7 @@ disable-model-invocation: true
 
 ### 用户尚未选择操作时
 
-先确定本地状态，再推荐操作。使用 [维护项目配置](../maintain-project-config/SKILL.md)，了解绑定、快照和本地同步记录证据，然后在获取来源或改变项目输入前运行以下只读检查：
+先确定本地状态，再推荐操作。使用 `maintain-project-config`，了解绑定、快照和本地同步记录证据，然后在获取来源或改变项目输入前运行以下只读检查：
 
 ```text
 python "<skill-root>/scripts/workflow.py" inspect --help
@@ -54,7 +54,7 @@ python "<maintain>" inspect --target "<target-root>"
 
 ## 2. 确定项目状态及其维护模式 <a id="2-establish-project-state-and-its-maintenance-mode"></a>
 
-选定的初始化、升级或迁移路径，从这里的只读迁移检查开始。阅读 [完整会话协议](references/session-protocol.md)，了解效果权限、Matt 上下文、SmartKit 来源选择和恢复；阅读 [项目迁移](references/migrations.md)，了解基线和发布义务；使用 [维护项目配置](../maintain-project-config/SKILL.md)，了解配置来源绑定、私有仓库访问、应用、发布和 Wiki 维护。Setup 按已接受的范围和顺序调用维护 Skill 执行选定的配置操作。
+选定的初始化、升级或迁移路径，从这里的只读迁移检查开始。阅读 [完整会话协议](references/session-protocol.md)，了解效果权限、Matt 上下文、SmartKit 来源选择和恢复。阅读 [项目迁移](references/migrations.md)，了解基线和发布义务。在 Setup 已接受的范围和顺序内，调用 `maintain-project-config` 执行选定的配置操作。该 Skill 涵盖配置来源绑定、私有仓库访问、应用、发布和 Wiki 维护。
 
 先运行 setup 检查。复用操作选择阶段仍然有效的结果，并在输入改变后刷新受影响的检查结果。命令帮助说明报告的检查和退出码：
 
@@ -244,7 +244,7 @@ Wiki 沿用所选项目的维护绑定。确认 Git 根目录写入已获授权�
 
 ### 生成 Wiki 或完成交接
 
-发起生成前，保存恢复记录。记录 Setup 目标、Wiki 根目录和工作树的 Git 目录、没有可用基线的证据、绑定和获准操作、调用前的队列状态、预定模式、语言和调用时间。调用随附的 [OpenWiki Skill](../../../../skills/openwiki/SKILL.md) 时，传入项目目标、Wiki 根目录、绑定、当前维护证据、仅本地结果的限制，以及恢复记录由 Setup 管理的信息。任何备份写入之前，OpenWiki 先把已验证的生成结果交还 Setup。OpenWiki 启动或续跑时，记录运行 ID。归属明确的活动队列应在其原工作树续跑，完成后再执行任何 Wiki 备份操作。如果已有操作者，等待其完成。验证完成状态已持久保存，且英文 Wiki 可用，必要时完成英文补充更新。
+发起生成前，保存恢复记录。记录 Setup 目标、Wiki 根目录和工作树的 Git 目录、没有可用基线的证据、绑定和获准操作、调用前的队列状态、预定模式、语言和调用时间。调用 `smartkit:openwiki` 时，传入项目目标、Wiki 根目录、绑定、当前维护证据、仅本地结果的限制，以及恢复记录由 Setup 管理的信息。任何备份写入之前，OpenWiki 先把已验证的生成结果交还 Setup。OpenWiki 启动或续跑时，记录运行 ID。归属明确的活动队列应在其原工作树续跑，完成后再执行任何 Wiki 备份操作。如果已有操作者，等待其完成。验证完成状态已持久保存，且英文 Wiki 可用，必要时完成英文补充更新。
 
 仓库模式下，按 [确认 OpenWiki 备份](references/confirm-wiki-backup.md) 处理尚未确定的文件选择。在使用 `--accept-plan` 保存前，将 `wiki save` 的计划 JSON 和已接受的文件选择保留在恢复记录中。重试时，用原计划确认哪些字节已保存，以及还有哪些同步记录或发布工作待完成。需要发布时，使用 `wiki publish --plan` 发布已验证的结果。保留需要续接的提交或已接受的仅本地结果例外。验证适用的交接完成，或完成记录中的普通配置工作并确认复用的 Wiki 可用后，再清除恢复记录。
 
@@ -265,7 +265,7 @@ Wiki 沿用所选项目的维护绑定。确认 Git 根目录写入已获授权�
 
 ## 本地同步 <a id="local-synchronization"></a>
 
-使用已加载插件中的 `<maintain>`，通过[维护项目配置](../maintain-project-config/SKILL.md)执行选定的同步操作。这些命令使用维护拥有的引擎；setup 工作流中的 `project-config`、`sync-project` 和 `sync-project-rules` 阶段仍是转发至同一所有者的入口。此路径不执行获取、生成、模型评估、蓝图/共享/外部更新或 CodeGraph 准备。“所有权”定义前置条件及保留边界；`clean` 只证明配置收敛。
+使用已加载插件中的 `<maintain>`，通过 `maintain-project-config` 执行选定的同步操作。这些命令使用维护拥有的引擎；setup 工作流中的 `project-config`、`sync-project` 和 `sync-project-rules` 阶段仍是转发至同一所有者的入口。此路径不执行获取、生成、模型评估、蓝图/共享/外部更新或 CodeGraph 准备。“所有权”定义前置条件及保留边界；`clean` 只证明配置收敛。
 
 1. 检查请求的范围：
 

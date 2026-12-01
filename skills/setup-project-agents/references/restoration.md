@@ -1,6 +1,6 @@
 # Restore Local Configuration
 
-Read this guide after the Setup entry selects restoration. Reuse its resolved `<skill-root>`, `<maintain>` and `<target-root>`, its Ownership guidance, and the accepted operation scope. This route recovers lost or changed local configuration or applies configuration-repository changes, in new checkouts or already configured projects. Use [Maintain Project Config](../../maintain-project-config/SKILL.md) for binding, backup scope, restoration, Git exclusions and failure recovery. Request restoration for the selected target and scope. This route needs neither full-session preflight nor Matt context, migrations, custom-Agent reassessment or generated authoring.
+Read this guide after the Setup entry selects restoration. Reuse its resolved `<skill-root>`, `<maintain>` and `<target-root>`, its Ownership guidance, and the accepted operation scope. This route recovers lost or changed local configuration or applies configuration-repository changes, in new checkouts or already configured projects. Use `maintain-project-config` for binding, backup scope, restoration, Git exclusions and failure recovery. Request restoration for the selected target and scope. This route needs neither full-session preflight nor Matt context, migrations, custom-Agent reassessment or generated authoring.
 
 1. **Establish which backup to use.** Reuse still-current local findings from operation selection in the Setup entry, or inspect the selected checkout when those findings are unavailable or stale:
 
