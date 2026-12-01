@@ -41,6 +41,8 @@ When the host supports model choice, select a suitable implementation model, nor
 
 Adjust private implementation details and recover from ordinary setbacks within the agreed goal, interfaces, and permissions. After a failed attempt, retry only when new evidence or a reasoned change in approach supports it. If a command times out or a worker's status is uncertain, inspect the original operation and its output. Use its confirmed final status and result as completion evidence. Before retrying, confirm it ended and repetition is safe.
 
+If a blocked worker lacks context the parent already has, give the missing source or decision to the same worker. If evidence shows the assignment exceeds the model's capability, narrow or split the assignment while preserving the agreed scope, or reassign it to a suitable, more capable model when available and authorized. Preserve the worker's changes and evidence during recovery, and apply the retry checks above before repeating work.
+
 If no safe path remains within the agreement, or implementation reveals a need to revise the agreed goal or interfaces, pause affected edits, dispatch, and integration. Adding an unplanned key class that changes the agreed division of responsibilities is an interface change. A worker reports to the parent, who also pauses dependent workers. Continue only authorized work whose goal, inputs, and interfaces demonstrably still hold.
 
 The parent gives the user the specific obstacle or proposed change, evidence, consequences, feasible options and trade-offs, a recommendation, and the conditions for resuming. Ask how to proceed and wait for explicit direction. Update affected agreements, worker briefs, and verification plans as needed, then recheck readiness and permission before resuming.
