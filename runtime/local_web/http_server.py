@@ -73,25 +73,30 @@ class WebHandler(BaseHTTPRequestHandler):
                 self.respond(404, b"Not found")
                 return
             if path in ("/diff", "/diff/html"):
+                # Only an explicit top-level browser navigation may leave the local service.
+                redirect_published = (self.headers.get("Sec-Fetch-User") == "?1"
+                                      and self.headers.get("Sec-Fetch-Mode") == "navigate"
+                                      and self.headers.get("Sec-Fetch-Dest") == "document")
                 try:
                     target = diff.target_from_query(parsed.query)
                 except ForeignWorktree as error:
-                    body = diff.render_unavailable(error.fields, "此工作区路径不适用于本机。")
-                    self.respond(200, body, "text/html; charset=utf-8")
-                    return
+                    page = diff.unavailable_page(error.fields, "此工作区路径不适用于本机。",
+                                                 redirect_published=redirect_published)
                 except ValueError as error:
                     self.respond(400, str(error).encode("utf-8"))
                     return
-                # An untrusted preview can navigate, despite its blocked fetch access.
-                automatic = (self.headers.get("Sec-Fetch-User") == "?1"
-                             or self.headers.get("Sec-Fetch-Site") in ("none", "same-origin"))
-                try:
-                    page = diff.render_page(target, html_only=path.endswith("/html"), automatic=automatic)
-                except OSError as error:
-                    code = 404 if isinstance(error, FileNotFoundError) else 409
-                    body = diff.render_unavailable(target.fields(), str(error))
-                    self.respond(code, body, "text/html; charset=utf-8")
-                    return
+                else:
+                    # An untrusted preview can navigate, despite its blocked fetch access.
+                    automatic = (self.headers.get("Sec-Fetch-User") == "?1"
+                                 or self.headers.get("Sec-Fetch-Site") in ("none", "same-origin"))
+                    try:
+                        page = diff.render_page(target, html_only=path.endswith("/html"), automatic=automatic,
+                                                redirect_published=redirect_published)
+                    except OSError as error:
+                        code = 404 if isinstance(error, FileNotFoundError) else 409
+                        body = diff.render_unavailable(target.fields(), str(error))
+                        self.respond(code, body, "text/html; charset=utf-8")
+                        return
                 if page.redirect:
                     self.send_response(303)
                     self.send_header("Location", page.redirect)
