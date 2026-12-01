@@ -75,7 +75,7 @@ For a current PR, when a verified existing branch is behind and a fast-forward c
 
 When several workspaces qualify for Use, list their concrete paths while retaining the other routes. Ask for a path only after Use is selected and the path remains ambiguous; that question must not select Use for the user. Offer no Stop or Cancel choice, and do not select a route merely because it is recommended or the only one available. If no useful route is verified, ask the specific user-owned fact that could establish one or report the actual limitation without a fabricated menu. Independently verified PR evidence may still provide Snapshot when local identity or alignment is unresolved.
 
-After Create is selected, use `create-worktree` with the user's clean choice and immutable base. Use its `ready` or `non-ready` result for creation and environment readiness. On `ready`, apply any tracking change authorized by the selected plan and verify the actual mapping along with the other requirements below. Reuse existing choices and resolve only outstanding decisions. No route authorizes unstated synchronization, history rewriting, or publication.
+After Create is selected, use `smartkit:create-worktree` with the user's clean choice and immutable base. Use its `ready` or `non-ready` result for creation and environment readiness. On `ready`, apply any tracking change authorized by the selected plan and verify the actual mapping along with the other requirements below. Reuse existing choices and resolve only outstanding decisions. No route authorizes unstated synchronization, history rewriting, or publication.
 
 ## Verify before reviewing
 

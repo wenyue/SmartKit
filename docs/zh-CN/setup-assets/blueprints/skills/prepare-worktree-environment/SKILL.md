@@ -7,7 +7,7 @@ description: 在已选定的 linked Git worktree 创建后首次使用、有证�
 
 ## 目的与证据
 
-对于独立创建或修订 `.agents/skills/prepare-worktree-environment/SKILL.md` 的请求，使用 `write-rules-and-skills` 编写一份归目标仓库所有、由模型调用的 Skill，供 Agent 准备所属工作流已经选定的确切 linked worktree。它提供仓库特定的环境准备和仅针对环境的结果。`create-worktree` 将此证据与当前选择及工作空间状态结合，判断即时就绪；它不运行项目基线检查。后续生命周期所有者重建当前状态，并在自身明确授权下行动。
+对于独立创建或修订 `.agents/skills/prepare-worktree-environment/SKILL.md` 的请求，使用 `smartkit:write-rules-and-skills` 编写一份归目标仓库所有、由模型调用的 Skill，供 Agent 准备所属工作流已经选定的确切 linked worktree。它提供仓库特定的环境准备和仅针对环境的结果。`smartkit:create-worktree` 将此证据与当前选择及工作空间状态结合，判断即时就绪；它不运行项目基线检查。后续生命周期所有者重建当前状态，并在自身明确授权下行动。
 
 使用 `name: prepare-worktree-environment`，保持模型调用启用。将 [fixed-content.json](../../../../../../setup-assets/blueprints/skills/prepare-worktree-environment/fixed-content.json) 和本目录的来源文件作为固定内容输入交给公共 writer：蓝图的 `description` 原样复制到目标 Skill，[目标元数据](../../../../../../setup-assets/blueprints/skills/prepare-worktree-environment/target/agents/openai.yaml) 提供六个界面字段，[图标](../../../../../../setup-assets/blueprints/skills/prepare-worktree-environment/target/assets/icon.svg) 提供打包资源。保留独立元数据字段和有效项目补充。蓝图及这些来源可以独立于 Setup 与 writer 配合使用。
 
@@ -72,7 +72,7 @@ Author 可以查看合格目标证据，运行所有者支持的只读或非修�
 
 公共 writer 负责编写角色、审查、Candidate 证据和终止结果。以下要求为编写出的目标 Skill 提供任务特定的验收条件。每个受支持的运行时输入必须恰好选出一个环境结果，每项已接受义务都需要证据。运行每项适用、由所有者支持的确定性非修复检查；省略某项检查需要合格证据证明其不适用。
 
-将产生效果的验收绑定到覆盖实际根目录、创建和清理损失及准备效果范围的已接受权限；复用已覆盖这些效果的权限。对于新增或修改的目标准备脚本，验收必须执行真实目标仓库的完整生命周期。让冻结的 Candidate 及其脚本在真实目标仓库中一个获准隔离测试来源内可被 `create-worktree` 发现，并记录该调用如何绑定到此指纹。调用 `create-worktree` 创建专用测试工作树，并实际调用此 Candidate 的环境 Skill。观察创建过程、准备调用和功能性就绪，以及 `create-worktree` 对同一根目录返回的最终 `ready` 结果。随后，在已接受的明确丢弃权限覆盖测试所属状态的前提下调用 `finish-worktree`，验证工作树和临时分支已移除，并通过所有者支持的方式清理测试所属进程和资源。保留损失边界外的共享缓存和资源。工作树创建和结束仍归对应 Skills 负责，环境资源清理仍归其声明的所有者负责。
+将产生效果的验收绑定到覆盖实际根目录、创建和清理损失及准备效果范围的已接受权限；复用已覆盖这些效果的权限。对于新增或修改的目标准备脚本，验收必须执行真实目标仓库的完整生命周期。让冻结的 Candidate 及其脚本在真实目标仓库中一个获准隔离测试来源内可被 `smartkit:create-worktree` 发现，并记录该调用如何绑定到此指纹。调用 `smartkit:create-worktree` 创建专用测试工作树，并实际调用此 Candidate 的环境 Skill。观察创建过程、准备调用和功能性就绪，以及 `smartkit:create-worktree` 对同一根目录返回的最终 `ready` 结果。随后，在已接受的明确丢弃权限覆盖测试所属状态的前提下调用 `smartkit:finish-worktree`，验证工作树和临时分支已移除，并通过所有者支持的方式清理测试所属进程和资源。保留损失边界外的共享缓存和资源。工作树创建和结束仍归对应 Skills 负责，环境资源清理仍归其声明的所有者负责。
 
 模拟命令、脚本语法检查、手动准备的工作树，或创建后单独调用准备流程，都不能替代完整调用链证据。脚本未变化时，在有代表性的 linked worktree 中执行默认环境路径，或复用仍然适用且绑定到已审查 Candidate 的证据。每种情形都必须证明在变更前拒绝主检出。记录指纹、真实仓库和测试来源、确切调用与结果、效果前基线、功能证据、环境 Git 保留、生命周期效果、清理和保留状态。证明测试未改变原检出的 HEAD、分支、完整索引，以及已跟踪、未跟踪和 ignored 内容。生命周期失败、中断、不确定或清理不完整时，验收不能通过；保留诊断和部分状态，只完成安全且获准的清理，不掩盖原始失败。
 

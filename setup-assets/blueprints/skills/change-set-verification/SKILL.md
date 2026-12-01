@@ -7,7 +7,7 @@ description: Verify a coherent completed change set with scoped normalization an
 
 ## Purpose and evidence
 
-For an independent request to create or revise `.agents/skills/change-set-verification/SKILL.md`, use `write-rules-and-skills` to produce one target-owned, model-invoked Skill for an Agent, including the repository's `change-set-verifier`, to verify a coherent completed implementation checkpoint before handoff. It owns mechanical normalization, sufficient verification, and an evidence-backed verdict. Implementation and debugging stay with their current owner until a new completed checkpoint exists.
+For an independent request to create or revise `.agents/skills/change-set-verification/SKILL.md`, use `smartkit:write-rules-and-skills` to produce one target-owned, model-invoked Skill for an Agent, including the repository's `change-set-verifier`, to verify a coherent completed implementation checkpoint before handoff. It owns mechanical normalization, sufficient verification, and an evidence-backed verdict. Implementation and debugging stay with their current owner until a new completed checkpoint exists.
 
 Use `name: change-set-verification` and omit `disable-model-invocation`. Supply [fixed-content.json](fixed-content.json) and this directory's source files to the public writer as fixed-content inputs: the blueprint's `description` is copied unchanged into the target Skill, [target metadata](target/agents/openai.yaml) supplies its six interface fields, and [the icon](target/assets/icon.svg) supplies its packaged asset. Preserve independent metadata fields and valid project additions. The blueprint and these sources work with the writer independently of Setup.
 

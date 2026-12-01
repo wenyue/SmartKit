@@ -33,7 +33,7 @@ When a requested or unsolicited restatement is visible in the receiving session,
 
 Send short messages directly. When the recipient must take over several steps, recover the reasons behind key decisions, or review multiple pieces of evidence, prepare a handoff document and reference it in the message. Keep the latest decisions, the clear next action, and any authorization actually granted by the user in the message itself.
 
-Use `handoff` to prepare the document when the user explicitly invokes that Skill for this transfer. Otherwise, reuse a suitable existing handoff or write one as part of preparing the message. Capture the detailed background, progress, and evidence the recipient needs to resume. Redact sensitive information and refer to existing artifacts by path or URL without copying their contents.
+Use `smartkit:handoff` to prepare the document when the user explicitly invokes that Skill for this transfer. Otherwise, reuse a suitable existing handoff or write one as part of preparing the message. Capture the detailed background, progress, and evidence the recipient needs to resume. Redact sensitive information and refer to existing artifacts by path or URL without copying their contents.
 
 Before sending the reference, verify the recipient can open the document. A temporary path on the sender's host may be invisible from another host. If the original location is inaccessible, use an authorized shared path or link and verify access there. If document preparation or access remains blocked, identify the gap and send any independently usable part of the message that you are authorized to share.
 

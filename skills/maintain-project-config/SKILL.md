@@ -53,7 +53,7 @@ git -C "<target-root>" check-ignore -v -- "<configuration-path>"
 
 ## Edit and verify in the project
 
-If initialization would replace existing configuration, obtain the [user's replacement decision](#inspect-or-choose-a-binding) before editing. Use the project's actual files and evidence. For a Rule or Skill revision, use those files as the Candidate for `write-rules-and-skills`. Run applicable checks and render only when required. A conflicting or unavailable backup need not stop independent authorized local work.
+If initialization would replace existing configuration, obtain the [user's replacement decision](#inspect-or-choose-a-binding) before editing. Use the project's actual files and evidence. For a Rule or Skill revision, use those files as the Candidate for `smartkit:write-rules-and-skills`. Run applicable checks and render only when required. A conflicting or unavailable backup need not stop independent authorized local work.
 
 Use `sync-project` for established local configuration or `sync-project-rules` for only the generated Project rules section. The `ruleEntry` setting selects `AGENTS.md` or `AGENTS.local.md`. Both use existing inputs and ownership checks. For authorized rendering, use the applicable command below.
 

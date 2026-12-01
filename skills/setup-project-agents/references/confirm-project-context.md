@@ -1,6 +1,6 @@
 # Complete project context
 
-Read this after Setup establishes the maintenance source and reports missing project context. Inspect the business target for project decisions and the authoritative authoring location for existing content. Both local modes author in the project. Repository mode authors in the selected source entry and applies accepted changes through the maintenance route. Resolve any backup-scope addition through [Confirm configuration changes](confirm-configuration-changes.md). Full setup requires the bundled `triage` Skill. Report a missing copy as an incomplete plugin distribution and leave dependent setup pending.
+Read this after Setup establishes the maintenance source and reports missing project context. Inspect the business target for project decisions and the authoritative authoring location for existing content. Both local modes author in the project. Repository mode authors in the selected source entry and applies accepted changes through the maintenance route. Resolve any backup-scope addition through [Confirm configuration changes](confirm-configuration-changes.md). Full setup requires the bundled `smartkit:triage` Skill. Report a missing copy as an incomplete plugin distribution and leave dependent setup pending.
 
 ## Link existing project documents
 

@@ -33,7 +33,7 @@ Keep an operation already chosen in the conversation and any stated scope limit.
 
 ### When the user has not chosen an operation
 
-Establish local state before recommending one. Use `maintain-project-config` for binding, snapshot and local-receipt evidence, then run these read-only inspections before fetching sources or changing project inputs:
+Establish local state before recommending one. Use `smartkit:maintain-project-config` for binding, snapshot and local-receipt evidence, then run these read-only inspections before fetching sources or changing project inputs:
 
 ```text
 python "<skill-root>/scripts/workflow.py" inspect --help
@@ -54,7 +54,7 @@ Inspection failures block only decisions that need the missing evidence. Report 
 
 ## 2. Establish project state and its maintenance mode
 
-The selected initialization, upgrade or migration route starts here with a read-only migration gate. Read [Full Session Protocol](references/session-protocol.md) for effect authority, Matt context, SmartKit source selection and recovery and [Project Migrations](references/migrations.md) for baseline and release obligations. Apply `maintain-project-config` to the selected configuration operation within Setup's accepted scope and order. It covers configuration-source binding, private repository access, application, publication and Wiki maintenance.
+The selected initialization, upgrade or migration route starts here with a read-only migration gate. Read [Full Session Protocol](references/session-protocol.md) for effect authority, Matt context, SmartKit source selection and recovery and [Project Migrations](references/migrations.md) for baseline and release obligations. Apply `smartkit:maintain-project-config` to the selected configuration operation within Setup's accepted scope and order. It covers configuration-source binding, private repository access, application, publication and Wiki maintenance.
 
 Run setup inspection first. Reuse still-current results from operation selection, and refresh affected findings after inputs change. Command help explains the reported checks and exits:
 
@@ -265,7 +265,7 @@ Report full Setup complete when the configuration work required by the gate, app
 
 ## Local synchronization
 
-For the selected synchronization operation, use `maintain-project-config` with `<maintain>` from the loaded plugin. These commands use the maintenance-owned engine; setup's `project-config`, `sync-project` and `sync-project-rules` workflow phases remain forwarding entry points to that same owner. This route performs no fetch, generation, model assessment, blueprint/shared/external refresh or CodeGraph preparation. Ownership defines the prerequisites and retained boundaries; `clean` establishes configuration convergence only.
+For the selected synchronization operation, use `smartkit:maintain-project-config` with `<maintain>` from the loaded plugin. These commands use the maintenance-owned engine; setup's `project-config`, `sync-project` and `sync-project-rules` workflow phases remain forwarding entry points to that same owner. This route performs no fetch, generation, model assessment, blueprint/shared/external refresh or CodeGraph preparation. Ownership defines the prerequisites and retained boundaries; `clean` establishes configuration convergence only.
 
 1. Check the requested scope:
 

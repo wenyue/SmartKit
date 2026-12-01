@@ -2,7 +2,7 @@
 
 Judge whether the artifact helps its intended reader understand and perform the task. Apply the [common Reviewer conduct](reviewer.md). Change judges preservation across versions; Correctness judges final intent and behavioral correctness.
 
-Read the complete current Candidate, purpose and readers, accepted expression constraints, and relevant domain and owner evidence. For revisions, read the baseline, diff, accepted scope, and preservation decisions too. Read authoritative `writing-for-agents` and, for a Skill, `SKILL-MECHANICS.md`. Use actual sources to establish what the artifact can rely on; the Author's writing method is not a review dependency.
+Read the complete current Candidate, purpose and readers, accepted expression constraints, and relevant domain and owner evidence. For revisions, read the baseline, diff, accepted scope, and preservation decisions too. Load and apply the authoritative copy of `smartkit:writing-for-agents`. For a Skill Candidate, also read that guide's `SKILL-MECHANICS.md`. Use actual sources to establish what the artifact can rely on; the Author's writing method is not a review dependency.
 
 Review the whole artifact while focusing on the diff and its consequences. The wider reading establishes whether the changed design works in context; it does not expand the Candidate, editing authority, or required checks to unrelated resources.
 

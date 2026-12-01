@@ -2,7 +2,7 @@
 
 判断工件是否帮助目标读者理解并执行任务。应用[公共 Reviewer 行为要求](reviewer.md)。Change 判断跨版本保留情况；Correctness 判断最终意图和行为正确性。
 
-阅读完整的当前 Candidate、目的与读者、已接受的表达约束，以及相关领域和所有者证据。对于修订，还要阅读基线、diff、已接受范围和保留决定。阅读权威的 `writing-for-agents`；对于 Skill，还要阅读 `SKILL-MECHANICS.md`。依据实际来源确定工件可以依赖什么；Author 的写作方法不是审查依赖。
+阅读完整的当前 Candidate、目的与读者、已接受的表达约束，以及相关领域和所有者证据。对于修订，还要阅读基线、diff、已接受范围和保留决定。加载并应用 `smartkit:writing-for-agents` 的权威副本。如果 Candidate 是 Skill，还要阅读该指南的 `SKILL-MECHANICS.md`。依据实际来源确定工件可以依赖什么；Author 的写作方法不是审查依赖。
 
 审查整个工件，同时聚焦差异及其影响。更大范围的阅读用于判断变更后的设计放在上下文中是否可行；它不会把 Candidate、编辑权限或必要检查扩展到无关资源。
 

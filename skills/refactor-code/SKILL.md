@@ -25,7 +25,7 @@ First determine whether the request is a bounded refactor, using authorized repo
 | Open-ended search for architectural opportunities | Return **Redirected** with only the confirmed search scope and outcome for the user to invoke; do not start the search here. |
 | Non-rename change to caller-visible behavior or an external contract | Return **Out of Scope**, identifying the target, evidence of the observable or contract change, and required outcome. This includes public-interface, persistence, protocol, integration, and user-visible behavior changes. |
 
-A concrete refactor can still contain a genuine design question. Use the model-invoked `codebase-design` for a material unresolved interface, seam, adapter, or test-surface choice only when established repository evidence and ordinary in-scope judgment cannot settle it. Reconcile its result with repository evidence before continuing. A result requiring a non-rename change to caller-visible behavior or an external contract is **Out of Scope**.
+A concrete refactor can still contain a genuine design question. Use the model-invoked `smartkit:codebase-design` for a material unresolved interface, seam, adapter, or test-surface choice only when established repository evidence and ordinary in-scope judgment cannot settle it. Reconcile its result with repository evidence before continuing. A result requiring a non-rename change to caller-visible behavior or an external contract is **Out of Scope**.
 
 **Redirected**, **Out of Scope**, and pre-write **Blocked** results perform no write. When classification or a returned design depends on unavailable material, return **Blocked** with the exact missing evidence.
 

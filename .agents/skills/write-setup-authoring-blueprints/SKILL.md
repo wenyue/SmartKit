@@ -5,11 +5,11 @@ description: Write or revise project authoring blueprints under setup-assets/blu
 
 # Write Project Authoring Blueprints
 
-Write the blueprint set that turns accepted intent into useful project Rules and Skills. Each blueprint describes one future target: its reader's job, the project evidence that shapes it, the content that matters, and how that content should evolve. The public `write-rules-and-skills` Skill authors and reviews each future Candidate. Support standalone writer invocation and Setup's use of the same blueprint inputs.
+Write the blueprint set that turns accepted intent into useful project Rules and Skills. Each blueprint describes one future target: its reader's job, the project evidence that shapes it, the content that matters, and how that content should evolve. The public `smartkit:write-rules-and-skills` Skill authors and reviews each future Candidate. Support standalone writer invocation and Setup's use of the same blueprint inputs.
 
 A blueprint owns its future target's task: purpose and boundaries, project evidence, required behavior, task-specific acceptance, fixed sources, and refresh preferences. Give concrete direction for open choices while leaving composition and ordinary reasoning to the future Author. Include a procedure the future target must teach when order affects behavior. Keep common authoring and dependency policies with their canonical owners, and invocation scheduling, set order, script mechanics, and retries with their callers or runtime owners. State target-specific requirements and differences without repeating those shared definitions or protocols.
 
-Read checkout-authoritative `writing-for-agents` before writing. The sequence below governs this authoring run; it is not an outline for every blueprint.
+Read checkout-authoritative `smartkit:writing-for-agents` before writing. The sequence below governs this authoring run; it is not an outline for every blueprint.
 
 ## 1. Establish the targets and writing authority
 
