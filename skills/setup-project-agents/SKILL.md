@@ -33,7 +33,7 @@ Keep an operation already chosen in the conversation and any stated scope limit.
 
 ### When the user has not chosen an operation
 
-Establish local state before recommending one. Use [Maintain Project Config](../maintain-project-config/SKILL.md) for binding, snapshot and local-receipt evidence, then run these read-only inspections before fetching sources or changing project inputs:
+Establish local state before recommending one. Use `maintain-project-config` for binding, snapshot and local-receipt evidence, then run these read-only inspections before fetching sources or changing project inputs:
 
 ```text
 python "<skill-root>/scripts/workflow.py" inspect --help
@@ -54,7 +54,7 @@ Inspection failures block only decisions that need the missing evidence. Report 
 
 ## 2. Establish project state and its maintenance mode
 
-The selected initialization, upgrade or migration route starts here with a read-only migration gate. Read [Full Session Protocol](references/session-protocol.md) for effect authority, Matt context, SmartKit source selection and recovery; [Project Migrations](references/migrations.md) for baseline and release obligations; and [Maintain Project Config](../maintain-project-config/SKILL.md) for configuration-source binding, private repository access, application, publication and Wiki maintenance. Invoke the maintenance Skill for the selected configuration operation within Setup's accepted scope and order.
+The selected initialization, upgrade or migration route starts here with a read-only migration gate. Read [Full Session Protocol](references/session-protocol.md) for effect authority, Matt context, SmartKit source selection and recovery and [Project Migrations](references/migrations.md) for baseline and release obligations. Apply `maintain-project-config` to the selected configuration operation within Setup's accepted scope and order. It covers configuration-source binding, private repository access, application, publication and Wiki maintenance.
 
 Run setup inspection first. Reuse still-current results from operation selection, and refresh affected findings after inputs change. Command help explains the reported checks and exits:
 
@@ -244,7 +244,7 @@ On the skipped-migration route without verified local finish evidence, establish
 
 ### Generate or finish the handoff
 
-Before dispatch, save the recovery note with the Setup target, Wiki root and worktree Git directory, evidence that a usable baseline was absent, binding and authorized effects, and the prior queue state, intended mode, language and dispatch time. Pass the project target, Wiki root, binding, current maintenance evidence, any local-result limit and Setup ownership of the note to the bundled [OpenWiki Skill](../openwiki/SKILL.md). OpenWiki returns verified generation to Setup before any backup write. Record the run ID when OpenWiki starts or resumes. Resume an attributable active queue in its worktree before any Wiki backup operations. Wait for an existing operator. Verify durable completion and usable English output, including any required English follow-up.
+Before dispatch, save the recovery note with the Setup target, Wiki root and worktree Git directory, evidence that a usable baseline was absent, binding and authorized effects, and the prior queue state, intended mode, language and dispatch time. Pass the project target, Wiki root, binding, current maintenance evidence, any local-result limit and Setup ownership of the note to `smartkit:openwiki`. OpenWiki returns verified generation to Setup before any backup write. Record the run ID when OpenWiki starts or resumes. Resume an attributable active queue in its worktree before any Wiki backup operations. Wait for an existing operator. Verify durable completion and usable English output, including any required English follow-up.
 
 In repository mode, use [Confirm the OpenWiki backup](references/confirm-wiki-backup.md) for any unresolved file-selection decision. Retain the `wiki save` plan JSON and the accepted file selection in the note before saving with `--accept-plan`. On retry, use the original plan to identify already saved bytes and pending receipt or publication work. Publish the verified result with `wiki publish --plan` when required. Carry forward a retained commit or accepted local-result exception. Clear the recovery note only after verifying the applicable handoff, or after completing the recorded ordinary work and verifying a reused Wiki.
 
@@ -265,7 +265,7 @@ Report full Setup complete when the configuration work required by the gate, app
 
 ## Local synchronization
 
-For the selected synchronization operation, use [Maintain Project Config](../maintain-project-config/SKILL.md) with `<maintain>` from the loaded plugin. These commands use the maintenance-owned engine; setup's `project-config`, `sync-project` and `sync-project-rules` workflow phases remain forwarding entry points to that same owner. This route performs no fetch, generation, model assessment, blueprint/shared/external refresh or CodeGraph preparation. Ownership defines the prerequisites and retained boundaries; `clean` establishes configuration convergence only.
+For the selected synchronization operation, use `maintain-project-config` with `<maintain>` from the loaded plugin. These commands use the maintenance-owned engine; setup's `project-config`, `sync-project` and `sync-project-rules` workflow phases remain forwarding entry points to that same owner. This route performs no fetch, generation, model assessment, blueprint/shared/external refresh or CodeGraph preparation. Ownership defines the prerequisites and retained boundaries; `clean` establishes configuration convergence only.
 
 1. Check the requested scope:
 

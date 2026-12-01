@@ -5,7 +5,7 @@ description: Author or revise one portable cross-project SmartKit Rule or Skill.
 
 # Write Shared Rules and Skills
 
-Qualify one artifact for use across its supported projects, delegate writing and review to [Write Rules and Skills](../../../skills/write-rules-and-skills/SKILL.md), and verify that the returned evidence closes its portability obligations.
+Qualify one artifact for use across its supported projects, delegate writing and review to `smartkit:write-rules-and-skills`, and verify that the returned evidence closes its portability obligations.
 
 The central judgment is which meaning belongs to the shared artifact and which facts belong to a target project. The public workflow owns authoring and review mechanics.
 

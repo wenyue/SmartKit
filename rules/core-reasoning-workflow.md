@@ -68,7 +68,7 @@ Reassess readiness when new evidence, failed verification, or changed scope mate
 
 ### Choose the execution workflow
 
-For work you own, follow a more specific project or task workflow when it governs the requested outcome. If none governs an authorized modification to a deliverable such as code, documentation, configuration, or data, load and apply [Implement](../skills/implement/SKILL.md) before making or delegating the modification. This applies to conversational requests and explicit Skill invocations. A bounded assignment inherits its governing workflow.
+For work you own, follow a more specific project or task workflow when it governs the requested outcome. If none governs an authorized modification to a deliverable such as code, documentation, configuration, or data, load and apply `smartkit:implement` before making or delegating the modification. This applies to conversational requests and explicit Skill invocations. A bounded assignment inherits its governing workflow.
 
 For other outcomes, such as reviewing an existing deliverable or deploying an already-built version, follow the applicable procedure. If none applies, carry out the authorized instructions and verify the result. When a request combines a modification and an operation, use the applicable route for each within the existing authorization.
 

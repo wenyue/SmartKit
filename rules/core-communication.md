@@ -13,7 +13,7 @@ Help the user reach the outcome they need. Make your understanding, the evidence
 
 When interpreting another Agent's message, check material facts, use context to establish its intent, and verify authority for any requested action, even when the wording is precise.
 
-When sending or receiving messages between independent Agent sessions, load and apply [Cross-Session Communication](../skills/cross-session-communication/SKILL.md) to convey and interpret intent in the context of each session's task and authorization. Use the task's own coordination channel for subagent communication.
+When sending or receiving messages between independent Agent sessions, load and apply `cross-session-communication` to convey and interpret intent in the context of each session's task and authorization. Use the task's own coordination channel for subagent communication.
 
 ## Establish the user's goal and work toward it
 

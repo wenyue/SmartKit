@@ -20,7 +20,7 @@
           "destination": "skills/ask-matt",
           "files": {
             "PHASE-BOUNDARIES.md": "a8aa20158609ef39e2b308b6ba0660c91066838d07a867202e63a7744a88a3ed",
-            "SKILL.md": "865b9003afceb9d241393fe1bf30981b4e1e39e1316d7cbbb02357a4f629fa61",
+            "SKILL.md": "4258da3f209917a23b9e717b62417699cb5185ac9d1b4d38ddd9da6a1fdd2463",
             "agents/openai.yaml": "1c9997eacc0026d963d54f6ec2dc0b005257ab3ebbacf5c008ccdd325adf3beb",
             "assets/icon.svg": "fc5e830b132ca1f62a4c69bee4f24641dc374d9ab51b73e30a432fbc9ef739c3"
           },
@@ -35,7 +35,7 @@
             },
             {
               "path": "vendor/patches/mattpocock/ask-matt.implement.patch",
-              "sha256": "466acb3b8d27c64ae939a57468ffe1e27b5a9b6150ec22e75bc651e57f4062ae"
+              "sha256": "49a4fde21c2df85e7c8712b2234d323a284eb32cec82a84577e64987de28c10b"
             }
           ]
         },
@@ -987,7 +987,7 @@
           "source_path": "integrations/openwiki",
           "destination": "skills/openwiki",
           "files": {
-            "SKILL.md": "942f9e9f8573e99d04734c98c67b215a8df84a5ac1d71ac2a96259d48a5dafcb",
+            "SKILL.md": "778ba65bca59b73d82f5c21153b6b58b3c457b89edffef5651201bd2077e6132",
             "agents/bob.yaml": "01eeaf2b7f709ae511f444e2b8e34f27a4a38885fc9b34a1ef8b2bb158d41362",
             "agents/openai.yaml": "5bdf980b10f3eeb7c07cc975fb99cee79b6fd08f9c26be60f45cd453ec2f2b7d",
             "assets/icon.svg": "7d65d5a290ba3c6a821870fdf43874faf23ca22be4cf34a5993158d3e6b51ef0"
@@ -995,7 +995,7 @@
           "patches": [
             {
               "path": "vendor/patches/openwiki/openwiki.patch",
-              "sha256": "4e91528cdf2966373cd8d6f65c2ad9d88c6ca588f5b54a050481f7a12733220f"
+              "sha256": "8f5cb09fa0eea3bbffbb355cd4850ef94670964adf4f4a42376d7b7d1c167336"
             },
             {
               "path": "vendor/patches/openwiki/openwiki.openai.patch",

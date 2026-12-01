@@ -22,8 +22,8 @@ The route most work travels. You have an idea and want it built.
    - **`/prototype`** to answer the question with throwaway code,
    - **`/handoff`** back what you learned, and reference it from the original idea thread.
 3. **Branch: is this a multi-session build?**
-   - **Yes** → **`/to-spec`** (turn the thread into a spec), then **`/to-tickets`** to split it into tracer-bullet tickets, each declaring its **blocking edges**. Give the spec and its tickets to [SmartKit Implement](../implement/SKILL.md) to schedule ready work and verify the integrated result. If you want to drive the build yourself, pass one self-contained ticket at a time in dependency order.
-   - **No** → Give the task directly to [SmartKit Implement](../implement/SKILL.md) in the same context window.
+   - **Yes** → **`/to-spec`** (turn the thread into a spec), then **`/to-tickets`** to split it into tracer-bullet tickets, each declaring its **blocking edges**. Give the spec and its tickets to `smartkit:implement` to schedule ready work and verify the integrated result. If you want to drive the build yourself, pass one self-contained ticket at a time in dependency order.
+   - **No** → Give the task directly to `smartkit:implement` in the same context window.
 
    Implement verifies each change and coordinates workers for complex builds. Add independent review when required or when a reviewer can assess meaningful risks in the result. Reach for **`/tdd`** on its own when you want to build a concrete behaviour test-first, and **`/code-review`** on its own when you want a two-axis review (Standards + Spec) of a branch or PR against a fixed point.
 
@@ -41,7 +41,7 @@ The limit on this is the **[smart zone](https://www.aihero.dev/ai-coding-diction
 
 A starting situation that generates work, then merges onto the main flow.
 
-- **Bugs and requests piling up** → **`/triage`**. It moves issues through triage roles and produces agent-ready issues, which [SmartKit Implement](../implement/SKILL.md) later takes as input.
+- **Bugs and requests piling up** → **`/triage`**. It moves issues through triage roles and produces agent-ready issues, which `smartkit:implement` later takes as input.
 
   Triage is only for issues **you didn't create**: bug reports, incoming feature requests, anything that arrives raw. Tickets that `/to-tickets` produced are already agent-ready, so **don't triage them**.
 
@@ -49,7 +49,7 @@ A starting situation that generates work, then merges onto the main flow.
 
 - **A huge, foggy effort: a greenfield project or a huge feature build, too big for one session** → **`/wayfinder`**, the most cognitively demanding flow here. When the way from here to the destination isn't visible yet, it charts a **shared map** of **decision tickets** on the issue tracker and resolves them one at a time, producing **decisions, not deliverables**, until the fog is pushed back and the way is clear. Where **`/grill-with-docs`** sharpens an idea you can hold in one session, wayfinder is for the idea you can't, and it's slower and denser, so save it for exactly that, never a well-scoped feature.
 
-  When the map clears, **it hands off, it doesn't build**: merge onto the main flow at **`/to-spec`**, which collapses the map's linked decisions into a buildable plan, then use `/to-tickets` and hand those inputs to [SmartKit Implement](../implement/SKILL.md). Send the work directly to Implement when it turns out genuinely small.
+  When the map clears, **it hands off, it doesn't build**: merge onto the main flow at **`/to-spec`**, which collapses the map's linked decisions into a buildable plan, then use `/to-tickets` and hand those inputs to `smartkit:implement`. Send the work directly to `smartkit:implement` when it turns out genuinely small.
 
 ## Codebase health
 

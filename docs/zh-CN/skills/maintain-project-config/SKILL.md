@@ -53,7 +53,7 @@ git -C "<target-root>" check-ignore -v -- "<configuration-path>"
 
 ## 在项目中编辑和验证 <a id="edit-and-verify-in-the-project"></a>
 
-如果初始化会替换现有配置，编辑前须取得[用户的替换决定](#inspect-or-choose-a-binding)。以项目的实际文件和证据为准。编辑 Rule 或 Skill 时，把这些文件作为[编写规则与技能](../write-rules-and-skills/SKILL.md)的候选。运行适用检查，并在需要时渲染。备份发生冲突或不可用时，仍可继续独立且已获授权的本地工作。
+如果初始化会替换现有配置，编辑前须取得[用户的替换决定](#inspect-or-choose-a-binding)。以项目的实际文件和证据为准。编辑 Rule 或 Skill 时，把这些文件作为 `write-rules-and-skills` 的候选。运行适用检查，并在需要时渲染。备份发生冲突或不可用时，仍可继续独立且已获授权的本地工作。
 
 用 `sync-project` 渲染已有本地配置，只处理生成的 Project rules 部分时用 `sync-project-rules`。`ruleEntry` 决定使用 `AGENTS.md` 还是 `AGENTS.local.md`。两条命令都使用现有输入并检查归属。渲染已获授权时，运行下方相应命令。
 
