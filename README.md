@@ -14,8 +14,6 @@ Ask for these skills by name; the assistant does not select them automatically.
 
 | Skill | Source | What it does and when to use it |
 | --- | --- | --- |
-| `implement` | [Matt Pocock](https://github.com/mattpocock/skills) | Implements a piece of work from a spec or tickets. |
-| `implement-spec` | [Matt Pocock](https://github.com/mattpocock/skills) | Implements a spec’s dependency graph with parallel agents and a shared integration branch. |
 | `grill-me` | [Matt Pocock](https://github.com/mattpocock/skills) | Sharpens a plan or design through an in-depth interview and identifies unresolved decisions. |
 | `what-changes` | [SmartKit](https://github.com/wenyue/SmartKit) | Reviews accumulated intended changes in a read-only scope report, then asks whether to begin implementation once open choices are resolved. |
 | `what-if` | [SmartKit](https://github.com/wenyue/SmartKit) | Judges whether an idea you are unsure about beats current practice and alternatives, giving an independent verdict with pros and cons without making changes. |
@@ -48,6 +46,7 @@ Use these Skills for a specific task. Ask for them by name, or let the assistant
 | `diagram-design` | [Diagram Design](https://github.com/cathrynlavery/diagram-design) | Creates architecture diagrams, flowcharts, and other HTML/SVG figures, with PNG export and diagram imports; uses the default style immediately unless a brand is configured or requested. |
 | `prototype` | [Matt Pocock](https://github.com/mattpocock/skills) | Builds a throwaway prototype to check a design, state model, or interface. |
 | `diagnosing-bugs` | [Matt Pocock](https://github.com/mattpocock/skills) | Diagnoses bugs or performance regressions, finds the cause, and verifies the fix. |
+| `implement` | [SmartKit](https://github.com/wenyue/SmartKit) | Implements a requested change directly or with independent review and delegated work, according to its scope and risk. |
 | `tdd` | [Matt Pocock](https://github.com/mattpocock/skills) | Builds features or fixes bugs by writing a failing test, implementing, then refactoring. |
 | `refactor-code` | [SmartKit](https://github.com/wenyue/SmartKit) | Improves the structure of one concrete code target while preserving behavior; use when that target has a specific structural problem. |
 | `ponytail-audit` | [ponytail](https://github.com/DietrichGebert/ponytail) | Audits the codebase for bugs, security and load risks, missing tests, performance, and complexity; ranks findings without applying fixes. |
@@ -127,6 +126,12 @@ Examples: “Use `setup-project-agents` to upgrade this repository's agent confi
 Ask to inspect, edit, back up or restore a project’s Agent configuration. The assistant can select this Skill for the requested operation. Routine edits are verified in the project. When using a personal configuration repository, save and push the selected changes.
 
 Example: “Update this project’s Rules, verify them, and back up these changes to my configuration repository.”
+
+### `implement`
+
+Describe the change, supply a ticket or spec, or ask the assistant to implement a plan you just agreed on. The assistant can select `implement` automatically. It makes and verifies simple changes directly, adds independent review for ordinary changes, and coordinates implementers and an independent review of the integrated result for complex work.
+
+For example, “Use `implement` to fix date validation in the export dialog and verify the two edge cases in the ticket.”
 
 ### `refactor-code`
 

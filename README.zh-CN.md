@@ -14,8 +14,6 @@ WenYue SmartKit 是适用于 Codex、Cursor、GitHub Copilot 和 Qoder 的插件
 
 | Skill | 出处 | 用途与使用时机 |
 | --- | --- | --- |
-| `implement` | [Matt Pocock](https://github.com/mattpocock/skills) | 根据规格或工单实现一项工作。 |
-| `implement-spec` | [Matt Pocock](https://github.com/mattpocock/skills) | 通过并行 Agent 实现规格的依赖工单，汇入统一集成分支。 |
 | `grill-me` | [Matt Pocock](https://github.com/mattpocock/skills) | 通过深入追问梳理计划或设计，找出尚未明确的决定。 |
 | `what-changes` | [SmartKit](https://github.com/wenyue/SmartKit) | 以只读范围报告核对累积的预期修改，待未决选择明确后，再询问是否开始实施。 |
 | `what-if` | [SmartKit](https://github.com/wenyue/SmartKit) | 判断你不确定的想法是否优于当前做法和替代方案，给出带优缺点的独立结论，且不做任何修改。 |
@@ -48,6 +46,7 @@ WenYue SmartKit 是适用于 Codex、Cursor、GitHub Copilot 和 Qoder 的插件
 | `diagram-design` | [Diagram Design](https://github.com/cathrynlavery/diagram-design) | 绘制架构图、流程图等 HTML/SVG 图解，支持 PNG 导出和已有图表导入；未配置或指定品牌时直接使用默认样式。 |
 | `prototype` | [Matt Pocock](https://github.com/mattpocock/skills) | 构建可丢弃的原型，验证设计、状态模型或界面是否可行。 |
 | `diagnosing-bugs` | [Matt Pocock](https://github.com/mattpocock/skills) | 逐步诊断故障或性能回退，找到原因并验证修复。 |
+| `implement` | [SmartKit](https://github.com/wenyue/SmartKit) | 根据改动范围和风险，直接实施、安排独立审查，或委派子 Agent 协作实施。 |
 | `tdd` | [Matt Pocock](https://github.com/mattpocock/skills) | 按“先写失败测试，再实现，再重构”的方式开发功能或修复问题。 |
 | `refactor-code` | [SmartKit](https://github.com/wenyue/SmartKit) | 在保持行为不变的前提下改善一个具体代码目标的结构；该目标存在明确结构问题时使用。 |
 | `ponytail-audit` | [ponytail](https://github.com/DietrichGebert/ponytail) | 审计代码库的缺陷、安全与负载风险、测试缺口、性能和复杂度；按重要性报告发现，不直接修改代码。 |
@@ -127,6 +126,12 @@ Agent 通常会在工作过程中自行选用这些辅助 Skill。用户也可�
 用户可以直接要求检查、修改、备份或恢复项目的 Agent 配置，助手会按任务选用此 Skill。日常修改先在业务项目中验证。使用个人配置仓库时，按所选范围保存并推送。
 
 例子：“帮我更新这个项目的 Rules，验证后把这次的改动备份到我的配置仓库。”
+
+### `implement`
+
+直接描述要改什么、提供工单或规格，或在讨论后说“按刚才的方案改”，都可以触发 `implement`。简单修改由主 Agent 实施并验证。一般修改增加独立审查。复杂修改由主 Agent 协调子 Agent 实施，再由独立子 Agent 审查集成结果。
+
+例如，“用 `implement` 修复导出对话框的日期校验，并验证工单中的两个边界情况。”
 
 ### `refactor-code`
 

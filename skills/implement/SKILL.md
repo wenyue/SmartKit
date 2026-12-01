@@ -1,17 +1,42 @@
 ---
 name: implement
-description: "Implement a piece of work based on a spec or set of tickets."
-disable-model-invocation: true
+description: Use when the user asks to implement a change from prior discussion, a change request, a ticket, or a full specification.
 ---
 
-Implement the work described by the user in the spec or tickets.
+# Implement
 
-If the user passes a ticket reference, fetch it from the issue tracker and state its title before starting. If the reference is ambiguous, ask.
+Apply this workflow when the user directs implementation. For advice, planning, diagnosis, or review, follow the requested task until the user directs a change.
 
-Load and apply the `tdd` skill where possible, at pre-agreed seams.
+The parent runs the workflow and owns the requested outcome through delivery. If you received a bounded worker assignment, carry out that role and return the result, check evidence, and blockers to the parent. Mode selection and orchestration belong to the parent, even when a worker loads this Skill.
 
-Run typechecking regularly, single test files regularly, and the full test suite once at the end.
+## Align before making changes
 
-Once done, load and apply the `code-review` skill to review the work.
+Before the first edit or worker dispatch, apply the current pre-change alignment once to the whole request. Recover the latest agreed intent, decisions, constraints, and success criteria. Read the referenced ticket or specification.
 
-Commit your work to the current branch.
+For a full specification, use the project's records and tracker conventions to find associated work items. Where applicable, check native sub-issue links and look for child tickets that reference the specification. Carry forward their accepted scope, acceptance criteria, recorded blocking relationships, and current completion status. Use the specification directly when it has no ticket breakdown. If an indispensable source or relationship is unavailable, report the specific gap and pause dependent work.
+
+Check that the approach still serves the outcome, what it must preserve, what could go wrong, and how to verify it. Investigate missing facts and resolve prerequisites. Keep routine alignment internal when authorized. Reuse decisions and permissions already given and honor any separate approval the action requires. Ask the user to resolve a material choice they own before taking the affected action. Reassess affected decisions if new evidence materially changes the basis for the work.
+
+## Choose how to implement
+
+Use the lightest mode that fits the scope, dependencies, and consequences.
+
+| Mode | When it fits | Parent's work |
+| --- | --- | --- |
+| Simple | A localized, low-consequence change with clear behavior and a direct check. | Implement it and check the result. |
+| Ordinary | A bounded change whose consequences or regression risk warrant independent review. | Implement and verify it, then obtain review from a fresh independent subagent. |
+| Complex | Coordinated work items, consequential dependencies, or integration risk require active supervision. | Decompose and delegate implementation, supervise and review the changes, verify the integrated result, then obtain review from a fresh independent subagent. |
+
+Follow the project's required checks and any agreed test-first approach. Use applicable project guidance and match role-specific expertise to the assignment.
+
+## Coordinate complex work
+
+Start with the accepted breakdown when one exists. Give each implementer the work item's boundaries, acceptance criteria, relevant decisions, authoritative sources, writable scope, and required checks. Dispatch unfinished items as their blocking prerequisites are satisfied, using native tracker dependencies where recorded. Run ready items concurrently when their changes and side effects can be isolated safely. Review each returned change against its assignment and evidence before integrating it. Recheck readiness as work is integrated and verify the combined behavior against the whole request.
+
+When the host supports model choice, select a suitable implementation model, normally one available tier below the parent. Start with a peer when the assignment requires comparable capability or the lower tier is unsuitable. Adjust the choice when evidence from the work shows a mismatch.
+
+## Review and hand off
+
+For ordinary and complex work, start the independent reviewer with fresh context. Supply the actual diff, accepted request or specification, applicable work-item criteria, relevant decisions, and check results. Have the reviewer assess the implementation and its evidence against the requested behavior, including interactions across the integrated changes. Fix blocking findings and obtain review of the corrected final state, with affected checks rerun.
+
+Use the host's supported delegation and review capabilities. If a required role or check is unavailable, continue safe, independent work and report the specific gap. Completion requires the requested outcome, applicable checks, and the review required by the chosen mode. Deliver through the agreed route and report the verified result, assumptions that matter, and any remaining gaps.

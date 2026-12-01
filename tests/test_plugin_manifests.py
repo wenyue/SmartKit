@@ -31,8 +31,6 @@ MATT_PROMOTED = {
     'to-spec': 'skills/engineering/to-spec',
     'to-tickets': 'skills/engineering/to-tickets',
     'wayfinder': 'skills/engineering/wayfinder',
-    'implement': 'skills/engineering/implement',
-    'implement-spec': 'skills/engineering/implement-spec',
     'pr': 'skills/engineering/pr',
     'retro': 'skills/engineering/retro',
     'prototype': 'skills/engineering/prototype',
@@ -201,7 +199,7 @@ class PluginManifestTest(unittest.TestCase):
                 for path in (REPO_ROOT / root_name).rglob('*.md')
             )
         for name in (
-            'maintain-project-config', 'create-worktree', 'refactor-code', 'rename-code', 'diagnose-agent-session',
+            'maintain-project-config', 'create-worktree', 'implement', 'refactor-code', 'rename-code', 'diagnose-agent-session',
             'what-changes', 'review-for-humans', 'collect-todos', 'what-if',
             'finish-worktree',
             'write-rules-and-skills',
@@ -628,7 +626,7 @@ class PluginManifestTest(unittest.TestCase):
             if path.is_dir()
         }
         custom = {
-            'setup-project-agents', 'maintain-project-config', 'create-worktree', 'refactor-code', 'rename-code',
+            'setup-project-agents', 'maintain-project-config', 'create-worktree', 'implement', 'refactor-code', 'rename-code',
             'diagnose-agent-session', 'what-changes', 'review-for-humans', 'collect-todos',
             'what-if', 'finish-worktree',
             'write-rules-and-skills',
