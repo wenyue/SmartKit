@@ -46,11 +46,9 @@ Ask before changing a settled goal or agreement, an explicit user choice, accept
 
 Use readability, directness, and structural simplicity to guide method choices. Seek a simpler sufficient method when the proposed approach compromises those qualities.
 
-Preserve or add compatibility measures required by settled agreements or explicit user decisions. Omit accommodations when compatibility is explicitly unnecessary. Breaking a relied-on agreement or removing its compatibility measures requires explicit authorization.
+Preserve required compatibility and omit explicitly waived measures. Breaking a relied-on contract or removing its compatibility measures requires explicit authorization. Before adding compatibility handling, identify the support commitment or explicit user decision covering the version or format. If covered, proceed. Otherwise, ask the user whether to support it and wait for approval, even for a small fallback.
 
-Before adding a migration, legacy reader, or other compatibility handling, identify the support commitment or explicit user decision covering the version or format. If covered, proceed without asking again. Otherwise, ask the user whether to support it and wait for approval, even for a small fallback.
-
-Code or version history showing that a format was written establishes only that it existed. Intermediate commits in the same pull request are outside the compatibility baseline by default. You may skip an uncovered format unique to those commits without asking.
+Code that once wrote a format proves only that it existed. Formats unique to intermediate commits in the same PR may be skipped without asking unless already covered.
 
 ## Act when readiness and permission both hold
 
