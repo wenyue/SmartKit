@@ -131,7 +131,7 @@ Example: “Update this project’s Rules, verify them, and back up these change
 
 Ask for a change directly, supply a ticket or spec, or ask the assistant to carry out an agreed plan. When a dedicated workflow covers the task, such as writing a Skill, the assistant follows it. Otherwise it can select `implement` automatically for changes to code, documents, and other deliverables. It makes and verifies simple changes directly, adds independent review for ordinary changes, and coordinates implementers and an independent review of the integrated result for complex work.
 
-For a simple change with an obvious interface, the goal is enough. For a large project, agree on the goal and the main interfaces first, such as API changes, responsibilities of key classes, or files that other work depends on. Implementers choose the internal details. If work is blocked or needs a different goal or shared interface, the assistant pauses the affected work, explains why, recommends a way forward, and asks you to decide.
+For a routine change, the agreed goal is enough. For larger work or a change to something others rely on, settle the important details first, such as an API, a key class's responsibilities, or a data handoff format. Implementers choose internal details within that agreement. If work is blocked, a commitment must change, or a choice would materially increase risk or long-term maintenance costs, the assistant pauses the affected work, explains why, and recommends a way forward for you to decide.
 
 For example, “Update the onboarding guide to use the setup steps we agreed on and check that the links still work.”
 

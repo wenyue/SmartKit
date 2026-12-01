@@ -12,7 +12,13 @@ Questions during execution update the active plan rather than automatically reop
 
 The [Implement Skill](../../../skills/implement/SKILL.md) supplies a common execution method for authorized changes across domains. More specific workflows preserve the checks and procedures their tasks need. Keeping this choice with the owner of the requested change lets bounded assignments inherit their workflow.
 
-Permission to change a relied-on agreement remains general policy because it applies under every workflow. The workflow that carries out the change owns how it applies compatibility decisions and isolates concurrent changes.
+Permission to change a relied-on agreement remains general policy because it applies under every workflow. The workflow that carries out the change owns how it applies compatibility decisions and isolates concurrent changes. A one-sentence reminder at the point of use can keep a critical Rule requirement in view. Its full policy stays in the Rule.
+
+## Align on commitments that others rely on
+
+The Rule sets the depth of pre-change alignment because every execution workflow needs the same distinction. Larger work and material changes to agreements call for alignment on shared deliverables, interfaces, and handoffs. Settled constraints give the implementer room to choose internal methods.
+
+Readability, directness, and simplicity guide those choices. A private method can add material risk or significantly increase long-term maintenance cost. Requiring acceptance for those increases leaves room for in-scope simplifications. A settled user choice keeps its approval boundary regardless of size.
 
 ## Keep ordinary lookup separate from artifact-producing research
 

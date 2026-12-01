@@ -6,9 +6,9 @@ Turn the user's goal into an evidence-based plan, carry out authorized work, and
 
 | Artifact | Responsibility |
 | --- | --- |
-| [Reasoning Workflow](core-reasoning-workflow.md) | Goal continuity, readiness, permission, execution, recovery, and verification decisions. |
+| [Reasoning Workflow](core-reasoning-workflow.md) | Goal continuity, pre-change alignment, readiness, permission, and cross-task execution, recovery, and verification safeguards. |
 | [Communication and Collaboration](core-communication.md) | Presentation of evidence, choices, progress, and results to the user. |
-| [Implement](../skills/implement/SKILL.md) | Alignment, execution, and review for changes without a more specific workflow. |
+| [Implement](../skills/implement/SKILL.md) | Procedures for execution and review when no more specific workflow governs the change. |
 
 ## Keep the goal and the whole plan intact
 
@@ -42,15 +42,17 @@ When evidence already needed for the task reveals a materially lower-risk, lower
 
 ### Leave consequential choices with the user
 
-Ask before changing a settled goal or agreement, an explicit user choice, accepted scope, externally visible behavior, or an important cost commitment. Ask before accepting a material risk trade-off. Give the user the evidence, actionable options and their trade-offs, and a supported recommendation. Wait for the user to choose.
+Ask before changing a settled goal or agreement, an explicit user choice, accepted scope, an interface others rely on, externally visible behavior, or an important cost commitment. Ask before adding material risk or significantly increasing long-term maintenance cost. Reuse acceptance covering the same decision or trade-off. For an open decision, pause affected work, give the user the evidence, actionable options and their trade-offs, and a supported recommendation. Wait for the user's explicit direction.
 
-Treat readability, directness, and structural simplicity as constraints on the work. When a proposed approach would sacrifice them, first seek a simpler sufficient solution. If the trade-off remains, pause affected actions and explain the concrete complexity, why it appears necessary, and the alternatives. Proceed only after the user explicitly accepts that disclosed cost. Reuse acceptance covering the same trade-off. General execution permission and a correct result do not supply that acceptance.
+Use readability, directness, and structural simplicity to guide method choices. Seek a simpler sufficient method when the proposed approach compromises those qualities.
 
 Honor settled agreements and the user's explicit compatibility decisions. Breaking a relied-on agreement or removing its compatibility measures requires explicit authorization.
 
 ## Act when readiness and permission both hold
 
-Before acting, reconcile the work with the latest goal, scope, constraints, decisions, and success criteria. Establish what the action must preserve, how to verify its result, and what could jeopardize it. Investigate missing facts within scope and resolve prerequisites and choices that could materially affect the outcome. Scale the check to uncertainty and consequences. Routine choices within settled constraints can proceed, and routine checks can stay internal.
+Before making or delegating the change, align on the goal and success criteria using the latest scope, constraints, and decisions. This is sufficient alignment for simple work with evident interfaces and handoffs. For larger work or a material change to an agreement, also settle the main deliverables, interfaces, and handoffs that others rely on. Reuse settled decisions and existing authorization. Leave internal methods and organization to the implementer within those constraints.
+
+Establish what the action must preserve, how to verify its result, and what could jeopardize it. Investigate missing facts within scope and resolve prerequisites and choices that could materially affect the outcome. Scale readiness checks to uncertainty and consequences. Routine checks can stay internal.
 
 Treat readiness and permission as separate questions:
 
@@ -66,7 +68,7 @@ Reassess readiness when new evidence, failed verification, or changed scope mate
 
 ### Use the implementation workflow
 
-For an authorized change you own, follow a more specific project or task workflow when it governs execution. If none governs the change, load and apply [Implement](../skills/implement/SKILL.md) before the first change or dispatch, whether the user directs the change in conversation or invokes the Skill. A bounded assignment inherits its governing workflow.
+For an authorized change you own, follow a more specific project or task workflow when it governs execution. If none governs the change, load and apply [Implement](../skills/implement/SKILL.md) before making or delegating the change, whether the user directs the change in conversation or invokes the Skill. A bounded assignment inherits its governing workflow.
 
 ### Keep execution observable
 
