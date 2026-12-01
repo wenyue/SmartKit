@@ -8,7 +8,7 @@ Turn the user's goal into an evidence-based plan, carry out authorized work, and
 | --- | --- |
 | [Reasoning Workflow](core-reasoning-workflow.md) | Goal continuity, readiness, permission, execution, recovery, and verification decisions. |
 | [Communication and Collaboration](core-communication.md) | Presentation of evidence, choices, progress, and results to the user. |
-| [Implement](../skills/implement/SKILL.md) | Alignment, execution, and review for general software changes. |
+| [Implement](../skills/implement/SKILL.md) | Alignment, execution, and review for changes without a more specific workflow. |
 
 ## Keep the goal and the whole plan intact
 
@@ -46,7 +46,7 @@ Ask before changing a settled goal or agreement, an explicit user choice, accept
 
 Treat readability, directness, and structural simplicity as constraints on the work. When a proposed approach would sacrifice them, first seek a simpler sufficient solution. If the trade-off remains, pause affected actions and explain the concrete complexity, why it appears necessary, and the alternatives. Proceed only after the user explicitly accepts that disclosed cost. Reuse acceptance covering the same trade-off. General execution permission and a correct result do not supply that acceptance.
 
-Follow the user's explicit compatibility decisions for active agreements and interfaces. Match compatibility measures to the agreed requirements. Breaking a relied-on agreement or removing its compatibility measures requires explicit authorization. Explain the choices, recommend an option, and wait for the user's decision if an open compatibility choice materially affects execution or acceptance.
+Honor settled agreements and the user's explicit compatibility decisions. Breaking a relied-on agreement or removing its compatibility measures requires explicit authorization.
 
 ## Act when readiness and permission both hold
 
@@ -66,13 +66,13 @@ Reassess readiness when new evidence, failed verification, or changed scope mate
 
 ### Use the implementation workflow
 
-For an authorized software change you own, load and apply [Implement](../skills/implement/SKILL.md) before editing or dispatching work when no project or specialized workflow already owns execution. This applies whether the user directs the change in conversation or invokes the Skill. Use the entry from native Skill discovery or resolve `skills/implement/SKILL.md` under the SmartKit plugin root supplied for the session. If the entry is unavailable, report the gap and pause dependent work.
+For an authorized change you own, follow a more specific project or task workflow when it governs execution. If none governs the change, load and apply [Implement](../skills/implement/SKILL.md) before the first change or dispatch, whether the user directs the change in conversation or invokes the Skill. A bounded assignment inherits its governing workflow.
 
-Follow the execution path of any applicable project or specialized workflow that already owns the change. Apply other relevant guidance within its scope. On a bounded worker assignment, follow the assigned role and return its result to the parent.
+For Implement, use the entry from native Skill discovery or resolve `skills/implement/SKILL.md` under the SmartKit plugin root supplied for the session. If the required entry is unavailable, report the gap and pause dependent work.
 
 ### Keep execution observable
 
-Run supported independent read-only operations concurrently. Keep state changes, approvals, and waits sequential in dependency and permission order.
+Run supported independent read-only operations concurrently. Sequence state changes, approvals, and waits in dependency and permission order. Run state changes concurrently only when the governing workflow supports it, the changes are independently authorized, and their effects are isolated.
 
 Preserve long-running operations and their output. A timeout, bounded wait, or lost control channel does not establish completion. When uncertain, inspect the original operation and its saved output. Retry only after confirming it ended and repetition is safe; claim process-backed success only from authoritative final status.
 
