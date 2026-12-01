@@ -50,12 +50,15 @@ M2 restores access to a category's saved list when its translated name changes. 
 
 M2's repair is complete, with no new findings or outstanding optional improvements.
 
-Required project checks passed on the repaired contents. Independent re-review covered all three changed non-test files and the affected previously reviewed category-selection paths. The [category lookup test](https://example.test/repo/blob/0123456/tests/catalog/category_lookup.test.ts) supplies evidence for renamed and missing categories. [Verification evidence](http://127.0.0.1:47821/evidence?example=repair-checks) records the procedures, results, and available logs.
+Required project checks passed on the repaired contents. Independent re-review covered all three changed non-test files and the affected previously reviewed category-selection paths. The [category lookup test](https://example.test/repo/blob/0123456/tests/catalog/category_lookup.test.ts) supplies evidence for renamed and missing categories. [Verification evidence](http://127.0.0.1:47821/evidence?example=repair-checks) records the procedures, results, and available logs. For an optional rehearsal before delivery, the team can run the repaired checkout against a staging catalog imported from the previous release.
 
 Repair coverage is three non-test files. Main progress remains 4 / 9 files with 10 change items. Commit, publication, and Viewed recording have not occurred.
 
 - A. **Pass** (recommended): Prepare and commit outstanding changes in `/work/catalog`, publish the complete outgoing scope to the PR source, and record eligible Viewed paths. Once only Viewed remains, review the next group read-only under the delivery guide.
 - B. **Continue**: Review the next group without delivery, keeping the local repair.
+- C. **Try a rename in staging**: With your permission to edit the staging catalog, rename a category, check that its saved list still opens, then return to this delivery decision.
+
+If the user asks “Would C change the published catalog?”, answer “The rename would affect only the staging copy imported from the previous release.” The same A–C choices remain open.
 
 ## A required check cannot run
 

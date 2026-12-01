@@ -91,9 +91,13 @@ An O item adds no main file, change item, progress, or automatic Viewed eligibil
 
 ## Offer the decision the group supports
 
+Follow the user's current purpose. Explaining a finding, incorporating new evidence, and carrying out a selected repair are all part of the review. When the user pauses review or turns to a separate question or task, such as an independent refactor, save the review position and pending decision and leave the review menu out of that exchange. On return, act on a clear current selection, resume work already authorized, or show the current choices at the saved decision.
+
+Whenever the next review action is the user's to choose, give them a current menu, even if only one action is available. Show it at each new decision, including the decision after a standalone repair. Replace it when the available actions, their scope or consequences, or the recommendation changes. If the user asks about an option or adds context while the same decision is pending, answer directly. Keep the existing letters without repeating the menu while it still applies.
+
 After displaying the complete group, include unresolved items from earlier groups. Close with conclusions, actual checks and limitations, pending unreasonable IDs with severity and impact, accepted trade-offs, and optional remedies and benefits. A completed, checked and re-reviewed repair uses the same decision here unless delivery or another compound action is already pending.
 
-Pass and Continue/Finish both need current version and correctness evidence, successful checks required for the current review or repair, including those explicitly requested for either, completed affected re-review, and resolution or explicit retention of pending unreasonable findings. Elegance uncertainty alone can travel as a warning. Optional improvements and unselected O advice remain optional. Investigate derivable facts first. Ask directly for a genuinely user-owned missing fact or scope decision. Explain a verified blocker without a supported remedy instead of inventing an action.
+Pass and Continue/Finish both need current version and correctness evidence, successful checks required for the current review or repair, including those explicitly requested for either, completed affected re-review, and resolution or explicit retention of pending unreasonable findings. Elegance uncertainty alone can travel as a warning. Optional improvements and unselected O advice remain optional. Investigate derivable facts first. State any fact or permission needed only for an optional action in that option. If the user selects it, ask only for what is still missing after applying their choice. If no action is available, ask for the user-owned input that would unblock it or explain the verified blocker.
 
 When advancement is available and delivery effects remain, read [Delivery](references/delivery.md). Proactively offer **Pass** alongside Continue/Finish when delivery scope is settled. Describe the selected workspace, applicable full-workspace commit, outgoing publication, Viewed effects, and subsequent advancement as supported by known conditions. **Pass** starts delivery preparation, including outstanding coverage and checks that apply only to delivery.
 
@@ -106,7 +110,7 @@ If **Pass** is unavailable, explain the concrete reason and offer the other appl
 | Only optional improvements are offered | **Optimize** | **Optimize**; **Pass**; **Continue** |
 | No outstanding finding or improvement is offered | **Pass** | **Pass**; **Continue** |
 
-For these common cases use the listed recommendation and choice order among applicable actions. For other cases apply the same principles. Use Finish at scope end and state the purpose and next position of Continue. The improvement rows can include selectable O improvements under their separate scope. Preparation owns the corresponding workspace-choice table.
+List the applicable standard actions in the order for the current stage, with its recommendation first. Then append any other concrete action worth offering that serves a distinct purpose or has a materially different effect in this decision. Use Finish at scope end and state the purpose and next position of Continue. The improvement rows can include selectable O improvements under their separate scope. Preparation owns the corresponding workspace-choice table.
 
 Render one option per applicable action type with consecutive letters and the recommendation at A. In each option name its default IDs, consequences, and effects. Consolidate available M and O remedies under Fix or Optimize while making clear which O items would require explicit selection. Offer Optimize only for a concrete, disclosed outstanding improvement. Recommendations and sole options do not select themselves.
 
@@ -153,7 +157,7 @@ Pause writes for any unresolved unreasonable finding in required coverage, inclu
 | Only optional improvements in required coverage await a decision | **Optimize** | **Optimize**; **Ignore** |
 | Required coverage has no unresolved finding or improvement | Complete the selected delivery | No new choice; finish prerequisites and resume automatically |
 
-Offer only the applicable remedies and retention choices. Fix or Optimize may resolve only some items. After checks, dedicated report, and re-review, use this table for any remaining decisions. Once findings and prerequisites are resolved, complete the original Pass or only-deliver without asking again or substituting Continue/Finish.
+Any additional option must help resolve the pending delivery decision and preserve the original selection and its prerequisites. Fix or Optimize may resolve only some items. After checks, dedicated report, and re-review, use this table for any remaining decisions. Once findings and prerequisites are resolved, complete the original Pass or only-deliver without asking again or substituting Continue/Finish.
 
 Preserve confirmed effects and ask for a concrete decision about changed effects outside existing authority. After applicable commit and publication complete, Pass can start the saved next group read-only while only Viewed remains, following Delivery's version and process rules. Only-deliver stays at the saved position unless continuation was selected. Report confirmed, unknown, and remaining effects, preserving incomplete delivery and its intent for supported resume.
 
