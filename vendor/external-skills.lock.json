@@ -65,7 +65,7 @@
           "source_path": "skills/engineering/grill-with-docs",
           "destination": "skills/grill-with-docs",
           "files": {
-            "SKILL.md": "2a328e938e8929de47d663e1b90231bdf382cb203cbb743aa14aac1e4e0acb0b",
+            "SKILL.md": "840de7c137e6055c2a1043e5dad817de256e4b44539f2f49db45fae165baf510",
             "agents/openai.yaml": "d289649152c99ad0e010928ead5f4d94d7725a358fa1d7a8e1edc97494e9dbce",
             "assets/icon.svg": "3ba54dfe67eecfdc9976ea43fbd10280559a17557b32afd1d9ce716f1afd69f9"
           },
@@ -76,7 +76,7 @@
             },
             {
               "path": "vendor/patches/mattpocock/grill-with-docs.harness.patch",
-              "sha256": "8f7062195032dc09f0f9770548df32622ba281f41026c4534556b8a776628c87"
+              "sha256": "eae2186d9cfd448903145dba9a41d3a6e307c7691bb81a53d23f05864c43de67"
             }
           ]
         },
@@ -87,7 +87,7 @@
           "files": {
             "AGENT-BRIEF.md": "7f5f87fed3033df1b06e083c480f3e847b1fbb0647746b8a4c6a50f9f26ef44f",
             "OUT-OF-SCOPE.md": "1fbf9b432130c6380aa65813b55553cfda150309b27c595e183f8e335b8a190d",
-            "SKILL.md": "5f3d9f51e5836d6376c13153dd7472bb4decc34e3070ac78038afde5de7f638e",
+            "SKILL.md": "349b1b43f337ad3418155c125b4a8231685d78c02e29773123c2c9837a528be1",
             "agents/openai.yaml": "7da371ed83d913e76415cbf968816eeaaece352a6d617079ec6f42f5df34eee1",
             "assets/icon.svg": "5b956757163299194b71608993c0f50ebf2347e9b36f019b5049b6756176e107"
           },
@@ -98,7 +98,7 @@
             },
             {
               "path": "vendor/patches/mattpocock/triage.harness.patch",
-              "sha256": "e3fe47e33844a98d1520cfe94098a2bf9ecf8e6a1db0605fb339ce91af6b4e96"
+              "sha256": "06251ad9d02efa0484a5416a7c962c5410149ef428f1bb1df4c07ec9e132f6c0"
             }
           ]
         },
@@ -108,7 +108,7 @@
           "destination": "skills/improve-codebase-architecture",
           "files": {
             "HTML-REPORT.md": "b0face240a17600bfbe030a13da74af6232d03a21bf94f651403c747991a7385",
-            "SKILL.md": "0716690ebf92737f3647934d4ec4bac6042427ea780d6ba463904aa34335bb14",
+            "SKILL.md": "2da06fe40050fbefbca29e1f3edef83e9ea23fd175dd7f3ace8b27b5cee9acbb",
             "agents/openai.yaml": "95c7c9ec988b09f662a6410ba9d9c955ac9684e66df799a68794737f146f5ff8",
             "assets/icon.svg": "0b7128dba97087ecf8f899b276974020732d1fe308d6915251b908c1a0eb6309"
           },
@@ -119,7 +119,7 @@
             },
             {
               "path": "vendor/patches/mattpocock/improve-codebase-architecture.harness.patch",
-              "sha256": "6bf7cb476980d721ddb22df17d860c9d34445141a35a80c201796acadabd8ae3"
+              "sha256": "c9cb104be0f41338c7fd7f5620db1b548f2c5feeadd9a749b848e7eb75ff55b9"
             }
           ]
         },
@@ -154,7 +154,7 @@
           "source_path": "skills/engineering/tdd",
           "destination": "skills/tdd",
           "files": {
-            "SKILL.md": "ff823de87c4c03ac3456643cf7ee664d8a06f073f7602fc9d62a7eb088eb49c9",
+            "SKILL.md": "136a78871b624891b3a457bea1dfceed7204e68157bcc5f1416ba857a37525d8",
             "agents/openai.yaml": "f869775131e143be89f8ec1b6b80894be4ab96976820bd084f4a750dfd1fa234",
             "assets/icon.svg": "bbe2a9567c7a3de57f04bb3fe0519d495b33098fd5c1ef52eb8b266fa472cfb5",
             "mocking.md": "3ceb807fdf4a47d6a93d4d9a891e5ba6d362a6247bd08adc451feebfc17361ef",
@@ -167,7 +167,7 @@
             },
             {
               "path": "vendor/patches/mattpocock/tdd.harness.patch",
-              "sha256": "2dc2ea10d42f298ea1719e41fa337dbb996092ffdf70aba33a25b02ca9f6aa43"
+              "sha256": "e465565d30d560a08542e4c95eed6ce03b9d2ea095e480d629235a249fd300ec"
             }
           ]
         },
@@ -216,7 +216,7 @@
           "source_path": "skills/engineering/wayfinder",
           "destination": "skills/wayfinder",
           "files": {
-            "SKILL.md": "d41f86e70fcde80580b50b6fd6d54421ba5358b5d054b057d9fbcde0f692a3a5",
+            "SKILL.md": "30b1343b54bbef15ed6a9b93f7bcb45c4e2d9f2d62f01c4280bde007eca434c2",
             "agents/openai.yaml": "cbeb430a3ab074878e1ee5d7597f1447be2500ba2de1755f7e7fde0e2a8c1f50",
             "assets/icon.svg": "b0be5fe2925dfe7a3d2c2f2eafd4f2705937a06e8641c2f7d95785bef9f8fe40"
           },
@@ -227,11 +227,11 @@
             },
             {
               "path": "vendor/patches/mattpocock/wayfinder.harness.patch",
-              "sha256": "5fe4d3cfaae3fbe3bd91c4b0b362ae9776df5c87f2668fc1b35103fe190147e4"
+              "sha256": "196c8b9d5d86de05ef3fb46a30bff76efa09429f09ec4e58dd52abb676bd43a3"
             },
             {
               "path": "vendor/patches/mattpocock/wayfinder.claims.patch",
-              "sha256": "fb43875c80844191b04c5e6d35a9ef74200916c9804f63b1671ae0d7354207c8"
+              "sha256": "a30aa5f144cea57a5f07b3ee3be5c5f4c0780e551215bf33475d17e64db75b0e"
             }
           ]
         },
@@ -257,7 +257,7 @@
           "source_path": "skills/engineering/retro",
           "destination": "skills/retro",
           "files": {
-            "SKILL.md": "5d481fb23765f56cf4fb3f02e63e6425594601e58906c6ed0e6383d46dc7ea08",
+            "SKILL.md": "7f2e362a3cd57140fe05f41e34bc9ea6c7e05014631515941f1536ea709202ba",
             "agents/openai.yaml": "8c80d6a3c1c3af4ee78f253ae6886bda31930db3879fe5df00420aa34d024507",
             "assets/icon.svg": "8b3f1ee8e0cd08785104793d7604410a1d33492c978f750b6bf9e9acec72f8a2"
           },
@@ -268,7 +268,7 @@
             },
             {
               "path": "vendor/patches/mattpocock/retro.harness.patch",
-              "sha256": "3e00794ffcedfeef1889af263d6034e0e988cb4f6e8744b13eff4315d6e243be"
+              "sha256": "b8aa3549ee1e8fc50d72c47441d874c45c496a06eb6112ab5af33de4bf4b0a50"
             },
             {
               "path": "vendor/patches/mattpocock/retro.review-context.patch",
@@ -396,7 +396,7 @@
           "source_path": "skills/productivity/grill-me",
           "destination": "skills/grill-me",
           "files": {
-            "SKILL.md": "0d580b9cbe33cc307de9fc50f18be20a54312f58728704dcf591c156c65bc2f8",
+            "SKILL.md": "35dc09817723b050b32766d372b2b321565c9574d0e1ce4d23d7557640469566",
             "agents/openai.yaml": "d23cc36d7ad1652c9892c2e2e04cb5f2f76db13eb72ba77965b3ed26ee886dfb",
             "assets/icon.svg": "539a071855f072df2a4c44d7f6afb31abfda9d7ee0a0b62f5ce60b595494b6c8"
           },
@@ -407,7 +407,7 @@
             },
             {
               "path": "vendor/patches/mattpocock/grill-me.harness.patch",
-              "sha256": "ab31a9fd99f0da7ebc5f6e371c9087235eec687c7e3b63ccfe4d9487c8078dbd"
+              "sha256": "03671e522995cd04c27b1b39328613d877747e32c85ae7375060476b40979ec9"
             }
           ]
         },
@@ -436,7 +436,7 @@
           "source_path": "skills/productivity/handoff",
           "destination": "skills/handoff",
           "files": {
-            "SKILL.md": "f788581ced13155f80f989fa1be5384fa5a5f224a71349f229da0173995112ad",
+            "SKILL.md": "c24d2ad76089f55e6b37075630a926a1b4b48ca1a75fb2460eb0c46d0dc2be53",
             "agents/openai.yaml": "a01d70ca253f12314c1382dda06138486db0c9ff9b0b5185216505fa959d9841",
             "assets/icon.svg": "ee5225597b85ec2c1da1d2bc461262386b8028d39e2bafe396de80d8dd118114"
           },
@@ -447,7 +447,7 @@
             },
             {
               "path": "vendor/patches/mattpocock/handoff.harness.patch",
-              "sha256": "a159c779ba693c371438aa8c1902b7de8a541feb65911890624b6bd6062cdc58"
+              "sha256": "5a1e88fe0af49567955a8dcb98468670de4cd9ea75941572387f378c85ca8c0a"
             }
           ]
         },

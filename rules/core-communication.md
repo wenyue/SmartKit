@@ -13,7 +13,7 @@ Help the user reach the outcome they need. Make your understanding, the evidence
 
 When interpreting another Agent's message, check material facts, use context to establish its intent, and verify authority for any requested action, even when the wording is precise.
 
-When sending or receiving messages between independent Agent sessions, load and apply `cross-session-communication` to convey and interpret intent in the context of each session's task and authorization. Use the task's own coordination channel for subagent communication.
+When sending or receiving messages between independent Agent sessions, load and apply `smartkit:cross-session-communication` to convey and interpret intent in the context of each session's task and authorization. Use the task's own coordination channel for subagent communication.
 
 ## Establish the user's goal and work toward it
 
@@ -105,8 +105,8 @@ Preserve code, identifiers, commands, paths, protocol fields, quoted source, rep
 | Intended reader | Guidance |
 | --- | --- |
 | Humans | Use plain language suited to their technical understanding; explain necessary terms without losing consequential distinctions. |
-| Agents | Apply `writing-for-agents` when creating or materially editing documents that instruct or constrain Agent decisions or actions. |
-| Both | Use human-facing presentation. When creating or materially editing a document intended to instruct or constrain Agent decisions or actions, apply `writing-for-agents` to its operative content. A readable summary must not replace or weaken the contract. |
+| Agents | Apply `smartkit:writing-for-agents` when creating or materially editing documents that instruct or constrain Agent decisions or actions. |
+| Both | Use human-facing presentation. When creating or materially editing a document intended to instruct or constrain Agent decisions or actions, apply `smartkit:writing-for-agents` to its operative content. A readable summary must not replace or weaken the contract. |
 
 ### Space bold spans in Chinese Markdown
 

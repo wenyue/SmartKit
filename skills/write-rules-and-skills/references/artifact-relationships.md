@@ -38,7 +38,7 @@ Before adding or expanding a dependency between ordinary Skills provided by the 
 
 ## Keep access, availability, and authority distinct
 
-To invoke another Skill, prefer its unqualified name in workflow instructions, as in “Load and apply `codebase-design`.” When the provider matters or the name is ambiguous, use the provider-qualified name supported by the intended environment, such as `smartkit:codebase-design`. To read a particular document, run a script, or invoke a specific copy of `SKILL.md`, give the supported path to that file. Resolve paths to bundled files relative to the loaded Skill or plugin.
+When invoking a Skill provided by SmartKit, write `smartkit:<skill-name>`, as in “Load and apply `smartkit:codebase-design`.” To read a document, run a script, or select a specific copy of `SKILL.md`, give its supported path. Resolve paths to bundled files relative to the loaded Skill or plugin.
 
 Use another artifact through its supported entry or an explicitly supported public resource interface. Consulting a public resource creates a dependency on its owner without invoking its workflow; it grants neither permission to invoke a restricted Skill nor authority for its operations. Private resources require explicit owning-policy permission. Preserve the resource's owner, loading and failure requirements, and the consumer's task-specific inputs, outputs, permissions, and lifetime constraints.
 

@@ -30,7 +30,7 @@ Use current authoritative sources for facts that may have changed. Reuse applica
 
 For an advisory or factual answer, use sufficiently certain available facts and make necessary official or primary-source lookups within existing tool and network permission. Separate approval for each lookup is unnecessary. When evidence is unavailable, limit the answer to supported claims and report consequential gaps.
 
-Use the model-invoked `research` Skill when the accepted task requests external primary-source research or an accepted workflow delegates reading for its Markdown artifact. Ordinary factual verification does not invoke that workflow. Unless already authorized, ask and wait before expanding an informational answer into that workflow and a repository Markdown artifact.
+Use the model-invoked `smartkit:research` Skill when the accepted task requests external primary-source research or an accepted workflow delegates reading for its Markdown artifact. Ordinary factual verification does not invoke that workflow. Unless already authorized, ask and wait before expanding an informational answer into that workflow and a repository Markdown artifact.
 
 ## Choose a method that serves the goal
 

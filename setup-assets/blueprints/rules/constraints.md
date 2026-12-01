@@ -2,7 +2,7 @@
 
 ## Purpose and evidence
 
-For an independent request to create or revise `.agents/rules/constraints.md`, use `write-rules-and-skills` to produce one target-owned Rule titled `Constraints`. Give an Agent the project-specific constraints, exceptions, and entry conditions needed before choosing an implementation or running a tool. Installed shared policy and existing project owners retain their meaning; this Rule supplies the project's additional decisions.
+For an independent request to create or revise `.agents/rules/constraints.md`, use `smartkit:write-rules-and-skills` to produce one target-owned Rule titled `Constraints`. Give an Agent the project-specific constraints, exceptions, and entry conditions needed before choosing an implementation or running a tool. Installed shared policy and existing project owners retain their meaning; this Rule supplies the project's additional decisions.
 
 Establish the target from the accepted request. Inspect its entry guidance, existing Rules and relevant Skills, accepted Issues and ADRs, schemas and interfaces, configuration, generators, preparation and verification owners, and representative implementation and tests. Qualify evidence by owner and provenance. Existing instructions reveal project intent and regression risks; current code alone cannot authorize changing that intent. An existing Wiki can locate sources and explain relationships, but consequential claims require checking their canonical owners. Authoring remains usable without a Wiki.
 

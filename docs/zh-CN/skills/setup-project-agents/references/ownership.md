@@ -12,7 +12,7 @@ schema 的可选字段 `ruleEntry` 选择包含生成 `Project rules` 章节的�
 
 ### 配置来源与恢复
 
-目标的 `maintenance` 声明选择项目共享（`local`）、仅本机（`local-only`）或独立配置仓库（`repository`）。两种本地模式都保留现有项目权威输入。仓库模式为其声明的整文件备份选择一个个人私有 GitHub 仓库、分支和条目。绑定或使用仓库来源前，使用 `maintain-project-config`。该 Skill 负责备份范围、恢复、本地同步、发布及相应的 Git 排除规则。Setup 调用它执行选定的操作。编辑仓库来源时以业务项目证据为依据，再通过受支持路径应用。
+目标的 `maintenance` 声明选择项目共享（`local`）、仅本机（`local-only`）或独立配置仓库（`repository`）。两种本地模式都保留现有项目权威输入。仓库模式为其声明的整文件备份选择一个个人私有 GitHub 仓库、分支和条目。绑定或使用仓库来源前，使用 `smartkit:maintain-project-config`。该 Skill 负责备份范围、恢复、本地同步、发布及相应的 Git 排除规则。Setup 调用它执行选定的操作。编辑仓库来源时以业务项目证据为依据，再通过受支持路径应用。
 
 整文件恢复与 setup 渲染是独立操作。按照维护 Skill 的范围规则，备份可以保留完整原生配置、选中的生成文件，以及包含生成章节的所选 Rule 入口。恢复不使用 lock 所有权筛选这些文件，也不重新生成其内容。目标本地同步记录仍不纳入备份。恢复的 `.agents/config.json` 可以包含绑定和 `setupVersion`；复制来的记录既不能证明当前 checkout 已成功完成 setup，也不能证明运行时就绪。
 

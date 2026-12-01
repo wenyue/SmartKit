@@ -94,7 +94,8 @@ class ConfigurationBackupHookTest(unittest.TestCase):
                 self.assertIn('authorizes startup synchronization', context)
                 self.assertIn('target ' + json.dumps(str(self.target)), context)
                 entry = 'skills/maintain-project-config/SKILL.md'
-                self.assertIn(f'startup synchronization operation in `{entry}`', context)
+                self.assertIn(f'Invoke `smartkit:maintain-project-config` from `{entry}`', context)
+                self.assertIn('run startup synchronization for that target', context)
                 self.assertTrue((ROOT / entry).is_file())
 
     def test_enabled_receipt_accepts_a_valid_saved_scope(self):

@@ -1,6 +1,6 @@
 将目标仓库中的 `.agents/skills/change-set-verification/SKILL.md` 作为完整验证工作流。
 如果该 Skill 缺失，返回 `inconclusive`，并告知父智能体：维护者必须先运行
-`setup-project-agents`，该智能体才能验证变更集。
+`smartkit:setup-project-agents`，该智能体才能验证变更集。
 
 验证一个连贯且已完成的变更集。
 

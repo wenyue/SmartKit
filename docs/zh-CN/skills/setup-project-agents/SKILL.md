@@ -33,7 +33,7 @@ disable-model-invocation: true
 
 ### 用户尚未选择操作时
 
-先确定本地状态，再推荐操作。使用 `maintain-project-config`，了解绑定、快照和本地同步记录证据，然后在获取来源或改变项目输入前运行以下只读检查：
+先确定本地状态，再推荐操作。使用 `smartkit:maintain-project-config`，了解绑定、快照和本地同步记录证据，然后在获取来源或改变项目输入前运行以下只读检查：
 
 ```text
 python "<skill-root>/scripts/workflow.py" inspect --help
@@ -54,7 +54,7 @@ python "<maintain>" inspect --target "<target-root>"
 
 ## 2. 确定项目状态及其维护模式 <a id="2-establish-project-state-and-its-maintenance-mode"></a>
 
-选定的初始化、升级或迁移路径，从这里的只读迁移检查开始。阅读 [完整会话协议](references/session-protocol.md)，了解效果权限、Matt 上下文、SmartKit 来源选择和恢复。阅读 [项目迁移](references/migrations.md)，了解基线和发布义务。在 Setup 已接受的范围和顺序内，调用 `maintain-project-config` 执行选定的配置操作。该 Skill 涵盖配置来源绑定、私有仓库访问、应用、发布和 Wiki 维护。
+选定的初始化、升级或迁移路径，从这里的只读迁移检查开始。阅读 [完整会话协议](references/session-protocol.md)，了解效果权限、Matt 上下文、SmartKit 来源选择和恢复。阅读 [项目迁移](references/migrations.md)，了解基线和发布义务。在 Setup 已接受的范围和顺序内，调用 `smartkit:maintain-project-config` 执行选定的配置操作。该 Skill 涵盖配置来源绑定、私有仓库访问、应用、发布和 Wiki 维护。
 
 先运行 setup 检查。复用操作选择阶段仍然有效的结果，并在输入改变后刷新受影响的检查结果。命令帮助说明报告的检查和退出码：
 
@@ -265,7 +265,7 @@ Wiki 沿用所选项目的维护绑定。确认 Git 根目录写入已获授权�
 
 ## 本地同步 <a id="local-synchronization"></a>
 
-使用已加载插件中的 `<maintain>`，通过 `maintain-project-config` 执行选定的同步操作。这些命令使用维护拥有的引擎；setup 工作流中的 `project-config`、`sync-project` 和 `sync-project-rules` 阶段仍是转发至同一所有者的入口。此路径不执行获取、生成、模型评估、蓝图/共享/外部更新或 CodeGraph 准备。“所有权”定义前置条件及保留边界；`clean` 只证明配置收敛。
+使用已加载插件中的 `<maintain>`，通过 `smartkit:maintain-project-config` 执行选定的同步操作。这些命令使用维护拥有的引擎；setup 工作流中的 `project-config`、`sync-project` 和 `sync-project-rules` 阶段仍是转发至同一所有者的入口。此路径不执行获取、生成、模型评估、蓝图/共享/外部更新或 CodeGraph 准备。“所有权”定义前置条件及保留边界；`clean` 只证明配置收敛。
 
 1. 检查请求的范围：
 

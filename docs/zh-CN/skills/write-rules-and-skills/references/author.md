@@ -4,7 +4,7 @@
 
 ## 理解任务
 
-阅读权威的 `writing-for-agents`；对于 Skill，还要阅读其 `SKILL-MECHANICS.md`。阅读完整 Candidate、所提供的证据和任务上下文，包括用户的原因、纠正和已接受的决定。brief 标明范围、来源、基线和检查；[共享术语](shared-terms.md)定义工件和版本相关词汇。写作前，阅读 `python "<skill-root>/scripts/check_candidate.py" --help`，其中 `<skill-root>` 解析为当前加载的 Skill。它列出的文档约定包括每个正文段落占一个物理行。
+加载并应用 `smartkit:writing-for-agents` 的权威副本。如果 Candidate 是 Skill，还要阅读该指南的 `SKILL-MECHANICS.md`。阅读完整 Candidate、所提供的证据和任务上下文，包括用户的原因、纠正和已接受的决定。brief 标明范围、来源、基线和检查；[共享术语](shared-terms.md)定义工件和版本相关词汇。写作前，阅读 `python "<skill-root>/scripts/check_candidate.py" --help`，其中 `<skill-root>` 解析为当前加载的 Skill。它列出的文档约定包括每个正文段落占一个物理行。
 
 文件布局任务保持只读。首次写入需要 Controller 对精确路径和操作的放行，并确认 Candidate 与所提供的基线一致。缺少关键上下文，或 brief 与请求冲突时，先通过 Controller 解决，再开展依赖这些信息的工作。如果后续文件设计需要改变路径集合，暂停 Candidate 编辑，直到 Controller 解决范围问题并保留新增的基线证据。已接受权限内的编辑选择不需要用户再作决定。
 
