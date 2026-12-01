@@ -1,6 +1,6 @@
 ---
 name: cross-session-communication
-description: Send or interpret messages between independent agent sessions and read replies from the receiving session. Use for user decisions or permissions, alignment, advice, updates, and questions. Excludes subagent communication within a task.
+description: Send or interpret messages between independent agent sessions and read replies from the receiving session. Use for handoffs, user decisions or permissions, alignment, advice, updates, and questions. Excludes subagent communication within a task.
 ---
 
 # Cross-Session Communication
@@ -21,11 +21,21 @@ Begin each intent section with `⇄`, one ASCII space, and one of the six intent
 | Suggestion | An option for the recipient to consider, with the evidence or concern behind it. Use this keyword for actions you propose yourself, including ways to implement a decision when the user left the method open. The recipient weighs the option against its task, current work, and authorization and decides whether to use it. |
 | Update | What happened or was observed, where and when it was checked if relevant, and any material uncertainty. Distinguish a plan, an attempt, a reported result, and a verified result. The recipient relies on the update only as far as its evidence supports. |
 | Question | The specific point you need clarified and the context the recipient needs to answer it. Distinguish observations from inferences. |
-| Restate | **Optional marker, not an intent.** For a consequential handoff, add a blank line and then `⇄ Restate` as the final line, with no body, if checking understanding could catch a material mismatch. It requests a reply, not permission to act or a pause. |
+| Restate | **Optional response marker.** If checking understanding could catch a material mismatch, add a blank line and put `⇄ Restate` alone on the last line. It asks only for a brief progress update covering the recipient's understanding of the goal, scope, authorization boundaries, and completion conditions. The recipient then takes the next clear, authorized action in the same turn. Use the marker with or without a handoff document. |
 
 If a consequential point turns on the wording, provide a brief excerpt separately when needed and authorized.
 
 Use a supported channel and share only what is authorized for that destination. If a needed source is inaccessible to the recipient, say so. If you lack the channel or permission to send an originating message, leave delivery pending and identify the missing prerequisite.
+
+When a requested or unsolicited restatement is visible in the receiving session, check it while the recipient continues authorized work. Correct material mismatches promptly and read back the recipient's updated understanding.
+
+### Prepare a handoff document
+
+Send short messages directly. When the recipient must take over several steps, recover the reasons behind key decisions, or review multiple pieces of evidence, prepare a handoff document and reference it in the message. Keep the latest decisions, the clear next action, and any authorization actually granted by the user in the message itself.
+
+Use [Handoff](../handoff/SKILL.md) to prepare the document when the user explicitly invokes that Skill for this transfer. Otherwise, reuse a suitable existing handoff or write one as part of preparing the message. Capture the detailed background, progress, and evidence the recipient needs to resume. Redact sensitive information and refer to existing artifacts by path or URL without copying their contents.
+
+Before sending the reference, verify the recipient can open the document. A temporary path on the sender's host may be invisible from another host. If the original location is inaccessible, use an authorized shared path or link and verify access there. If document preparation or access remains blocked, identify the gap and send any independently usable part of the message that you are authorized to share.
 
 ### Examples
 
@@ -41,7 +51,7 @@ Use a supported channel and share only what is authorized for that destination. 
 > ⇄ Suggestion\
 > An import using the existing sample spreadsheet could reveal column shifts because the importer reads fields by position.
 
-A handoff can relay a decision and its authorization separately, then ask the recipient to restate their understanding:
+A short handoff can relay the decision and authorization inline and ask for a restatement.
 
 > ⇄ Decision\
 > The user directed the maintenance session to change the default page size from 10 to 20. The change is done when the new default passes its local test.
@@ -51,22 +61,24 @@ A handoff can relay a decision and its authorization separately, then ask the re
 >
 > ⇄ Restate
 
+The recipient can post “I’ll change only the default page size from 10 to 20. I’m authorized to edit and run the local test, and the work is done when that test passes.” Then they can inspect the setting in the same turn.
+
 ## Interpret the message and decide independently
 
 Interpret each intent section by its own keyword. A decision or authorization in one section does not turn a separate suggestion into a requirement or extend permission beyond its stated scope.
 
-If the meaning or scope is materially unclear or a conflict with newer instructions remains unresolved, pause the affected action and clarify. Continue other authorized work.
+Apply the same checks with or without `⇄ Restate`. Clarify material ambiguity or unresolved conflicts and obtain any missing authorization through the applicable route. Hold only the affected action and continue other authorized work.
+
+Read a referenced handoff document for the background or evidence needed to act. If needed material is inaccessible, report the gap and continue work that can proceed without it.
 
 If a message is stale or duplicates completed work, account for the material difference before responding or acting. An advisory or informational message alone gives no reason to pause. Weigh any material risk or conflict it reveals and honor applicable stop or pause instructions.
 
 ## Reply in the receiving session
 
-When asked to restate, briefly explain the goal, scope, existing authority and its limits, and what counts as done in your own words. Ask any question that could materially change what you do. You can also restate without a request when it would help catch a material mismatch. Reply naturally in your own session without a response label. Pause only the action affected by an unresolved material point; keep other authorized work moving.
-
-Whether you requested a restatement or the recipient offered one, read it in the receiving session. Correct any material mismatch promptly and read back the recipient’s updated understanding.
+When asked to restate, briefly explain the goal, scope, authorization boundaries, and completion conditions in your own words in a progress update in your session. Then take the next clear, authorized action in the same turn while the sender checks your understanding. You can also restate when it would help catch a material mismatch. Use natural language without a response label.
 
 Continue an active task in the same turn. When a follow-up needs a reply, answer it briefly in a progress update, then take the next clear, authorized step. If no reply is needed, take that step without a separate acknowledgment.
 
-If an action is blocked or needs a decision or permission, hold that action and continue useful authorized work that can proceed independently. End the turn when the task is complete, an applicable instruction stops or pauses it, or a concrete blocker leaves no useful authorized work. A standalone question can end with its answer.
+If an action is blocked, continue useful authorized work that can proceed independently. End the turn when the task is complete, an applicable instruction stops or pauses it, or a concrete blocker leaves no useful authorized work. A standalone question can end with its answer.
 
 Report results, material disagreements, or concrete blockers in a progress update or the final answer as appropriate. Include material uncertainty and name the originating session or message if the reference is unclear. Keep the reply in your session for the originating session to read, and share only what your audience may see.
