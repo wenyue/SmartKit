@@ -2,7 +2,7 @@
 
 研究日期：2026-09-05。本文是供设计讨论使用的事实笔记，不是 Rule、Skill、ADR 或已接受的设计；“可借鉴”仅表示值得讨论。
 
-2026-10-09 状态补充：`implement-tickets` 已退休，常规规格实现使用 `implement-spec`。以下对照保留研究当时的事实；已删除技能的路径仅作历史定位，不是当前入口。
+2026-10-09 状态补充：`implement-tickets` 已退休，当时的规格实现入口改为 `implement-spec`。现在直接调用 SmartKit 的 [implement](../../skills/implement/SKILL.md) 即可实施整份规格。以下对照保留研究当时的事实。
 
 ## 版本与范围
 

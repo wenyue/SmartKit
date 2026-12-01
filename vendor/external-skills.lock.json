@@ -20,7 +20,7 @@
           "destination": "skills/ask-matt",
           "files": {
             "PHASE-BOUNDARIES.md": "a8aa20158609ef39e2b308b6ba0660c91066838d07a867202e63a7744a88a3ed",
-            "SKILL.md": "32771316d28c338d21425c5f108360373ed8ef812a97542eee3517474e7ad02e",
+            "SKILL.md": "865b9003afceb9d241393fe1bf30981b4e1e39e1316d7cbbb02357a4f629fa61",
             "agents/openai.yaml": "1c9997eacc0026d963d54f6ec2dc0b005257ab3ebbacf5c008ccdd325adf3beb",
             "assets/icon.svg": "fc5e830b132ca1f62a4c69bee4f24641dc374d9ab51b73e30a432fbc9ef739c3"
           },
@@ -32,6 +32,10 @@
             {
               "path": "vendor/patches/mattpocock/ask-matt.diagnosis.patch",
               "sha256": "076260f04c280c878332f5ffe802cba9c5e884da750b0a5cedb8742be54cf432"
+            },
+            {
+              "path": "vendor/patches/mattpocock/ask-matt.implement.patch",
+              "sha256": "466acb3b8d27c64ae939a57468ffe1e27b5a9b6150ec22e75bc651e57f4062ae"
             }
           ]
         },
@@ -228,50 +232,6 @@
             {
               "path": "vendor/patches/mattpocock/wayfinder.claims.patch",
               "sha256": "fb43875c80844191b04c5e6d35a9ef74200916c9804f63b1671ae0d7354207c8"
-            }
-          ]
-        },
-        {
-          "id": "mattpocock/implement",
-          "source_path": "skills/engineering/implement",
-          "destination": "skills/implement",
-          "files": {
-            "SKILL.md": "ec358bb17c17c99af01b6b4c8b0912b791467b6af03b6fc625314aa2a13233bb",
-            "agents/openai.yaml": "b4070c029eebcea9504aef8fe210529e62679202d1122a4dd3028e495ed55724",
-            "assets/icon.svg": "d50ef214bbb9898ba6f3cadd0bad56489a495b38c87283af01640c4ccd700d85"
-          },
-          "patches": [
-            {
-              "path": "vendor/patches/mattpocock/implement.openai.patch",
-              "sha256": "b29edeb3b0898322821cd77f8c9cf0a2313490014dcba6c8b231a1c46c859262"
-            },
-            {
-              "path": "vendor/patches/mattpocock/implement.harness.patch",
-              "sha256": "f139a323f8a000faf5b648651e91ade0146a884f0e287ba71480a84fbaaf2df9"
-            }
-          ]
-        },
-        {
-          "id": "mattpocock/implement-spec",
-          "source_path": "skills/engineering/implement-spec",
-          "destination": "skills/implement-spec",
-          "files": {
-            "SKILL.md": "1f202f169f4d95bef6ea3f27699b06c3d58fca183c94f442c63eea3311386914",
-            "agents/openai.yaml": "5e8f2f78b5f4bba8c85be2696aa041b47023ef1e9bdac2f7ac1242bc4e17f8bc",
-            "assets/icon.svg": "ae37af3b099a132178636434c4ef4f7a81ef7e096704d62ff0cea012d157d767"
-          },
-          "patches": [
-            {
-              "path": "vendor/patches/mattpocock/implement-spec.openai.patch",
-              "sha256": "b637211c14d367562d43dad71d5f8fe09d46c81bc74dc60cf931645e99c66898"
-            },
-            {
-              "path": "vendor/patches/mattpocock/implement-spec.harness.patch",
-              "sha256": "737559e91064608fe45fad50ee20452c90b2d95b4ec5b79fb6211da2bedb0e3c"
-            },
-            {
-              "path": "vendor/patches/mattpocock/implement-spec.worktree.patch",
-              "sha256": "6ee86fa8ae7c4ee2c5b5bf23ffbeb4820064c8f32c79b328e61eaf80a1a18a47"
             }
           ]
         },

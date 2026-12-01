@@ -31,8 +31,6 @@ MATT_PROMOTED = {
     'to-spec': 'skills/engineering/to-spec',
     'to-tickets': 'skills/engineering/to-tickets',
     'wayfinder': 'skills/engineering/wayfinder',
-    'implement': 'skills/engineering/implement',
-    'implement-spec': 'skills/engineering/implement-spec',
     'pr': 'skills/engineering/pr',
     'retro': 'skills/engineering/retro',
     'prototype': 'skills/engineering/prototype',
@@ -201,7 +199,7 @@ class PluginManifestTest(unittest.TestCase):
                 for path in (REPO_ROOT / root_name).rglob('*.md')
             )
         for name in (
-            'maintain-project-config', 'create-worktree', 'refactor-code', 'rename-code', 'diagnose-agent-session',
+            'maintain-project-config', 'create-worktree', 'implement', 'refactor-code', 'rename-code', 'diagnose-agent-session',
             'what-changes', 'review-for-humans', 'collect-todos', 'what-if',
             'finish-worktree',
             'write-rules-and-skills',
@@ -505,6 +503,21 @@ class PluginManifestTest(unittest.TestCase):
             self.assertEqual(len(listed_names), len(set(listed_names)), filename)
             self.assertEqual(re.findall(r'^### `([^`]+)`$', readme, re.MULTILINE), usage_names, filename)
 
+    def test_reasoning_workflow_routes_implementation_to_discoverable_first_party_skill(self):
+        rule = REPO_ROOT / 'rules/core-reasoning-workflow.md'
+        entry = REPO_ROOT / 'skills/implement/SKILL.md'
+        self.assertIn(
+            {'id': 'smartkit/implement', 'path': 'implement'},
+            load_json('skills/registry.json')['custom'],
+        )
+        prose = '\n'.join(
+            line for line in rule.read_text(encoding='utf-8').splitlines()
+            if not line.lstrip().startswith('|')
+        )
+        self.assertIn((entry, ''), markdown_link_targets(prose, rule, {}))
+        frontmatter = entry.read_text(encoding='utf-8').split('---', 2)[1]
+        self.assertNotIn('disable-model-invocation: true', frontmatter)
+
     def test_custom_skills_keep_invocation_metadata_aligned(self):
         custom = load_json('skills/registry.json')['custom']
         for item in custom:
@@ -628,7 +641,7 @@ class PluginManifestTest(unittest.TestCase):
             if path.is_dir()
         }
         custom = {
-            'setup-project-agents', 'maintain-project-config', 'create-worktree', 'refactor-code', 'rename-code',
+            'setup-project-agents', 'maintain-project-config', 'create-worktree', 'implement', 'refactor-code', 'rename-code',
             'diagnose-agent-session', 'what-changes', 'review-for-humans', 'collect-todos',
             'what-if', 'finish-worktree',
             'write-rules-and-skills',
