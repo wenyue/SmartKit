@@ -503,6 +503,21 @@ class PluginManifestTest(unittest.TestCase):
             self.assertEqual(len(listed_names), len(set(listed_names)), filename)
             self.assertEqual(re.findall(r'^### `([^`]+)`$', readme, re.MULTILINE), usage_names, filename)
 
+    def test_reasoning_workflow_routes_implementation_to_discoverable_first_party_skill(self):
+        rule = REPO_ROOT / 'rules/core-reasoning-workflow.md'
+        entry = REPO_ROOT / 'skills/implement/SKILL.md'
+        self.assertIn(
+            {'id': 'smartkit/implement', 'path': 'implement'},
+            load_json('skills/registry.json')['custom'],
+        )
+        prose = '\n'.join(
+            line for line in rule.read_text(encoding='utf-8').splitlines()
+            if not line.lstrip().startswith('|')
+        )
+        self.assertIn((entry, ''), markdown_link_targets(prose, rule, {}))
+        frontmatter = entry.read_text(encoding='utf-8').split('---', 2)[1]
+        self.assertNotIn('disable-model-invocation: true', frontmatter)
+
     def test_custom_skills_keep_invocation_metadata_aligned(self):
         custom = load_json('skills/registry.json')['custom']
         for item in custom:

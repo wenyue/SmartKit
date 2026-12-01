@@ -131,7 +131,7 @@ Example: “Update this project’s Rules, verify them, and back up these change
 
 Describe the change, supply a ticket or spec, or ask the assistant to implement a plan you just agreed on. The assistant can select `implement` automatically. It makes and verifies simple changes directly, adds independent review for ordinary changes, and coordinates implementers and an independent review of the integrated result for complex work.
 
-For a simple change with an obvious interface, the goal is enough. For a large project, agree on the goal and the main interfaces first, such as API changes, responsibilities of key classes, or files that other work depends on. Implementers choose the internal details.
+For a simple change with an obvious interface, the goal is enough. For a large project, agree on the goal and the main interfaces first, such as API changes, responsibilities of key classes, or files that other work depends on. Implementers choose the internal details. If work is blocked or needs a different goal or shared interface, the assistant pauses the affected work, explains why, recommends a way forward, and asks you to decide.
 
 For example, “Use `implement` to fix date validation in the export dialog and verify the two edge cases in the ticket.”
 

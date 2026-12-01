@@ -17,7 +17,7 @@ For a full specification, use the project's records and tracker conventions to f
 
 When the change is simple and its interface is evident, align on the goal. For larger work or a consequential interface change, also align on the interfaces that callers or implementers will rely on. Settle which APIs to add or change, which key classes or modules are needed and what they own, and any file boundaries that form part of a contract or coordinate work. Leave algorithms, private helpers, and ordinary file layout to the implementer.
 
-Check that the approach serves the goal. Identify what it must preserve, what could go wrong, and how to verify the result. Keep routine alignment internal and proceed on settled decisions and existing authorization. Ask the user to resolve an open material interface choice or other decision they own before editing or dispatching the dependent work. Reassess affected agreements when new evidence materially changes the basis for them.
+Check that the approach serves the goal. Identify what it must preserve, what could go wrong, and how to verify the result. Keep routine alignment internal and proceed on settled decisions and existing authorization. Ask the user to resolve an open material interface choice or other decision they own before editing or dispatching the dependent work.
 
 ## Choose how to implement
 
@@ -29,7 +29,7 @@ Use the lightest mode that fits the scope, dependencies, and consequences.
 | Ordinary | A bounded change whose consequences or regression risk warrant independent review. | Implement and verify it, then obtain review from a fresh independent subagent. |
 | Complex | Coordinated work items, consequential dependencies, or integration risk require active supervision. | Decompose and delegate implementation, supervise and review the changes, verify the integrated result, then obtain review from a fresh independent subagent. |
 
-Follow the project's required checks and any agreed test-first approach. Use applicable project guidance and match role-specific expertise to the assignment.
+Follow the project's required checks and any agreed test-first approach. Use applicable project guidance and match role-specific expertise to the assignment. For a defect, establish the cause before fixing it when the cause could change the safe fix or its verification. Apply the user's explicit compatibility and migration decisions for affected contracts, such as APIs or schemas, and preserve behavior the agreed change leaves in force. If a material compatibility decision is still open, pause dependent work and use the escalation below.
 
 ## Coordinate complex work
 
@@ -37,8 +37,18 @@ Start with the accepted breakdown when one exists. Give each implementer the wor
 
 When the host supports model choice, select a suitable implementation model, normally one available tier below the parent. Start with a peer when the assignment requires comparable capability or the lower tier is unsuitable. Adjust the choice when evidence from the work shows a mismatch.
 
+## Handle setbacks and changes to the agreement
+
+Adjust private implementation details and recover from ordinary setbacks within the agreed goal, interfaces, and permissions. After a failed attempt, retry only when new evidence or a reasoned change in approach supports it. If a command times out or a worker's status is uncertain, inspect the original operation and its output. Use its confirmed final status and result as completion evidence. Before retrying, confirm it ended and repetition is safe.
+
+If no safe path remains within the agreement, or implementation reveals a need to revise the agreed goal or interfaces, pause affected edits, dispatch, and integration. Adding an unplanned key class that changes the agreed division of responsibilities is an interface change. A worker reports to the parent, who also pauses dependent workers. Continue only authorized work whose goal, inputs, and interfaces demonstrably still hold.
+
+The parent gives the user the specific obstacle or proposed change, evidence, consequences, feasible options and trade-offs, a recommendation, and the conditions for resuming. Ask how to proceed and wait for explicit direction. Update affected agreements, worker briefs, and verification plans as needed, then recheck readiness and permission before resuming.
+
 ## Review and hand off
 
-For ordinary and complex work, start the independent reviewer with fresh context. Supply the actual diff, accepted request or specification, applicable work-item criteria, agreed interfaces, relevant decisions, and check results. Have the reviewer assess the implementation and its evidence against the requested behavior and interface agreements, including interactions across the integrated changes. Fix blocking findings and obtain review of the corrected final state, with affected checks rerun.
+Verify the actual final result after integration or recovery. Exercise changed and retained behavior across the affected contracts, including applicable compatibility or migration paths. For a defect, check the original failing case.
 
-Use the host's supported delegation and review capabilities. If a required role or check is unavailable, continue safe, independent work and report the specific gap. Completion requires the requested outcome, applicable checks, and the review required by the chosen mode. Deliver through the agreed route and report the verified result, assumptions that matter, and any remaining gaps.
+For ordinary and complex work, start the independent reviewer with fresh context. Supply the actual diff, accepted request or specification, applicable work-item criteria, agreed interfaces, relevant decisions, and check results. Have the reviewer assess the implementation and its evidence against the requested behavior and interface agreements, including interactions across the integrated changes. Resolve blocking findings, rerun affected checks, and obtain review of the corrected final state.
+
+Use the host's supported delegation and review capabilities. Treat an unavailable required role or check as a blocker when it cannot be recovered in scope. Completion requires the requested outcome, applicable checks, and the review required by the chosen mode. Deliver through the agreed route and report the verified result, assumptions that matter, and any remaining gaps.

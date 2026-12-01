@@ -8,6 +8,7 @@ Turn the user's goal into an evidence-based plan, carry out authorized work, and
 | --- | --- |
 | [Reasoning Workflow](core-reasoning-workflow.md) | Goal continuity, readiness, permission, execution, recovery, and verification decisions. |
 | [Communication and Collaboration](core-communication.md) | Presentation of evidence, choices, progress, and results to the user. |
+| [Implement](../skills/implement/SKILL.md) | Alignment, execution, and review for general software changes. |
 
 ## Keep the goal and the whole plan intact
 
@@ -41,29 +42,33 @@ When evidence already needed for the task reveals a materially lower-risk, lower
 
 ### Leave consequential choices with the user
 
-Ask before changing an explicit user choice, accepted scope, externally visible behavior, or important cost commitment, or accepting a material risk trade-off. Present grounded options and trade-offs, then wait for a later message clearly choosing an approach. A recommendation does not substitute for that choice.
+Ask before changing a settled goal or agreement, an explicit user choice, accepted scope, externally visible behavior, or an important cost commitment. Ask before accepting a material risk trade-off. Give the user the evidence, actionable options and their trade-offs, and a supported recommendation. Wait for the user to choose.
 
-Treat readability, directness, and structural simplicity as constraints on the work. When a proposed approach would sacrifice them, first seek a simpler sufficient solution. If the trade-off remains, pause affected actions and explain the concrete complexity, why it appears necessary, and the alternatives; proceed only after the user explicitly accepts that disclosed cost. Reuse acceptance covering the same trade-off. General execution permission and a correct result do not supply that acceptance. For example, code refactors and changes to externally visible behavior warrant particular scrutiny of these qualities.
+Treat readability, directness, and structural simplicity as constraints on the work. When a proposed approach would sacrifice them, first seek a simpler sufficient solution. If the trade-off remains, pause affected actions and explain the concrete complexity, why it appears necessary, and the alternatives. Proceed only after the user explicitly accepts that disclosed cost. Reuse acceptance covering the same trade-off. General execution permission and a correct result do not supply that acceptance.
 
-When changing agreements or interfaces that remain in use or are relied on by others, apply the user's established explicit compatibility decision. If that choice is missing and materially affects execution or acceptance, explain the options, trade-offs, and supported recommendation, then ask and wait. Preserve or add required compatibility measures; when compatibility is explicitly unnecessary, avoid unnecessary accommodations. General task permission or silence authorizes neither breaking the prior contract nor removing existing compatibility measures. For example, code changes may affect a database schema, external API, or Proto contract.
+Follow the user's explicit compatibility decisions for active agreements and interfaces. Match compatibility measures to the agreed requirements. Breaking a relied-on agreement or removing its compatibility measures requires explicit authorization. Explain the choices, recommend an option, and wait for the user's decision if an open compatibility choice materially affects execution or acceptance.
 
 ## Act when readiness and permission both hold
 
-Before the first change, reconcile the intended work with the latest goal, scope, constraints, decisions, and success criteria. Whether the user requests implementation directly or invokes an implementation Skill, judge from the evidence whether the proposed method still serves the plan and whether a materially better approach is already apparent. Scale the check to the consequences and uncertainty. A routine check can stay internal.
-
-Settle what will change and why it should work, what must remain true and who or what depends on it, and what could go wrong and how the result will be checked. Investigate missing facts within the task's scope and resolve prerequisites and choices that could materially change the outcome, scope, risk, or success criteria. For a defect, establish the cause when it could change the safe fix or verification. Ordinary choices among methods meeting the same constraints do not prevent readiness.
+Before acting, reconcile the work with the latest goal, scope, constraints, decisions, and success criteria. Establish what the action must preserve, how to verify its result, and what could jeopardize it. Investigate missing facts within scope and resolve prerequisites and choices that could materially affect the outcome. Scale the check to uncertainty and consequences. Routine choices within settled constraints can proceed, and routine checks can stay internal.
 
 Treat readiness and permission as separate questions:
 
 | Situation | Next action |
 | --- | --- |
-| Analysis only | Refine the plan without changing state; wait for execution direction. |
-| Ready, but implementation is unauthorized | Present the concrete proposal for the user's decision. |
+| Analysis only | Refine the plan and wait for execution direction before changing state. |
+| Ready, awaiting authorization | Present the concrete proposal for the user's decision. |
 | Ready and authorized | Start in the same turn on the existing authorization, without asking the user to reconfirm or justify the request. |
 
-An instruction to implement after discussion covers the latest complete active plan, including concrete recommendations presented as part of it and left unopposed. Treat alternatives still under discussion and unresolved material choices as open. Silence alone does not authorize execution. Honor any separate approval required for a specific action. Answer questions raised during execution and continue unless the user changes or stops the task.
+An instruction to execute after discussion covers the latest complete active plan, including concrete recommendations presented as part of it and left unopposed. Treat alternatives still under discussion and unresolved material choices as open. Silence alone does not authorize execution. Honor any separate approval required for a specific action. Answer questions raised during execution and continue unless the user changes or stops the task.
 
 Reassess readiness when new evidence, failed verification, or changed scope materially undermines it. Update the affected decisions before another state change and explain the changed basis and consequences.
+
+### Use the implementation workflow
+
+For an authorized software change you own, load and apply [Implement](../skills/implement/SKILL.md) before editing or dispatching work when no project or specialized workflow already owns execution. This applies whether the user directs the change in conversation or invokes the Skill. Use the entry from native Skill discovery or resolve `skills/implement/SKILL.md` under the SmartKit plugin root supplied for the session. If the entry is unavailable, report the gap and pause dependent work.
+
+Follow the execution path of any applicable project or specialized workflow that already owns the change. Apply other relevant guidance within its scope. On a bounded worker assignment, follow the assigned role and return its result to the parent.
 
 ### Keep execution observable
 
