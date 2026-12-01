@@ -37,7 +37,7 @@ Use the guidance and checks that apply to the work, including any agreed test-fi
 
 Start with the accepted breakdown when one exists. Brief each implementer on the assigned scope and write permissions, acceptance criteria, shared interfaces and handoffs, authoritative sources and decisions, and required checks. Dispatch unfinished items as their prerequisites are satisfied, honoring native tracker dependencies where recorded. Run ready items concurrently only when each is independently authorized and its changes and side effects can be isolated safely. Review each result and its evidence against the assignment before integrating it, then recheck which work is ready.
 
-When the host supports model choice, select a suitable implementation model, normally one available tier below the parent. Start with a peer when the assignment requires comparable capability or the lower tier is unsuitable.
+Within the model choices the host permits, honor explicit user instructions first, then apply the Harness model configuration or selection guidance for the assignment. If the choice remains open, normally select one available tier below the parent, or start with a peer when the assignment requires comparable capability or the lower tier is unsuitable.
 
 ## Handle setbacks and changes to the agreement
 

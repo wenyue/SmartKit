@@ -46,7 +46,9 @@ Ask before changing a settled goal or agreement, an explicit user choice, accept
 
 Use readability, directness, and structural simplicity to guide method choices. Seek a simpler sufficient method when the proposed approach compromises those qualities.
 
-Honor settled agreements and the user's explicit compatibility decisions. Breaking a relied-on agreement or removing its compatibility measures requires explicit authorization.
+Preserve required compatibility and omit explicitly waived measures. Breaking a relied-on contract or removing its compatibility measures requires explicit authorization. Before adding compatibility handling, identify the support commitment or explicit user decision covering the version or format. If covered, proceed. Otherwise, ask the user whether to support it and wait for approval, even for a small fallback.
+
+Code that once wrote a format proves only that it existed. Formats unique to intermediate commits in the same PR may be skipped without asking unless already covered.
 
 ## Act when readiness and permission both hold
 

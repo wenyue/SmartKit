@@ -100,7 +100,9 @@ Use English for natural-language messages and artifacts intended only for Agents
 
 Apply that language to headings, labels, table headers, status wording, and other natural-language text. Translate the natural-language text in Skill formats, templates, and examples while preserving their meaning. An English label or heading alone does not require verbatim wording.
 
-Preserve code, identifiers, commands, paths, protocol fields, quoted source, reproduced artifact content, and text explicitly required verbatim.
+Preserve code, identifiers, literal data values, commands, paths, protocol fields, quoted source, reproduced artifact content, and text explicitly required verbatim.
+
+In conversation, progress updates, and final reports, use inline code for identifiers and literal data values mentioned in prose. Keep their exact spelling and case at every mention so readers can find them in the source. This includes class, function, and variable names, configuration keys, JSON fields, and enum or status values. Explain behavior and ordinary concepts in the chosen language. An unfamiliar name may have a brief gloss on first use.
 
 | Intended reader | Guidance |
 | --- | --- |
