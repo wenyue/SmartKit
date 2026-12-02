@@ -4,10 +4,10 @@ Ask when a change would cross a model tier, materially increase cost, alter an e
 
 ## Prompt
 
-> The `<agent>` Agent currently uses `<current setting or path>`. <Reason a decision is needed>
+> The `<agent>` Agent currently uses `<current setting or path>`. \<Reason a decision is needed\>
 >
-> - **A. <First supported choice>.** <Effect on this Agent>
-> - **B. <Second supported choice>.** <Effect on this Agent>
+> - **A. \<First supported choice\>.** \<Effect on this Agent\>
+> - **B. \<Second supported choice\>.** \<Effect on this Agent\>
 >
 > You can reply **A** or **B**.
 

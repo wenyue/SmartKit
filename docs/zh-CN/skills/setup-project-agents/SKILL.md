@@ -18,16 +18,16 @@ disable-model-invocation: true
 
 ## 1. 选择请求的操作
 
-将本目录解析为 `<skill-root>`，将相邻的维护入口 `<skill-root>/../maintain-project-config/scripts/maintain.py` 解析为 `<maintain>`，将所选现有业务项目的根目录解析为 `<target-root>`。从检查到结束，直接以这个检出为配置 Setup 的目标。若选的是嵌套项目，就使用该项目自己的根目录。执行选定操作前，阅读 [所有权](references/ownership.md)，确定权威输入和替换边界。目录清单和 schema 定义支持的输入；脚本验证并应用这些输入。Setup 选择操作、明确项目决策、协调编写者，并检查最终配置能否作为一个整体正常工作。
+将本目录解析为 `<skill-root>`，将相邻的维护入口 `<skill-root>/../maintain-project-config/scripts/maintain.py` 解析为 `<maintain>`，将所选现有业务项目的根目录解析为 `<target-root>`。从检查到结束，直接以这个检出为配置 Setup 的目标。若选的是嵌套项目，就使用该项目自己的根目录。执行选定操作前，阅读[所有权](references/ownership.md)，确定权威输入和替换边界。目录清单和 schema 定义支持的输入；脚本验证并应用这些输入。Setup 选择操作、明确项目决策、协调编写者，并检查最终配置能否作为一个整体正常工作。
 
 用户已指明操作时，直接遵循：
 
 | 请求的工作 | 执行路径 | 应确立的结果 |
 | --- | --- | --- |
-| 初始化、升级或迁移项目配置 | 从 [第 2 步](#2-establish-project-state-and-its-maintenance-mode) 开始，再完成 [第 9 步](#9-complete-openwiki-and-hand-off)。 | 初始化、缺少成功基线或适用迁移要求配置工作时，完成配置会话；满足适用发布要求并完成 OpenWiki 交接。第 9 步也处理仅续跑 Wiki 的情况。 |
-| 从配置仓库更新或恢复本地配置 | 阅读并遵循 [恢复](references/restoration.md)。 | 应用已接受的备份并核验本地同步记录，或明确保留本地文件。单独报告本机前置条件；恢复不执行完整 setup。 |
-| 仅同步本地 Rule/Skill 发现及已声明的 Agent/MCP 映射 | 遵循 [本地同步](#local-synchronization)。 | 根据已确立的本地输入渲染并核验收敛，不推进 `setupVersion`。 |
-| 仅更新 `AGENTS.md` Rule 索引 | 使用 [本地同步](#local-synchronization) 下的 Rule 索引分支。 | 只更新生成的 Rule 列表，不推进 `setupVersion`。 |
+| 初始化、升级或迁移项目配置 | 从[第 2 步](#2-establish-project-state-and-its-maintenance-mode)开始，再完成[第 9 步](#9-complete-openwiki-and-hand-off)。 | 初始化、缺少成功基线或适用迁移要求配置工作时，完成配置会话；满足适用发布要求并完成 OpenWiki 交接。第 9 步也处理仅续跑 Wiki 的情况。 |
+| 从配置仓库更新或恢复本地配置 | 阅读并遵循[恢复](references/restoration.md)。 | 应用已接受的备份并核验本地同步记录，或明确保留本地文件。单独报告本机前置条件；恢复不执行完整 setup。 |
+| 仅同步本地 Rule/Skill 发现及已声明的 Agent/MCP 映射 | 遵循[本地同步](#local-synchronization)。 | 根据已确立的本地输入渲染并核验收敛，不推进 `setupVersion`。 |
+| 仅更新 `AGENTS.md` Rule 索引 | 使用[本地同步](#local-synchronization)下的 Rule 索引分支。 | 只更新生成的 Rule 列表，不推进 `setupVersion`。 |
 
 保留对话中已经选定的操作和声明的范围限制。只有请求尚未确定操作时，才请用户选择。
 
@@ -48,13 +48,13 @@ python "<maintain>" inspect --target "<target-root>"
 
 仅有 lock 文件或复制来的 `setupVersion`，不能证明本 checkout 已成功完成 Setup。同样，仅凭 `automatic: false` 也不能证明存在成功同步记录。报告暂无法取得的来源证据，只把依赖来源的工作留待处理。用户选定需要来源的流程后，再询问缺失的信息。
 
-根据这些检查结果，按 [选择操作](references/choose-operation.md) 中的格式提问。等用户答复后，再进入选定流程。
+根据这些检查结果，按[选择操作](references/choose-operation.md)中的格式提问。等用户答复后，再进入选定流程。
 
 检查失败仅阻止依赖缺失证据的决策。报告这些缺口；恢复不要求进入完整 setup、Matt 初始化或 CodeGraph 准备。会话 hook 不发现缺失配置，也不询问是否恢复；配置相关启动处理仅服务于已明确启用同步、且有效的既有 checkout 绑定。其他就绪检查保留各自的所有者。
 
 ## 2. 确定项目状态及其维护模式 <a id="2-establish-project-state-and-its-maintenance-mode"></a>
 
-选定的初始化、升级或迁移路径，从这里的只读迁移检查开始。阅读 [完整会话协议](references/session-protocol.md)，了解效果权限、Matt 上下文、SmartKit 来源选择和恢复。阅读 [项目迁移](references/migrations.md)，了解基线和发布义务。在 Setup 已接受的范围和顺序内，调用 `smartkit:maintain-project-config` 执行选定的配置操作。该 Skill 涵盖配置来源绑定、私有仓库访问、应用、发布和 Wiki 维护。
+选定的初始化、升级或迁移路径，从这里的只读迁移检查开始。阅读[完整会话协议](references/session-protocol.md)，了解效果权限、Matt 上下文、SmartKit 来源选择和恢复。阅读[项目迁移](references/migrations.md)，了解基线和发布义务。在 Setup 已接受的范围和顺序内，调用 `smartkit:maintain-project-config` 执行选定的配置操作。该 Skill 涵盖配置来源绑定、私有仓库访问、应用、发布和 Wiki 维护。
 
 先运行 setup 检查。复用操作选择阶段仍然有效的结果，并在输入改变后刷新受影响的检查结果。命令帮助说明报告的检查和退出码：
 
@@ -63,7 +63,7 @@ python "<skill-root>/scripts/workflow.py" inspect --help
 python "<skill-root>/scripts/workflow.py" inspect --target "<target-root>"
 ```
 
-检查报告 `skipped: true` 时，说明当前无需配置迁移，然后进入 [第 9 步](#9-complete-openwiki-and-hand-off)。如果证据表明配置发布仍待完成，先按第 8 步恢复发布。保留已记录的 `setupVersion`，沿用现有配置。
+检查报告 `skipped: true` 时，说明当前无需配置迁移，然后进入[第 9 步](#9-complete-openwiki-and-hand-off)。如果证据表明配置发布仍待完成，先按第 8 步恢复发布。保留已记录的 `setupVersion`，沿用现有配置。
 
 迁移检查要求完整 Setup 时，复用操作选择阶段仍然有效的维护检查结果。需要刷新时，执行以下命令。
 
@@ -77,28 +77,28 @@ python "<maintain>" inspect --target "<target-root>"
 
 ### 选择在哪里维护配置 <a id="choose-where-configuration-will-be-maintained"></a>
 
-检查报告 `selection_required` 且用户还未选定模式，或用户要求切换但未指定新模式时，按 [选择配置维护方式](references/choose-maintenance-mode.md) 处理。沿用已记录的模式、仓库、分支和条目，除非用户要求改变。模式、所需的仓库信息及初始备份范围均已接受后，通过维护命令的 `bind` 路径记录选择。用户要求切换时，先比较并保留旧来源和目标中的工作。Git 排除和已跟踪文件按维护 Skill 处理。
+检查报告 `selection_required` 且用户还未选定模式，或用户要求切换但未指定新模式时，按[选择配置维护方式](references/choose-maintenance-mode.md)处理。沿用已记录的模式、仓库、分支和条目，除非用户要求改变。模式、所需的仓库信息及初始备份范围均已接受后，通过维护命令的 `bind` 路径记录选择。用户要求切换时，先比较并保留旧来源和目标中的工作。Git 排除和已跟踪文件按维护 Skill 处理。
 
 ### 确定来源并妥善处理现有工作
 
 首次 setup 时，先识别现有项目指令、个人配置和独立所有者，再决定 setup 将管理哪些内容。升级时，确定上次成功的 setup 版本，收集每项适用迁移，不猜测缺失历史。已初始化但没有成功版本的项目，保留其所有权记录和内容，由本次完整 setup 建立基线。
 
-两种本地模式都使用项目的权威输入。用户选定仓库模式后，按 [选择配置仓库](references/choose-configuration-repository.md) 处理尚未确定的来源事项，包括 Git 地址、分支、项目条目、用户要求的来源变更，或创建指定仓库的授权。只导入已识别且已接受的现有个人文件，并保留业务项目中已跟踪的内容和独立维护的配置。接受新备份范围或应用有差异的现有条目前，按 [确认配置改动](references/confirm-configuration-changes.md) 处理。
+两种本地模式都使用项目的权威输入。用户选定仓库模式后，按[选择配置仓库](references/choose-configuration-repository.md)处理尚未确定的来源事项，包括 Git 地址、分支、项目条目、用户要求的来源变更，或创建指定仓库的授权。只导入已识别且已接受的现有个人文件，并保留业务项目中已跟踪的内容和独立维护的配置。接受新备份范围或应用有差异的现有条目前，按[确认配置改动](references/confirm-configuration-changes.md)处理。
 
 编辑持久保留的仓库来源前，先更新它。如果绑定或先前维护已刷新来源，并产生了已接受的待处理改动，就核验并保留证据，基于这些改动继续。再次运行要求干净检出的更新，会打断这些已接受的工作。结合业务项目和选定源条目评估迁移。
 
-刷新备份后，用 `reconcile --adopt-local` 为已核实的本地更新生成保存计划。Setup 的授权范围涵盖保存有差异的完整文件时，审查这些文件的内容。仍需用户确认时，按 [确认配置改动](references/confirm-configuration-changes.md) 处理。保留已接受的 `planned` JSON，再通过 `--accept-plan` 执行。将返回的 `source_changes` 带入第 8 步。
+刷新备份后，用 `reconcile --adopt-local` 为已核实的本地更新生成保存计划。Setup 的授权范围涵盖保存有差异的完整文件时，审查这些文件的内容。仍需用户确认时，按[确认配置改动](references/confirm-configuration-changes.md)处理。保留已接受的 `planned` JSON，再通过 `--accept-plan` 执行。将返回的 `source_changes` 带入第 8 步。
 
 ```text
 python "<maintain>" reconcile --target "<target-root>" --adopt-local
 python "<maintain>" reconcile --target "<target-root>" --adopt-local --accept-plan "<plan-fingerprint>"
 ```
 
-遇到 `needs-choice` 或要应用有差异的配置时，依照维护契约，按 [确认配置改动](references/confirm-configuration-changes.md) 处理。选择保留本地且备份仍有差异时，依赖同步结果的完整 Setup 保持待处理。仓库模式下，在所选来源条目中修正配置，编辑后重新检查。在冻结会话前应用已接受的结果。有差异的恢复使用当前检查指纹。
+遇到 `needs-choice` 或要应用有差异的配置时，依照维护契约，按[确认配置改动](references/confirm-configuration-changes.md)处理。选择保留本地且备份仍有差异时，依赖同步结果的完整 Setup 保持待处理。仓库模式下，在所选来源条目中修正配置，编辑后重新检查。在冻结会话前应用已接受的结果。有差异的恢复使用当前检查指纹。
 
 ### 单独选择启动自动同步
 
-只有仓库模式有这项偏好。适用的已记录偏好或用户对当前 checkout 的明确答复均无法确定选择，或用户要求修改但新值仍不明确时，按 [选择启动自动同步](references/choose-startup-sync.md) 处理。
+只有仓库模式有这项偏好。适用的已记录偏好或用户对当前 checkout 的明确答复均无法确定选择，或用户要求修改但新值仍不明确时，按[选择启动自动同步](references/choose-startup-sync.md)处理。
 
 刷新来源、检查并解决差异后，通过维护命令的 `apply --auto-sync on|off` 路径，记录新偏好或有意改变的偏好。常规 setup 和升级保留已有偏好；仅在建立或有意改变偏好时使用显式标志。启动同步除需明确开启外，还要求有效的既有 checkout 绑定及匹配的本地成功同步记录。
 
@@ -109,7 +109,7 @@ python "<maintain>" reconcile --target "<target-root>" --adopt-local --accept-pl
 | 检查结果 | 行动 | 原因 |
 | --- | --- | --- |
 | 上下文已存在 | 保留并继续。 | 已满足这项前置条件。 |
-| 上下文不完整 | 阅读 [补齐项目上下文](references/confirm-project-context.md)，补充已核实文档的链接，或在编写内容前询问尚未确定的决定。 | 完整 Setup 需要先具备该项目上下文，才能冻结请求。 |
+| 上下文不完整 | 阅读[补齐项目上下文](references/confirm-project-context.md)，补充已核实文档的链接，或在编写内容前询问尚未确定的决定。 | 完整 Setup 需要先具备该项目上下文，才能冻结请求。 |
 | 必需资源不可用、重大选择未解决，或必需写入被拒绝或失败 | 报告缺口，将依赖它的完整 Setup 保留为未完成。 | 尚未满足前置条件。 |
 
 应用后重新检查；`matt.present` 为真后，在同一次调用中继续。其他检查结果保留各自的就绪要求。恢复、本地同步和仅更新 Rule 索引的操作不进入这项前置流程。
@@ -141,9 +141,9 @@ python "<skill-root>/scripts/adopt_project_agents.py" inspect --target "<target-
 | 情况 | 行动或选择 | 原因 |
 | --- | --- | --- |
 | 后继模型合适，已核验可用，且适合同一职责及成本／延迟档位 | 若不改变项目的明确选择，则选择它并采用兼容的思考设置。 | Agent 应保留其职责，以及成本与延迟方面的取舍。 |
-| 拟议变更跨越模型档位、显著增加成本，或改变项目的明确选择 | 改变前按 [确认自定义 Agent 改动](references/confirm-custom-agent-changes.md) 处理。 | 这项选择需要项目所有者作出。 |
+| 拟议变更跨越模型档位、显著增加成本，或改变项目的明确选择 | 改变前按[确认自定义 Agent 改动](references/confirm-custom-agent-changes.md)处理。 | 这项选择需要项目所有者作出。 |
 | 无法核验可用性 | 保留现有值，报告评估未完成，并继续独立工作。 | 缺少证据不能成为替换设置的理由。 |
-| 证据表明模型不可用 | 暂停该 Agent，直到确定受支持的选择。需要用户选择替代模型时，按 [确认自定义 Agent 改动](references/confirm-custom-agent-changes.md) 处理。 | 已知不可用的模型不能算作正常工作的 Agent。 |
+| 证据表明模型不可用 | 暂停该 Agent，直到确定受支持的选择。需要用户选择替代模型时，按[确认自定义 Agent 改动](references/confirm-custom-agent-changes.md)处理。 | 已知不可用的模型不能算作正常工作的 Agent。 |
 
 需要保留完整原生文档时，使用“所有权”中的 `native_source` 路径。清单中标有 `requires_relocation` 的条目需要先进行明确的、保留源内容的位置调整，再纳管：处理实际生效的宿主引用，并确保提示词和配置的相对引用在安装位置仍然有效。仅复制文件不会让宿主改用新位置。
 
@@ -158,11 +158,11 @@ python "<skill-root>/scripts/adopt_project_agents.py" apply --target "<target-ro
 
 对于已管理的适配文件，编辑其选定的权威源；完整 setup 在现有摘要保护下渲染。转换结构化声明前，解决源文件和设置的所有权。该工具不选择模型，也不证明语义保留。
 
-冲突或位置调整需要用户决定时，按 [确认自定义 Agent 改动](references/confirm-custom-agent-changes.md) 处理。解决期间保留冲突输入。只有每个自定义 Agent 都有映射并得到交代、报告的问题均已解决，且模型变更、保留和未完成验证已清楚区分，才能进入冻结。
+冲突或位置调整需要用户决定时，按[确认自定义 Agent 改动](references/confirm-custom-agent-changes.md)处理。解决期间保留冲突输入。只有每个自定义 Agent 都有映射并得到交代、报告的问题均已解决，且模型变更、保留和未完成验证已清楚区分，才能进入冻结。
 
 ## 4. 准备 CodeGraph 并启动一个冻结会话
 
-目标、当前宿主和输入决策均已确定后，按协议确认 CodeGraph 效果已获授权。权限仍缺失时，按 [确认 Setup 操作权限](references/confirm-setup-effects.md) 处理。在冻结前准备运行时。
+目标、当前宿主和输入决策均已确定后，按协议确认 CodeGraph 效果已获授权。权限仍缺失时，按[确认 Setup 操作权限](references/confirm-setup-effects.md)处理。在冻结前准备运行时。
 
 ```text
 python "<skill-root>/scripts/workflow.py" setup-codegraph --target "<target-root>" --harness "<active-harness>" --approved
@@ -175,7 +175,7 @@ python "<skill-root>/scripts/workflow.py" start --target "<target-root>"
 
 ## 5. 规划完整生成集合
 
-阅读 [生成编写](references/generated-authoring.md)。从冻结来源读取每份请求的蓝图及其更新重点，同时读取完整既有内容和合格项目证据。在生成及保留的 Rules、相关 Skills 和适用全局策略之间，规划职责、覆盖和加载。
+阅读[生成编写](references/generated-authoring.md)。从冻结来源读取每份请求的蓝图及其更新重点，同时读取完整既有内容和合格项目证据。在生成及保留的 Rules、相关 Skills 和适用全局策略之间，规划职责、覆盖和加载。
 
 对每个请求，指出哪些仍有效、哪些必须改变，以及原因。保留项目义务和影响结果的例外；修正过时事实和实际重复。指纹变化和追求新措辞都不能作为重写理由。每个请求都有依据明确的方向、证据及在整个集合计划中的位置后，继续执行。
 
@@ -232,13 +232,13 @@ python "<maintain>" publish --target "<target-root>" --path "projects/<entry>/ma
 
 ### 准备新运行
 
-Wiki 沿用所选项目的维护绑定。确认 Git 根目录写入已获授权，必要时按 [确认 Setup 操作权限](references/confirm-setup-effects.md) 处理。然后按维护 Skill 中的 Wiki 命令操作，以 `<target-root>` 为项目目标。如果 Git 根目录已有独立绑定，则将受影响的 Wiki 写入留待该绑定的维护方处理。
+Wiki 沿用所选项目的维护绑定。确认 Git 根目录写入已获授权，必要时按[确认 Setup 操作权限](references/confirm-setup-effects.md)处理。然后按维护 Skill 中的 Wiki 命令操作，以 `<target-root>` 为项目目标。如果 Git 根目录已有独立绑定，则将受影响的 Wiki 写入留待该绑定的维护方处理。
 
 在任何普通配置写入前，在恢复记录中写明已接受的绑定或绑定变更以及来源范围。如果迁移检查已跳过，且 Wiki 需要项目建立首次绑定，使用[第 2 步的项目维护选择](#choose-where-configuration-will-be-maintained)。绑定或导入前，记录选定输入的摘要及预期生成的文件。验证生成的清单和绑定，并保留实际摘要。完成适用的来源、采纳和启动偏好步骤，再带着现有 setup 基线回到此处。
 
 对于已核实的本地更新，在恢复记录中保留已接受的 `reconcile --adopt-local` 计划，再用 `--accept-plan` 执行。生成 Wiki 或交付复用的 Wiki 之前，按维护契约应用并完成普通配置发布。保留的计划涵盖完整已接受范围时，使用 `publish --plan`。保留提交或已接受的仅本地结果证据，以便恢复。
 
-刷新备份或复用该绑定仍有效的证据后，按继承的绑定执行 `wiki prepare`。项目根目录和 Wiki 根目录相同，且已批准的 Setup 范围包含已核实的本地更新时，用同一套可恢复采纳流程处理普通项目快照。`wiki prepare` 报告 `needs-choice` 时，按 [确认配置改动](references/confirm-configuration-changes.md) 询问 Wiki 备份的处理方式，并保留准确的检查指纹。选择保留本地后，准备工作和恢复记录均留待处理。`wiki prepare` 返回 `ready` 后，如果准备过程改变了 Setup 输入，重新执行配置检查并确认受影响的条件已就绪。然后沿用恢复后的可用 Wiki（如有）。
+刷新备份或复用该绑定仍有效的证据后，按继承的绑定执行 `wiki prepare`。项目根目录和 Wiki 根目录相同，且已批准的 Setup 范围包含已核实的本地更新时，用同一套可恢复采纳流程处理普通项目快照。`wiki prepare` 报告 `needs-choice` 时，按[确认配置改动](references/confirm-configuration-changes.md)询问 Wiki 备份的处理方式，并保留准确的检查指纹。选择保留本地后，准备工作和恢复记录均留待处理。`wiki prepare` 返回 `ready` 后，如果准备过程改变了 Setup 输入，重新执行配置检查并确认受影响的条件已就绪。然后沿用恢复后的可用 Wiki（如有）。
 
 迁移已跳过且缺少本地配置完成证据时，按第 1 步确认项目配置可用，再运行 `python "<skill-root>/../../runtime/recommended-tools/codegraph_runtime.py" check --target "<target-root>"`。未就绪时，使用第 4 步的限定范围准备命令。
 
@@ -246,7 +246,7 @@ Wiki 沿用所选项目的维护绑定。确认 Git 根目录写入已获授权�
 
 发起生成前，保存恢复记录。记录 Setup 目标、Wiki 根目录和工作树的 Git 目录、没有可用基线的证据、绑定和获准操作、调用前的队列状态、预定模式、语言和调用时间。调用 `smartkit:openwiki` 时，传入项目目标、Wiki 根目录、绑定、当前维护证据、仅本地结果的限制，以及恢复记录由 Setup 管理的信息。任何备份写入之前，OpenWiki 先把已验证的生成结果交还 Setup。OpenWiki 启动或续跑时，记录运行 ID。归属明确的活动队列应在其原工作树续跑，完成后再执行任何 Wiki 备份操作。如果已有操作者，等待其完成。验证完成状态已持久保存，且英文 Wiki 可用，必要时完成英文补充更新。
 
-仓库模式下，按 [确认 OpenWiki 备份](references/confirm-wiki-backup.md) 处理尚未确定的文件选择。在使用 `--accept-plan` 保存前，将 `wiki save` 的计划 JSON 和已接受的文件选择保留在恢复记录中。重试时，用原计划确认哪些字节已保存，以及还有哪些同步记录或发布工作待完成。需要发布时，使用 `wiki publish --plan` 发布已验证的结果。保留需要续接的提交或已接受的仅本地结果例外。验证适用的交接完成，或完成记录中的普通配置工作并确认复用的 Wiki 可用后，再清除恢复记录。
+仓库模式下，按[确认 OpenWiki 备份](references/confirm-wiki-backup.md)处理尚未确定的文件选择。在使用 `--accept-plan` 保存前，将 `wiki save` 的计划 JSON 和已接受的文件选择保留在恢复记录中。重试时，用原计划确认哪些字节已保存，以及还有哪些同步记录或发布工作待完成。需要发布时，使用 `wiki publish --plan` 发布已验证的结果。保留需要续接的提交或已接受的仅本地结果例外。验证适用的交接完成，或完成记录中的普通配置工作并确认复用的 Wiki 可用后，再清除恢复记录。
 
 前置条件缺失或操作失败时，报告待完成的工作，并保留已完成的配置、Wiki 状态和恢复记录。使用备用记录时，报告其路径。
 

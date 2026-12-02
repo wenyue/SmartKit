@@ -1,6 +1,6 @@
 # Venn / Set Overlap
 
-**Best for:** intersection of concepts/domains, shared attributes between categories, "where A meets B", ikigai-style frames (desirable × feasible × viable).
+**Best for**: intersection of concepts/domains, shared attributes between categories, "where A meets B", ikigai-style frames (desirable × feasible × viable).
 
 ## Layout conventions
 - **Prefer 2 or 3 circles.** Avoid 4+ (unreadable — use a matrix instead).

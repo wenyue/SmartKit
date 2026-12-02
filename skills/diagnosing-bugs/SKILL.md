@@ -72,7 +72,7 @@ Rank the explanations supported by the evidence. One strong explanation can just
 
 Each hypothesis must be **falsifiable**: state the prediction it makes.
 
-> Format: "If <X> is the cause, then <changing Y> will make the bug disappear / <changing Z> will make it worse."
+> Format: "If `<X>` is the cause, then `<changing Y>` will make the bug disappear / `<changing Z>` will make it worse."
 
 If you cannot state the prediction, the hypothesis is a vibe: discard or sharpen it.
 

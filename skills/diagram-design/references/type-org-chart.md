@@ -1,6 +1,6 @@
 # Org Chart / Responsibility Map
 
-**Best for:** human teams, agent teams, support escalation maps, role ownership, routing maps, and any hierarchy where the reader needs to know *who owns what* rather than just parent → child structure.
+**Best for**: human teams, agent teams, support escalation maps, role ownership, routing maps, and any hierarchy where the reader needs to know *who owns what* rather than just parent → child structure.
 
 Use **Org Chart** instead of **Tree** when the nodes are people, agents, teams, roles, or accountable owners. A tree shows generic hierarchy. An org chart shows responsibility, invocation paths, and coverage gaps.
 
@@ -17,11 +17,11 @@ Use **Org Chart** instead of **Tree** when the nodes are people, agents, teams, 
 - Put escalation / approval rules in a small side callout or footer strip, not as extra org nodes.
 
 ## Node treatments
-- **Front door / command center:** focal treatment (`accent-tint` + `accent`).
-- **Team / pod / department:** backend treatment (white + `ink`).
-- **Individual agent / owner:** store or external treatment depending on whether it is active in the system.
-- **Gap / needs setup:** optional dashed treatment.
-- **Approval gate:** security treatment, separate from reporting hierarchy.
+- **Front door / command center**: focal treatment (`accent-tint` + `accent`).
+- **Team / pod / department**: backend treatment (white + `ink`).
+- **Individual agent / owner**: store or external treatment depending on whether it is active in the system.
+- **Gap / needs setup**: optional dashed treatment.
+- **Approval gate**: security treatment, separate from reporting hierarchy.
 
 ## Complexity budget
 - Max visible org nodes: 12. If more, create an overview org chart plus separate detail charts per pod.

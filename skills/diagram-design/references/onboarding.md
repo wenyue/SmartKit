@@ -1,14 +1,14 @@
 # Onboarding — generate your skin from a design source
 
-**Goal:** point the skill at a design source — a website, an installed skill, or a local folder — and have it extract the palette + typography, then rewrite `style-guide.md` so every future diagram inherits that skin.
+**Goal**: point the skill at a design source — a website, an installed skill, or a local folder — and have it extract the palette + typography, then rewrite `style-guide.md` so every future diagram inherits that skin.
 
 Takes about 60 seconds.
 
 Three source methods are supported. Jump to the relevant section:
 
-- [§ URL](#url) — fetch a live website
-- [§ Skill](#skill) — read an installed Agent Skill that carries design tokens
-- [§ Folder](#folder) — read a local design-system directory (CSS, JSON, Markdown)
+- [§ URL](#-url) — fetch a live website
+- [§ Skill](#-skill) — read an installed Agent Skill that carries design tokens
+- [§ Folder](#-folder) — read a local design-system directory (CSS, JSON, Markdown)
 
 ---
 
@@ -36,8 +36,8 @@ future diagrams use verified tokens
 
 Explicit manual and default choices use the same finish:
 
-- **Manual:** accept the user's tokens, write them under a new `Custom tokens` section in `style-guide.md`, then offer to save a named profile.
-- **Default:** proceed with the shipped skin. To persist that choice for this project, offer to write a `.diagram-design` marker containing exactly `profile: default`; write it only with explicit consent.
+- **Manual**: accept the user's tokens, write them under a new `Custom tokens` section in `style-guide.md`, then offer to save a named profile.
+- **Default**: proceed with the shipped skin. To persist that choice for this project, offer to write a `.diagram-design` marker containing exactly `profile: default`; write it only with explicit consent.
 
 ---
 
@@ -201,48 +201,48 @@ Extract tokens from an installed Agent Skill that carries its own design system 
 
 Use the installed-skill location exposed by the current agent when available. Otherwise search locations for the active harness:
 
-**Pi:**
+**Pi**:
 
 1. `~/.pi/agent/skills/<skill-name>/` and `~/.agents/skills/<skill-name>/` (user installs)
 2. `.pi/skills/<skill-name>/` in the current directory, plus `.agents/skills/<skill-name>/` from the current directory through the repo root (project installs)
 3. Package paths listed in `~/.pi/agent/settings.json` or `.pi/settings.json`; managed packages live under `~/.pi/agent/git/`, `~/.pi/agent/npm/`, `.pi/git/`, or `.pi/npm/`
 
-**Claude Code:**
+**Claude Code**:
 
 1. `~/.claude/skills/<skill-name>/` (user install)
 2. `.claude/skills/<skill-name>/` (project install)
 
-**Kiro:**
+**Kiro**:
 
 1. `.kiro/skills/<skill-name>/` (workspace install)
 2. `~/.kiro/skills/<skill-name>/` (global install)
 
-**OpenCode:**
+**OpenCode**:
 
 1. `.opencode/skills/<skill-name>/` (project install)
 2. `~/.config/opencode/skills/<skill-name>/` (global install)
 
-**Cursor:**
+**Cursor**:
 
 1. `.cursor/skills/<skill-name>/` or `.agents/skills/<skill-name>/` (project install)
 2. `~/.cursor/skills/<skill-name>/` or `~/.agents/skills/<skill-name>/` (user install)
 
-**Cline (CLI or VS Code):**
+**Cline (CLI or VS Code)**:
 
 1. `.cline/skills/<skill-name>/` or `.agents/skills/<skill-name>/` (workspace install)
 2. `~/.cline/skills/<skill-name>/` or `~/.agents/skills/<skill-name>/` (user install)
 
-**Codex:**
+**Codex**:
 
 1. The skill root exposed by an active marketplace plugin
 2. `~/.agents/skills/<skill-name>/` (user install or editable-clone link)
 
-**GitHub Copilot:**
+**GitHub Copilot**:
 
 1. `.github/skills/<skill-name>/`, `.agents/skills/<skill-name>/`, or `.claude/skills/<skill-name>/` (project install)
 2. `~/.copilot/skills/<skill-name>/`, `~/.agents/skills/<skill-name>/`, or `~/.claude/skills/<skill-name>/` (user install)
 
-**Factory Droid:**
+**Factory Droid**:
 
 1. `~/.factory/skills/<skill-name>/` (personal install)
 2. `.factory/skills/<skill-name>/` from the current directory through the repo root (folder-specific or project install)
@@ -266,7 +266,7 @@ Read all matches and merge — CSS custom properties take priority over inferred
 
 ### Step 3 — extract colors and fonts
 
-**From CSS custom properties:**
+**From CSS custom properties**:
 Map variable names to semantic roles using name-heuristics:
 
 | If the variable name contains… | Map to role |
@@ -278,11 +278,11 @@ Map variable names to semantic roles using name-heuristics:
 | `border`, `rule`, `divider`, `outline` | `rule` |
 | `mono`, `code`, `pre` | `sublabel` font |
 
-**From JSON tokens:** follow the same heuristics on key names. If the JSON follows Style Dictionary format (`{ "color": { "brand": { "value": "#…" } } }`), flatten the path and apply heuristics to the leaf key.
+**From JSON tokens**: follow the same heuristics on key names. If the JSON follows Style Dictionary format (`{ "color": { "brand": { "value": "#…" } } }`), flatten the path and apply heuristics to the leaf key.
 
-**From Markdown tables:** look for rows with hex values (`#rrggbb`) adjacent to role-like words. A row like `| accent | #eb6c36 |` maps directly.
+**From Markdown tables**: look for rows with hex values (`#rrggbb`) adjacent to role-like words. A row like `| accent | #eb6c36 |` maps directly.
 
-**Fonts:** look for `font-family` rules, `@import` or `@font-face` declarations, and Markdown mentions of font names alongside size/weight.
+**Fonts**: look for `font-family` rules, `@import` or `@font-face` declarations, and Markdown mentions of font names alongside size/weight.
 
 ### Step 4 — map, validate, propose diff
 
@@ -327,7 +327,7 @@ If the result set is large (>20 files), prefer files in the root and files whose
 
 Read every discovered file. Apply the same extraction logic as the Skill method (§ Skill → Step 3). CSS custom properties and JSON tokens take priority over inferred values from prose.
 
-**SCSS variables:** treat `$variable-name: value;` the same as a CSS custom property — apply name heuristics to `$variable-name`.
+**SCSS variables**: treat `$variable-name: value;` the same as a CSS custom property — apply name heuristics to `$variable-name`.
 
 **Figma token JSON** (Figma Tokens Plugin format):
 

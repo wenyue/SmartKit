@@ -1,6 +1,6 @@
 # Process
 
-**Best for:** sequential business processes with multiple actors/divisions where the reader needs to see *who* does *what*, *what data* enters and leaves each step, and *which tools* are used — not just the step order. Covers responsibility audits, data-quality gate reviews, cross-divisional handoff maps, and end-to-end workflow documentation.
+**Best for**: sequential business processes with multiple actors/divisions where the reader needs to see *who* does *what*, *what data* enters and leaves each step, and *which tools* are used — not just the step order. Covers responsibility audits, data-quality gate reviews, cross-divisional handoff maps, and end-to-end workflow documentation.
 
 Prefer swimlane (simpler) when the data types and tools don't matter. Prefer process when each step's input/output payload and responsible team must be legible at a glance. Prefer **Service blueprint** (`type-service-blueprint.md`) when the claim is onstage vs offstage across stages — a line of visibility, not sequential handoffs.
 
@@ -47,7 +47,7 @@ arrows:                             # explicit edges; styles bind to topology (s
 dark: false
 ```
 
-**Reserved field semantics:**
+**Reserved field semantics**:
 - `lanes[k].key` — the 3-letter role badge text shown inside every node in that lane.
 - `lanes[k].name` — 1 or 2 line lane label; uppercase mono.
 - `steps[j].focal: true` — exactly **one** step may declare this. Header chip renders in accent.
@@ -154,11 +154,11 @@ data chip IN       rect 16×8 at (node_x+4,   node_y+54), rx=2      # payload en
 data chip OUT      rect 16×8 at (node_x+80,  node_y+54), rx=2      # payload leaving
 ```
 
-**Role chip text rule:** the badge inside each node renders `lanes[k].key` where `k` is the node's lane index — **not** the step number (the step number already lives in the column header chip at the top, §2.2). Showing the lane key as the node badge gives each node a self-contained "who" identifier that survives when a single node is excerpted out of context. Mirrors the same rule in `type-data-flow.md` §2.4.
+**Role chip text rule**: the badge inside each node renders `lanes[k].key` where `k` is the node's lane index — **not** the step number (the step number already lives in the column header chip at the top, §2.2). Showing the lane key as the node badge gives each node a self-contained "who" identifier that survives when a single node is excerpted out of context. Mirrors the same rule in `type-data-flow.md` §2.4.
 
 Empty cells (no node entry) render **nothing**. No placeholder rect, no role chip, no label.
 
-**Chip-vs-tool-text collision rule:** chips sit at `node_y + 54..62`; tool text baseline is at `node_y + 52`. If a node has a two-line title (rare), increase node_h to 72 OR omit the chips for that node. Default behaviour: omit chips on collision.
+**Chip-vs-tool-text collision rule**: chips sit at `node_y + 54..62`; tool text baseline is at `node_y + 52`. If a node has a two-line title (rare), increase node_h to 72 OR omit the chips for that node. Default behaviour: omit chips on collision.
 
 ---
 
@@ -189,7 +189,7 @@ Resolve `{ink @ 0.10}`, `{muted}`, and `{accent}` against the active skin in [`s
 
 ### 3.1 Routing rules (non-negotiable)
 
-**Single-bend right-angle:** exit RIGHT → corridor → enter TOP (↓ destination below) or BOTTOM (↑ destination above).
+**Single-bend right-angle**: exit RIGHT → corridor → enter TOP (↓ destination below) or BOTTOM (↑ destination above).
 
 - Source-side: exit at `(node_x + 100, lane_y_mid(src_lane))` — node's right edge, vertical center.
 - Destination-side: enter at `(step_cx(dst_step), node_y(dst_lane))` for downward, or `(step_cx(dst_step), node_y(dst_lane) + 64)` for upward.
@@ -211,9 +211,9 @@ Resolve `{ink @ 0.10}`, `{muted}`, and `{accent}` against the active skin in [`s
       stroke="…" stroke-width="…" marker-end="…"/>
 ```
 
-- **Z-order:** all `<path>` and `<line>` connectors emitted **before** any node `<rect>`.
-- **Markers:** exactly one `marker-end` per path. Never `marker-start`.
-- **Labels:** all process arrows are unlabelled by default. The step number + the actor lane carry the semantic; a label on every arrow is noise. Only label an arrow if it represents a non-step concept (re-test loop, escalation) — then use a paper-masked rect behind 6.5-px mono text.
+- **Z-order**: all `<path>` and `<line>` connectors emitted **before** any node `<rect>`.
+- **Markers**: exactly one `marker-end` per path. Never `marker-start`.
+- **Labels**: all process arrows are unlabelled by default. The step number + the actor lane carry the semantic; a label on every arrow is noise. Only label an arrow if it represents a non-step concept (re-test loop, escalation) — then use a paper-masked rect behind 6.5-px mono text.
 
 ### 3.2 Crossings
 

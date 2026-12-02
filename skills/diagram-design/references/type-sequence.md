@@ -1,6 +1,6 @@
 # Sequence
 
-**Best for:** request/response flows, protocol exchanges, multi-actor interactions over time, API call traces, incident reconstructions, auth/token refresh paths with branching.
+**Best for**: request/response flows, protocol exchanges, multi-actor interactions over time, API call traces, incident reconstructions, auth/token refresh paths with branching.
 
 ## Layout conventions
 - Actors as boxes in a horizontal row at the top.

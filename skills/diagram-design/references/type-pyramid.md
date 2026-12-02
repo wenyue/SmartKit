@@ -1,6 +1,6 @@
 # Pyramid / Funnel
 
-**Best for:** hierarchy of needs, prioritization ranks, value pyramids, conversion funnels, content importance stacks.
+**Best for**: hierarchy of needs, prioritization ranks, value pyramids, conversion funnels, content importance stacks.
 
 ## Two orientations — pick one
 - **Pyramid** (point up) — narrow apex = most important / rarest / most valuable. Base is broadest / foundational.

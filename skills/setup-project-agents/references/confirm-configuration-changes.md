@@ -14,7 +14,7 @@ Use this for a differing restore-only operation or for differing full-setup appl
 
 > Applying the backup from `<repository>` (`<branch>`, `<entry>`) would make these changes in `<project>`.
 >
-> <Reviewed changes by path>
+> \<Reviewed changes by path\>
 >
 > - **A. Keep the local files.** Skip applying the backup.
 > - **B. Apply the backup.** Make the changes shown above.
@@ -27,9 +27,9 @@ Use this for project reconciliation returning `needs-choice` with proven local-o
 
 > Only the local configuration changed since the last sync.
 >
-> <Reviewed changes by path>
+> \<Reviewed changes by path\>
 >
-> - **A. Save the local changes.** <Save effect for this operation>
+> - **A. Save the local changes.** \<Save effect for this operation\>
 > - **B. Keep them here for now.** Leave synchronization pending.
 >
 > You can reply **A** or **B**.
@@ -38,11 +38,11 @@ Use this for project reconciliation returning `needs-choice` with proven local-o
 
 Use this for project reconciliation returning `needs-choice` in full setup when both sides changed or the direction is unknown. Explain the concrete effects of each direction, including source or target overwrites and removals.
 
-> <What changed or why the direction is uncertain>
+> \<What changed or why the direction is uncertain\>
 >
-> <Reviewed changes in each direction>
+> \<Reviewed changes in each direction\>
 >
-> - **A. Save the local configuration to the backup.** <Save effect for this operation>
+> - **A. Save the local configuration to the backup.** \<Save effect for this operation\>
 > - **B. Apply the backup to this project.** Apply the reviewed changes locally.
 > - **C. Keep the local files for now.** Skip this synchronization.
 >
@@ -60,7 +60,7 @@ For an initial import or scope addition, show the exact files and directory root
 
 > I can include these paths in the backup for `<project>`. This will save the full files and everything under any listed directory.
 >
-> <Proposed paths and effects>
+> \<Proposed paths and effects\>
 >
 > Reply **include these** or tell me which paths to change.
 
@@ -70,8 +70,8 @@ If acceptance of the exact save plan is still needed, show the complete source c
 
 > Saving the local configuration would make these changes in the backup at `<repository>` (`<branch>`, `<entry>`).
 >
-> <Reviewed source changes by path>
+> \<Reviewed source changes by path\>
 >
-> <Save effect for this operation>
+> \<Save effect for this operation\>
 >
 > Reply **save these changes** to accept this plan, or **keep local** to defer it.

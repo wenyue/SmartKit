@@ -1,0 +1,14 @@
+--- a/GLOSSARY-FORMAT.md
++++ b/GLOSSARY-FORMAT.md
+@@ -32,9 +32,9 @@
+
+ ## Single vs multi-context repos
+
+-**Single context (most repos):** One `GLOSSARY.md` at the repo root.
++**Single context (most repos)**: One `GLOSSARY.md` at the repo root.
+
+-**Multiple contexts:** A `GLOSSARY-MAP.md` at the repo root lists the contexts, where they live, and how they relate to each other:
++**Multiple contexts**: A `GLOSSARY-MAP.md` at the repo root lists the contexts, where they live, and how they relate to each other:
+
+ ```md
+ # Glossary Map

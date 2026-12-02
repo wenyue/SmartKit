@@ -34,7 +34,7 @@ disable-model-invocation: true
 
 ## 3. 维护必要迁移指令
 
-编辑记录前，阅读 [迁移指南](../../../skills/setup-project-agents/references/migrations.md) 和 [目录](../../../../../setup-assets/catalog/migrations.json)。决定行动前，阅读适用版本指南。概览负责适用性和发现，目录将每个必要迁移版本关联到独立指南。
+编辑记录前，阅读[迁移指南](../../../skills/setup-project-agents/references/migrations.md)和[目录](../../../../../setup-assets/catalog/migrations.json)。决定行动前，阅读适用版本指南。概览负责适用性和发现，目录将每个必要迁移版本关联到独立指南。
 
 需要迁移时，一起新增或协调目标发布的声明及 `skills/setup-project-agents/references/migrations/<version>.md`。将声明的 `guide` 设为 `references/migrations/<version>.md`；指令保留在该文件中，不向概览增加版本条目。
 

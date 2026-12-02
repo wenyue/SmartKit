@@ -9,7 +9,7 @@ description: 在已选定的 linked Git worktree 创建后首次使用、有证�
 
 对于独立创建或修订 `.agents/skills/prepare-worktree-environment/SKILL.md` 的请求，使用 `smartkit:write-rules-and-skills` 编写一份归目标仓库所有、由模型调用的 Skill，供 Agent 准备所属工作流已经选定的确切 linked worktree。它提供仓库特定的环境准备和仅针对环境的结果。`smartkit:create-worktree` 将此证据与当前选择及工作空间状态结合，判断即时就绪；它不运行项目基线检查。后续生命周期所有者重建当前状态，并在自身明确授权下行动。
 
-使用 `name: prepare-worktree-environment`，保持模型调用启用。将 [fixed-content.json](../../../../../../setup-assets/blueprints/skills/prepare-worktree-environment/fixed-content.json) 和本目录的来源文件作为固定内容输入交给公共 writer：蓝图的 `description` 原样复制到目标 Skill，[目标元数据](../../../../../../setup-assets/blueprints/skills/prepare-worktree-environment/target/agents/openai.yaml) 提供六个界面字段，[图标](../../../../../../setup-assets/blueprints/skills/prepare-worktree-environment/target/assets/icon.svg) 提供打包资源。保留独立元数据字段和有效项目补充。蓝图及这些来源可以独立于 Setup 与 writer 配合使用。
+使用 `name: prepare-worktree-environment`，保持模型调用启用。将 [fixed-content.json](../../../../../../setup-assets/blueprints/skills/prepare-worktree-environment/fixed-content.json) 和本目录的来源文件作为固定内容输入交给公共 writer：蓝图的 `description` 原样复制到目标 Skill，[目标元数据](../../../../../../setup-assets/blueprints/skills/prepare-worktree-environment/target/agents/openai.yaml)提供六个界面字段，[图标](../../../../../../setup-assets/blueprints/skills/prepare-worktree-environment/target/assets/icon.svg)提供打包资源。保留独立元数据字段和有效项目补充。蓝图及这些来源可以独立于 Setup 与 writer 配合使用。
 
 `SKILL.md` 负责运行时判断；仓库所有者保留命令、依赖清单、生成映射和服务配置。仓库特定的选择与准备细节放在正文中，供 Agent 在发现触发条件适用后读取。
 
@@ -35,7 +35,7 @@ description: 在已选定的 linked Git worktree 创建后首次使用、有证�
 
 选定根目录和调用方对准备效果的权限是前提。变更前证明字面路径、实际物理根目录、注册状态、仓库身份和 Git 公共目录。拒绝主检出以及含糊、未注册或不同的根目录。从当前目标所有者证据解析命令，将其工作目录或显式仓库参数绑定到该物理根目录。
 
-**Git 保留不变量** 保护效果前的 `HEAD`、附着状态、当前提交树和完整索引状态；附着分支的名称／ref 及指向也必须保持完全一致。不创建提交，不创建、删除或改变任何 ref 的指向。任何效果前捕获基线，在每次尝试效果的紧邻前后及最终核查时证明该不变量。效果范围不能授权改变受保护 Git 状态。
+**Git 保留不变量**保护效果前的 `HEAD`、附着状态、当前提交树和完整索引状态；附着分支的名称／ref 及指向也必须保持完全一致。不创建提交，不创建、删除或改变任何 ref 的指向。任何效果前捕获基线，在每次尝试效果的紧邻前后及最终核查时证明该不变量。效果范围不能授权改变受保护 Git 状态。
 
 ### 准备与效果
 

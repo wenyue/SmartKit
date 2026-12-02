@@ -102,7 +102,7 @@ python "<maintain>" reconcile --target "<target-root>"
 python "<maintain>" adopt --target "<target-root>" --accept-existing "<inspect-fingerprint>" --file ".agents/rules/project.md" > "<adoption-result.json>"
 ```
 
-有权采纳 **全部** 已证实仅本地变更时，也可以先审阅完整选择，再按带指纹的计划执行。显式执行 `adopt --all` 会刷新整个声明范围并移除缺失文件的声明。仅在整个刷新范围都已获授权时使用。
+有权采纳**全部**已证实仅本地变更时，也可以先审阅完整选择，再按带指纹的计划执行。显式执行 `adopt --all` 会刷新整个声明范围并移除缺失文件的声明。仅在整个刷新范围都已获授权时使用。
 
 ```text
 python "<maintain>" reconcile --target "<target-root>" --adopt-local

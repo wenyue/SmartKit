@@ -1,0 +1,11 @@
+--- a/references/project-context.md
++++ b/references/project-context.md
+@@ -75,7 +75,7 @@
+
+ ### 4. Write
+
+-**Pick the file to edit:**
++**Pick the file to edit**:
+
+ - If `CLAUDE.md` exists, edit it.
+ - Else if `AGENTS.md` exists, edit it.

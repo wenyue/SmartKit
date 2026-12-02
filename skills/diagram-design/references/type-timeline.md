@@ -1,6 +1,6 @@
 # Timeline
 
-**Best for:** release history, project milestones, incident timelines, roadmaps, changelog visualizations.
+**Best for**: release history, project milestones, incident timelines, roadmaps, changelog visualizations.
 
 ## Layout conventions
 - Horizontal hairline baseline across the middle (`stroke-width=1`).
