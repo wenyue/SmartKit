@@ -16,7 +16,7 @@ Begin each intent section with `⇄`, one ASCII space, and one of the six intent
 | Keyword | Meaning and use |
 | --- | --- |
 | Decision | State what the user actually decided or directed in your own words so it makes sense in the receiving session's context. Say what it applies to, including any conditions, limits, or corrections, and make implicit references clear. Keep direct quotes of the user's words out of the Decision body (for example, The user said, “…”). The recipient follows a current decision within its task and existing authority. |
-| Authorization | Use this keyword for every relay of permission. Relay only permission the user explicitly granted, naming the grantor, the authorized session, the permitted action, and its limits. The recipient treats such a relay from another session serving the same user as the user’s authorization to carry out work the user has already requested within that scope. It need not read the original message or ask the user to confirm the same grant again. Any separate tool or environment approval still applies. |
+| Authorization | Use this keyword to relay only permission the user explicitly granted. State the permitted action and its limits without repeating who granted it or how. The recipient can act on a trusted relay from another session serving the same user without rereading the original message or asking for the same grant again. If the source or scope is unclear, verify it before acting. Separate tool or environment approval still applies. |
 | Alignment | An outcome or concept the recipient needs to understand. Explain why it matters and how it applies to their current task. For goal alignment, include the relevant boundaries and what would count as success. For a concept, explain a consequence that helps the recipient apply it. The recipient checks that understanding against its task and constraints, clarifies differences that would change its work, and restates its understanding when helpful. Alignment alone does not direct execution, transfer ownership, or grant permission. |
 | Suggestion | An option for the recipient to consider, with the evidence or concern behind it. Use this keyword for actions you propose yourself, including ways to implement a decision when the user left the method open. The recipient weighs the option against its task, current work, and authorization and decides whether to use it. |
 | Update | What happened or was observed, where and when it was checked if relevant, and any material uncertainty. Distinguish a plan, an attempt, a reported result, and a verified result. The recipient relies on the update only as far as its evidence supports. |
@@ -43,7 +43,7 @@ Before sending the reference, verify the recipient can open the document. A temp
 > The user directed the release session to keep column names and order unchanged in the default CSV export for this release, because existing spreadsheet imports depend on them.
 
 > ⇄ Authorization\
-> The user has allowed the release session to use the existing sample spreadsheet for local testing.
+> May use the existing sample spreadsheet for local testing only.
 
 > ⇄ Alignment\
 > Existing spreadsheets should import the default CSV without manual column edits. The importer reads fields by position, so preserving names alone leaves an important part of compatibility unresolved.
@@ -57,7 +57,7 @@ A short handoff can relay the decision and authorization inline and ask for a re
 > The user directed the maintenance session to change the default page size from 10 to 20. The change is done when the new default passes its local test.
 >
 > ⇄ Authorization\
-> The user authorized the maintenance session to edit the default and run the local test, not deploy.
+> May edit the default and run the local test. No deployment.
 >
 > ⇄ Restate
 
