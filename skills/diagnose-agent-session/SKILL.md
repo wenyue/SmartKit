@@ -1,6 +1,6 @@
 ---
 name: diagnose-agent-session
-description: Diagnose suspected abnormal token use, cost, or execution in one current or completed agent session, including when a turn clearly overruns its task or an uninterrupted run exceeds two hours.
+description: Diagnose suspected abnormal token use, cost, or execution in one current or completed agent session. Run an automatic duration check after the turn's task is complete and before the final reply if total active time clearly exceeded what the task required or any uninterrupted stretch of work exceeded two hours.
 ---
 
 # Diagnose Agent Session
@@ -17,7 +17,7 @@ Resolve the client and session together. Supported clients are `codex`, `cursor`
 
 Choose `turn`, `session` or `both`. Use `both` when the question spans turn and session, their comparison can resolve material causal uncertainty, or the request gives no basis for a narrower choice.
 
-For an automatic duration check, carry forward the triggering turn and elapsed time. For Codex, request `both` for the turn and whole-session usage needed to price each scope. For Cursor and Copilot CLI, only whole-session usage can be acquired.
+If a duration threshold is crossed during execution, continue the original task to completion. Carry the triggering turn and its active time through task completion into the check, excluding the diagnosis's own runtime. For Codex, request `both` for the turn and whole-session usage needed to price each scope. For Cursor and Copilot CLI, only whole-session usage can be acquired.
 
 Within the acquired scope, analyze only capabilities material to the question, including those needed to distinguish a material alternative cause. Expand the analysis when an observation exposes new material uncertainty, rather than because another metric is available.
 

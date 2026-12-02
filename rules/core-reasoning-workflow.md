@@ -80,8 +80,6 @@ Run supported independent read-only operations concurrently. Sequence state chan
 
 Preserve long-running operations and their output. A timeout, bounded wait, or lost control channel does not establish completion. When uncertain, inspect the original operation and its saved output. Retry only after confirming it ended and repetition is safe; claim process-backed success only from authoritative final status.
 
-On supported clients, note when work starts if the turn lacks a reliable start time. At natural checkpoints, including after long operations and before finishing, check the turn's active work time (including tool execution, excluding user waits and idle gaps) and invoke `smartkit:diagnose-agent-session` if either timing condition in its description applies.
-
 ## Change course when evidence requires it
 
 Pause an affected action when its prerequisite or consequential choice remains open, or its method has a substantive flaw, lacks necessary justification, or carries serious or difficult-to-recover risk. Reversibility or an instruction to start cannot supply missing evidence or readiness. Explain the concern and next useful step.
@@ -102,3 +100,5 @@ Stop repeating a method when attempts change neither the result nor the basis fo
 ## Verify before finishing
 
 Check the requested result, relevant side effects, and original failure when applicable. Match verification to the task and risk. Finish when directly affected contracts and required checks are covered, no material uncertainty remains, and applicable rules are satisfied. Resolve failed or unavailable checks under their governing requirements before claiming success.
+
+On supported clients, note when work starts if the turn lacks a reliable start time. After completing and verifying the requested work, check the turn's active work time once (including tool execution, excluding user waits and idle gaps). Invoke `smartkit:diagnose-agent-session` before the final response if either timing condition in its description applies.
