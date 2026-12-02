@@ -112,6 +112,31 @@ def inline_code_literals(text: str) -> Counter[str]:
     return Counter(literal.replace('\n', ' ') for literal in literals)
 
 
+def chinese_report_format_errors(text: str) -> Iterator[tuple[int, str]]:
+    text = '\n'.join(CHECKER.unquote(line)[0] for line in text.splitlines())
+    # Markdown examples follow the report rules even inside a fence. Keep their
+    # line numbers and let the normal code scanner skip any embedded source.
+    for start, end in reversed(list(fenced_code_spans(text))):
+        block = text[start:end].splitlines()
+        if re.fullmatch(r'\s*(?:`{3,}|~{3,})\s*(?:markdown|md)\s*', block[0]):
+            block[0] = block[-1] = ''
+            text = text[:start] + '\n'.join(block) + text[end:]
+
+    for number, line in CHECKER.content_lines(text):
+        line = CHECKER.CODE_SPAN.sub('code', line)
+        line = re.sub(r'\\[\\*]', 'x', line)
+        option = re.match(r'\s*- +[A-Z]． *', line)
+        for span in re.finditer(r'(?<!\*)\*\*(?![\s*]).+?(?<!\s)\*\*(?!\*)', line):
+            if span.start() and not line[span.start() - 1].isspace():
+                yield number, f'Missing space before {span[0]}'
+            if span.end() < len(line) and not line[span.end()].isspace():
+                yield number, f'Missing space after {span[0]}'
+            if option and span.start() == option.end():
+                suffix = line[span.end():].lstrip(' ')
+                if not suffix.startswith(('：', '（推荐）：')):
+                    yield number, 'Expected a fullwidth colon after the menu label or recommendation'
+
+
 def markdown_link_targets(
     text: str, document_path: Path, mirrors: Mapping[Path, Path]
 ) -> Counter[tuple[Path | str, str]]:
@@ -273,6 +298,33 @@ class PluginManifestTest(unittest.TestCase):
                     )
                     if re.search(r'^description:', source_frontmatter, re.MULTILINE):
                         self.assertRegex(translation_frontmatter, r'(?m)^description:')
+
+    def test_chinese_review_report_formats(self):
+        root = REPO_ROOT / 'docs/zh-CN/skills/review-for-humans'
+        paths = [root / 'references/report-format.md', *sorted((root / 'examples').rglob('*.md'))]
+        for path in paths:
+            for number, message in chinese_report_format_errors(path.read_text(encoding='utf-8')):
+                with self.subTest(path=path.relative_to(REPO_ROOT).as_posix(), line=number):
+                    self.fail(message)
+
+    def test_chinese_report_format_checker(self):
+        missing_colon = 'Expected a fullwidth colon after the menu label or recommendation'
+        cases = [
+            ('查**通过** 。', [(1, 'Missing space before **通过**')]),
+            ('查 **通过**。', [(1, 'Missing space after **通过**')]),
+            ('**通过**', []),
+            ('> - A． **继续** （推荐）：审阅下一组。', []),
+            ('- B． **结束** ：结束审阅。', []),
+            ('> - A． **继续** （推荐） 审阅：下一组。', [(1, missing_colon)]),
+            ('- B． **结束** : 结束审阅。', [(1, missing_colon)]),
+            ('`查**通过**。`', []),
+            (r'查\*\*通过\*\*。', []),
+            ('> ```python\n> value = "查**通过**。"\n> ```', []),
+            ('```markdown\n> - A． **继续** （推荐） 再审。\n```', [(2, missing_colon)]),
+        ]
+        for text, expected in cases:
+            with self.subTest(text=text):
+                self.assertEqual(list(chinese_report_format_errors(text)), expected)
 
     def test_translation_link_targets_resolve_mirrors_and_preserve_literals(self):
         source_path = REPO_ROOT / '.agents/skills/upgrade-smartkit/SKILL.md'
