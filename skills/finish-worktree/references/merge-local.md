@@ -16,4 +16,4 @@ git merge --ff-only <exact-accepted-oid>
 
 Observe the target even after failure or a missing response. Verify its branch points to the accepted commit, its tree and affected files match, required target checks pass, and unrelated index entries, working files, untracked and ignored state remain preserved. A timeout alone does not justify repeating the merge.
 
-Report delivery only after those checks. Retain the source and recovery ref while needed for continuation or recovery; remove them only under the entry's cleanup conditions. If cleanup fails, report the completed delivery separately so the next action is cleanup, not another integration.
+After those checks, report the target branch, its verified commit, the source path and the recovery ref with the old target OID. If verification is incomplete, identify the observed merge result and the checks still needed.

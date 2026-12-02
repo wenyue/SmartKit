@@ -1,0 +1,7 @@
+interface:
+  display_name: "Clean Up Worktrees"
+  short_description: "判断仓库中哪些工作树可以删除，并将仍有价值的修改交给 PR 审查。"
+  icon_small: "./assets/icon.svg"
+  icon_large: "./assets/icon.svg"
+  brand_color: "#15803D"
+  default_prompt: "使用 $cleanup-worktree 清理这个仓库的工作树，为仍值得保留的修改创建或复用 PR，并说明是否推荐合并。"

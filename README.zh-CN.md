@@ -52,6 +52,7 @@ WenYue SmartKit 是适用于 Codex、Cursor、GitHub Copilot 和 Qoder 的插件
 | `ponytail-audit` | [ponytail](https://github.com/DietrichGebert/ponytail) | 审计代码库的缺陷、安全与负载风险、测试缺口、性能和复杂度；按重要性报告发现，不直接修改代码。 |
 | `ponytail-debt` | [ponytail](https://github.com/DietrichGebert/ponytail) | 将 `shortcut:` 和旧 `ponytail:` 注释汇总成包含限制、重审触发条件与升级路径的技术债清单；获得授权后才保存文件。 |
 | `pr` | [Matt Pocock](https://github.com/mattpocock/skills) | 撰写 PR 正文，说明变更、验证证据和合并风险。 |
+| `cleanup-worktree` | [SmartKit](https://github.com/wenyue/SmartKit) | 评估一个或全部关联工作树，清理已交付或目标已过期的工作，并将其余修改送入 PR 审查。 |
 | `write-rules-and-skills` | [SmartKit](https://github.com/wenyue/SmartKit) | 编写或修订一条 Agent Rule 或一个 Skill；创建或修改可复用的 Agent 指令时使用。 |
 | `wizard` | [Matt Pocock](https://github.com/mattpocock/skills) | 为只能由人完成的配置步骤生成交互式 Bash 向导，例如凭证、CI 密钥或迁移切换。 |
 | `diagnose-agent-session` | [SmartKit](https://github.com/wenyue/SmartKit) | 调查单个 Agent 会话的 token 开销、工具活动、等待或未完成的调用；会话行为异常时使用。 |
@@ -68,7 +69,7 @@ Agent 通常会在工作过程中自行选用这些辅助 Skill。用户也可�
 | `grilling` | [Matt Pocock](https://github.com/mattpocock/skills) | 深入追问并检验计划、决定或想法，找出薄弱环节。 |
 | `rename-code` | [SmartKit](https://github.com/wenyue/SmartKit) | 重命名一个符号或受 Git 跟踪的路径，并更新其实际引用；需要精确完成仓库内的重命名时使用。 |
 | `create-worktree` | [SmartKit](https://github.com/wenyue/SmartKit) | 准备隔离的 Git worktree；并行工作或需要保护当前检出目录中的改动时使用。 |
-| `finish-worktree` | [SmartKit](https://github.com/wenyue/SmartKit) | 通过交接、拉取请求、本地合并、保留或明确丢弃来结束隔离 worktree 的工作；需要确定该 worktree 的后续去向时使用。 |
+| `finish-worktree` | [SmartKit](https://github.com/wenyue/SmartKit) | 通过创建 PR、本地快进合并，或将修改转移到另一个 checkout 供审查，交接关联工作树中的成果。 |
 | `codebase-design` | [Matt Pocock](https://github.com/mattpocock/skills) | 梳理模块接口与职责，改善封装、可测试性和代码导航。 |
 | `domain-modeling` | [Matt Pocock](https://github.com/mattpocock/skills) | 明确领域术语、维护术语表并记录架构决策。 |
 | `writing-for-agents` | [Matt Pocock](https://github.com/mattpocock/skills) | 编写或修改面向 Agent 的文档，使指令、边界和行动条件清晰可执行。 |
@@ -142,6 +143,10 @@ Agent 通常会在工作过程中自行选用这些辅助 Skill。用户也可�
 一个具体代码目标存在已知结构问题时使用。说明目标和要解决的问题；它会改善内部结构，同时保留已支持的行为和外部契约。开放式寻找架构改进机会属于另一类任务。
 
 例子：“用 `refactor-code` 消除 `parse_record` 中重复的转义处理，保留输入顺序和错误行为。”
+
+### `cleanup-worktree`
+
+问「哪些工作树可以删？」会得到只读评估。要求「清理这个仓库的工作树，为剩余工作创建或更新 PR」会删除已交付或有明确证据表明目标已过期的工作，并为其余修改创建或复用 PR。PR 会说明目标、是否值得重新实现，以及是否建议合并当前版本。也可以指定单个工作树，例如在手动合并 PR 后只清理它。
 
 ### `write-rules-and-skills`
 

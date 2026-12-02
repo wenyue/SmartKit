@@ -1,31 +1,27 @@
 # Workspace Policy
 
-Choose a workspace that lets the task proceed while preserving existing work. Carrying changes into a linked worktree does not transfer their ownership to the current task.
+Preserve pre-existing staged, unstaged, and untracked changes in the current checkout and every linked worktree. Task edits may share a file with existing changes when you can distinguish the edits and verify that the existing work survives. If no safe way to proceed exists, stop and ask for direction.
 
-## Preserve work before choosing a workspace
+## Choose and agree on the checkout
 
-Preserve pre-existing staged, unstaged, and untracked changes in the current checkout and every linked worktree. Use a non-destructive path; if none exists, stop and request direction.
+Use the current checkout unless preserving existing work, parallel work, the user, the Harness, or an applicable Skill requires isolation. Read-only inspection and remote-only PR operations normally need no new checkout. When isolation is needed, use `smartkit:create-worktree` to select or create the worktree and establish readiness. Prefer a compatible existing task worktree. Weigh the benefit of a new checkout against the cost of restoring dependencies and generating files.
 
-Task edits may share a file with existing work when the changes can be distinguished and the result is verified to preserve that work. If they are inseparable, stop and request direction.
+Before creating a worktree or branch, switching branches, or doing task analysis or edits in another worktree, explain the planned operations, concrete target path and branch as applicable, and effects on existing work. Obtain explicit user agreement for those operations and that target. Reuse a direct instruction or a choice already made in the conversation, including through another Skill, when it covers them. One choice can cover both a worktree and its branch. General permission to implement is insufficient.
 
-Decide whether isolation is needed before creating a worktree. Read-only inspection and remote-only PR operations normally need no new checkout. Use the current checkout when existing state can be preserved and the user, Harness, applicable Skills, and parallel work do not require isolation.
+## Scope local commits and remote writes
 
-When isolation is needed, prefer a compatible existing task worktree to a new one. Weigh the benefit against dependency restoration and generation costs before choosing a new checkout. Use `smartkit:create-worktree` to select or create the isolated workspace and establish readiness; its required preparation still applies.
+Leave task changes uncommitted unless an applicable Rule, Skill, or conversation instruction explicitly permits or requires a commit. Follow the scope and conditions of that authority.
 
-Before creating a worktree or branch, switching branches in a checkout, or performing task analysis or edits in another worktree, explain the planned operations, concrete target path and branch as applicable, and effects on existing work; obtain the user's explicit agreement before proceeding. Branch creation requires this agreement even without a new worktree or a branch switch.
+After rechecking a ready result from `smartkit:create-worktree`, the owning workflow may make Checkpoint Commits in that exact worktree through normal repository commit hooks. Include only task-owned changes. Changes carried into the worktree keep their original ownership.
 
-Reuse agreement already present in the conversation when it covers the planned operations and target. Direct instructions and workspace or branch choices made through another Skill count; one choice may cover both a worktree and its branch. General permission to implement does not by itself authorize these operations.
+A later Agent may continue making Checkpoint Commits only if the accepted workflow identifies the exact worktree and base, and current Git evidence shows that every intervening commit and local change belongs to the same scope.
 
-## Keep commit authority scoped
+Changing remote Git state requires an explicit user request for the remote outcome. Read-only remote queries follow ordinary tool and network permissions.
 
-Commit task changes only when an applicable Skill, Rule, or conversation instruction explicitly requires or permits it, within that instruction's scope and conditions. Otherwise leave them uncommitted.
+## Hand off the source worktree
 
-After receiving and rechecking a ready `smartkit:create-worktree` result, the owning workflow may make scope-only Checkpoint Commits in that exact worktree through normal repository commit hooks without separate authorization. A ready worktree may include inherited source changes. Account for them under their original ownership; checkpoint authority covers only the task's scope, not everything carried into the worktree.
+Keep the source worktree available when handing off edits for review or opening a PR. Observing a merge performed by someone else leaves cleanup to a separate request.
 
-A later Agent may continue that authority only when the accepted workflow identifies the exact worktree and base, and current Git evidence establishes that every intervening commit and local change belongs to the same scope. Ambiguity stops new commits.
+After you carry out a requested merge and verify success at the local target or PR host, honor any request to retain the worktree. Otherwise, use current Git registration, history, and task or PR evidence to establish which linked source checkout, if any, still belongs to the merged task. Its `HEAD` may have advanced. For a confirmed match, invoke `smartkit:cleanup-worktree` with the registered path and merge evidence. If the match is uncertain, preserve the candidates and report why.
 
-## Require explicit authority for remote writes
-
-Change Git remote state only when the user explicitly requests that outcome. Local commit authority does not authorize a remote write.
-
-Read-only Git remote queries remain subject to ordinary tool and network authorization; this Rule adds no explicit-request condition for them.
+Cleanup decides whether to remove that checkout. Report any cleanup failure separately from the verified merge. Publication, branch deletion, and cleanup of other worktrees each require their own authority.
