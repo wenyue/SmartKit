@@ -27,15 +27,11 @@ INLINE_LITERAL = re.compile(
     r"|\]\[(?:\\.|[^\\\[\]])*\]",
     re.S,
 )
-REFERENCE = re.compile(
-    r"^ {0,3}\[((?:\\.|[^\\\[\]\n]){1,999})\]:[ \t]*(?:\n[ \t]*)?"
-    r"(<(?:\\.|[^\\<>\n])*>|(?!<)[^\s\x00-\x1f]+)"
-    r"(?:(?:[ \t]+|\n[ \t]*)"
-    r"""(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\((?:\\.|[^()\\\n])*\)))?"""
-    r"[ \t]*(?=\n|$)"
-)
+REFERENCE_LABEL = re.compile(r"^ {0,3}\[((?:\\.|[^\\\[\]\n]){1,999})\]:[ \t]*")
+DESTINATION = re.compile(r"(<(?:\\.|[^\\<>\n])*>|(?!<)[^\s\x00-\x1f]+)(?=[ \t]|$)")
 LEADING_TERM = re.compile(
-    r'''^(?:“[^”]*”|‘[^’]*’|「[^」]*」|『[^』]*』|"[^"]*"|'[^']*'|\*\*[^*]+\*\*)\s*'''
+    r'''(?:“[^”]*”|‘[^’]*’|「[^」]*」|『[^』]*』|"[^"]*"|'[^']*'|\[[^\[\]]*\]'''
+    r"|[!`]+|(?P<em>\*{1,3}|_{1,3})(?=\S).+?(?P=em))\s*"
 )
 
 
@@ -76,37 +72,71 @@ def _heading_or_break(line: str, *, follows_paragraph: bool) -> bool:
     return bool(HEADING.match(line) or RULE.match(line) or (follows_paragraph and SETEXT.match(line)))
 
 
-def _reference_lines(lines: List[str], index: int, content: str, depth: int, indent: int) -> int:
-    # A destination or title on a continuation may omit its quote or list margin.
-    rows = [content]
-    for following in lines[index + 1:index + 3]:
-        next_depth, following = _container_line(following)
-        if next_depth > depth:
-            break
-        if following.startswith(" " * indent):
-            following = following[indent:]
-        if _heading_or_break(following, follows_paragraph=True) or FENCE.match(following):
-            break
-        rows.append(following)
-    match = REFERENCE.match("\n".join(rows))
-    if not match or not match[1].strip():
-        return 0
+def _reference_continuations(lines: List[str], start: int, depth: int, indent: int) -> Iterator[str]:
+    # A lazy continuation may omit its quote or list margin. A new block ends it.
+    for index in range(start, len(lines)):
+        next_depth, line = _container_line(lines[index])
+        if next_depth > depth or not line.strip():
+            return
+        if line.startswith(" " * indent):
+            line = line[indent:]
+        if _heading_or_break(line, follows_paragraph=True) or FENCE.match(line) or LIST_MARKER.match(line):
+            return
+        yield line.lstrip(" \t")
+
+
+def _valid_destination(destination: str) -> bool:
     # Unescaped parentheses in a bare destination must balance.
-    destination = match[2]
-    if not destination.startswith("<"):
-        balance = 0
-        for paren in re.finditer(r"[()]", destination):
-            if _escaped(destination, paren.start()):
-                continue
-            if paren[0] == "(":
-                balance += 1
-            else:
-                balance -= 1
-                if balance < 0:
-                    return 0
-        if balance:
-            return 0
-    return 1 + match[0].count("\n")
+    if destination.startswith("<"):
+        return True
+    balance = 0
+    for paren in re.finditer(r"[()]", destination):
+        if _escaped(destination, paren.start()):
+            continue
+        if paren[0] == "(":
+            balance += 1
+        else:
+            balance -= 1
+            if balance < 0:
+                return False
+    return balance == 0
+
+
+def _reference_lines(lines: List[str], index: int, content: str, depth: int, indent: int) -> int:
+    label = REFERENCE_LABEL.match(content)
+    if not label or not label[1].strip():
+        return 0
+    following = _reference_continuations(lines, index + 1, depth, indent)
+    rest = content[label.end():]
+    count = 1
+    if not rest:
+        rest = next(following, "")
+        count += 1
+    target = DESTINATION.match(rest)
+    if not target or not _valid_destination(target[0]):
+        return 0
+
+    title = rest[target.end():].strip(" \t")
+    # An invalid title on a later line leaves the destination-only definition
+    # intact. Trailing text on the destination line invalidates the definition.
+    without_title = 0 if title else count
+    if not title:
+        title = next(following, "")
+        count += 1
+    closer = {'"': '"', "'": "'", "(": ")"}.get(title[:1])
+    if not closer:
+        return without_title
+    part = title[1:]
+    while True:
+        for offset, char in enumerate(part):
+            if char == closer and not _escaped(part, offset):
+                return without_title if part[offset + 1:].strip(" \t") else count
+            if closer == ")" and char == "(" and not _escaped(part, offset):
+                return without_title
+        part = next(following, "")
+        if not part:
+            return without_title
+        count += 1
 
 
 def _prose_blocks(text: str) -> Iterator[Tuple[int, str]]:
@@ -222,7 +252,13 @@ def _mask_literals(text: str) -> str:
         pieces.extend((text[cursor:run.start()], re.sub(r"[^\n]", "`", text[run.start():end])))
         cursor = end
     pieces.append(text[cursor:])
-    text = INLINE_LITERAL.sub(lambda match: re.sub(r"[^\n]", "!", match.group()), "".join(pieces))
+
+    def mask_inline(match: Match[str]) -> str:
+        masked = re.sub(r"[^\n]", "!", match[0])
+        # The first bracket in ][id] closes the visible link label.
+        return "]" + masked[1:] if match[0].startswith("][") else masked
+
+    text = INLINE_LITERAL.sub(mask_inline, "".join(pieces))
     return ESCAPE.sub("!", text)
 
 
@@ -264,15 +300,15 @@ def _strong_problem(line: str) -> bool:
 
 
 def _chinese_header(label: str, colon: str, body: str) -> bool:
-    # A leading quoted or emphasized term can be cited in either language.
-    # Use the surrounding prose to identify a Chinese explanation.
+    if colon == "：" or HAN.search(label):
+        return True
+    # Quoted terms, link labels, emphasis and masked literals can be cited in
+    # either language. Classify the first prose after those leading terms.
     body = body.lstrip()
-    term = LEADING_TERM.match(body)
-    if term:
-        body = body[term.end():]
-        if body.startswith(tuple("，。；：！？、")):
-            return True
-    return colon == "：" or bool(HAN.search(label) or HAN.match(body))
+    offset = 0
+    while term := LEADING_TERM.match(body, offset):
+        offset = term.end()
+    return bool(HAN.match(body, offset)) or (offset > 0 and body.startswith(tuple("，。；：！？、"), offset))
 
 
 def _action_problem(line: str) -> bool:

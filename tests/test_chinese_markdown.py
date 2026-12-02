@@ -63,13 +63,14 @@ class ChineseMarkdownTests(unittest.TestCase):
             '',
             '[参考 文档]: target.md',
             '[图 像]: picture.png',
+            '[说明][参考 文档][下 一步](next.md)',
         ]
         report.write_text('\n'.join(rows), encoding='utf-8')
         result = self.check(report.name)
         self.assertEqual(result.returncode, 1, result.stdout)
         self.assertEqual(
             [line.split(':', 2)[:2] for line in result.stdout.splitlines()],
-            [[report.name, str(n)] for n in (1, 2, 3, 12, 14)],
+            [[report.name, str(n)] for n in (1, 2, 3, 12, 14, 18)],
         )
 
     def test_all_files_report_original_lines_including_markdown_examples(self) -> None:
@@ -130,6 +131,24 @@ class ChineseMarkdownTests(unittest.TestCase):
             ('---\ndescription: 元 数据\n', ['2']),
         ]
         report = self.caller / 'metadata.md'
+        for source, expected in cases:
+            with self.subTest(source=source):
+                report.write_text(source, encoding='utf-8')
+                result = self.check(report.name)
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertEqual([line.split(':')[1] for line in result.stdout.splitlines()], expected)
+
+    def test_reference_titles_can_span_uninterrupted_lines(self) -> None:
+        report = self.caller / 'titles.md'
+        cases = [
+            ('[参考 文档]: /docs "分行\n标 题"\n正文需修 改。', ['3']),
+            ("> [参考 文档]:\n>   /docs\n>   '分 行\n> 中 间\n> 标 题'\n> 正文需修 改。", ['6']),
+            ('[参 考]: /docs (保留\\)\n标 题)\n正文需修 改。', ['3']),
+            ('[参 考]: /docs "未结束\n\n标 题"', ['1', '3']),
+            ('[参 考]: /docs "未结束\n# 章 节\n标 题"', ['1', '2', '3']),
+            ('[参 考]: /docs "未结束\n- 列 表\n标 题"', ['1', '2', '3']),
+            ('[参 考]: /docs\n"分 行\n标 题" 跟随正文。', ['2', '3']),
+        ]
         for source, expected in cases:
             with self.subTest(source=source):
                 report.write_text(source, encoding='utf-8')
@@ -227,6 +246,10 @@ class ChineseMarkdownTests(unittest.TestCase):
             ('**API**: “保存”会保留当前草稿。', True),
             ('**SDK**: **保存**草稿。', True),
             ('**SDK**: **保存**。', True),
+            ('- A. **SDK**: [保存](save.md)会保留当前草稿。', True),
+            ('- B. **API**: `save()` 会保留当前草稿。', True),
+            ('**SDK**: [**保存**][文档] `save()` 会保留草稿。', True),
+            ('**SDK**: “保存” *草稿* [说明](about.md)会保留草稿。', True),
             ('**API**：可调用外部服务。', False),
             ('- C． **SDK**：安装客户端。', False),
             ('**API**: Accepts requests.', False),
@@ -235,6 +258,11 @@ class ChineseMarkdownTests(unittest.TestCase):
             ('**API**: "保存" is the button label.', False),
             ('**SDK**: “保存”', False),
             ('- B. **API**: **保存** is the button label.', False),
+            ('- A. **SDK**: [保存](save.md) keeps the draft.', False),
+            ('- B. **API**: `save()` keeps the Chinese label “保存”.', False),
+            ('**SDK**: [**保存**][文档] `save()` keeps the draft.', False),
+            ('**SDK**: “保存” *草稿* [说明](about.md) are button labels.', False),
+            ('**SDK**: [保存](save.md) `save()`', False),
         ]
         report.write_text('\n'.join(row for row, _ in cases), encoding='utf-8')
         ordinary = self.check(report.name)
