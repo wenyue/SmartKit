@@ -24,7 +24,7 @@ Use one file block per assessed file, with a single horizontal rule before the f
 
 Place each cross-file link on the words that identify the other file, its symbol, or its behavior. Link to the verified diff or source. A file-level link is enough when discussing the file as a whole or a flow across files. Use link syntax the current viewer supports. For a Windows Markdown link to a local source file by path, start the destination immediately with the drive letter, as in `[label](D:/project/src/task.dart)`. Verify the file at the absolute path used in the link. Keep SmartKit diff targets exactly as generated.
 
-Fill the placeholders in the report language. Replace `<SEPARATOR>` with `|` and one space on each side in English, or with `｜` and no spaces in Chinese. The [worked review group](../examples/review-group.md) shows the first group's opening, change items, verdicts, and progress.
+Fill the placeholders in the report language. Use a visible pipe for `<SEPARATOR>` between the change kind and its explanation. The [worked review group](../examples/review-group.md) shows the first group's opening, change items, verdicts, and progress.
 
 ````markdown
 <REPORT_INTRODUCTION>
@@ -126,9 +126,7 @@ Keep these four parts in order and omit empty categories:
 
 ## Render choices consistently
 
-Selection, labels, recommendation, ordering, and scope come from the entry and its stage tables. Use a Markdown unordered list with one option per item and no blank lines between items. Start each item with `- `, a consecutive uppercase letter, a period, and a space. Bold only the short action label. Follow it with the optional parenthesized recommendation, a colon, and the concrete effects. Use the entry's fixed labels for standard actions in the report language.
-
-In English, leave one space before a recommendation and after the colon. In Chinese, use a fullwidth period (`．`), parentheses, and colon. Keep the space after the period, then write the label, optional recommendation, colon, and effects without spaces between them.
+Selection, labels, recommendation, ordering, and scope come from the entry and its stage tables. Use a Markdown `-` list with one option per item and no blank lines between items. Give each option a consecutive uppercase letter and bold its short action label. Mark the recommended action with a parenthesized recommendation after its label. For every option, follow the header with a colon and its concrete effects. Use the entry's fixed labels for standard actions in the report language.
 
 In this example, Pass is recommended and another group remains.
 

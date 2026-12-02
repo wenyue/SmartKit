@@ -277,8 +277,10 @@ class PluginManifestTest(unittest.TestCase):
                     )
                     if re.search(r'^description:', source_frontmatter, re.MULTILINE):
                         self.assertRegex(translation_frontmatter, r'(?m)^description:')
+                        # This front matter contains reader-facing prose outside the Markdown body.
+                        self.assertEqual(list(check_chinese_markdown(translation_frontmatter)), [])
 
-    def test_chinese_markdown_mirrors_render_simple_emphasis(self):
+    def test_chinese_markdown_mirrors_follow_writing_rules(self):
         for path in sorted((REPO_ROOT / 'docs/zh-CN').rglob('*.md')):
             with self.subTest(path=path.relative_to(REPO_ROOT).as_posix()):
                 self.assertEqual(list(check_chinese_markdown(path.read_text(encoding='utf-8'))), [])
@@ -398,21 +400,6 @@ class PluginManifestTest(unittest.TestCase):
         )
         with self.assertRaisesRegex(AssertionError, 'link target does not exist'):
             markdown_link_targets('[Missing](missing.md)', source_path, {})
-
-    def test_chinese_documentation_has_no_han_separating_ascii_spaces(self):
-        chinese_root = REPO_ROOT / 'docs' / 'zh-CN'
-        han_space = re.compile(
-            r'[\u3400-\u9fff] +[\u3400-\u9fff]'
-            r'|[\u3400-\u9fff] +\*(?!\*)'
-            r'|(?<!\*)\* +[\u3400-\u9fff]'
-        )
-        protected = re.compile(r'(`+[^`]*?`+|\]\([^)]*\))')
-
-        for translation_path in sorted(chinese_root.rglob('*.md')):
-            text = without_fenced_code(translation_path.read_text(encoding='utf-8'))
-            prose = protected.sub('X', text)
-            with self.subTest(path=translation_path.relative_to(chinese_root).as_posix()):
-                self.assertIsNone(han_space.search(prose))
 
     def test_project_catalog_matches_native_plugin_version(self):
         catalog = load_json('setup-assets/catalog/assets.json')

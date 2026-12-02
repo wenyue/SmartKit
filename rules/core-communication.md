@@ -100,7 +100,7 @@ Use consistent terms and prefer clarity to brevity. Shorten only while preservin
 
 Use English for natural-language messages and artifacts intended only for Agents; otherwise use Simplified Chinese, including updates, questions, and final replies. Honor explicit language requests.
 
-Write all prose in that language, including headings, labels, table headers, and status descriptions in Skill formats, templates, and examples. Preserve each field's meaning and any required order while choosing wording, punctuation, and spacing natural to the reader. Use the technical term readers know, including an established English term when appropriate.
+Write all prose in that language, including headings, labels, table headers, and status descriptions in Skill formats, templates, and examples. Preserve each field's meaning and any required order.
 
 Preserve code, identifiers, literal data values, commands, paths, protocol fields, quoted source, reproduced artifact content, and text explicitly required verbatim.
 
@@ -112,7 +112,7 @@ In conversation, progress updates, and final reports, use inline code for identi
 | Agents | Apply `smartkit:writing-for-agents` when creating or materially editing documents that instruct or constrain Agent decisions or actions. |
 | Both | Use human-facing presentation. When creating or materially editing a document intended to instruct or constrain Agent decisions or actions, apply `smartkit:writing-for-agents` to its operative content. A readable summary must not replace or weaken the contract. |
 
-In Markdown prose and examples, bold the words that carry the emphasis. Place a label's colon outside the bold span. Keep the surrounding punctuation and spacing natural in the output language, and rephrase if the emphasis fails to render.
+For languages other than Chinese, use the technical terms readers know, including established English terms where appropriate. In Markdown prose and examples in those languages, bold only the words carrying the emphasis. Put a label's colon outside the bold span, match the surrounding punctuation and spacing to the language, and rephrase if the emphasis fails to render.
 
 ## Format final replies for human readers
 

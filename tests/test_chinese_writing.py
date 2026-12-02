@@ -43,6 +43,35 @@ class ChineseMarkdownTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertEqual(report.read_bytes(), original)
 
+    def test_chinese_prose_spacing_respects_emphasis_and_markdown_syntax(self) -> None:
+        report = self.caller / 'spacing.md'
+        rows = [
+            '点此提 交。',
+            '请 *保存*后退出。',
+            '请*保存* 后退出。',
+            '请*保存*后退出。',
+            '* 保存文档',
+            '打开 SDK 2 的文档，执行 `提 交`。',
+            '[文档](<目录/提 交.md>)',
+            '请 *SDK* 维护者确认。',
+            '```text',
+            '保 留 源 文。',
+            '```',
+            '> 请先保 存。',
+            '[说明][参考 文档]，![示例图][图 像]。',
+            '[说 明][参考 文档]。',
+            '',
+            '[参考 文档]: target.md',
+            '[图 像]: picture.png',
+        ]
+        report.write_text('\n'.join(rows), encoding='utf-8')
+        result = self.check(report.name)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertEqual(
+            [line.split(':', 2)[:2] for line in result.stdout.splitlines()],
+            [[report.name, str(n)] for n in (1, 2, 3, 12, 14)],
+        )
+
     def test_all_files_report_original_lines_including_markdown_examples(self) -> None:
         documents = {
             '结果.md': '## 结果\n\n**连接失败。**请重试。\n',

@@ -1,4 +1,4 @@
-"""Check Chinese Markdown emphasis and, on request, lettered action rows."""
+"""Check Chinese Markdown spacing and emphasis and, on request, lettered action rows."""
 
 import argparse
 import re
@@ -9,16 +9,19 @@ from typing import Dict, Iterator, List, Match, NamedTuple, Tuple
 
 
 HAN = re.compile("[〇\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\U00020000-\U000323af]")
+HAN_SPACE = re.compile(f"{HAN.pattern} +{HAN.pattern}")
 QUOTE = re.compile(r"^(?: {0,3}>[ \t]?)+")
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 LIST_MARKER = re.compile(r"^ {0,3}(?:[-+*]|[0-9]{1,9}[.)])[ \t]+")
 ACTION = re.compile(r"^ {0,3}[-+*][ \t]+[A-Z]([.．。、])(.*)$")
 ACTION_HEADER = re.compile(r" \*\*(?!\s)([^*]+?)(?<!\s)\*\*(?:（推荐）)?：\S")
 SIMPLE_STRONG = re.compile(r"(?<!\*)\*\*(?!\*)([^*]+?)\*\*(?!\*)")
+SIMPLE_ITALIC = re.compile(r"(?<!\*)\*(?![\s*])([^*]+?)(?<!\s)\*(?!\*)")
 ESCAPE = re.compile(r"\\([!-/:-@\[-`{-~])")
-# Literal HTML, autolinks and the common single-line link destination form.
+# Leave link labels visible while masking inline destinations and reference IDs.
 INLINE_LITERAL = re.compile(
-    r"<!--.*?-->|</?[A-Za-z][^<>\n]*>|(?<=\])\((?:\\.|[^\\()\n]|\([^()\n]*\))*\)",
+    r"<!--.*?-->|</?[A-Za-z][^<>\n]*>|(?<=\])\((?:\\.|[^\\()\n]|\([^()\n]*\))*\)"
+    r"|\]\[(?:\\.|[^\\\[\]])*\]",
     re.S,
 )
 REFERENCE = re.compile(r"^ {0,3}\[[^\]]+\]:[ \t]")
@@ -212,6 +215,8 @@ def check_markdown(text: str, *, action_menu: bool = False) -> Iterator[Tuple[in
             if action_menu and _action_problem(line):
                 yield number, "Use the action header A． **标签**：正文 or A． **标签**（推荐）：正文."
                 continue
+            if HAN_SPACE.search(SIMPLE_ITALIC.sub(r"\1", line)):
+                yield number, "Remove the space between Han characters in running Chinese."
             if "**" not in line:
                 continue
             if HAN.search(line) and _strong_problem(line):
