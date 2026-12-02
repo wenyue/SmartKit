@@ -200,7 +200,7 @@ class PluginManifestTest(unittest.TestCase):
             )
         for name in (
             'maintain-project-config', 'create-worktree', 'implement', 'refactor-code', 'rename-code', 'diagnose-agent-session',
-            'what-changes', 'review-for-humans', 'collect-todos', 'what-if',
+            'what-changes', 'review-for-humans', 'collect-todos', 'judge',
             'finish-worktree', 'cleanup-worktree',
             'write-rules-and-skills',
             'cross-session-communication',
@@ -471,6 +471,28 @@ class PluginManifestTest(unittest.TestCase):
                         'allow_implicit_invocation: false' in metadata,
                     )
 
+    def test_judge_preserves_verdicts_and_report_fields(self):
+        labels_by_path = {
+            'skills/judge/SKILL.md': {
+                'Agree', 'Disagree', 'Partially agree', 'Insufficient evidence',
+                'Feasible', 'Conditionally feasible', 'Infeasible',
+                'Verdict', 'Verdict or recommendation', 'Reasons for and against',
+                'Impact', 'Pros and cons by option', 'Confidence or key uncertainty',
+                'What would change the verdict', 'Next step',
+            },
+            'docs/zh-CN/skills/judge/SKILL.md': {
+                '同意', '不同意', '部分同意', '证据不足', '可行', '有条件可行', '不可行',
+                '结论', '结论或推荐', '正反理由', '影响', '各方案的优缺点',
+                '把握或关键不确定性', '什么会改变结论', '下一步',
+            },
+        }
+        contract_labels = set().union(*labels_by_path.values())
+        for path, labels in labels_by_path.items():
+            with self.subTest(path=path):
+                text = (REPO_ROOT / path).read_text(encoding='utf-8')
+                declared = {label.rstrip('.。') for label in re.findall(r'\*\*([^*\n]+)\*\*', text)}
+                self.assertEqual(declared & contract_labels, labels)
+
     def test_readme_invocation_groups_match_skill_metadata(self):
         for filename, headings in (
             ('README.md', ('Requires manual invocation', 'User-invokable task Skills', 'Generally invoked automatically by the Agent')),
@@ -643,7 +665,7 @@ class PluginManifestTest(unittest.TestCase):
         custom = {
             'setup-project-agents', 'maintain-project-config', 'create-worktree', 'implement', 'refactor-code', 'rename-code',
             'diagnose-agent-session', 'what-changes', 'review-for-humans', 'collect-todos',
-            'what-if', 'finish-worktree', 'cleanup-worktree',
+            'judge', 'finish-worktree', 'cleanup-worktree',
             'write-rules-and-skills',
             'cross-session-communication',
             'rule-code', 'rule-error-handling', 'rule-code-comment',

@@ -16,7 +16,7 @@ WenYue SmartKit 是适用于 Codex、Cursor、GitHub Copilot 和 Qoder 的插件
 | --- | --- | --- |
 | `grill-me` | [Matt Pocock](https://github.com/mattpocock/skills) | 通过深入追问梳理计划或设计，找出尚未明确的决定。 |
 | `what-changes` | [SmartKit](https://github.com/wenyue/SmartKit) | 以只读范围报告核对累积的预期修改，待未决选择明确后，再询问是否开始实施。 |
-| `what-if` | [SmartKit](https://github.com/wenyue/SmartKit) | 判断你不确定的想法是否优于当前做法和替代方案，给出带优缺点的独立结论，且不做任何修改。 |
+| `judge` | [SmartKit](https://github.com/wenyue/SmartKit) | 用通俗的话判断一个说法是否成立、一项操作会有什么影响，或几个方案该选哪个。 |
 | `to-spec` | [Matt Pocock](https://github.com/mattpocock/skills) | 将已讨论的内容整理成规格，发布到项目任务跟踪器。 |
 | `to-tickets` | [Matt Pocock](https://github.com/mattpocock/skills) | 将计划或规格拆成可逐步交付的工单，并声明依赖关系。 |
 | `review-for-humans` | [SmartKit](https://github.com/wenyue/SmartKit) | 按文件用简单例子和有依据的评价解释用户提供的修改，分组展示，便于人类 reviewer 阅读并继续审核。 |
@@ -46,7 +46,7 @@ WenYue SmartKit 是适用于 Codex、Cursor、GitHub Copilot 和 Qoder 的插件
 | `diagram-design` | [Diagram Design](https://github.com/cathrynlavery/diagram-design) | 绘制架构图、流程图等 HTML/SVG 图解，支持 PNG 导出和已有图表导入；未配置或指定品牌时直接使用默认样式。 |
 | `prototype` | [Matt Pocock](https://github.com/mattpocock/skills) | 构建可丢弃的原型，验证设计、状态模型或界面是否可行。 |
 | `diagnosing-bugs` | [Matt Pocock](https://github.com/mattpocock/skills) | 逐步诊断故障或性能回退，找到原因并验证修复。 |
-| `implement` | [SmartKit](https://github.com/wenyue/SmartKit) | 落实并验证修改，复杂改动由主 Agent 协调子 Agent，按需要安排独立审查。 |
+| `implement` | [SmartKit](https://github.com/wenyue/SmartKit) | 执行并验证用户交办且没有专门流程负责的任务。 |
 | `tdd` | [Matt Pocock](https://github.com/mattpocock/skills) | 按“先写失败测试，再实现，再重构”的方式开发功能或修复问题。 |
 | `refactor-code` | [SmartKit](https://github.com/wenyue/SmartKit) | 在保持行为不变的前提下改善一个具体代码目标的结构；该目标存在明确结构问题时使用。 |
 | `ponytail-audit` | [ponytail](https://github.com/DietrichGebert/ponytail) | 审计代码库的缺陷、安全与负载风险、测试缺口、性能和复杂度；按重要性报告发现，不直接修改代码。 |
@@ -85,11 +85,11 @@ Agent 通常会在工作过程中自行选用这些辅助 Skill。用户也可�
 
 例子：“用 `what-changes` 核对这次对话中累积的修改，暂不实施。”
 
-### `what-if`
+### `judge`
 
-在行动前需要独立判断一个想法时，手动调用。它会比较提议、当前做法和有价值的替代方案，说明利弊，全程只读。实施需要后续单独下达指令。
+手动调用 `judge`，可以得到独立的只读判断。问一个说法，它会核实依据。问一项操作，它会说明是否合适、做了会怎样。需要在几个方案中选择时，它会给出建议并解释取舍。
 
-例子：“用 `what-if` 判断这两个配置文件是否应该合并。”
+“`/judge` 删除这个文件”是在问能不能删、删了会影响什么。“`/judge` 该删掉这个文件，还是把它合并到主配置里？”则需要比较方案。
 
 ### `review-for-humans`
 
@@ -130,11 +130,11 @@ Agent 通常会在工作过程中自行选用这些辅助 Skill。用户也可�
 
 ### `implement`
 
-可以直接要求修改代码、文档、数据或配置，也可以提供工单或规格。编写 Skill 等已有专门流程的修改优先走专门流程，其余修改可以自动触发 `implement`。例如，要求“改部署清单并发布”时，改清单走修改流程，发布走部署流程。要求审查 PR 时，走审查流程。
+可以直接交办任务，也可以提供工单或规格。没有专门流程负责时，助手会使用 `implement`。部署已有发布规程时遵循该规程，要求审查 PR 时则使用审查流程。
 
-常规修改且接口和交接要求都清楚时，对齐目标即可。工作较大或涉及共享约定的变更时，先明确他人依赖的内容，内部做法由实施者决定。范围明确的修改由主 Agent 直接完成，复杂修改由主 Agent 协调子 Agent，每项结果都要验证。如果独立审查者能检查实质性的遗漏、回归或集成风险，默认安排独立审查。用户、项目或所属工作流明确要求的审查仍须执行。遇到阻塞，或某项选择会改变已有承诺、显著增加风险或长期维护成本时，主 Agent 会暂停受影响的工作，说明原因、给出建议，并请你决定。
+简单任务由助手直接完成。各部分可以独立完成和验收，且专业分工或并行执行的收益值得付出交接成本时，助手可以委派执行。两种方式都要验证最终结果。任务涉及新增、修改或删除交付物时，助手还会根据遗漏、回归等风险判断是否安排独立审查。
 
-例如，“按刚才商定的安装步骤更新入门指南，并检查指南里的链接还能打开。”
+例如，“查一下三个测试环境各自实际运行的版本，告诉我哪些与发布清单不一致。”
 
 ### `refactor-code`
 

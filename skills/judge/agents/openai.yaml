@@ -1,0 +1,9 @@
+interface:
+  display_name: "Judge"
+  short_description: "独立判断观点是否成立、做法是否可行，遇到方案取舍时说明哪种更合适。"
+  icon_small: "./assets/icon.svg"
+  icon_large: "./assets/icon.svg"
+  brand_color: "#2563EB"
+  default_prompt: "用 $judge 判断我的观点是否站得住脚，用通俗的话说清理由。"
+policy:
+  allow_implicit_invocation: false
