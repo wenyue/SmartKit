@@ -29,3 +29,11 @@ A later Agent may continue that authority only when the accepted workflow identi
 Change Git remote state only when the user explicitly requests that outcome. Local commit authority does not authorize a remote write.
 
 Read-only Git remote queries remain subject to ordinary tool and network authorization; this Rule adds no explicit-request condition for them.
+
+## Clean up the source worktree after a requested merge
+
+After the Agent carries out a user-requested merge, verify success at the local target or with the PR host. Use the task's recorded path or source repository and branch to locate candidate linked worktrees. Confirm from the current Git registration, relevant history and task or PR evidence that the checkout now at that path is still the merged task's source. Paths and branch names can be reused, unrelated checkouts can share a commit, and the task's own HEAD may have advanced. Skip cleanup for a remote merge with no local task worktree. If the evidence conflicts or fails to identify one source worktree, preserve the worktrees and report why.
+
+Unless the user asked to keep the matched worktree, the workflow handling the merge must invoke `smartkit:cleanup-worktree` with its path and the merge evidence. The caller owns this step even when `smartkit:finish-worktree` performed the local merge. Cleanup decides whether removal is safe and protects remaining work. Report any cleanup failure separately from the verified merge.
+
+PR submission, review and later observation of a manual merge leave cleanup to a separate request. Repository-wide cleanup, publication and branch deletion require separate authority.
