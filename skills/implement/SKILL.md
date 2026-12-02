@@ -7,7 +7,9 @@ description: Carry out an authorized task when no more specific workflow or oper
 
 Use this Skill when the user asks you to carry out work. A request to check which release is running calls for execution. A question about how to check it calls for an explanation, including any lookup needed to answer. Follow a dedicated workflow for the outcome it governs, even when the user names Implement. For a mixed request, apply the appropriate route and existing authorization to each part.
 
-Start from the latest agreed outcome and any referenced specification or tickets. Before making or assigning a change, identify the compatibility and migration commitments it must preserve and apply any agreed test-first approach. For a defect, establish the cause before choosing a fix if it could affect what is safe to change or how to verify it.
+Start from the latest agreed outcome and any referenced specification or tickets. For a full specification, look for its accepted breakdown, including linked child issues where the project uses a tracker. Carry forward completion status, dependencies, and acceptance criteria. Work from the specification itself if no breakdown exists.
+
+Before making or assigning a change, identify the compatibility and migration commitments it must preserve and apply any agreed test-first approach. For a defect, establish the cause before choosing a fix if it could affect what is safe to change or how to verify it.
 
 For a straightforward task, carry it out yourself, check that outcome, and report the result. For example, to identify a running release, inspect the live version on the requested target. If the task also changes a deliverable, decide whether the change needs independent review.
 
@@ -17,7 +19,7 @@ The parent owns the outcome through delivery. A subagent receiving a bounded ass
 
 Keep the work with one agent when each decision depends on what the previous action reveals. Even a long sequence can be cheaper and easier to verify that way. Delegate when workers can own distinct results with clear acceptance criteria and the benefit of separate expertise or concurrent work justifies the handoffs. For example, one worker per environment can trace each running release to its deployment record, leaving the parent to reconcile discrepancies. A single command that checks them all may already settle the question.
 
-For a full specification, look for its accepted breakdown, including linked child issues where the project uses a tracker. Carry forward completion status, dependencies, and acceptance criteria. Work from the specification itself if no breakdown exists. Settle any consequential interfaces or handoffs others depend on and leave internal choices with the implementer.
+Settle any consequential interfaces or handoffs others depend on and leave internal choices with the implementer.
 
 ## Coordinate delegated work
 

@@ -131,7 +131,7 @@ Example: “Update this project’s Rules, verify them, and back up these change
 
 Ask the assistant to carry out a task, directly or from a ticket or spec. It uses `implement` when the requested work has no dedicated workflow. An existing release procedure still governs a deployment, and a request to review a PR follows the review workflow.
 
-The assistant handles straightforward work directly and delegates when separate assignments can be completed and checked independently. It verifies the outcome in either case. When the task creates, revises, or removes a deliverable, it also considers independent review for risks such as omissions or regressions.
+The assistant handles straightforward work directly. It may delegate when each part can be completed and checked independently and the benefit of specialized or parallel work justifies the handoffs. It verifies the outcome in either case. When the task creates, revises, or removes a deliverable, it also considers independent review for risks such as omissions or regressions.
 
 For example, “Check which version is actually running in each of our three test environments and tell me where it differs from the release manifest.”
 
