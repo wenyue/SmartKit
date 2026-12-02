@@ -55,8 +55,8 @@ Two projects with the same supported check interface may exercise one case. If t
 
 For each seam, establish relevant target facts, consumed obligations and dependencies, permissions, critical success and terminal paths, recovery and mid-path stops, expected observations, and evidence characteristics. Require public Correctness to assess both portable semantic authority and representative behavior:
 
-- **Portable semantic authority:** shared ownership, applicability, qualified evidence, complete dependency routes, and absence of operative source-project-only assumptions.
-- **Representative behavior:** every material seam, critical path, and exit.
+- **Portable semantic authority**: shared ownership, applicability, qualified evidence, complete dependency routes, and absence of operative source-project-only assumptions.
+- **Representative behavior**: every material seam, critical path, and exit.
 
 Specify what evidence must establish while leaving commands, Reviewer identities, case and validation selection, optional Runner use, and judgments to the public workflow. A representative target commits to coverage without automatically requiring execution. Close applicable validation and representative runtime inputs when needed; require closure evidence to name the final Candidate fingerprint.
 

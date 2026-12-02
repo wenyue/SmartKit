@@ -12,11 +12,11 @@ Existing `openwiki/` pages may help locate relevant source and relationships. Ve
 
 Plan across frozen requests, retained project Rules, relevant Skills, applicable SmartKit global Rules and discoverable rule-led Skills. Allocate policy primarily by when project tasks and decisions need it, ahead of conceptual grouping or its historical origin. For each artifact, establish purpose, neighboring boundaries, evidence and how readers reach its responsibilities:
 
-- **Coverage:** preserve every required obligation, with its conditions and exceptions, under an artifact or established external owner reachable before the decision.
-- **Responsibility:** keep operative meaning with its canonical owner. Generated and retained artifacts must agree; a blueprint requirement cannot be reassigned or omitted to simplify the set.
-- **Overlap:** distinguish context useful to different decisions from duplicate definitions or incompatible directions. Resolve ownership while retaining necessary meaning.
-- **Loading:** establish supported routes for unconditional Rules and conditional rule-led Skills. Check combined loading from task context available before the policy is read, including ordinary small changes that need the policy without naming its concern. Current conversation visibility does not establish future availability.
-- **Order:** establish the generation order under the shared dependency policy and resolve any conflicting responsibility allocation before releasing writer jobs. Supply the resolved order to each writer and use it for the handoffs below.
+- **Coverage**: preserve every required obligation, with its conditions and exceptions, under an artifact or established external owner reachable before the decision.
+- **Responsibility**: keep operative meaning with its canonical owner. Generated and retained artifacts must agree; a blueprint requirement cannot be reassigned or omitted to simplify the set.
+- **Overlap**: distinguish context useful to different decisions from duplicate definitions or incompatible directions. Resolve ownership while retaining necessary meaning.
+- **Loading**: establish supported routes for unconditional Rules and conditional rule-led Skills. Check combined loading from task context available before the policy is read, including ordinary small changes that need the policy without naming its concern. Current conversation visibility does not establish future availability.
+- **Order**: establish the generation order under the shared dependency policy and resolve any conflicting responsibility allocation before releasing writer jobs. Supply the resolved order to each writer and use it for the handoffs below.
 
 Record the resolved allocation, generation order, refresh directions, qualified evidence and owner-dependency state in a common plan. Evidence beyond the setup fingerprint needs its source and limits. Leave each writer room to organize its Candidate within the plan and blueprint. A discovery affecting neighboring responsibilities returns to Setup; it does not widen that writer's scope.
 

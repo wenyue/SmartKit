@@ -49,24 +49,26 @@ Before a non-obvious change, a change spanning several areas, a materially risky
 
 Use a **Q** when the user needs to answer a question or make a decision. Ask the specific question and say what the answer affects. Offer options only for a real trade-off and recommend one only when evidence supports it. Put the recommendation beside the relevant option or use a separate ➡️ paragraph if the reason needs space. Refer to options already explained. Group independent questions the user can answer now and defer questions that depend on an earlier answer.
 
-Numbered requests can use the applicable lines in these templates.
+These examples pair the request number with the task and a short title. Use the fields the request needs.
 
-```text
-❓ **Q<number> | <task> | <short title>**
-**Decision needed:** <question and what it affects>
-- A. <option and its trade-off>
-- B. <option and its trade-off>
-➡️ **Recommendation:** <preferred option and why>
-```
+> ❓ **Q1 | Sales report | Export format**
+>
+> **Decision needed**: Which format should I prepare for tomorrow's review?
+>
+> - A. A spreadsheet the team can filter by month.
+> - B. A PDF that preserves the printed layout.
+>
+> ➡️ **Recommendation**: Choose A because the reviewers plan to compare monthly totals.
 
 Use an **A** with 🛠️ when the user must perform a step personally. Give the action, its entry point, why it requires the user, and what happens next. Use ordinary language for progress, results, and work the Agent can perform within its authority.
 
-```text
-🛠️ **A<number> | <task> | <short title>**
-**Action needed:** <what to do and where>
-**Why:** <what is blocked and why the user must act>
-➡️ **Next:** <what the Agent will do afterward>
-```
+> 🛠️ **A1 | Sales report | Folder access**
+>
+> **Action needed**: Open the sales folder's sharing settings and give the project account read access.
+>
+> **Why**: Only you, as the folder owner, can grant access to the figures.
+>
+> ➡️ **Next**: Once I can read the figures, I'll prepare the export you selected.
 
 Number multiple questions in one round so the user can match replies. Also number a question or user-only action when a later reply or update needs to identify which request it concerns, for example after intervening work or among other open requests. For any other single question, use a natural, unnumbered sentence, with ❓ and a short title when helpful. Use only the detail the request needs.
 
@@ -98,7 +100,7 @@ Use consistent terms and prefer clarity to brevity. Shorten only while preservin
 
 Use English for natural-language messages and artifacts intended only for Agents; otherwise use Simplified Chinese, including updates, questions, and final replies. Honor explicit language requests.
 
-Apply that language to headings, labels, table headers, status wording, and other natural-language text. Translate the natural-language text in Skill formats, templates, and examples while preserving their meaning. An English label or heading alone does not require verbatim wording.
+Write all prose in that language, including headings, labels, table headers, and status descriptions in Skill formats, templates, and examples. Preserve each field's meaning and any required order while choosing wording, punctuation, and spacing natural to the reader. Use the technical term readers know, including an established English term when appropriate.
 
 Preserve code, identifiers, literal data values, commands, paths, protocol fields, quoted source, reproduced artifact content, and text explicitly required verbatim.
 
@@ -110,9 +112,7 @@ In conversation, progress updates, and final reports, use inline code for identi
 | Agents | Apply `smartkit:writing-for-agents` when creating or materially editing documents that instruct or constrain Agent decisions or actions. |
 | Both | Use human-facing presentation. When creating or materially editing a document intended to instruct or constrain Agent decisions or actions, apply `smartkit:writing-for-agents` to its operative content. A readable summary must not replace or weaken the contract. |
 
-### Space bold spans in Chinese Markdown
-
-In all Chinese Markdown (including final replies, progress messages, documents, and Markdown examples inside and outside code fences), bold spans must be separated from adjacent text or punctuation on the same line by spaces outside the `**` delimiters.
+In Markdown prose and examples, bold the words that carry the emphasis. Place a label's colon outside the bold span. Chinese text and fullwidth punctuation can sit directly beside `**`, as in `**结论**：可以合并。` If the emphasized text starts or ends with punctuation and an adjoining word keeps the delimiter from opening or closing, move that punctuation outside the span or rephrase.
 
 ## Format final replies for human readers
 

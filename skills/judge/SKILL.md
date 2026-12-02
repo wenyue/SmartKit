@@ -33,19 +33,19 @@ For a neutral “A or B?” choice, name the recommended option directly. If a p
 
 ## Report the judgment
 
-Use the matching column in order. Show the field labels and the chosen verdict in the response language. Explain the judgment in your own plain words. A short finding can fit on one line.
+Use the matching column in order. Show the field labels and the chosen verdict in the response language. Bold each field label and follow it with that language's colon and spacing. Explain the judgment in your own plain words. A short finding can fit on one line.
 
 | Independent judgment | Comparative judgment |
 | --- | --- |
-| **Verdict.** Lead with the verdict and the decisive reason. | **Verdict or recommendation.** Lead with the verdict or preferred option and the deciding trade-off. |
-| **Reasons for and against.** Give the strongest evidence for the claim or proposal and its strongest credible objection. | **Reasons for and against.** Give the strongest case for and against the proposal or recommendation, with the evidence that tips the balance. |
-| **Impact.** For a proposed action, say what would change, for whom, and when. Omit this field for a factual question with no practical effect at issue. | **Pros and cons by option.** For each real option, explain its main benefit and drawback against the shared criteria. |
+| **Verdict**: Lead with the verdict and the decisive reason. | **Verdict or recommendation**: Lead with the verdict or preferred option and the deciding trade-off. |
+| **Reasons for and against**: Give the strongest evidence for the claim or proposal and its strongest credible objection. | **Reasons for and against**: Give the strongest case for and against the proposal or recommendation, with the evidence that tips the balance. |
+| **Impact**: For a proposed action, say what would change, for whom, and when. Omit this field for a factual question with no practical effect at issue. | **Pros and cons by option**: For each real option, explain its main benefit and drawback against the shared criteria. |
 
 Close either format with these three fields in order.
 
-1. **Confidence or key uncertainty.** Say how sure you are and why, or identify the uncertainty that matters most.
-2. **What would change the verdict.** Name a concrete finding that would overturn it, or the premise that would have to change.
-3. **Next step.** Recommend what to do next. If evidence is missing, give the smallest useful check. If the question is settled, say so. If the step would change anything, ask whether to execute it and wait for a separate, explicit instruction.
+1. **Confidence or key uncertainty**: Say how sure you are and why, or identify the uncertainty that matters most.
+2. **What would change the verdict**: Name a concrete finding that would overturn it, or the premise that would have to change.
+3. **Next step**: Recommend what to do next. If evidence is missing, give the smallest useful check. If the question is settled, say so. If the step would change anything, ask whether to execute it and wait for a separate, explicit instruction.
 
 ## Follow-up
 

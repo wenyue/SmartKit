@@ -86,8 +86,8 @@ Pause an affected action when its prerequisite or consequential choice remains o
 
 Choose the recovery path by who owns the unresolved issue:
 
-- **No user decision is needed:** gather missing facts or correct the method within existing scope and permission. Recheck readiness and resume when supported, ready, and authorized; routine approval is unnecessary.
-- **A consequential user choice is needed:** present the proposal and wait for that choice, then resume only when the chosen action is also ready and authorized.
+- **No user decision is needed**: gather missing facts or correct the method within existing scope and permission. Recheck readiness and resume when supported, ready, and authorized; routine approval is unnecessary.
+- **A consequential user choice is needed**: present the proposal and wait for that choice, then resume only when the chosen action is also ready and authorized.
 
 Investigate only what is needed to resolve the concern. Continue independently authorized, ready work while the affected action stays paused. Retain the owning workflow's iteration limits, and repeat an objection only for new evidence, added scope, or materially different risk.
 
