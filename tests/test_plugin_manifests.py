@@ -21,7 +21,7 @@ assert CHECKER_SPEC is not None and CHECKER_SPEC.loader is not None
 CHECKER = importlib.util.module_from_spec(CHECKER_SPEC)
 CHECKER_SPEC.loader.exec_module(CHECKER)
 check_chinese_markdown = run_path(str(
-    REPO_ROOT / 'skills/rule-chinese-writing/scripts/check_chinese_markdown.py'
+    REPO_ROOT / 'skills/rule-markdown-writing/scripts/check_chinese_markdown.py'
 ))['check_markdown']
 
 MATT_PROMOTED = {
@@ -209,7 +209,7 @@ class PluginManifestTest(unittest.TestCase):
             'write-rules-and-skills',
             'cross-session-communication',
             'rule-code', 'rule-error-handling', 'rule-code-comment',
-            'rule-chinese-writing', 'rule-cpp', 'rule-dart', 'rule-flutter', 'rule-go', 'rule-python',
+            'rule-chinese-writing', 'rule-markdown-writing', 'rule-cpp', 'rule-dart', 'rule-flutter', 'rule-go', 'rule-python',
         ):
             source_paths.update(
                 path.relative_to(REPO_ROOT)
@@ -751,7 +751,7 @@ class PluginManifestTest(unittest.TestCase):
             'write-rules-and-skills',
             'cross-session-communication',
             'rule-code', 'rule-error-handling', 'rule-code-comment',
-            'rule-chinese-writing', 'rule-cpp', 'rule-dart', 'rule-flutter', 'rule-go', 'rule-python',
+            'rule-chinese-writing', 'rule-markdown-writing', 'rule-cpp', 'rule-dart', 'rule-flutter', 'rule-go', 'rule-python',
         }
         self.assertEqual(
             plugin_skills,

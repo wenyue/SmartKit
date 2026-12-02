@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 
-CHECKER = (Path(__file__).resolve().parents[1] / 'skills' / 'rule-chinese-writing'
+CHECKER = (Path(__file__).resolve().parents[1] / 'skills' / 'rule-markdown-writing'
            / 'scripts' / 'check_chinese_markdown.py')
 
 

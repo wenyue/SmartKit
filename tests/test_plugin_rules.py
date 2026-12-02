@@ -169,7 +169,7 @@ class PluginRuleContractTest(unittest.TestCase):
 
     def test_rule_led_skills_use_native_discovery_and_leave_harness_delivery_intact(self):
         expected = {
-            'rule-chinese-writing', 'rule-code', 'rule-error-handling', 'rule-code-comment',
+            'rule-chinese-writing', 'rule-markdown-writing', 'rule-code', 'rule-error-handling', 'rule-code-comment',
             'rule-cpp', 'rule-dart', 'rule-flutter', 'rule-go', 'rule-python',
         }
         skills = json.loads((ROOT / 'skills/registry.json').read_text(encoding='utf-8'))
