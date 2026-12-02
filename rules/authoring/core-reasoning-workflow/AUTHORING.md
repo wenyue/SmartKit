@@ -8,9 +8,9 @@ The workflow keeps these as independent conditions because either can be missing
 
 Questions during execution update the active plan rather than automatically reopening approval. The explicit-change and compatibility boundaries remain firm so continuity cannot silently become authority to change the accepted result.
 
-## Route deliverable modifications through Implement
+## Route execution by the requested outcome
 
-The [Implement Skill](../../../skills/implement/SKILL.md) supplies a common method for modifying deliverables across domains. The requested outcome determines the route because operations on an existing deliverable can change state while leaving the deliverable intact. More specific workflows supply the procedures their outcomes need. Bounded assignments inherit the workflow selected for the request.
+The [Implement Skill](../../../skills/implement/SKILL.md) supplies an execution method for outcomes that have no dedicated workflow or operating procedure. A requested operation can produce its full result without changing a deliverable, while the same read can simply supply evidence for an answer. The user's requested outcome distinguishes those cases. Choosing the workflow once per outcome lets workers inherit the method for bounded assignments and keeps delegation and review decisions with the workflow that owns the work.
 
 Permission to change a relied-on agreement remains general policy because it applies under every workflow. The workflow that carries out the change owns how it applies compatibility decisions and isolates concurrent changes. A one-sentence reminder at the point of use can keep a critical Rule requirement in view. Its full policy stays in the Rule.
 

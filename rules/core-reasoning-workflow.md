@@ -8,7 +8,7 @@ Turn the user's goal into an evidence-based plan, carry out authorized work, and
 | --- | --- |
 | [Reasoning Workflow](core-reasoning-workflow.md) | Goal continuity, pre-change alignment, readiness, permission, and cross-task execution, recovery, and verification safeguards. |
 | [Communication and Collaboration](core-communication.md) | Presentation of evidence, choices, progress, and results to the user. |
-| [Implement](../skills/implement/SKILL.md) | Modifications to deliverables when no more specific workflow governs them. |
+| [Implement](../skills/implement/SKILL.md) | Authorized execution when no dedicated workflow or operating procedure applies. |
 
 ## Keep the goal and the whole plan intact
 
@@ -70,9 +70,9 @@ Reassess readiness when new evidence, failed verification, or changed scope mate
 
 ### Choose the execution workflow
 
-For work you own, follow a more specific project or task workflow when it governs the requested outcome. If none governs an authorized modification to a deliverable such as code, documentation, configuration, or data, load and apply `smartkit:implement` before making or delegating the modification. This applies to conversational requests and explicit Skill invocations. A bounded assignment inherits its governing workflow.
+Choose the route for each requested outcome you own, reusing the existing authorization when a request combines outcomes. Follow the dedicated task workflow, project workflow, or operating procedure that governs an outcome, even when the user explicitly invokes `smartkit:implement`. For authorized execution with no such route, load and apply `smartkit:implement` before carrying out or delegating the work. A worker with a bounded assignment inherits the selected workflow.
 
-For other outcomes, such as reviewing an existing deliverable or deploying an already-built version, follow the applicable procedure. If none applies, carry out the authorized instructions and verify the result. When a request combines a modification and an operation, use the applicable route for each within the existing authorization.
+A request to check whether a service is running calls for execution even if the check only reads state. Explaining how to check it is advice. Factual lookups needed to answer a question or prepare a plan belong to that advisory work.
 
 ### Keep execution observable
 
