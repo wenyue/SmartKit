@@ -52,6 +52,7 @@ Use these Skills for a specific task. Ask for them by name, or let the assistant
 | `ponytail-audit` | [ponytail](https://github.com/DietrichGebert/ponytail) | Audits the codebase for bugs, security and load risks, missing tests, performance, and complexity; ranks findings without applying fixes. |
 | `ponytail-debt` | [ponytail](https://github.com/DietrichGebert/ponytail) | Collects `shortcut:` and older `ponytail:` comments into a debt ledger with limits, revisit triggers, and upgrade paths; saves a file only when authorized. |
 | `pr` | [Matt Pocock](https://github.com/mattpocock/skills) | Writes a concise PR body with a visual summary, verification evidence, and merge risks. |
+| `cleanup-worktree` | [SmartKit](https://github.com/wenyue/SmartKit) | Assesses one or all linked worktrees, removes delivered or obsolete work, and brings remaining changes to PR review. |
 | `write-rules-and-skills` | [SmartKit](https://github.com/wenyue/SmartKit) | Authors or revises one agent Rule or Skill; use when creating or changing reusable agent instructions. |
 | `wizard` | [Matt Pocock](https://github.com/mattpocock/skills) | Generates an interactive Bash guide for steps only a human can perform, such as credentials, CI secrets, or migration cutovers. |
 | `diagnose-agent-session` | [SmartKit](https://github.com/wenyue/SmartKit) | Investigates one agent session's token cost, tool activity, waits, or incomplete calls; use when session behavior looks abnormal. |
@@ -68,7 +69,7 @@ The Agent usually selects these supporting Skills as part of its work. You can a
 | `grilling` | [Matt Pocock](https://github.com/mattpocock/skills) | Stress-tests a plan, decision, or idea through probing questions. |
 | `rename-code` | [SmartKit](https://github.com/wenyue/SmartKit) | Renames one symbol or tracked path and its real references; use for a precise rename across a repository. |
 | `create-worktree` | [SmartKit](https://github.com/wenyue/SmartKit) | Prepares an isolated Git worktree; use when parallel work or existing checkout changes need protection. |
-| `finish-worktree` | [SmartKit](https://github.com/wenyue/SmartKit) | Completes an isolated worktree through a handoff, pull request, local merge, retention, or explicit discard; use when an isolated worktree needs a chosen outcome. |
+| `finish-worktree` | [SmartKit](https://github.com/wenyue/SmartKit) | Hands off work from a linked worktree through a PR, local fast-forward, or transfer to another checkout for review. |
 | `codebase-design` | [Matt Pocock](https://github.com/mattpocock/skills) | Clarifies module interfaces and responsibilities to improve encapsulation, testability, and code navigation. |
 | `domain-modeling` | [Matt Pocock](https://github.com/mattpocock/skills) | Defines domain terminology, maintains glossaries, and records architectural decisions. |
 | `writing-for-agents` | [Matt Pocock](https://github.com/mattpocock/skills) | Writes or edits agent-facing documents with clear instructions, boundaries, and conditions for action. |
@@ -140,6 +141,10 @@ For example, “Check which version is actually running in each of our three tes
 Use this Skill for one concrete code target with a known structural problem. Name the target and the problem to remove; it improves internal structure while preserving supported behavior and external contracts. An open-ended search for architecture improvements is a different task.
 
 Example: “Use `refactor-code` to remove duplicated escape handling in `parse_record`, preserving its input order and error behavior.”
+
+### `cleanup-worktree`
+
+Ask “Which worktrees can I delete?” for a read-only assessment. Ask “Clean up this repository’s worktrees and open or update PRs for remaining work” to remove delivered or demonstrably obsolete work and create or reuse PRs for remaining changes. Each PR explains the goal, whether to reimplement it, and whether to merge the current version. Name a worktree to limit the scope, including after a manual merge.
 
 ### `write-rules-and-skills`
 

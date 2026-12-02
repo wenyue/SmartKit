@@ -12,6 +12,7 @@
     {"id": "smartkit/collect-todos", "path": "collect-todos"},
     {"id": "smartkit/judge", "path": "judge"},
     {"id": "smartkit/finish-worktree", "path": "finish-worktree"},
+    {"id": "smartkit/cleanup-worktree", "path": "cleanup-worktree"},
     {"id": "smartkit/write-rules-and-skills", "path": "write-rules-and-skills"},
     {"id": "smartkit/cross-session-communication", "path": "cross-session-communication"},
     {"id": "smartkit/rule-code", "path": "rule-code"},

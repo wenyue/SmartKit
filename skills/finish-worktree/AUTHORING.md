@@ -2,7 +2,7 @@
 
 ## Keep the outcome routes separate
 
-Publication, fast-forward integration, working-file transfer, retention, and discard have different acceptance and loss boundaries. The entry chooses a route and shares interruption/cleanup policy; each reference owns the effect-specific procedure. A failed route must not silently become another destination.
+Finishing a round can precede publication and several rounds of review. Reporting progress, publishing a PR, integrating by fast-forward, and transferring working files establish different outcomes. Each delivery route verifies its own result, so the end of a handoff leaves the source available and a failed route cannot silently become another destination.
 
 ## Transfer the change against its original baseline
 
@@ -10,4 +10,4 @@ Return for review keeps B, S, and W distinct and preserves the target's complete
 
 ## Preserve recovery before changing history
 
-Consolidation builds on detached HEAD, uses normal hooks, and updates the branch with its expected old OID only after verification. These steps protect the original branch from hook failures or concurrent movement. Delivery, cleanup, and recovery remain independently observable so a partial failure cannot cause a duplicate integration.
+Consolidation builds on detached HEAD, uses normal hooks, and updates the branch with its expected old OID only after verification. These steps protect the original branch from hook failures or concurrent movement. Recording partial delivery and its recovery evidence separately prevents duplicate integration after an interruption.

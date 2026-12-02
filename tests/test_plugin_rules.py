@@ -132,6 +132,9 @@ class PluginRuleContractTest(unittest.TestCase):
             with self.subTest(harness=harness):
                 context = self.session_context(harness, {'prompt': 'Discuss Python error handling'})
                 self.assert_core_and_index(context)
+                # The merge handler needs the cleanup entry before it selects a task skill.
+                inline_rules = context.partition('## SmartKit Rule index')[0]
+                self.assertIn('`smartkit:cleanup-worktree`', inline_rules)
                 self.assertLess(len(context.encode()), 50000)
         self.assertFalse(self.state_root.exists())
 
