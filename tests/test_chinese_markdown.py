@@ -86,6 +86,88 @@ class ChineseMarkdownTests(unittest.TestCase):
         for name, body in documents.items():
             self.assertEqual((self.caller / name).read_bytes(), body.encode('utf-8'))
 
+    def test_only_valid_block_reference_definitions_hide_their_ids(self) -> None:
+        report = self.caller / 'references.md'
+        rows = [
+            '[参 考]:target.md',
+            '[图 像]:',
+            '  <目录/图 像.png> "图 像"',
+            '[说 明][参 考]，![图 示][图 像]。',
+            '',
+            '[普 通]: target.md 跟随正文。',
+            '',
+            '[缺 失]:',
+            '这 是正文。',
+            '',
+            '段落仍在继续。',
+            '[可 见]:target.md',
+            '',
+            '> [引 用]:',
+            '>   target(1).md',
+            '> 请在此处保 存。',
+            '',
+            '[失 效]:target(1.md',
+            '',
+            '[标 题]:',
+            '---',
+            '> [跨 行]:',
+            'target.md',
+            '',
+            '[可 见]:',
+            '> target.md',
+        ]
+        report.write_text('\n'.join(rows), encoding='utf-8')
+        result = self.check(report.name)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertEqual([line.split(':')[1] for line in result.stdout.splitlines()],
+                         ['4', '6', '8', '9', '12', '16', '18', '20', '25'])
+
+    def test_only_a_closed_leading_mapping_is_frontmatter(self) -> None:
+        cases = [
+            ('---\n\n正文需修 改。\n\n---\n', ['3']),
+            ('---\nname: example\n正文需修 改。\n---\n', ['3']),
+            ('---\nname: example\ndescription: >\n  元 数据\n...\n检查正 文。\n', ['6']),
+            ('---\ndescription: 元 数据\n', ['2']),
+        ]
+        report = self.caller / 'metadata.md'
+        for source, expected in cases:
+            with self.subTest(source=source):
+                report.write_text(source, encoding='utf-8')
+                result = self.check(report.name)
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertEqual([line.split(':')[1] for line in result.stdout.splitlines()], expected)
+
+    def test_indented_code_cannot_interrupt_a_paragraph(self) -> None:
+        report = self.caller / 'indent.md'
+        rows = [
+            '    起 始代码',
+            '# 标题',
+            '    标 题后的代码',
+            '段落。',
+            '    续 行。',
+            '\t下 一行。',
+            '',
+            '    独 立代码',
+            '> 引用。',
+            '>     续 行。',
+            '>',
+            '>     独 立代码',
+            '- 列表。',
+            '      续 行。',
+            '',
+            '    列 表内的新段落。',
+            '',
+            '      列 表内的代码',
+            '-     新 列表项内的代码',
+            '- # 列表项标题',
+            '      标 题后的代码',
+        ]
+        report.write_text('\n'.join(rows), encoding='utf-8')
+        result = self.check(report.name)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertEqual([line.split(':')[1] for line in result.stdout.splitlines()],
+                         ['5', '6', '10', '14', '16'])
+
     def test_nested_list_source_fence_ends_before_following_prose(self) -> None:
         report = self.caller / 'list.md'
         report.write_text(
@@ -140,10 +222,19 @@ class ChineseMarkdownTests(unittest.TestCase):
             ('- B． **API** ：调用外部服务。', True),
             ('**API**: 可调用外部服务。', True),
             ('- A. **SDK**: 安装客户端。', True),
+            ('- A. **SDK**: “保存”会保留当前草稿。', True),
+            ('- B. **API**: **保存**草稿。', True),
+            ('**API**: “保存”会保留当前草稿。', True),
+            ('**SDK**: **保存**草稿。', True),
+            ('**SDK**: **保存**。', True),
             ('**API**：可调用外部服务。', False),
             ('- C． **SDK**：安装客户端。', False),
             ('**API**: Accepts requests.', False),
             ('- A. **SDK**: Install the “客户端” package.', False),
+            ('- A. **SDK**: “保存” is the button label.', False),
+            ('**API**: "保存" is the button label.', False),
+            ('**SDK**: “保存”', False),
+            ('- B. **API**: **保存** is the button label.', False),
         ]
         report.write_text('\n'.join(row for row, _ in cases), encoding='utf-8')
         ordinary = self.check(report.name)

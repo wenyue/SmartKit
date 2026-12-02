@@ -11,7 +11,9 @@ Use CommonMark syntax as the baseline. Use extensions such as GitHub Flavored Ma
 
 Use `## Heading` for a section and `### Heading` for a subsection. Separate paragraphs with a blank line. Start a bullet with `- ` and a numbered step with a marker such as `1. `. Align a nested list, a continuation paragraph, or a fenced example under its parent item's text.
 
-In a GFM table, separate cells with ASCII pipes. Give the header and its delimiter row the same number of cells, using `---` for each delimiter cell. Escape a pipe that belongs to a cell's text as `\|`, including inside inline code. A pipe displayed between words in ordinary prose is visible punctuation. For a template that uses this separator, write `Label | Explanation` with spaces in English and `标签｜说明` without spaces in Chinese.
+In a GFM table, separate cells with ASCII pipes. Give the header and its delimiter row the same number of cells, using `---` for each delimiter cell. Escape a pipe that belongs to a cell's text as `\|`, including inside inline code.
+
+In prose, a visible pipe follows the template. In the change-report format with a pipe between the kind label and its explanation, write `Label | Explanation` with spaces in English and `标签｜说明` without spaces in Chinese. Other formats retain their own separators. For example, a numbered question or user-action title can use spaced ASCII pipes in both languages.
 
 ## Distinguish prose from literals
 
@@ -29,7 +31,7 @@ Punctuation at an edge makes the character just outside it matter. In `prefix**(
 
 At a Chinese sentence boundary such as `**结论。**后文`, the closing pair sits between `。` and `后`. Write `**结论**。后文` to emphasize the word while keeping ordinary Chinese spacing. A bold sentence can keep its punctuation when the closing pair is followed by a space, as in `**精简呈现。** 后文`.
 
-In a lettered menu, the bullet marker belongs to Markdown. The option letter, its period, the optional recommendation, and the colon are visible text. For example, a draft editor might offer this choice.
+In a structured report action menu, the bullet marker belongs to Markdown. The option letter, its period, the optional recommendation, and the colon are visible text. For example, a draft review report might offer this action.
 
 - A. **Save** (recommended): Keep the draft for later.
 
@@ -41,7 +43,7 @@ For mechanical review of Chinese in UTF-8 files, the optional [checker](scripts/
 
 ```sh
 python "<skill-root>/scripts/check_chinese_markdown.py" report.md
-python "<skill-root>/scripts/check_chinese_markdown.py" --action-menu options.md notes.md
+python "<skill-root>/scripts/check_chinese_markdown.py" --action-menu review-report.md
 ```
 
-The default checks ASCII spaces between Han characters, including across simple `*italics*`, and simple same-line pairs of `**` in Chinese Markdown prose and examples in `md` or `markdown` fences. For reports, `--action-menu` also checks bold field labels followed by a colon and the headers of lettered Chinese action rows. A finding names its file and line. Exit 0 means no finding within these checks, 1 means findings, and 2 means usage or input failed, including when another file had findings. Review flagged text in context. A preview in the target renderer can help with complex containers, raw HTML, and nested or multiline emphasis.
+The default checks ASCII spaces between Han characters, including across simple `*italics*`, and simple same-line pairs of `**` in Chinese Markdown prose and examples in `md` or `markdown` fences. Use the default for ordinary question options and other lettered lists. For reports that use the structured action-menu format above, `--action-menu` also checks bold field labels followed by a colon and the headers of lettered Chinese action rows. A finding names its file and line. Exit 0 means no finding within these checks, 1 means findings, and 2 means usage or input failed, including when another file had findings. Review flagged text in context. A preview in the target renderer can help with complex containers, raw HTML, and nested or multiline emphasis.
