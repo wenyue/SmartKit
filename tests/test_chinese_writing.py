@@ -1,0 +1,142 @@
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+CHECKER = (Path(__file__).resolve().parents[1] / 'skills' / 'rule-chinese-writing'
+           / 'scripts' / 'check_chinese_markdown.py')
+
+
+class ChineseMarkdownTests(unittest.TestCase):
+    def setUp(self) -> None:
+        caller = tempfile.TemporaryDirectory(prefix='markdown caller ')
+        self.addCleanup(caller.cleanup)
+        self.caller = Path(caller.name)
+
+    def check(self, *args: str) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [sys.executable, '-B', str(CHECKER), *args], cwd=self.caller,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding='utf-8',
+        )
+
+    def test_prose_and_literals_remain_byte_identical(self) -> None:
+        report = self.caller / '报告.md'
+        original = '\r\n'.join([
+            '请先**保存**，然后选择**退出**。',
+            '**结果**：文件已保存。',
+            '命令输出是 `**待核实。**用户名`，示例源码如下。',
+            r'字面标记为 \*\*待核实。\*\*用户名。',
+            '> ~~~python',
+            '> value = "**待核实。**用户名"',
+            '> ~~~',
+            '````markdown',
+            '本次检查**通过**。',
+            '```text',
+            '**待核实。**用户名',
+            '```',
+            '````',
+        ]).encode('utf-8')
+        report.write_bytes(original)
+        result = self.check(report.name)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(report.read_bytes(), original)
+
+    def test_all_files_report_original_lines_including_markdown_examples(self) -> None:
+        documents = {
+            '结果.md': '## 结果\n\n**连接失败。**请重试。\n',
+            '下一步.md': '> ~~~md\n> 请**（重试）** 后继续。\n> ~~~\n',
+        }
+        for name, body in documents.items():
+            (self.caller / name).write_bytes(body.encode('utf-8'))
+        result = self.check(*documents)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn('结果.md:3:', result.stdout)
+        self.assertIn('下一步.md:2:', result.stdout)
+        for name, body in documents.items():
+            self.assertEqual((self.caller / name).read_bytes(), body.encode('utf-8'))
+
+    def test_nested_list_source_fence_ends_before_following_prose(self) -> None:
+        report = self.caller / 'list.md'
+        report.write_text(
+            '- 示例程序\n'
+            '  - ```python\n'
+            '    message = "**连接失败。**请重试。"\n'
+            '    ```\n'
+            '\n'
+            '  **运行结果。**连接未建立。\n',
+            encoding='utf-8',
+        )
+        result = self.check(report.name)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn('list.md:6:', result.stdout)
+        self.assertNotIn('list.md:3:', result.stdout)
+
+    def test_chinese_action_menu_is_opt_in_and_requires_delimiters_at_label(self) -> None:
+        report = self.caller / 'menu.md'
+        rows = [
+            '> - A． **继续**（推荐）审阅：下一组。',
+            '> - B． **结束**: 结束审阅。',
+            '> - C. **保存**：保存结果。',
+            '> - D． **跳过**(推荐)：跳过本组。',
+            '> - E． **退出** ：退出本组。',
+        ]
+        report.write_text('\n'.join(rows), encoding='utf-8')
+        ordinary = self.check(report.name)
+        self.assertEqual(ordinary.returncode, 0, ordinary.stdout)
+        menu = self.check('--action-menu', report.name)
+        self.assertEqual(menu.returncode, 1, menu.stdout)
+        for line in range(1, len(rows) + 1):
+            self.assertIn(f'{report.name}:{line}:', menu.stdout)
+
+    def test_localized_menu_examples_keep_their_own_punctuation(self) -> None:
+        report = self.caller / 'menu.md'
+        report.write_text(
+            '- A． **通过**（推荐）：保存结果。\n'
+            '- B． **继续**：审阅下一组。\n\n'
+            '- A. **Pass** (recommended): Save the result.\n'
+            '- B. **Continue**: Review the next group.\n',
+            encoding='utf-8',
+        )
+        result = self.check('--action-menu', report.name)
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_chinese_report_fields_and_actions_can_have_latin_labels(self) -> None:
+        report = self.caller / 'report.md'
+        cases = [
+            ('**API**： 已上线。', True),
+            ('**SDK：** 已发布。', True),
+            ('- A. **API**：使用该接口。', True),
+            ('- B． **API** ：调用外部服务。', True),
+            ('**API**: 可调用外部服务。', True),
+            ('- A. **SDK**: 安装客户端。', True),
+            ('**API**：可调用外部服务。', False),
+            ('- C． **SDK**：安装客户端。', False),
+            ('**API**: Accepts requests.', False),
+            ('- A. **SDK**: Install the “客户端” package.', False),
+        ]
+        report.write_text('\n'.join(row for row, _ in cases), encoding='utf-8')
+        ordinary = self.check(report.name)
+        self.assertEqual(ordinary.returncode, 0, ordinary.stdout)
+        result = self.check('--action-menu', report.name)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        for line, (row, needs_fix) in enumerate(cases, start=1):
+            with self.subTest(row=row):
+                self.assertEqual(f'report.md:{line}:' in result.stdout, needs_fix, result.stdout)
+
+    def test_usage_and_unreadable_input_exit_with_two(self) -> None:
+        invalid = self.caller / 'bad-utf8.md'
+        invalid.write_bytes(b'\xff')
+        finding = self.caller / 'report.md'
+        finding.write_text('**连接失败。**请重试。', encoding='utf-8')
+        for args in ((), ('missing.md',), (invalid.name,), (finding.name, invalid.name)):
+            with self.subTest(args=args):
+                result = self.check(*args)
+                self.assertEqual(result.returncode, 2, result.stdout)
+                if args:
+                    self.assertIn(args[-1], result.stdout)
+
+
+if __name__ == '__main__':
+    unittest.main()

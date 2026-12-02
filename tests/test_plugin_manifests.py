@@ -4,12 +4,12 @@ import json
 import os
 import re
 import subprocess
-import unicodedata
 import unittest
 import xml.etree.ElementTree as ET
 from collections import Counter
 from collections.abc import Iterator, Mapping
 from pathlib import Path
+from runpy import run_path
 from urllib.parse import unquote
 
 
@@ -20,6 +20,9 @@ CHECKER_SPEC = importlib.util.spec_from_file_location(
 assert CHECKER_SPEC is not None and CHECKER_SPEC.loader is not None
 CHECKER = importlib.util.module_from_spec(CHECKER_SPEC)
 CHECKER_SPEC.loader.exec_module(CHECKER)
+check_chinese_markdown = run_path(str(
+    REPO_ROOT / 'skills/rule-chinese-writing/scripts/check_chinese_markdown.py'
+))['check_markdown']
 
 MATT_PROMOTED = {
     'ask-matt': 'skills/engineering/ask-matt',
@@ -111,49 +114,6 @@ def without_fenced_code(text: str) -> str:
 def inline_code_literals(text: str) -> Counter[str]:
     literals = re.findall(r'(?<!`)`([^`]+)`(?!`)', without_fenced_code(text))
     return Counter(literal.replace('\n', ' ') for literal in literals)
-
-
-def can_flank_emphasis(inner: str, outer: str) -> bool:
-    # CommonMark treats Unicode punctuation and symbols alike at a delimiter.
-    return not inner.isspace() and (
-        not unicodedata.category(inner).startswith(('P', 'S'))
-        or outer.isspace()
-        or unicodedata.category(outer).startswith(('P', 'S'))
-    )
-
-
-def chinese_report_format_errors(text: str) -> Iterator[tuple[int, str]]:
-    text = '\n'.join(CHECKER.unquote(line)[0] for line in text.splitlines())
-    # Markdown examples follow the report rules even inside a fence. Keep their
-    # line numbers and let the normal code scanner skip any embedded source.
-    for start, end in reversed(list(fenced_code_spans(text))):
-        block = text[start:end].splitlines()
-        if re.fullmatch(r'\s*(?:`{3,}|~{3,})\s*(?:markdown|md)\s*', block[0]):
-            block[0] = block[-1] = ''
-            text = text[:start] + '\n'.join(block) + text[end:]
-
-    for number, line in CHECKER.content_lines(text):
-        # Retain punctuation at the edges of literals for adjacent delimiters.
-        line = CHECKER.CODE_SPAN.sub('`code`', line)
-        line = re.sub(r'\\[\\*]', '?', line)
-        if re.match(r'\s*-\s+[A-Z][.．]', line):
-            option = re.match(r'\s*- [A-Z]． \*\*(?!\s)([^*]+?)(?<!\s)\*\*(?:（推荐）)?：\S', line)
-            if not option or option[1].endswith(('（推荐）', ':', '：')):
-                yield number, 'Expected - A． **动作**（推荐）：正文 or - B． **动作**：正文'
-                continue
-
-        # Report fields and prose use simple, single-line double-asterisk spans.
-        for span in re.finditer(r'(?<!\*)\*\*(?!\*)([^*]+?)\*\*(?!\*)', line):
-            label = span[1]
-            before = line[span.start() - 1] if span.start() else ' '
-            suffix = line[span.end():]
-            after = suffix[:1] or ' '
-            if not can_flank_emphasis(label[0], before) or not can_flank_emphasis(label[-1], after):
-                yield number, f'Cannot render bold span {span[0]} at this boundary'
-            elif label.endswith((':', '：')) or (
-                re.match(r'\s*[:：]', suffix) and not re.match(r'：(\S|$)', suffix)
-            ):
-                yield number, 'Expected **标签**：正文 for a label and its text'
 
 
 def markdown_link_targets(
@@ -249,7 +209,7 @@ class PluginManifestTest(unittest.TestCase):
             'write-rules-and-skills',
             'cross-session-communication',
             'rule-code', 'rule-error-handling', 'rule-code-comment',
-            'rule-cpp', 'rule-dart', 'rule-flutter', 'rule-go', 'rule-python',
+            'rule-chinese-writing', 'rule-cpp', 'rule-dart', 'rule-flutter', 'rule-go', 'rule-python',
         ):
             source_paths.update(
                 path.relative_to(REPO_ROOT)
@@ -318,11 +278,16 @@ class PluginManifestTest(unittest.TestCase):
                     if re.search(r'^description:', source_frontmatter, re.MULTILINE):
                         self.assertRegex(translation_frontmatter, r'(?m)^description:')
 
+    def test_chinese_markdown_mirrors_render_simple_emphasis(self):
+        for path in sorted((REPO_ROOT / 'docs/zh-CN').rglob('*.md')):
+            with self.subTest(path=path.relative_to(REPO_ROOT).as_posix()):
+                self.assertEqual(list(check_chinese_markdown(path.read_text(encoding='utf-8'))), [])
+
     def test_chinese_review_report_formats(self):
         root = REPO_ROOT / 'docs/zh-CN/skills/review-for-humans'
         paths = [root / 'references/report-format.md', *sorted((root / 'examples').rglob('*.md'))]
         for path in paths:
-            for number, message in chinese_report_format_errors(path.read_text(encoding='utf-8')):
+            for number, message in check_chinese_markdown(path.read_text(encoding='utf-8'), action_menu=True):
                 with self.subTest(path=path.relative_to(REPO_ROOT).as_posix(), line=number):
                     self.fail(message)
 
@@ -389,7 +354,7 @@ class PluginManifestTest(unittest.TestCase):
         ]
         for text in valid:
             with self.subTest(text=text):
-                self.assertEqual(list(chinese_report_format_errors(text)), [])
+                self.assertEqual(list(check_chinese_markdown(text, action_menu=True)), [])
 
         invalid = [
             ('**结论。**后文', 1), ('前**“结论”**。', 1), ('前**✓**。', 1),
@@ -402,7 +367,7 @@ class PluginManifestTest(unittest.TestCase):
         ]
         for text, number in invalid:
             with self.subTest(text=text):
-                self.assertEqual([n for n, _ in chinese_report_format_errors(text)], [number])
+                self.assertEqual([n for n, _ in check_chinese_markdown(text, action_menu=True)], [number])
 
     def test_translation_link_targets_resolve_mirrors_and_preserve_literals(self):
         source_path = REPO_ROOT / '.agents/skills/upgrade-smartkit/SKILL.md'
@@ -799,7 +764,7 @@ class PluginManifestTest(unittest.TestCase):
             'write-rules-and-skills',
             'cross-session-communication',
             'rule-code', 'rule-error-handling', 'rule-code-comment',
-            'rule-cpp', 'rule-dart', 'rule-flutter', 'rule-go', 'rule-python',
+            'rule-chinese-writing', 'rule-cpp', 'rule-dart', 'rule-flutter', 'rule-go', 'rule-python',
         }
         self.assertEqual(
             plugin_skills,

@@ -112,7 +112,7 @@ In conversation, progress updates, and final reports, use inline code for identi
 | Agents | Apply `smartkit:writing-for-agents` when creating or materially editing documents that instruct or constrain Agent decisions or actions. |
 | Both | Use human-facing presentation. When creating or materially editing a document intended to instruct or constrain Agent decisions or actions, apply `smartkit:writing-for-agents` to its operative content. A readable summary must not replace or weaken the contract. |
 
-In Markdown prose and examples, bold the words that carry the emphasis. Place a label's colon outside the bold span. Chinese text and fullwidth punctuation can sit directly beside `**`, as in `**结论**：可以合并。` If the emphasized text starts or ends with punctuation and an adjoining word keeps the delimiter from opening or closing, move that punctuation outside the span or rephrase.
+In Markdown prose and examples, bold the words that carry the emphasis. Place a label's colon outside the bold span. Keep the surrounding punctuation and spacing natural in the output language, and rephrase if the emphasis fails to render.
 
 ## Format final replies for human readers
 
