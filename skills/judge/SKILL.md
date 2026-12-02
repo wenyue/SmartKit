@@ -18,22 +18,22 @@ When a proposal seeks to fix a problem, judge the diagnosis and the remedy separ
 
 ## Select the verdict
 
-Use the exact verdict labels given below for English and Simplified Chinese answers. In other languages, use their direct equivalents. For a claim or a position the user proposes, choose one verdict, or one per condition if the answer depends on the circumstances.
+For a claim or a position the user proposes, choose one of these verdicts, or one per condition if the answer depends on the circumstances.
 
-| English | Simplified Chinese | When it applies |
-| --- | --- | --- |
-| **Agree** | **同意** | The claim holds as stated, or the proposed action is sound and wins against any alternatives in play. |
-| **Disagree** | **不同意** | The evidence contradicts the claim, shows the action is unsound, or favors another option. |
-| **Partially agree** | **部分同意** | Only part holds. Identify which part, including when the user has identified a real problem but the proposed remedy falls short. |
-| **Insufficient evidence** | **证据不足** | A missing fact prevents a sound judgment. Name it and explain how to establish it. |
+| Verdict | When it applies |
+| --- | --- |
+| **Agree** | The claim holds as stated, or the proposed action is sound and wins against any alternatives in play. |
+| **Disagree** | The evidence contradicts the claim, shows the action is unsound, or favors another option. |
+| **Partially agree** | Only part holds. Identify which part, including when the user has identified a real problem but the proposed remedy falls short. |
+| **Insufficient evidence** | A missing fact prevents a sound judgment. Name it and explain how to establish it. |
 
-For a pure feasibility question, choose **Feasible** (可行) when there is a workable path under the stated constraints, **Conditionally feasible** (有条件可行) when it depends on a specific prerequisite, **Infeasible** (不可行) when a known constraint rules it out, or **Insufficient evidence** (证据不足) when a decisive fact is unknown.
+For a pure feasibility question, choose **Feasible** when there is a workable path under the stated constraints, **Conditionally feasible** when it depends on a specific prerequisite, **Infeasible** when a known constraint rules it out, or **Insufficient evidence** when a decisive fact is unknown.
 
 For a neutral “A or B?” choice, name the recommended option directly. If a priority or unknown fact could reverse the choice, give the recommendation for each condition or ask for the one input needed to decide.
 
 ## Report the judgment
 
-Use the matching column in order. Make the field labels visible in the user's language and explain the judgment in your own plain words. A short finding can fit on one line.
+Use the matching column in order. Show the field labels and the chosen verdict in the response language. Explain the judgment in your own plain words. A short finding can fit on one line.
 
 | Independent judgment | Comparative judgment |
 | --- | --- |
