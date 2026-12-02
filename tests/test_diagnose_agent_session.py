@@ -2,6 +2,7 @@ import importlib.util
 import ast
 import json
 import sys
+import subprocess
 import tempfile
 import unittest
 from datetime import datetime, timezone
@@ -34,6 +35,8 @@ def load_timing_module():
 class DiagnoseAgentSessionTest(unittest.TestCase):
     def setUp(self):
         self.timing = load_timing_module()
+        from session_diagnostics import provider
+        self.provider = provider
         self.temp_dir = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp_dir.cleanup)
         self.codex_home = Path(self.temp_dir.name) / '.codex'
@@ -300,7 +303,7 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
         capture_client='cursor',
     ):
         def runner(command, **kwargs):
-            return self.timing.subprocess.CompletedProcess(
+            return subprocess.CompletedProcess(
                 command,
                 0,
                 stdout=json.dumps({'entries': [row]}),
@@ -310,7 +313,7 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
         with self.assertRaisesRegex(
             self.timing.UsageError, error_pattern
         ) as caught:
-            self.timing.capture_tokscale_snapshot(
+            self.provider.capture_tokscale_snapshot(
                 capture_client,
                 None,
                 None,
@@ -382,7 +385,7 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
         ast.parse(TIMING_SCRIPT.read_text(encoding='utf-8'), feature_version=(3, 8))
 
     def test_windows_resolves_tokscale_cmd_for_python_subprocess(self):
-        resolved = self.timing.tokscale_executable(
+        resolved = self.provider.tokscale_executable(
             os_name='nt',
             which=lambda name: 'C:/npm/tokscale.cmd' if name == 'tokscale.cmd' else None,
         )
@@ -393,13 +396,13 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
         moments = iter((self.captured_at, self.captured_at))
 
         with mock.patch.object(
-            self.timing,
+            self.provider,
             'tokscale_executable',
             side_effect=self.timing.UsageError(
                 'Installed Tokscale executable was not found on PATH.'
             ),
         ):
-            result = self.timing.acquire_tokscale_evidence(
+            result = self.provider.acquire_tokscale_evidence(
                 'codex',
                 'session-main',
                 None,
@@ -418,7 +421,7 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
         moments = iter((self.captured_at, self.captured_at))
 
         def runner(command, **kwargs):
-            return self.timing.subprocess.CompletedProcess(
+            return subprocess.CompletedProcess(
                 command,
                 7,
                 stdout='private provider stdout',
@@ -426,9 +429,9 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
             )
 
         with mock.patch.object(
-            self.timing, 'tokscale_executable', return_value='/tools/tokscale'
+            self.provider, 'tokscale_executable', return_value='/tools/tokscale'
         ):
-            result = self.timing.acquire_tokscale_evidence(
+            result = self.provider.acquire_tokscale_evidence(
                 'codex',
                 'session-main',
                 None,
@@ -456,14 +459,14 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
         def runner(command, **kwargs):
             calls.append(command)
             if command[-1] == '--version':
-                return self.timing.subprocess.CompletedProcess(
+                return subprocess.CompletedProcess(
                     command, 0, stdout='tokscale 4.9.0\n', stderr=''
                 )
             if command[1:] == ['cursor', 'status']:
-                return self.timing.subprocess.CompletedProcess(
+                return subprocess.CompletedProcess(
                     command, 0, stdout='authenticated\n', stderr=''
                 )
-            return self.timing.subprocess.CompletedProcess(
+            return subprocess.CompletedProcess(
                 command,
                 0,
                 stdout=json.dumps({'entries': [row]}),
@@ -471,9 +474,9 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
             )
 
         with mock.patch.object(
-            self.timing, 'tokscale_executable', return_value='/tools/tokscale'
+            self.provider, 'tokscale_executable', return_value='/tools/tokscale'
         ):
-            result = self.timing.acquire_tokscale_evidence(
+            result = self.provider.acquire_tokscale_evidence(
                 'cursor',
                 'session-main',
                 None,
@@ -516,17 +519,17 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
 
         def runner(command, **kwargs):
             if command[-1] == '--version':
-                return self.timing.subprocess.CompletedProcess(
+                return subprocess.CompletedProcess(
                     command, 0, stdout='tokscale 99.0.0\n', stderr=''
                 )
-            return self.timing.subprocess.CompletedProcess(
+            return subprocess.CompletedProcess(
                 command, 0, stdout=json.dumps({'unexpected': []}), stderr=''
             )
 
         with mock.patch.object(
-            self.timing, 'tokscale_executable', return_value='/tools/tokscale'
+            self.provider, 'tokscale_executable', return_value='/tools/tokscale'
         ):
-            result = self.timing.acquire_tokscale_evidence(
+            result = self.provider.acquire_tokscale_evidence(
                 'codex',
                 'session-main',
                 None,
@@ -545,14 +548,14 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
 
         def runner(command, **kwargs):
             calls.append((command, kwargs))
-            return self.timing.subprocess.CompletedProcess(
+            return subprocess.CompletedProcess(
                 command,
                 0,
                 stdout=json.dumps({'entries': []}),
                 stderr='',
             )
 
-        result = self.timing.capture_tokscale_snapshot(
+        result = self.provider.capture_tokscale_snapshot(
             'cursor',
             None,
             None,
@@ -570,7 +573,7 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
         row['client'] = 'copilot'
 
         def runner(command, **kwargs):
-            return self.timing.subprocess.CompletedProcess(
+            return subprocess.CompletedProcess(
                 command,
                 0,
                 stdout=json.dumps({'entries': [row]}),
@@ -581,7 +584,7 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
             self.timing.UsageError,
             'Tokscale JSON for client cursor contains a row for client copilot',
         ) as caught:
-            self.timing.capture_tokscale_snapshot(
+            self.provider.capture_tokscale_snapshot(
                 'cursor',
                 None,
                 None,
@@ -618,7 +621,7 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
         row['client'] = 'cursor'
         row['sessionId'] = 'another-cursor-session'
         self.assertEqual(
-            self.timing.capture_tokscale_snapshot(
+            self.provider.capture_tokscale_snapshot(
                 'cursor',
                 None,
                 None,
@@ -641,14 +644,14 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
         )
 
         def runner(command, **kwargs):
-            return self.timing.subprocess.CompletedProcess(
+            return subprocess.CompletedProcess(
                 command,
                 0,
                 stdout=json.dumps({'entries': [target, unrelated]}),
                 stderr='',
             )
 
-        rows = self.timing.capture_tokscale_snapshot(
+        rows = self.provider.capture_tokscale_snapshot(
             'cursor',
             None,
             None,
@@ -671,7 +674,7 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
         with self.assertRaisesRegex(
             self.timing.UsageError, 'Tokscale field input must be numeric'
         ):
-            self.timing.capture_tokscale_snapshot(
+            self.provider.capture_tokscale_snapshot(
                 'cursor',
                 None,
                 None,
@@ -3172,7 +3175,7 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
         self.assertNotIn('sync', report['recovery_prerequisites'][0].lower())
 
     def test_supported_clients_are_exact_and_unknown_client_is_observable(self):
-        for client in ('codex', 'cursor', 'copilot'):
+        for client in ('codex', 'cursor', 'copilot', 'qoder'):
             self.assertEqual(
                 self.timing.detect_current_session(client, 'stable-session'),
                 (client, 'stable-session'),
@@ -3194,7 +3197,7 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
                 self.timing.detect_current_session('codex', invalid_id)
 
     def test_tokscale_session_aliases_are_client_specific_and_unambiguous(self):
-        for client in ('codex', 'cursor', 'copilot'):
+        for client in ('codex', 'cursor', 'copilot', 'qoder'):
             with self.subTest(client=client, match='arbitrary-suffix'):
                 self.assertFalse(
                     self.timing.session_id_matches(
@@ -3259,10 +3262,10 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
             dict(first, sessionId=stem + '-other'),
             dict(first, sessionId='rollout-bad-timestamp-' + session_id),
         ]
-        runner = mock.Mock(return_value=self.timing.subprocess.CompletedProcess(
+        runner = mock.Mock(return_value=subprocess.CompletedProcess(
             [], 0, stdout=json.dumps({'entries': entries}), stderr=''
         ))
-        rows = self.timing.capture_tokscale_snapshot(
+        rows = self.provider.capture_tokscale_snapshot(
             'codex', None, None, runner, session_id=session_id, executable='/tools/tokscale'
         )
         usage = self.timing.build_session_usage(
@@ -3292,10 +3295,10 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
 
         def runner(command, **kwargs):
             if command[-1] == '--version':
-                return self.timing.subprocess.CompletedProcess(
+                return subprocess.CompletedProcess(
                     command, 0, stdout='tokscale 4.9.0\n', stderr=''
                 )
-            return self.timing.subprocess.CompletedProcess(
+            return subprocess.CompletedProcess(
                 command,
                 0,
                 stdout=json.dumps({'entries': [exact, alias]}),
@@ -3303,9 +3306,9 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
             )
 
         with mock.patch.object(
-            self.timing, 'tokscale_executable', return_value='/tools/tokscale'
+            self.provider, 'tokscale_executable', return_value='/tools/tokscale'
         ):
-            result = self.timing.acquire_tokscale_evidence(
+            result = self.provider.acquire_tokscale_evidence(
                 'codex',
                 'session-main',
                 None,
@@ -3366,7 +3369,7 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
 
     def test_tokscale_requires_normalized_grouped_fields(self):
         def runner(command, **kwargs):
-            return self.timing.subprocess.CompletedProcess(
+            return subprocess.CompletedProcess(
                 command,
                 0,
                 stdout=json.dumps(
@@ -3385,7 +3388,7 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
         with self.assertRaisesRegex(
             self.timing.UsageError, 'incompatible with session diagnostics'
         ):
-            self.timing.capture_tokscale_snapshot(
+            self.provider.capture_tokscale_snapshot(
                 'cursor',
                 None,
                 None,
@@ -3459,7 +3462,7 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
         row = self.usage_row()
         row['provider'] = None
 
-        normalized = self.timing.normalize_usage_row(row)
+        normalized = self.provider.normalize_usage_row(row)
 
         self.assertEqual(normalized['provider'], '')
 
@@ -3473,7 +3476,7 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
                     self.timing.UsageError,
                     'Tokscale field provider must be a nonempty string',
                 ):
-                    self.timing.normalize_usage_row(row)
+                    self.provider.normalize_usage_row(row)
 
     def test_tokscale_session_id_alias_is_selected_and_validated(self):
         valid = self.usage_row()
@@ -3483,14 +3486,14 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
         invalid['session_id'] = None
 
         self.assertEqual(
-            self.timing.normalize_usage_row(valid)['session_id'],
+            self.provider.normalize_usage_row(valid)['session_id'],
             'rollout-session-main',
         )
         with self.assertRaisesRegex(
             self.timing.UsageError,
             'Tokscale field sessionId must be a nonempty string',
         ):
-            self.timing.normalize_usage_row(invalid)
+            self.provider.normalize_usage_row(invalid)
 
     def test_tokscale_dual_session_id_aliases_must_agree(self):
         equal = self.usage_row()
@@ -3499,14 +3502,14 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
         conflicting['session_id'] = 'another-session'
 
         self.assertEqual(
-            self.timing.normalize_usage_row(equal)['session_id'],
+            self.provider.normalize_usage_row(equal)['session_id'],
             'session-main',
         )
         with self.assertRaisesRegex(
             self.timing.UsageError,
             'sessionId and session_id contain conflicting values',
         ):
-            self.timing.normalize_usage_row(conflicting)
+            self.provider.normalize_usage_row(conflicting)
 
     def test_tokscale_numeric_alias_pairs_must_agree(self):
         cases = (
@@ -3519,7 +3522,7 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
                 row = self.usage_row()
                 row[snake] = float(row[camel])
 
-                normalized = self.timing.normalize_usage_row(row)
+                normalized = self.provider.normalize_usage_row(row)
 
                 self.assertEqual(normalized[normalized_field], row[camel])
             with self.subTest(field=normalized_field, outcome='conflict'):
@@ -3530,7 +3533,7 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
                     self.timing.UsageError,
                     f'{camel} and {snake} contain conflicting values',
                 ):
-                    self.timing.normalize_usage_row(row)
+                    self.provider.normalize_usage_row(row)
             with self.subTest(field=normalized_field, outcome='malformed'):
                 row = self.usage_row()
                 row[snake] = 'not-numeric'
@@ -3539,7 +3542,7 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
                     self.timing.UsageError,
                     f'Tokscale field {snake} must be numeric',
                 ):
-                    self.timing.normalize_usage_row(row)
+                    self.provider.normalize_usage_row(row)
 
     def test_tokscale_duration_aliases_must_agree(self):
         agreeing = self.usage_row()
@@ -3551,19 +3554,19 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
         malformed['model_activity_ms'] = 2000
 
         self.assertEqual(
-            self.timing.normalize_usage_row(agreeing)['model_activity_ms'],
+            self.provider.normalize_usage_row(agreeing)['model_activity_ms'],
             2000,
         )
         with self.assertRaisesRegex(
             self.timing.UsageError,
             'performance.totalDurationMs and model_activity_ms contain conflicting values',
         ):
-            self.timing.normalize_usage_row(conflicting)
+            self.provider.normalize_usage_row(conflicting)
         with self.assertRaisesRegex(
             self.timing.UsageError,
             'Tokscale performance data must be an object',
         ):
-            self.timing.normalize_usage_row(malformed)
+            self.provider.normalize_usage_row(malformed)
 
     def test_tokscale_conflicting_session_aliases_fail_before_attribution(self):
         row = self.usage_row()
@@ -3571,7 +3574,7 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
         row['session_id'] = 'another-session'
 
         def runner(command, **kwargs):
-            return self.timing.subprocess.CompletedProcess(
+            return subprocess.CompletedProcess(
                 command,
                 0,
                 stdout=json.dumps({'entries': [row]}),
@@ -3582,7 +3585,7 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
             self.timing.UsageError,
             'sessionId and session_id contain conflicting values',
         ):
-            self.timing.capture_tokscale_snapshot(
+            self.provider.capture_tokscale_snapshot(
                 'cursor',
                 None,
                 None,
@@ -3599,7 +3602,7 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
         row['cost'] = 0.0
         row['performance']['totalDurationMs'] = 0.0
 
-        normalized = self.timing.normalize_usage_row(row)
+        normalized = self.provider.normalize_usage_row(row)
         codex_totals = self.timing._normalize_codex_token_totals(
             {'input_tokens': 0, 'output_tokens': 0}
         )
@@ -3682,14 +3685,14 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
         row['performance']['totalDurationMs'] = 2000.0
 
         def runner(command, **kwargs):
-            return self.timing.subprocess.CompletedProcess(
+            return subprocess.CompletedProcess(
                 command,
                 0,
                 stdout=json.dumps({'entries': [row]}),
                 stderr='',
             )
 
-        result = self.timing.capture_tokscale_snapshot(
+        result = self.provider.capture_tokscale_snapshot(
             'cursor',
             None,
             None,
@@ -3843,7 +3846,7 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
         self.assertEqual(capabilities['current turn']['status'], 'unavailable')
         self.assertEqual(capabilities['tool calls']['status'], 'unavailable')
         self.assertIn(
-            'does not claim that the harness can never expose it',
+            'No scope-matched Cursor behavior evidence',
             capabilities['tool calls']['reason'],
         )
         self.assertEqual(report['recovery_prerequisites'], [])
@@ -4304,12 +4307,12 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
         self.assertIn('- turn tool calls: unavailable (relevant)', rendered)
         self.assertIn('- session tool calls: available (relevant)', rendered)
 
-    def test_non_codex_turn_only_stops_before_any_provider_acquisition(self):
+    def test_non_codex_turn_without_a_saved_snapshot_stops_before_provider_acquisition(self):
         with mock.patch.object(
             self.timing, 'acquire_tokscale_evidence'
         ) as acquire, mock.patch.object(
             self.timing, '_timestamp'
-        ) as timestamp, mock.patch('builtins.print') as output:
+        ) as timestamp, mock.patch.dict('os.environ', SMARTKIT_DIAGNOSTICS_STATE_DIR=self.temp_dir.name), mock.patch('builtins.print') as output:
             result = self.timing.main(
                 [
                     'diagnose',
@@ -4327,7 +4330,100 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
         self.assertEqual(result, 2)
         acquire.assert_not_called()
         timestamp.assert_not_called()
-        self.assertIn('turn-only diagnosis is unsupported', output.call_args.args[0])
+        self.assertIn('No saved completed-turn snapshot', output.call_args.args[0])
+
+    def manual_snapshot_report(self, client, scope, snapshot, provider=None):
+        with mock.patch.dict('os.environ', SMARTKIT_DIAGNOSTICS_STATE_DIR=self.temp_dir.name):
+            if snapshot is not None:
+                self.timing.state.remember(client, 'session-main', snapshot)
+            with mock.patch.object(self.timing, 'acquire_tokscale_evidence', return_value=provider) as acquire, \
+                    mock.patch('builtins.print') as output:
+                result = self.timing.main([
+                    'diagnose', '--client', client, '--session-id', 'session-main',
+                    '--scope', scope, '--acquisition-id', ACQUISITION_ID,
+                ])
+            self.assertEqual(acquire.call_count, int(scope in ('both', 'session')))
+            return result, output.call_args.args[0]
+
+    def test_manual_completed_turn_uses_shared_report_at_any_token_count(self):
+        snapshot = {'total_tokens': 32, 'input_tokens': 25, 'output_tokens': 7,
+                    'cache_read': 12, 'cache_write': 3, 'session_tokens': 900,
+                    'completed_tools': 3, 'failed_tools': 0, 'turn_id': 'turn-2',
+                    'captured_at': '2026-07-21T11:00:00Z', 'transcript': 'private transcript',
+                    'cost': 55, 'tools': [{'arguments': 'private tool input'}]}
+        for client in ('cursor', 'copilot', 'qoder'):
+            with self.subTest(client=client):
+                result, rendered = self.manual_snapshot_report(client, 'turn', snapshot)
+                self.assertEqual(result, 0)
+                self.assertTrue(rendered.startswith('Inconclusive'))
+                self.assertIn('2026-07-21T11:00:00', rendered)
+                self.assertIn('| Metric | Final recorded turn | Whole session |', rendered)
+                self.assertIn('| Total tokens | 32 | - |', rendered)
+                self.assertIn('| Uncached input | 10 | - |', rendered)
+                self.assertIn('| Cache reads (% of input) | 12 (48.0%) | - |', rendered)
+                self.assertIn('| Output including reasoning | 7 | - |', rendered)
+                self.assertIn('| Tool calls completed (of which failed) | 3 (0) | - |', rendered)
+                self.assertIn('| Estimated API-equivalent cost (USD) | - | - |', rendered)
+                self.assertNotIn('private', rendered)
+
+    def test_manual_report_counts_completed_calls_with_unknown_outcomes(self):
+        pending = {'name': 'read', 'completed': False, 'failed': None}
+        unknown = {'name': 'read', 'completed': True, 'failed': None}
+        failure = {'name': 'read', 'completed': True, 'failed': True}
+        for turn, (tools, expected) in enumerate((
+            ([pending], '0 (0)'), ([pending, unknown], '1 (-)'),
+            ([failure, unknown], '2 (-)'), ([failure, pending], '1 (1)'),
+        )):
+            with self.subTest(expected=expected):
+                counts = self.timing.compact_report.counters({
+                    'turn_id': f'turn-{turn}', 'total_tokens': 1, 'tools': tools,
+                })
+                result, rendered = self.manual_snapshot_report('copilot', 'turn', counts)
+                self.assertEqual(result, 0)
+                self.assertIn(f'| Tool calls completed (of which failed) | {expected} | - |', rendered)
+
+    def test_both_scopes_keep_separate_cutoffs_and_whole_session_price(self):
+        snapshot = {'turn_id': 'u', 'captured_at': '2026-07-21T11:00:00Z',
+                    'total_tokens': 17, 'session_tokens': 31}
+        row = dict(self.usage_row(), client='qoder', model='private-model')
+        result, rendered = self.manual_snapshot_report('qoder', 'both', snapshot, self.provider_evidence([row]))
+        self.assertEqual(result, 0)
+        self.assertIn('2026-07-21T11:00:00', rendered)
+        self.assertIn('2026-07-21T12:00:01', rendered)
+        self.assertIn('| Total tokens | 17 | 120 |', rendered)
+        self.assertIn('| Uncached input | - | 60 |', rendered)
+        self.assertIn('| Estimated API-equivalent cost (USD) | - | $0.25 |', rendered)
+        self.assertNotIn('private-model', rendered)
+
+    def test_saved_session_total_survives_provider_failure_without_creating_a_price(self):
+        snapshot = {'turn_id': 'u', 'captured_at': '2026-07-21T11:00:00Z',
+                    'total_tokens': 11, 'session_tokens': 1000}
+        provider = dict(self.provider_evidence(), outcome='failed', cause='Tokscale version probe timed out.',
+                        identity={'status': 'failed', 'reason': 'Cursor identity lookup failed.'})
+        result, rendered = self.manual_snapshot_report('cursor', 'both', snapshot, provider)
+        self.assertEqual(result, 0)
+        self.assertIn('| Total tokens | 11 | 1,000 |', rendered)
+        self.assertIn('| Estimated API-equivalent cost (USD) | - | - |', rendered)
+        self.assertIn('Tokscale version probe timed out.', rendered)
+        self.assertIn('Cursor identity lookup failed.', rendered)
+
+    def test_no_matching_turn_preserves_requested_provider_evidence(self):
+        snapshot = {'turn_id': 'alien', 'captured_at': '2026-07-21T11:00:00Z', 'total_tokens': 9876543}
+        with mock.patch.dict('os.environ', SMARTKIT_DIAGNOSTICS_STATE_DIR=self.temp_dir.name):
+            self.timing.state.remember('copilot', 'session-other', snapshot)
+        row = dict(self.usage_row(), client='copilot')
+        result, rendered = self.manual_snapshot_report('copilot', 'both', None, self.provider_evidence([row]))
+        self.assertEqual(result, 0)
+        self.assertIn('No saved completed-turn snapshot', rendered)
+        self.assertIn('$0.250000 USD', rendered)
+        self.assertNotIn('9876543', rendered)
+
+    def test_corrupt_cached_fields_do_not_leak_into_output(self):
+        snapshot = {'turn_id': 'u', 'captured_at': 'private cutoff', 'total_tokens': 15}
+        result, rendered = self.manual_snapshot_report('qoder', 'turn', snapshot)
+        self.assertEqual(result, 2)
+        self.assertIn('invalid', rendered)
+        self.assertNotIn('private cutoff', rendered)
 
     def test_recovery_comes_only_from_a_requested_attempted_source(self):
         provider = self.provider_evidence()

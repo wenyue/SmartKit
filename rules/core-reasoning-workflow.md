@@ -100,5 +100,3 @@ Stop repeating a method when attempts change neither the result nor the basis fo
 ## Verify before finishing
 
 Check the requested result, relevant side effects, and original failure when applicable. Match verification to the task and risk. Finish when directly affected contracts and required checks are covered, no material uncertainty remains, and applicable rules are satisfied. Resolve failed or unavailable checks under their governing requirements before claiming success.
-
-On supported clients, note when work starts if the turn lacks a reliable start time. After completing and verifying the requested work, check the turn's active work time once (including tool execution, excluding user waits and idle gaps). Invoke `smartkit:diagnose-agent-session` before the final response if either timing condition in its description applies.

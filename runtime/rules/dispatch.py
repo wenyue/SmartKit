@@ -10,7 +10,10 @@ import sys
 import tempfile
 from pathlib import Path
 
-from contract import RuleConfigError, load_registry
+if __package__:
+    from .contract import RuleConfigError, load_registry
+else:
+    from contract import RuleConfigError, load_registry
 
 RULE_FILE_START = '<smartkit-rule-file'
 RULE_FILE_END = '</smartkit-rule-file>'
