@@ -2,6 +2,8 @@
 
 The [Skill entry](../SKILL.md) owns assessment, findings, identities, progress, action labels, and decisions. This reference owns how to present them: scope, file blocks, explanation depth, closing, and menus. Ordinary, supplementary, repair, and selected-O reports share this layout. The entry's scenario examples illustrate its use; their fictional paths, source, checks, and results establish no execution evidence.
 
+For Simplified Chinese reports and action menus, read the [fixed Simplified Chinese labels](zh-CN.json). Use the listed change kinds, action labels, and recommendation marker exactly as written.
+
 ## Establish the report's scope
 
 Open the first ordinary group with the review target, the comparison, the eligible file count, and applicable exclusions. Mention relevant test files as behavior evidence. Identify the selected workspace or fixed snapshot mode. Include relevant facts already verified about environment readiness and Git state, including preservation of the original checkout when a separate workspace was prepared.

@@ -293,6 +293,15 @@ class PluginManifestTest(unittest.TestCase):
                 with self.subTest(path=path.relative_to(REPO_ROOT).as_posix(), line=number):
                     self.fail(message)
 
+    def test_installed_report_format_exposes_fixed_chinese_labels(self):
+        references = REPO_ROOT / 'skills/review-for-humans/references'
+        report = (references / 'report-format.md').read_text(encoding='utf-8')
+        self.assertIn('](zh-CN.json)', report)
+        self.assertEqual(json.loads((references / 'zh-CN.json').read_text(encoding='utf-8')), {
+            'Add': '新增', 'Modify': '修改', 'Delete': '删除',
+            'Pass': '通过', 'Continue': '继续', 'Finish': '结束', 'recommended': '（推荐）',
+        })
+
     def test_report_change_template_and_worked_example_separators(self):
         for prefix, kind, separator in (
             ('skills', r'(?:Add|Modify|Delete)', ' | '),
