@@ -68,7 +68,7 @@ The progress line shown here belongs to an ordinary main group. Supplementary an
 
 ## Explain each change in its own terms
 
-Index each change item with the stable ID in bold and the kind in the report language. In Chinese, use 新增、修改、删除. Choose the kind by tracing what happened to the behavior, entry point, responsibility, or contract across the assessed versions, following callers to a counterpart at another path when needed. One file can contain several kinds. For a repair or optimization, compare the contents immediately before and after that work.
+Index each change item with the stable ID in bold and one of the fixed kind labels from the table below, in the report language. Choose the kind by tracing what happened to the behavior, entry point, responsibility, or contract across the assessed versions, following callers to a counterpart at another path when needed. One file can contain several kinds. For a repair or optimization, compare the contents immediately before and after that work.
 
 Write the opening sentence or paragraph of the explanation on the index line. Separate the kind from the opening prose with `|` and a space on each side in English, or with `｜` and no surrounding spaces in Chinese. Open with the minimum context a reader new to the project needs. Identify the relevant screen, workflow, or contract, who uses it, and what they are doing. Explain the problem the change addresses when the requirements, callers, or diff establish it. When only the effect is established, report it. Call out missing rationale only when it affects a judgment. Put any continuation, comparison, and judgment together in one Markdown blockquote below the opening line.
 
@@ -122,23 +122,16 @@ Keep these four parts in order and omit empty categories:
 
 ## Render choices consistently
 
-Selection, labels, recommendation, ordering, and scope come from the entry and its stage tables. Use a Markdown unordered list with one option per item, consecutive uppercase letters, and no blank lines between items. Start with `- `, the letter, a short bold action label, an optional recommendation outside the bold span, a colon, and the concrete effects. Bold only the action label.
+Selection, labels, recommendation, ordering, and scope come from the entry and its stage tables. Use a Markdown unordered list with one option per item and no blank lines between items. Start each item with `- `, a consecutive uppercase letter and a period. Follow with a short action label in the report language, the optional parenthesized recommendation, a colon, and the concrete effects. Bold only the action label. Use the entry's fixed labels for standard actions.
 
-These patterns illustrate punctuation and spacing, not the actions for a particular report:
+In Chinese menus, use fullwidth punctuation for the period (U+FF0E), parentheses, and colon. Between the letter and the effects, put one space on each side of the bold label and none elsewhere, even when the colon follows the label.
 
-```markdown
+In this example, Pass is recommended and another group remains.
+
 - A. **Pass** (recommended): Prepare and complete applicable delivery, then review the next group.
 - B. **Continue**: Review the next group without delivery.
-```
 
-For Chinese, use full-width `．` and `：`, spaces on both sides of the bold label, and `（推荐）` outside it. Pass renders as `通过`, Continue as `继续`, and Finish as `结束`; other action labels retain their corresponding meanings.
-
-```markdown
-- A． **通过** （推荐）：准备并完成适用的交付，然后审阅下一组。
-- B． **继续** ：从下一组开始只读审阅。
-```
-
-Use the same rendering for workspace menus. At scope end use Finish rather than Continue, under the entry's action semantics.
+Use the same rendering for workspace menus. Use Continue for read-only advancement to the next group and Finish at scope end.
 
 ## Check the report before sending
 
