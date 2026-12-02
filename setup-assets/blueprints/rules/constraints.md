@@ -12,10 +12,10 @@ When consolidating earlier Rules, read their complete content, including current
 
 Include the project-specific meaning that affects an Agent's choice:
 
-- **Behavior and evolution:** accepted compatibility, persistence, lifecycle, concurrency, cancellation, recovery, and cleanup obligations, including supported exceptions and the owner of the decision.
-- **Placement:** choices between competing product owners, local and shared implementations, consumer adaptation, or established extension seams. Ground them in responsibilities and actual consumers, not a directory tour or generic layering advice.
-- **Canonical sources and delivery:** which changes require generation or synchronized consumers, which independently owned or delivered surfaces must remain separate, and how the accepted result is established.
-- **Execution and acceptance:** consequential working-directory or runtime requirements, project-specific effect restrictions, required verification evidence, and the conditions that activate an existing preparation, verification, or maintenance capability.
+- **Behavior and evolution**: accepted compatibility, persistence, lifecycle, concurrency, cancellation, recovery, and cleanup obligations, including supported exceptions and the owner of the decision.
+- **Placement**: choices between competing product owners, local and shared implementations, consumer adaptation, or established extension seams. Ground them in responsibilities and actual consumers, not a directory tour or generic layering advice.
+- **Canonical sources and delivery**: which changes require generation or synchronized consumers, which independently owned or delivered surfaces must remain separate, and how the accepted result is established.
+- **Execution and acceptance**: consequential working-directory or runtime requirements, project-specific effect restrictions, required verification evidence, and the conditions that activate an existing preparation, verification, or maintenance capability.
 
 Write only the additional project requirement or exception where shared policy or an existing owner already supplies the rest. A capability pointer states its relevant trigger and required result; leave its commands, sequence, recovery, and detailed success criteria with that capability. In particular, the preparation and change-set verification Skills own their execution workflows. Preserve their project-specific activation conditions without restating their procedures.
 

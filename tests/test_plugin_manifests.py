@@ -4,6 +4,7 @@ import json
 import os
 import re
 import subprocess
+import unicodedata
 import unittest
 import xml.etree.ElementTree as ET
 from collections import Counter
@@ -110,6 +111,49 @@ def without_fenced_code(text: str) -> str:
 def inline_code_literals(text: str) -> Counter[str]:
     literals = re.findall(r'(?<!`)`([^`]+)`(?!`)', without_fenced_code(text))
     return Counter(literal.replace('\n', ' ') for literal in literals)
+
+
+def can_flank_emphasis(inner: str, outer: str) -> bool:
+    # CommonMark treats Unicode punctuation and symbols alike at a delimiter.
+    return not inner.isspace() and (
+        not unicodedata.category(inner).startswith(('P', 'S'))
+        or outer.isspace()
+        or unicodedata.category(outer).startswith(('P', 'S'))
+    )
+
+
+def chinese_report_format_errors(text: str) -> Iterator[tuple[int, str]]:
+    text = '\n'.join(CHECKER.unquote(line)[0] for line in text.splitlines())
+    # Markdown examples follow the report rules even inside a fence. Keep their
+    # line numbers and let the normal code scanner skip any embedded source.
+    for start, end in reversed(list(fenced_code_spans(text))):
+        block = text[start:end].splitlines()
+        if re.fullmatch(r'\s*(?:`{3,}|~{3,})\s*(?:markdown|md)\s*', block[0]):
+            block[0] = block[-1] = ''
+            text = text[:start] + '\n'.join(block) + text[end:]
+
+    for number, line in CHECKER.content_lines(text):
+        # Retain punctuation at the edges of literals for adjacent delimiters.
+        line = CHECKER.CODE_SPAN.sub('`code`', line)
+        line = re.sub(r'\\[\\*]', '?', line)
+        if re.match(r'\s*-\s+[A-Z][.．]', line):
+            option = re.match(r'\s*- [A-Z]． \*\*(?!\s)([^*]+?)(?<!\s)\*\*(?:（推荐）)?：\S', line)
+            if not option or option[1].endswith(('（推荐）', ':', '：')):
+                yield number, 'Expected - A． **动作**（推荐）：正文 or - B． **动作**：正文'
+                continue
+
+        # Report fields and prose use simple, single-line double-asterisk spans.
+        for span in re.finditer(r'(?<!\*)\*\*(?!\*)([^*]+?)\*\*(?!\*)', line):
+            label = span[1]
+            before = line[span.start() - 1] if span.start() else ' '
+            suffix = line[span.end():]
+            after = suffix[:1] or ' '
+            if not can_flank_emphasis(label[0], before) or not can_flank_emphasis(label[-1], after):
+                yield number, f'Cannot render bold span {span[0]} at this boundary'
+            elif label.endswith((':', '：')) or (
+                re.match(r'\s*[:：]', suffix) and not re.match(r'：(\S|$)', suffix)
+            ):
+                yield number, 'Expected **标签**：正文 for a label and its text'
 
 
 def markdown_link_targets(
@@ -273,6 +317,101 @@ class PluginManifestTest(unittest.TestCase):
                     )
                     if re.search(r'^description:', source_frontmatter, re.MULTILINE):
                         self.assertRegex(translation_frontmatter, r'(?m)^description:')
+
+    def test_chinese_review_report_formats(self):
+        root = REPO_ROOT / 'docs/zh-CN/skills/review-for-humans'
+        paths = [root / 'references/report-format.md', *sorted((root / 'examples').rglob('*.md'))]
+        for path in paths:
+            for number, message in chinese_report_format_errors(path.read_text(encoding='utf-8')):
+                with self.subTest(path=path.relative_to(REPO_ROOT).as_posix(), line=number):
+                    self.fail(message)
+
+    def test_installed_report_format_exposes_fixed_chinese_labels(self):
+        references = REPO_ROOT / 'skills/review-for-humans/references'
+        report = (references / 'report-format.md').read_text(encoding='utf-8')
+        self.assertIn('](zh-CN.json)', report)
+        self.assertEqual(json.loads((references / 'zh-CN.json').read_text(encoding='utf-8')), {
+            'Add': '新增', 'Modify': '修改', 'Delete': '删除',
+            'Pass': '通过', 'Continue': '继续', 'Finish': '结束', 'recommended': '（推荐）',
+        })
+
+    def test_report_change_template_and_worked_example_separators(self):
+        for prefix, kind, separator in (
+            ('skills', r'(?:Add|Modify|Delete)', ' | '),
+            ('docs/zh-CN/skills', r'(?:新增|修改|删除)', '｜'),
+        ):
+            with self.subTest(prefix=prefix):
+                path = REPO_ROOT / prefix / 'review-for-humans/references/report-format.md'
+                text = path.read_text(encoding='utf-8')
+                template = '\n'.join(fenced_code_blocks(text))
+                headings = re.findall(
+                    r'^\*\*(M\d+)\*\* · <([A-Z]+)_LABEL><SEPARATOR><[A-Z_]+>$',
+                    template, re.MULTILINE,
+                )
+                self.assertEqual(headings, [('M1', 'ADD'), ('M2', 'MODIFY'), ('M3', 'DELETE')])
+                worked = r'(?m)^\*\*M\d+\*\* · ' + kind + re.escape(separator) + r'\S'
+                self.assertRegex(without_fenced_code(text), worked)
+
+    def test_report_samples_use_their_language_label_format(self):
+        for prefix, colon, period, recommendation in (
+            ('skills', ': ', '.', ' (recommended)'),
+            ('docs/zh-CN/skills', '：', '．', '（推荐）'),
+        ):
+            with self.subTest(prefix=prefix):
+                root = REPO_ROOT / prefix
+                label = r'\*\*[^*\n]+(?<![.:。：])\*\*'
+                field = '^' + label + colon + r'\S'
+                review = without_fenced_code(
+                    (root / 'review-for-humans/references/report-format.md').read_text(encoding='utf-8')
+                )
+                for list_start, marker in (('- **', '- '), ('1. **', r'\d+\. ')):
+                    blocks = [block for block in review.split('\n\n') if block.startswith(list_start)]
+                    self.assertEqual(len(blocks), 1)
+                    items = blocks[0].splitlines()
+                    self.assertEqual(len(items), 4)
+                    for item in items:
+                        self.assertRegex(item, '^' + marker + label + colon + r'\S')
+
+                for letter, suffix in (('A', recommendation), ('B', '')):
+                    menu = re.escape('- ' + letter + period + ' ') + label + re.escape(suffix + colon)
+                    self.assertRegex(review, '(?m)^' + menu + r'\S')
+
+                judge = (root / 'judge/SKILL.md').read_text(encoding='utf-8')
+                rows = re.findall(r'^\| (\*\*[^|\n]+) \| (\*\*[^|\n]+) \|$', judge, re.MULTILINE)
+                self.assertEqual(len(rows), 3)
+                for independent, comparative in rows:
+                    self.assertRegex(independent, field)
+                    self.assertRegex(comparative, field)
+                closing_fields = re.findall(r'^\d+\. (.+)$', judge, re.MULTILINE)
+                self.assertEqual(len(closing_fields), 3)
+                for item in closing_fields:
+                    self.assertRegex(item, field)
+
+    def test_chinese_report_format_checker(self):
+        valid = [
+            '提供**通过**。', '**标签**：正文', '前**正文**后',
+            '（**“结论。”**）', '**结论。** 后文', '用 **✓** 表示通过。',
+            '> - A． **通过**（推荐）：可以合并。', '- B． **继续**：再审一组。',
+            '`**结论。**后文`', r'前\*\*结论。\*\*后文',
+            '> ```python\n> value = "**结论。**后文"\n> ```',
+            '````md\n> ~~~python\n> value = "**结论。**后文"\n> ~~~\n````',
+        ]
+        for text in valid:
+            with self.subTest(text=text):
+                self.assertEqual(list(chinese_report_format_errors(text)), [])
+
+        invalid = [
+            ('**结论。**后文', 1), ('前**“结论”**。', 1), ('前**✓**。', 1),
+            ('**结论：** 正文', 1), ('**结论** ：正文', 1), ('**结论**： 正文', 1),
+            ('- A． **通过** （推荐）：正文', 1), ('- B． **继续** ：正文', 1),
+            ('- A．**通过**（推荐）：正文', 1), ('- B． **继续**： 正文', 1),
+            ('> - A． **通过**（推荐） 正文：更多', 1), ('- B． **继续**: 正文', 1),
+            ('- A. **通过**（推荐）：正文', 1), ('- A． **通过（推荐）**：正文', 1),
+            ('> ```markdown\n> - B． **继续**： 正文\n> ```', 2),
+        ]
+        for text, number in invalid:
+            with self.subTest(text=text):
+                self.assertEqual([n for n, _ in chinese_report_format_errors(text)], [number])
 
     def test_translation_link_targets_resolve_mirrors_and_preserve_literals(self):
         source_path = REPO_ROOT / '.agents/skills/upgrade-smartkit/SKILL.md'
@@ -490,7 +629,7 @@ class PluginManifestTest(unittest.TestCase):
         for path, labels in labels_by_path.items():
             with self.subTest(path=path):
                 text = (REPO_ROOT / path).read_text(encoding='utf-8')
-                declared = {label.rstrip('.。') for label in re.findall(r'\*\*([^*\n]+)\*\*', text)}
+                declared = set(re.findall(r'\*\*([^*\n]+)\*\*', text))
                 self.assertEqual(declared & contract_labels, labels)
 
     def test_readme_invocation_groups_match_skill_metadata(self):

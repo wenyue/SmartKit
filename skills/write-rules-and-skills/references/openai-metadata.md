@@ -54,8 +54,8 @@ interface:
 
 Before handoff, check the complete package:
 
-- **Metadata:** the YAML parses, all six required fields are nonempty strings, the default prompt names the actual Skill, and `brand_color` is a six-digit hexadecimal color.
-- **Assets:** resolve each icon path from the target Skill root and confirm its packaged file opens. Inspect the artwork at small and large sizes for transparency, legibility, and an appropriate motif.
-- **Copy:** read it against the Skill's actual behavior, checking the one-sentence description and useful starting request.
+- **Metadata**: the YAML parses, all six required fields are nonempty strings, the default prompt names the actual Skill, and `brand_color` is a six-digit hexadecimal color.
+- **Assets**: resolve each icon path from the target Skill root and confirm its packaged file opens. Inspect the artwork at small and large sizes for transparency, legibility, and an appropriate motif.
+- **Copy**: read it against the Skill's actual behavior, checking the one-sentence description and useful starting request.
 
 Run the owning workflow's required checks. Format checks alone do not establish copy quality or visual usefulness.

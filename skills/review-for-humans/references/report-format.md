@@ -2,6 +2,8 @@
 
 The [Skill entry](../SKILL.md) owns assessment, findings, identities, progress, action labels, and decisions. This reference owns how to present them: scope, file blocks, explanation depth, closing, and menus. Ordinary, supplementary, repair, and selected-O reports share this layout. The entry's scenario examples illustrate its use; their fictional paths, source, checks, and results establish no execution evidence.
 
+For Simplified Chinese reports and action menus, read the [fixed Simplified Chinese labels](zh-CN.json). Use the listed change kinds, action labels, and recommendation marker exactly as written.
+
 ## Establish the report's scope
 
 Open the first ordinary group with the review target, the comparison, the eligible file count, and applicable exclusions. Mention relevant test files as behavior evidence. Identify the selected workspace or fixed snapshot mode. Include relevant facts already verified about environment readiness and Git state, including preservation of the original checkout when a separate workspace was prepared.
@@ -24,7 +26,7 @@ Use one file block per assessed file, with a single horizontal rule before the f
 
 Place each cross-file link on the words that identify the other file, its symbol, or its behavior. Link to the verified diff or source. A file-level link is enough when discussing the file as a whole or a flow across files. Use link syntax the current viewer supports. For a Windows Markdown link to a local source file by path, start the destination immediately with the drive letter, as in `[label](D:/project/src/task.dart)`. Verify the file at the absolute path used in the link. Keep SmartKit diff targets exactly as generated.
 
-Fill the placeholders in the report language. The [worked review group](../examples/review-group.md) shows the first group's opening, change items, verdicts, and progress.
+Fill the placeholders in the report language. Replace `<SEPARATOR>` with `|` and one space on each side in English, or with `｜` and no spaces in Chinese. The [worked review group](../examples/review-group.md) shows the first group's opening, change items, verdicts, and progress.
 
 ````markdown
 <REPORT_INTRODUCTION>
@@ -33,13 +35,13 @@ Fill the placeholders in the report language. The [worked review group](../examp
 
 📄 **[<PATH_1>](<URL_1>)** · `+1 / −1`
 
-**M1** · <ADD_LABEL> | <ONE_SENTENCE_EXPLAINING_THE_ADDITION_AND_PURPOSE>
+**M1** · <ADD_LABEL><SEPARATOR><ONE_SENTENCE_EXPLAINING_THE_ADDITION_AND_PURPOSE>
 
 ---
 
 📄 **[<PATH_2>](<URL_2>)** · `+9 / −4`
 
-**M2** · <MODIFY_LABEL> | <WORKFLOW_AND_PURPOSE>
+**M2** · <MODIFY_LABEL><SEPARATOR><WORKFLOW_AND_PURPOSE>
 
 > ⏪ <PRIOR_BEHAVIOR>
 >
@@ -49,7 +51,7 @@ Fill the placeholders in the report language. The [worked review group](../examp
 >
 > 💡 <SOLUTION_CONFIDENCE> · <ESTIMATED_CHANGE_SIZE> · <REMEDY>
 
-**M3** · <DELETE_LABEL> | <REMOVAL_AND_REASON>
+**M3** · <DELETE_LABEL><SEPARATOR><REMOVAL_AND_REASON>
 
 > <CALLER_IMPACT>
 
@@ -68,9 +70,13 @@ The progress line shown here belongs to an ordinary main group. Supplementary an
 
 ## Explain each change in its own terms
 
-Index each change item with the stable ID in bold and the kind in the report language. In Chinese, use 新增、修改、删除. Choose the kind by tracing what happened to the behavior, entry point, responsibility, or contract across the assessed versions, following callers to a counterpart at another path when needed. One file can contain several kinds. For a repair or optimization, compare the contents immediately before and after that work.
+Index each change item with the stable ID in bold and one of the fixed kind labels from the table below, in the report language. Choose the kind by tracing what happened to the behavior, entry point, responsibility, or contract across the assessed versions, following callers to a counterpart at another path when needed. One file can contain several kinds. For a repair or optimization, compare the contents immediately before and after that work.
 
-Write the opening sentence or paragraph of the explanation on the index line. Separate the kind from the opening prose with `|` and a space on each side in English, or with `｜` and no surrounding spaces in Chinese. Open with the minimum context a reader new to the project needs. Identify the relevant screen, workflow, or contract, who uses it, and what they are doing. Explain the problem the change addresses when the requirements, callers, or diff establish it. When only the effect is established, report it. Call out missing rationale only when it affects a judgment. Put any continuation, comparison, and judgment together in one Markdown blockquote below the opening line.
+Write the opening sentence or paragraph of the explanation on the index line, as in this addition.
+
+**M1** · Add | The download page now shows the file size so readers can decide whether to download it over mobile data.
+
+Open with the minimum context a reader new to the project needs. Identify the relevant screen, workflow, or contract, who uses it, and what they are doing. Explain the problem the change addresses when the requirements, callers, or diff establish it. When only the effect is established, report it. Call out missing rationale only when it affects a judgment. Put any continuation, comparison, and judgment together in one Markdown blockquote below the opening line.
 
 | Kind | What the reader needs |
 | --- | --- |
@@ -84,10 +90,10 @@ Start the comparison prose immediately after each arrow. Separate items with ord
 
 Assess reasonableness and elegance before choosing how much to write. All four approaches apply to any kind. A request that only limits the review to a file uses ordinary review judgment.
 
-- **Compact presentation.** When the necessary context and effect of an Add or Delete fit in one sentence, use that sentence as the full explanation after the pipe. For a concise Modify, keep the required pair and make each side brief. Give comparisons and risks the space the reader needs to understand them.
-- **Ordinary explanation.** Expand the explanation when a reason, mechanism, consequence, or guarantee that callers depend on helps the reader understand the change.
-- **Issue detail.** Use this depth for every incidental O observation. Give the neutral context and expected behavior before the judgment. For a behavior defect, describe a concrete situation and what the user or caller observes, then connect that outcome to its cause. For a structural defect, identify the violated obligation and the consequence for callers or maintainers. For an optional improvement, explain the burden and the benefit of relieving it. For material uncertainty, distinguish established facts from the missing evidence and name the judgment it affects. Follow the judgment with the remedy or the evidence that would resolve the uncertainty.
-- **Requested walkthrough.** When the user explicitly asks to explain a particular file or item, answer their question directly. Trace a concrete case as far as needed. When expanding a reported change, keep its ID and kind and carry forward any applicable finding. If the question concerns that finding, explain it once in the answer.
+- **Compact presentation**: When the necessary context and effect of an Add or Delete fit in one sentence, use that sentence as the full explanation after the pipe. For a concise Modify, keep the required pair and make each side brief. Give comparisons and risks the space the reader needs to understand them.
+- **Ordinary explanation**: Expand the explanation when a reason, mechanism, consequence, or guarantee that callers depend on helps the reader understand the change.
+- **Issue detail**: Use this depth for every incidental O observation. Give the neutral context and expected behavior before the judgment. For a behavior defect, describe a concrete situation and what the user or caller observes, then connect that outcome to its cause. For a structural defect, identify the violated obligation and the consequence for callers or maintainers. For an optional improvement, explain the burden and the benefit of relieving it. For material uncertainty, distinguish established facts from the missing evidence and name the judgment it affects. Follow the judgment with the remedy or the evidence that would resolve the uncertainty.
+- **Requested walkthrough**: When the user explicitly asks to explain a particular file or item, answer their question directly. Trace a concrete case as far as needed. When expanding a reported change, keep its ID and kind and carry forward any applicable finding. If the question concerns that finding, explain it once in the answer.
 
 Give each item enough context to stand alone. If an old bug motivated a modification, a simple trigger and outcome can make the comparison clear. Where they help, use concise actual excerpts, a diagram of paths or states, or enough proposed code to follow a fix. Preserve relevant state, error, and lifecycle context and label illustrative simplifications or proposed code. Define unfamiliar terms where they first appear. Quote UI text as displayed in the assessed version and leave paraphrases unquoted.
 
@@ -115,30 +121,23 @@ Keep the ID and title for an incidental O observation without a change label. Pl
 
 Keep these four parts in order and omit empty categories:
 
-1. **Result and decisions.** State the group conclusion or the repair's actual completion status. Name pending unreasonable IDs with severity and impact, retained trade-offs, and outstanding optional remedies and benefits. Restate each incidental O observation shown in the report in its own sentence with its O ID and the core issue so the sentence makes sense on its own. Summarize material uncertainty separately with ⚠️, the corresponding item IDs, observed risks, and unresolved context.
-2. **Evidence and limits.** State the checks actually performed, results, and material gaps. When reporting a test coverage gap, check the existing cases and their setup paths. Name the specific condition or sequence left untested. For a repair, identify coverage of all changed non-test files and affected previously reviewed context, with verification records and available logs. Distinguish successful edits from unavailable required checks or incomplete re-review, which leave the dependent remedy incomplete. Tests remain evidence, and author-reported checks remain distinguishable from executed checks.
-3. **Progress or coverage.** For a main group, show only the cumulative reviewed-file fraction and number of displayed main change items in the report language. For supplementary, repair, or selected-O work, state its coverage separately and preserve the saved main total and position.
-4. **Choices or remaining authorized work.** Render the entry's applicable menu with concrete IDs, effects, and next position. If delivery is already selected, retain its pending intent and use that decision table. When no new decision remains, state and continue the authorized work without asking for Pass again. Explain an unavailable prerequisite without a selectable remedy as a limitation, not an invented action choice.
+1. **Result and decisions**: State the group conclusion or the repair's actual completion status. Name pending unreasonable IDs with severity and impact, retained trade-offs, and outstanding optional remedies and benefits. Restate each incidental O observation shown in the report in its own sentence with its O ID and the core issue so the sentence makes sense on its own. Summarize material uncertainty separately with ⚠️, the corresponding item IDs, observed risks, and unresolved context.
+2. **Evidence and limits**: State the checks actually performed, results, and material gaps. When reporting a test coverage gap, check the existing cases and their setup paths. Name the specific condition or sequence left untested. For a repair, identify coverage of all changed non-test files and affected previously reviewed context, with verification records and available logs. Distinguish successful edits from unavailable required checks or incomplete re-review, which leave the dependent remedy incomplete. Tests remain evidence, and author-reported checks remain distinguishable from executed checks.
+3. **Progress or coverage**: For a main group, show only the cumulative reviewed-file fraction and number of displayed main change items in the report language. For supplementary, repair, or selected-O work, state its coverage separately and preserve the saved main total and position.
+4. **Choices or remaining authorized work**: Render the entry's applicable menu with concrete IDs, effects, and next position. If delivery is already selected, retain its pending intent and use that decision table. When no new decision remains, state and continue the authorized work without asking for Pass again. Explain an unavailable prerequisite without a selectable remedy as a limitation, not an invented action choice.
 
 ## Render choices consistently
 
-Selection, labels, recommendation, ordering, and scope come from the entry and its stage tables. Use a Markdown unordered list with one option per item, consecutive uppercase letters, and no blank lines between items. Start with `- `, the letter, a short bold action label, an optional recommendation outside the bold span, a colon, and the concrete effects. Bold only the action label.
+Selection, labels, recommendation, ordering, and scope come from the entry and its stage tables. Use a Markdown unordered list with one option per item and no blank lines between items. Start each item with `- `, a consecutive uppercase letter, a period, and a space. Bold only the short action label. Follow it with the optional parenthesized recommendation, a colon, and the concrete effects. Use the entry's fixed labels for standard actions in the report language.
 
-These patterns illustrate punctuation and spacing, not the actions for a particular report:
+In English, leave one space before a recommendation and after the colon. In Chinese, use a fullwidth period (`．`), parentheses, and colon. Keep the space after the period, then write the label, optional recommendation, colon, and effects without spaces between them.
 
-```markdown
+In this example, Pass is recommended and another group remains.
+
 - A. **Pass** (recommended): Prepare and complete applicable delivery, then review the next group.
 - B. **Continue**: Review the next group without delivery.
-```
 
-For Chinese, use full-width `．` and `：`, spaces on both sides of the bold label, and `（推荐）` outside it. Pass renders as `通过`, Continue as `继续`, and Finish as `结束`; other action labels retain their corresponding meanings.
-
-```markdown
-- A． **通过** （推荐）：准备并完成适用的交付，然后审阅下一组。
-- B． **继续** ：从下一组开始只读审阅。
-```
-
-Use the same rendering for workspace menus. At scope end use Finish rather than Continue, under the entry's action semantics.
+Use the same rendering for workspace menus. Use Continue for read-only advancement to the next group and Finish at scope end.
 
 ## Check the report before sending
 
