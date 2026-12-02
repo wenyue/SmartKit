@@ -4,7 +4,7 @@ Use this reference only when the requested Setup scope leaves a necessary effect
 
 ## Prompt
 
-> To continue setting up `<project>`, I need to <specific action> in `<target>`. This will <immediate effect>.
+> To continue setting up `<project>`, I need to \<specific action\> in `<target>`. This will \<immediate effect\>.
 >
 > Should I proceed with that step?
 

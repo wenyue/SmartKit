@@ -9,7 +9,7 @@ description: 在交接前验证已完成的连贯变更集，执行限定范围�
 
 对于独立创建或修订 `.agents/skills/change-set-verification/SKILL.md` 的请求，使用 `smartkit:write-rules-and-skills` 编写一份归目标仓库所有、由模型调用的 Skill，供 Agent（包括仓库的 `change-set-verifier`）在交接前验证一个连贯完整的实现检查点。它负责机械规范化、充分验证和有证据支持的结论。实现和调试仍归当前所有者负责，直到形成新的完整检查点。
 
-使用 `name: change-set-verification`，省略 `disable-model-invocation`。将 [fixed-content.json](../../../../../../setup-assets/blueprints/skills/change-set-verification/fixed-content.json) 和本目录的来源文件作为固定内容输入交给公共 writer：蓝图的 `description` 原样复制到目标 Skill，[目标元数据](../../../../../../setup-assets/blueprints/skills/change-set-verification/target/agents/openai.yaml) 提供六个界面字段，[图标](../../../../../../setup-assets/blueprints/skills/change-set-verification/target/assets/icon.svg) 提供打包资源。保留独立元数据字段和有效项目补充。蓝图及这些来源可以独立于 Setup 与 writer 配合使用。
+使用 `name: change-set-verification`，省略 `disable-model-invocation`。将 [fixed-content.json](../../../../../../setup-assets/blueprints/skills/change-set-verification/fixed-content.json) 和本目录的来源文件作为固定内容输入交给公共 writer：蓝图的 `description` 原样复制到目标 Skill，[目标元数据](../../../../../../setup-assets/blueprints/skills/change-set-verification/target/agents/openai.yaml)提供六个界面字段，[图标](../../../../../../setup-assets/blueprints/skills/change-set-verification/target/assets/icon.svg)提供打包资源。保留独立元数据字段和有效项目补充。蓝图及这些来源可以独立于 Setup 与 writer 配合使用。
 
 共享权限、分支选择、结果语义，以及每条路径都需要的内容放在 `SKILL.md` 中。仅当按需加载能提升清晰度或避免加载大量无关内容时，才将分支专属契约或映射拆入配套引用。每份引用都有明确的加载条件，每条选定路径都能读取完整契约。仓库所有者保留确定性命令和映射；仓库特定的选择细节放在正文中，不放在固定的发现描述里。
 

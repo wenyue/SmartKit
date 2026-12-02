@@ -4,10 +4,10 @@
 
 ## 问法
 
-> `<agent>` Agent 目前使用 `<current setting or path>`。<需要决定的原因>
+> `<agent>` Agent 目前使用 `<current setting or path>`。\<需要决定的原因\>
 >
-> - **A. <第一种可行选项>。** <对该 Agent 的影响>
-> - **B. <第二种可行选项>。** <对该 Agent 的影响>
+> - **A. \<第一种可行选项\>。** \<对该 Agent 的影响\>
+> - **B. \<第二种可行选项\>。** \<对该 Agent 的影响\>
 >
 > 回复 **A** 或 **B** 就可以。
 

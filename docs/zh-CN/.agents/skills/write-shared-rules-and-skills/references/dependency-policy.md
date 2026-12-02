@@ -1,6 +1,6 @@
 # SmartKit 依赖政策
 
-本文为本仓库的编写和维护工作流提供 SmartKit 专属的依赖政策。结合 [工件关系](../../../../skills/write-rules-and-skills/references/artifact-relationships.md)应用本文，其中 Rule 分类包括 rule-led Skill，Skill 依赖指向普通 Skill。根据经过确认的来源确立 SmartKit 所有权或已接受的项目支持范围；当前安装和工作目录不会使无关工件进入适用范围。
+本文为本仓库的编写和维护工作流提供 SmartKit 专属的依赖政策。结合[工件关系](../../../../skills/write-rules-and-skills/references/artifact-relationships.md)应用本文，其中 Rule 分类包括 rule-led Skill，Skill 依赖指向普通 Skill。根据经过确认的来源确立 SmartKit 所有权或已接受的项目支持范围；当前安装和工作目录不会使无关工件进入适用范围。
 
 ## 选择允许的范围
 

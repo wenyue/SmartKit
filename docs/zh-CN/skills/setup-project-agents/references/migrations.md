@@ -1,6 +1,6 @@
 # 项目迁移
 
-各版本的迁移指引存放在本文件旁的 `migrations/` 目录中，每个需要迁移的发布版本对应一份 `<version>.md` 文件。根据 `start` 选定的版本，在选定源中找到并读取对应文件，再生成项目内容。 `setup-assets/catalog/migrations.json` 中的机器可读声明标识哪些发布版本要求项目改变； SmartKit 发布了新版本，本身不要求迁移。按顺序，在一次完整 setup 中应用项目成功 `setupVersion` 之后、直至选定源版本的每项条目。无需安装中间插件版本。
+各版本的迁移指引存放在本文件旁的 `migrations/` 目录中，每个需要迁移的发布版本对应一份 `<version>.md` 文件。根据 `start` 选定的版本，在选定源中找到并读取对应文件，再生成项目内容。`setup-assets/catalog/migrations.json` 中的机器可读声明标识哪些发布版本要求项目改变；SmartKit 发布了新版本，本身不要求迁移。按顺序，在一次完整 setup 中应用项目成功 `setupVersion` 之后、直至选定源版本的每项条目。无需安装中间插件版本。
 
 ## 按声明的迁移决定是否执行 setup
 

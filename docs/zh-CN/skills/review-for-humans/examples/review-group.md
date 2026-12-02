@@ -2,7 +2,7 @@
 
 这份虚构报告展示了 PR 审阅的首个主分组，也是唯一一组。文件路径、链接、代码片段和证据均来自一个虚构的文件上传应用。
 
-PR #42 的审阅版本为 `0123456` → `89abcde`。排除测试和已标为 Viewed 的文件后，共有两个生产文件纳入审阅。一个有改动的 [测试文件](https://example.test/repo/blob/89abcde/tests/uploads/upload_controller.test.ts) 为逐文件显示结果和重试单个失败文件提供证据。所选工作区 `/projects/uploader/.worktrees/pr-42` 已安装项目依赖，Git 状态干净。原检出目录的分支、索引和本地改动均与创建工作区前一致。
+PR #42 的审阅版本为 `0123456` → `89abcde`。排除测试和已标为 Viewed 的文件后，共有两个生产文件纳入审阅。一个有改动的[测试文件](https://example.test/repo/blob/89abcde/tests/uploads/upload_controller.test.ts)为逐文件显示结果和重试单个失败文件提供证据。所选工作区 `/projects/uploader/.worktrees/pr-42` 已安装项目依赖，Git 状态干净。原检出目录的分支、索引和本地改动均与创建工作区前一致。
 
 ## 改动概览
 
@@ -28,7 +28,7 @@ PR #42 的审阅版本为 `0123456` → `89abcde`。排除测试和已标为 Vie
 
 > ⏪ 页面只显示一条整批失败提示。
 >
-> ⏩ 页面根据 [每个文件的上传结果](http://127.0.0.1:47821/diff?example=upload-results) 更新各文件的状态，重试时仍显示先前的成功结果。
+> ⏩ 页面根据[每个文件的上传结果](http://127.0.0.1:47821/diff?example=upload-results)更新各文件的状态，重试时仍显示先前的成功结果。
 
 **M3** · 修改｜批量上传失败后，用户会在上传页面点重试。预期是一次重试所有失败的文件，同时继续显示先前的成功结果。
 
@@ -48,7 +48,7 @@ PR #42 的审阅版本为 `0123456` → `89abcde`。排除测试和已标为 Vie
 
 **O1** · 上传历史的排序
 
-> `recentUploads` 和 `pinnedUploads` 分别给最近上传列表和置顶列表排序。两个列表应沿用 [上传历史](https://example.test/repo/blob/0123456/src/uploads/upload_history.ts) 的排序规则。两个 getter 及其调用方在固定的 base 和 head 版本中都一样。显示结果和重试时都用不到这两个 getter。
+> `recentUploads` 和 `pinnedUploads` 分别给最近上传列表和置顶列表排序。两个列表应沿用[上传历史](https://example.test/repo/blob/0123456/src/uploads/upload_history.ts)的排序规则。两个 getter 及其调用方在固定的 base 和 head 版本中都一样。显示结果和重试时都用不到这两个 getter。
 >
 > 🎨 **可选改进** · 两个 getter 各自实现这套排序规则，今后调整排序时需要改多处。
 >
@@ -60,7 +60,7 @@ PR #42 的审阅版本为 `0123456` → `89abcde`。排除测试和已标为 Vie
 
 **O2** · 上传历史中的文件大小
 
-> `formatRecentSize` 和 `formatArchivedSize` 生成上传历史中的文件大小文案。两处文案应沿用 [现有格式化函数](https://example.test/repo/blob/0123456/src/files/format_size.ts) 的单位和舍入规则。两个函数、各自的调用方和共用的格式化函数在固定的 base 和 head 版本中都一样。逐文件显示上传结果和重试时都用不到历史记录里的文件大小文案。
+> `formatRecentSize` 和 `formatArchivedSize` 生成上传历史中的文件大小文案。两处文案应沿用[现有格式化函数](https://example.test/repo/blob/0123456/src/files/format_size.ts)的单位和舍入规则。两个函数、各自的调用方和共用的格式化函数在固定的 base 和 head 版本中都一样。逐文件显示上传结果和重试时都用不到历史记录里的文件大小文案。
 >
 > 🎨 **可选改进** · 两个历史记录函数各自实现这些规则，只更新一处就可能让两处文案显示不一致。
 >

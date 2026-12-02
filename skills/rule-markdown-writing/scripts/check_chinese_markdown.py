@@ -5,11 +5,17 @@ import re
 import sys
 import unicodedata
 from pathlib import Path
-from typing import Dict, Iterator, List, Match, NamedTuple, Tuple
+from typing import Dict, Iterator, List, Match, NamedTuple, Set, Tuple
 
 
 HAN = re.compile("[〇\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\U00020000-\U000323af]")
 HAN_SPACE = re.compile(f"{HAN.pattern} +{HAN.pattern}")
+PUNCT_SPACE = re.compile(
+    r"\S +[，。；：！？、）】》」』]|[，；：、（【《「『] +\S"
+    rf"|{HAN.pattern} +[”’]|[“‘] +{HAN.pattern}"
+)
+LATIN_ENUMERATION = re.compile(r"\b[A-Z] *、 *[A-Z]\b")
+BARE_URL = re.compile(r"(?:https?://|ftp://|www\.)[^\s|]+", re.I)
 QUOTE = re.compile(r"^(?: {0,3}>[ \t]?)+")
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 LIST_MARKER = re.compile(r"^ {0,3}(?:[-+*]|[0-9]{1,9}[.)])([ \t]+)")
@@ -19,18 +25,25 @@ SETEXT = re.compile(r"^ {0,3}(?:=+|-+)[ \t]*$")
 ACTION = re.compile(r"^ {0,3}[-+*][ \t]+[A-Z]([.．。、])(.*)$")
 ACTION_HEADER = re.compile(r" \*\*(?!\s)([^*]+?)(?<!\s)\*\*(?:（推荐）)?：\S")
 SIMPLE_STRONG = re.compile(r"(?<!\*)\*\*(?!\*)([^*]+?)\*\*(?!\*)")
-SIMPLE_ITALIC = re.compile(r"(?<!\*)\*(?![\s*])([^*]+?)(?<!\s)\*(?!\*)")
+STAR_EMPHASIS = re.compile(r"(?<!\*)(\*{1,2})(?![\s*])([^*]+?)(?<!\s)\1(?!\*)")
+UNDERSCORE_EMPHASIS = re.compile(r"(?<!\w)(_{1,2})(?![\s_])([^_]+?)(?<!\s)\1(?!\w)")
+SIMPLE_LINK = re.compile(r"(?<!!)\[([^\[\]]+)\]\(\)")
 ESCAPE = re.compile(r"\\([!-/:-@\[-`{-~])")
 # Leave link labels visible while masking inline destinations and reference IDs.
+ANGLE_DESTINATION = r"<(?:\\.|[^\\<>\n])*>"
+INLINE_DESTINATION = rf"(?:{ANGLE_DESTINATION}|(?!<)(?:\\.|[^\\()\s]|\((?:\\.|[^\\()\s])*\))+)"
+INLINE_TITLE = r"""(?:"(?:\\.|[^\\"\n])*"|'(?:\\.|[^\\'\n])*'|\((?:\\.|[^\\()\n])*\))"""
+LABEL_CHAR = r"(?:\\.|[^\\\[\]])"
 INLINE_LITERAL = re.compile(
-    r"<!--.*?-->|</?[A-Za-z][^<>\n]*>|(?<=\])\((?:\\.|[^\\()\n]|\([^()\n]*\))*\)"
-    r"|\]\[(?:\\.|[^\\\[\]])*\]",
+    r"<!--.*?-->|</?[A-Za-z][^<>\n]*>"
+    rf"|(?<=\])\([ \t]*(?:{INLINE_DESTINATION}(?:[ \t]+{INLINE_TITLE})?[ \t]*)?\)"
+    rf"|(?P<label>\[{LABEL_CHAR}+\])\[(?P<reference>{LABEL_CHAR}*)\]",
     re.S,
 )
-REFERENCE_LABEL = re.compile(r"^ {0,3}\[((?:\\.|[^\\\[\]\n]){1,999})\]:[ \t]*")
-DESTINATION = re.compile(r"(<(?:\\.|[^\\<>\n])*>|(?!<)[^\s\x00-\x1f]+)(?=[ \t]|$)")
+REFERENCE_LABEL = re.compile(rf"^ {{0,3}}\[({LABEL_CHAR}{{1,999}})\]:[ \t]*")
+DESTINATION = re.compile(rf"({ANGLE_DESTINATION}|(?!<)[^\s\x00-\x1f]+)(?=[ \t]|$)")
 LEADING_TERM = re.compile(
-    r'''(?:“[^”]*”|‘[^’]*’|「[^」]*」|『[^』]*』|"[^"]*"|'[^']*'|\[[^\[\]]*\]'''
+    r'''(?:“[^”]*”|‘[^’]*’|「[^」]*」|『[^』]*』|"[^"]*"|'[^']*'|\([^()]*\)|\[[^\[\]]*\]'''
     r"|[!`]+|(?P<em>\*{1,3}|_{1,3})(?=\S).+?(?P=em))\s*"
 )
 
@@ -102,12 +115,8 @@ def _valid_destination(destination: str) -> bool:
     return balance == 0
 
 
-def _reference_lines(lines: List[str], index: int, content: str, depth: int, indent: int) -> int:
-    label = REFERENCE_LABEL.match(content)
-    if not label or not label[1].strip():
-        return 0
+def _reference_lines(lines: List[str], index: int, rest: str, depth: int, indent: int) -> int:
     following = _reference_continuations(lines, index + 1, depth, indent)
-    rest = content[label.end():]
     count = 1
     if not rest:
         rest = next(following, "")
@@ -139,7 +148,11 @@ def _reference_lines(lines: List[str], index: int, content: str, depth: int, ind
         count += 1
 
 
-def _prose_blocks(text: str) -> Iterator[Tuple[int, str]]:
+def _reference_key(label: str) -> str:
+    return " ".join(label.split()).casefold()
+
+
+def _prose_blocks(text: str, references: Set[str]) -> Iterator[Tuple[int, str]]:
     """Yield consecutive prose lines so code spans can cross a soft break."""
     lines = text.splitlines()
     # A Markdown example may itself contain a fenced program or quoted example.
@@ -203,9 +216,11 @@ def _prose_blocks(text: str) -> Iterator[Tuple[int, str]]:
                 fences.append(_Fence(depth, indent, marker, markdown))
                 literal = True
 
-        if not block and not literal and content.lstrip(" ").startswith("["):
-            count = _reference_lines(lines, index, content, depth, indent)
+        label = REFERENCE_LABEL.match(content) if not block and not literal else None
+        if label and label[1].strip():
+            count = _reference_lines(lines, index, content[label.end():], depth, indent)
             if count:
+                references.add(_reference_key(label[1]))
                 reference_end = index + count
                 continue
 
@@ -231,7 +246,7 @@ def _escaped(text: str, index: int) -> bool:
     return (index - start) % 2 == 1
 
 
-def _mask_literals(text: str) -> str:
+def _mask_literals(text: str, references: Set[str]) -> str:
     # Match equal-length backtick runs. Inside an open span even an escaped
     # backtick can close it. Leave punctuation at its edges for flanking tests.
     runs = list(re.finditer(r"`+", text))
@@ -254,9 +269,15 @@ def _mask_literals(text: str) -> str:
     pieces.append(text[cursor:])
 
     def mask_inline(match: Match[str]) -> str:
-        masked = re.sub(r"[^\n]", "!", match[0])
-        # The first bracket in ][id] closes the visible link label.
-        return "]" + masked[1:] if match[0].startswith("][") else masked
+        # A plain bracket pair remains visible when its reference is undefined.
+        if match["label"] is not None:
+            reference = match["reference"] or match["label"][1:-1]
+            if _reference_key(reference) in references:
+                return match["label"] + "()" + "\n" * match["reference"].count("\n")
+            return match[0]
+        if match[0].startswith("("):
+            return "()" + "\n" * match[0].count("\n")
+        return re.sub(r"[^\n]", "!", match[0])
 
     text = INLINE_LITERAL.sub(mask_inline, "".join(pieces))
     return ESCAPE.sub("!", text)
@@ -347,21 +368,58 @@ def _field_problem(line: str) -> bool:
     return False
 
 
+def _visible_emphasis(span: Match[str]) -> str:
+    before = span.string[span.start() - 1] if span.start() else " "
+    after = span.string[span.end()] if span.end() < len(span.string) else " "
+    words = span[2]
+    return words if _can_flank(words[0], before) and _can_flank(words[-1], after) else span[0]
+
+
+def _spacing_problem(line: str) -> str:
+    marker = LIST_MARKER.match(line) or HEADING.match(line)
+    if marker:
+        line = line[marker.end():]
+    for cell in BARE_URL.sub("`", line).split("|"):
+        prose = SIMPLE_LINK.sub(r"\1", cell.strip())
+        visible = STAR_EMPHASIS.sub(_visible_emphasis, prose)
+        visible = UNDERSCORE_EMPHASIS.sub(_visible_emphasis, visible)
+        han_gap = HAN_SPACE.search(visible)
+        # Emphasis can require a space just outside its closing delimiter.
+        # Check the punctuation itself for adjacent spaces before unmarking it.
+        punct_gap = PUNCT_SPACE.search(prose)
+        if not han_gap and not punct_gap:
+            continue
+        # English prose may cite several Chinese labels as separate terms.
+        # Spacing inside their text is still visible in the source.
+        narration = LEADING_TERM.sub(" ", cell)
+        if (not HAN.search(narration) and re.search(r"[A-Za-z]{2,}", narration)
+                and not HAN_SPACE.search(cell)):
+            continue
+        if han_gap:
+            return "Remove the space between Han characters in running Chinese."
+        if punct_gap and (HAN.search(visible) or LATIN_ENUMERATION.search(visible)):
+            return "Remove the space beside Chinese punctuation in running text."
+    return ""
+
+
 def check_markdown(text: str, *, action_menu: bool = False) -> Iterator[Tuple[int, str]]:
     """Yield one-based source lines and diagnostics, without modifying the text."""
-    for start, block in _prose_blocks(text):
-        for number, line in enumerate(_mask_literals(block).split("\n"), start):
+    # A reference can be defined after the paragraph that uses it.
+    references: Set[str] = set()
+    blocks = list(_prose_blocks(text, references))
+    for start, block in blocks:
+        for number, line in enumerate(_mask_literals(block, references).split("\n"), start):
             if action_menu and _action_problem(line):
                 yield number, "Use the action header A． **标签**：正文 or A． **标签**（推荐）：正文."
                 continue
-            if HAN_SPACE.search(SIMPLE_ITALIC.sub(r"\1", line)):
-                yield number, "Remove the space between Han characters in running Chinese."
-            if "**" not in line:
-                continue
-            if HAN.search(line) and _strong_problem(line):
+            if "**" in line and HAN.search(line) and _strong_problem(line):
                 yield number, "Check the flanking characters of the ** emphasis delimiters."
             elif action_menu and _field_problem(line):
                 yield number, "Put the fullwidth colon outside the bold label, as in **标签**：正文."
+                continue
+            spacing = _spacing_problem(line)
+            if spacing:
+                yield number, spacing
 
 
 def main() -> int:

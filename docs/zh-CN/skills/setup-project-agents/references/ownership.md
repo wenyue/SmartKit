@@ -20,7 +20,7 @@ schema 的可选字段 `ruleEntry` 选择包含生成 `Project rules` 章节的�
 
 ### Setup 完成与来源验证
 
-`setupVersion` 记录上次成功完成本地配置时使用的 SmartKit 发布版本。由公开工作流在 CodeGraph 就绪、配置收敛和私有会话清理完成后写入，并保留其他项目配置值。[Setup 入口](../SKILL.md#9-complete-openwiki-and-hand-off) 规定整体完成条件，包括 OpenWiki 结果和适用的发布。会话 hook 根据该持久项目记录要求重新检查本地 CodeGraph。
+`setupVersion` 记录上次成功完成本地配置时使用的 SmartKit 发布版本。由公开工作流在 CodeGraph 就绪、配置收敛和私有会话清理完成后写入，并保留其他项目配置值。[Setup 入口](../SKILL.md#9-complete-openwiki-and-hand-off)规定整体完成条件，包括 OpenWiki 结果和适用的发布。会话 hook 根据该持久项目记录要求重新检查本地 CodeGraph。
 
 完整设置中，`start` 在冻结请求前，根据选定规范来源或已安装回退来源验证输入。如果该来源拒绝按已加载 schema 准备的输入，遵循[预检](session-protocol.md#preflight)：在已接受权限内修正报告的原因，并启动新调用。返回来源和请求保持不可变。
 
@@ -60,6 +60,6 @@ Setup 渲染和有意执行的本地同步保留托管渲染、共享及外部�
 
 保留未选择的入口、所选自有章节之外的每个字节，以及每个未声明文件、字段、目录和秘密值。修改 `ruleEntry` 会选择新的目的地，不会移动或删除现有章节，也不会删除原入口。MCP 环境字段命名环境变量；URL、命令、参数和覆盖字面量仍是项目输入。任意字符串不是秘密的证据。合格仓库证据识别出真实敏感字面量时，在渲染前停止，请其项目所有者替换为受支持的间接引用。
 
-MCP 就绪声明是需要保护和验证的项目配置。其运行时所有者执行检查。完整 setup 还通过公开的 `setup-codegraph` 命令准备并验证 CodeGraph，并按 [完整会话协议](session-protocol.md) 在 finish 时再次检查就绪状态。这项限定准备可以安装 CodeGraph 软件包，并创建或更新目标的本地索引和运行时状态；保留现有数据和无关配置。SmartKit 插件 MCP 注册表和适配文件仍拥有 CodeGraph 的 MCP 声明。使用这条准备路径，不要使用可能重写独立所有者宿主配置的 CodeGraph 通用宿主安装器。
+MCP 就绪声明是需要保护和验证的项目配置。其运行时所有者执行检查。完整 setup 还通过公开的 `setup-codegraph` 命令准备并验证 CodeGraph，并按[完整会话协议](session-protocol.md)在 finish 时再次检查就绪状态。这项限定准备可以安装 CodeGraph 软件包，并创建或更新目标的本地索引和运行时状态；保留现有数据和无关配置。SmartKit 插件 MCP 注册表和适配文件仍拥有 CodeGraph 的 MCP 声明。使用这条准备路径，不要使用可能重写独立所有者宿主配置的 CodeGraph 通用宿主安装器。
 
 其他 MCP 依赖和运行时检查仍由各自所有者负责。本地同步不安装依赖，也不准备运行时，其 `clean` 结果仅证明配置收敛。CodeGraph 数据库、进程状态和日志是本地运行时证据，不能转交为就绪证明，也不属于项目 setup 版本内容。

@@ -10,8 +10,8 @@ Once the entry and write authority are established, add the missing links so the
 
 > I found the existing project documentation. Where should its links go?
 >
-> - **A. `AGENTS.md`.** <Effect in this project>
-> - **B. `CLAUDE.md`.** <Effect in this project>
+> - **A. `AGENTS.md`.** \<Effect in this project\>
+> - **B. `CLAUDE.md`.** \<Effect in this project\>
 >
 > You can reply with the filename you prefer.
 
@@ -21,9 +21,9 @@ Use that format only when both named alternatives are available and the entry ch
 
 For missing or conflicting project decisions or substantive content changes, read and follow the complete shared reference at `<skill-root>/../setup-matt-pocock-skills/references/project-context.md`. Use the reference directly. Supply the authoritative paths and the required triage configuration. Reuse established decisions, ask about each unresolved decision in the reference's order, and obtain its required draft acceptance before writing. A missing resource or declined write leaves the prerequisite incomplete.
 
-> The project already defines <established decisions>. I need your choice about <specific unresolved decision>.
+> The project already defines \<established decisions\>. I need your choice about \<specific unresolved decision\>.
 >
-> <Available choices and their immediate effect>
+> \<Available choices and their immediate effect\>
 >
 > Reply with the option you prefer.
 
