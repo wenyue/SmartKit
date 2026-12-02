@@ -33,10 +33,11 @@ WenYue SmartKit 是适用于 Codex、Cursor、GitHub Copilot 和 Qoder 的插件
 | `wayfinder` | [Matt Pocock](https://github.com/mattpocock/skills) | 将跨多个会话的大型工作整理成决策工单地图，逐项明确实施路径。 |
 | `setup-project-agents` | [SmartKit](https://github.com/wenyue/SmartKit) | 根据本地状态给出建议，初始化或升级项目 Agent 配置，或从配置仓库更新／恢复本地配置。 |
 | `setup-matt-pocock-skills` | [Matt Pocock](https://github.com/mattpocock/skills) | 配置任务跟踪器、分诊标签和领域文档布局；首次使用 Matt Pocock 工程技能前运行。 |
+| `diagnose-agent-session` | [SmartKit](https://github.com/wenyue/SmartKit) | 查看当前或指定会话的 token 用量、工具活动和估算费用。 |
 
 ### 用户可主动调用的任务 Skill
 
-针对一项具体任务使用。用户可以明确指定 Skill 名称，助手也可以在任务匹配时自行选用。此类按调查与验证、开发与改进、审计与交付、配置与会话诊断的用途顺序排列。
+针对一项具体任务使用。用户可以明确指定 Skill 名称，助手也可以在任务匹配时自行选用。
 
 | Skill | 出处 | 用途与使用时机 |
 | --- | --- | --- |
@@ -55,7 +56,6 @@ WenYue SmartKit 是适用于 Codex、Cursor、GitHub Copilot 和 Qoder 的插件
 | `cleanup-worktree` | [SmartKit](https://github.com/wenyue/SmartKit) | 评估一个或全部关联工作树，清理已交付或目标已过期的工作，并将其余修改送入 PR 审查。 |
 | `write-rules-and-skills` | [SmartKit](https://github.com/wenyue/SmartKit) | 编写或修订一条 Agent Rule 或一个 Skill；创建或修改可复用的 Agent 指令时使用。 |
 | `wizard` | [Matt Pocock](https://github.com/mattpocock/skills) | 为只能由人完成的配置步骤生成交互式 Bash 向导，例如凭证、CI 密钥或迁移切换。 |
-| `diagnose-agent-session` | [SmartKit](https://github.com/wenyue/SmartKit) | 调查单个 Agent 会话的 token 开销、工具活动、等待或未完成的调用；会话行为异常时使用。 |
 
 ### 一般由 Agent 自动调用
 
@@ -124,6 +124,16 @@ Agent 通常会在工作过程中自行选用这些辅助 Skill。用户也可�
 
 例子：“用 `setup-project-agents` 升级这个仓库的 Agent 配置。”或者：“用 `setup-project-agents` 从我的配置仓库恢复本地配置。”
 
+### `diagnose-agent-session`
+
+无论用量多少，点名调用此 Skill 即可获得诊断报告。要查看其他会话，请提供客户端和会话 ID。报告先解释结论，再对照末轮和整段会话的 token 用量、工具活动和 API 等价估算费用。缺失值显示为 `-`。
+
+在 Codex、Cursor、GitHub Copilot CLI 和 Qoder 中，当本地计数确认刚结束的一轮使用了超过 1000 万 token 时，钩子会请求父 Agent 继续执行一次。父 Agent 委派一个宿主自带的子 Agent，要求它根据任务摘要和已记录的计数进行评审，不使用工具。宿主提供只读角色时优先选用。若任务缺失，子 Agent 仍会收到计数及“任务不可用”的说明，结论为“无法确定”。客户端可能显示这次委派。
+
+用量合理时不另发诊断报告。子 Agent 不可用、无法确认原任务或证据不足时，简短提示“无法确定”。仅在结论为异常时才查询 Tokscale；查询可能扫描本地用量记录、访问价格服务并更新其缓存。即使取价失败，仍会给出诊断报告。
+
+例子：“用 `diagnose-agent-session` 调查当前 Codex 轮次中的工具活动和等待。”
+
 ### `maintain-project-config`
 
 用户可以直接要求检查、修改、备份或恢复项目的 Agent 配置，助手会按任务选用此 Skill。日常修改先在业务项目中验证。使用个人配置仓库时，按所选范围保存并推送。
@@ -153,12 +163,6 @@ Agent 通常会在工作过程中自行选用这些辅助 Skill。用户也可�
 需要编写或修订一条可复用的 Agent Rule 或一个 Skill 时使用。用户可以明确指定调用，Agent 也可以在任务匹配时自行选用。说明预期任务、读者和约束。它会产出一份完整工件，经过必需检查以及质量、变更和正确性审查；发布和安装是另外的操作。
 
 例子：“用 `write-rules-and-skills` 编写一条项目 Rule，要求在替换已有导出文件前核对导出记录。”
-
-### `diagnose-agent-session`
-
-需要调查单个 Agent 会话的异常 token 用量、工具活动、等待或未完成调用时使用。诊断其他会话时，提供客户端和会话标识；两者都未提供时，可以推定为当前 Codex 会话。Codex 支持轮次和整场会话证据，Cursor 与 Copilot CLI 支持整场会话的用量证据。报告会区分观察结果与缺失证据，并将费用标为估算值；获取整场会话证据需要授权提供方扫描记录、访问网络和读写缓存。
-
-例子：“用 `diagnose-agent-session` 调查当前 Codex 轮次中的工具活动和等待。”
 
 ## 第三方 Skills 与工具
 
