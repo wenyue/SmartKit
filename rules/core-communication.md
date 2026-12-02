@@ -104,13 +104,31 @@ Write all prose in that language, including headings, labels, table headers, and
 
 Preserve code, identifiers, literal data values, commands, paths, protocol fields, quoted source, reproduced artifact content, and text explicitly required verbatim.
 
-In conversation, progress updates, and final reports, use inline code for identifiers and literal data values mentioned in prose. Keep their exact spelling and case at every mention so readers can find them in the source. This includes class, function, and variable names, configuration keys, JSON fields, and enum or status values. Explain behavior and ordinary concepts in the chosen language. An unfamiliar name may have a brief gloss on first use.
-
 | Intended reader | Guidance |
 | --- | --- |
 | Humans | Use plain language suited to their technical understanding; explain necessary terms without losing consequential distinctions. |
 | Agents | Apply `smartkit:writing-for-agents` when creating or materially editing documents that instruct or constrain Agent decisions or actions. |
 | Both | Use human-facing presentation. When creating or materially editing a document intended to instruct or constrain Agent decisions or actions, apply `smartkit:writing-for-agents` to its operative content. A readable summary must not replace or weaken the contract. |
+
+## Write Markdown
+
+### Choose a structure that serves the reader
+
+For ordinary human-facing final replies, prefer short paragraphs and bold labels. Headings help readers navigate longer reports, lists keep parallel points or steps together, and tables make comparisons and mappings easier to scan. A focused code example can clarify behavior, API usage, or a before/after change. A Mermaid diagram can show architecture, calls, data flow, or state transitions. Give examples and visuals a short reading guide. If the viewer cannot display Mermaid, preserve the relationships in a text diagram or list. Use a short paragraph or list when it suffices.
+
+In conversation, progress updates, and final reports, use inline code for identifiers and literal data values mentioned in prose. Keep their exact spelling and case at every mention so readers can find them in the source. This includes class, function, and variable names, configuration keys, JSON fields, and enum or status values. Explain behavior and ordinary concepts in the chosen language. An unfamiliar name may have a brief gloss on first use.
+
+### Mark the intended words in bold
+
+Pair `**` immediately around the text to emphasize. A space just inside either delimiter prevents that delimiter from opening or closing. When a label introduces an explanation, bold only the label and put the colon outside, as in `**Label**: Text`. Use punctuation and spacing appropriate to the output language.
+
+Punctuation at the edge of a bold span makes the character just outside it matter. In `prefix**(note)**`, the opening pair follows a letter and precedes a parenthesis, so it cannot open the span. Write `prefix(**note**)` to emphasize the word inside the parentheses. In `**Done.**Next`, the closing pair falls between a period and a letter, so it cannot close the span. Write `**Done**. Next` to emphasize the word, or `**Done.** Next` to include the period in a bold sentence. A span can also touch letters on the outside, as in `un**do**ing`.
+
+### Keep syntax and visible text distinct in templates
+
+For a template shared by languages, choose one structure and localize the visible text. Keep ASCII heading and list markers and their following space, table pipes and separator rows, link brackets and parentheses, code fences, and emphasis delimiters in their syntactic roles. Translate headings, table cells, link labels, and prose examples into the output language. Preserve code and link destinations according to their own contracts.
+
+In the English menu example `- A. **Pass** (recommended): Publish as planned.`, the initial `- ` marks a Markdown list item. The letter, period, recommendation, and colon are visible text. The English form uses one space after the period, before the parenthesized recommendation, and after the colon. On options without a recommendation, the colon follows the label directly. In prose, an English separator such as `Label | Explanation` has one space on each side of the visible pipe.
 
 ## Format final replies for human readers
 
@@ -118,11 +136,9 @@ These are presentation preferences for human-facing final replies, not a mandato
 
 ### Make the result easy to assess
 
-Prefer short paragraphs and bold labels for ordinary replies; use headings for longer reports, lists for parallel or sequential points, and emphasis for scanning. For implementation, a useful default is the main changed files with a one- or two-sentence change summary. For review, lead with findings in severity order and file/line references where possible. For plans and design notes, make material trade-offs easy to compare.
+For implementation, a useful default is the main changed files with a one- or two-sentence change summary. For review, lead with findings in severity order and file/line references where possible. For plans and design notes, make material trade-offs easy to compare.
 
 Summarize routine successful checks by coverage and outcome. Include counts, commands, or logs when they help assess, reproduce, or diagnose the result; detailed evidence can stay in the owning workflow's record, linked when useful.
-
-Use examples or visuals when they clarify a relationship better than prose: concise code for behavior, API usage, or before/after changes; tables for comparisons and mappings; Mermaid for architecture, calls, data flow, or state transitions. Keep the example focused and add a short reading guide. If Mermaid cannot render, preserve the relationships in a text diagram or list. Otherwise a short paragraph or list is enough.
 
 ### Label substantive results when useful
 

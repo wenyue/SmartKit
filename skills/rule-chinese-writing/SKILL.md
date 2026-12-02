@@ -1,15 +1,11 @@
 ---
 name: rule-chinese-writing
-description: Use when drafting, revising, translating into, or reviewing Chinese prose, including replies and documentation. Also use for Markdown templates shared by English and Chinese, even when drafting the English source first, and for Markdown labels or emphasis in any language.
+description: Use when drafting, revising, translating into, or reviewing Chinese prose, including replies and documentation, or designing Markdown templates for both English and Chinese, even when drafting the English source first.
 ---
 
 # Chinese Writing
 
 Write for the person who will read the Chinese. Match their locale, vocabulary, and purpose. In a revision or translation, preserve the facts, actors, scope, conditions, exceptions, and degree of certainty or obligation. Rearrange clauses when that makes the same relationship easier to follow.
-
-## Format Markdown labels and emphasis in any language
-
-For Markdown with no Chinese prose or planned Chinese output, only this section applies. In Markdown prose and examples, bold only the words carrying the emphasis. When a label introduces an explanation, emphasize only the label and place its colon outside the bold span. Match the punctuation and spacing to the output language, as in `**Label**: Text` or `**标签**：正文`. If the emphasis fails to render, rephrase the passage.
 
 ## Say what happens
 
@@ -29,15 +25,13 @@ Use Chinese sentence punctuation in Chinese prose, including around Latin-script
 
 Use the target locale's quotation marks and parentheses. Preserve punctuation that belongs to an exact quotation or a literal, including ASCII parentheses in a call, dots in a version, and slashes in a path. Write consecutive Han characters without spaces in running Chinese, including across italics, as in `请*保存*后退出`. Follow the publication's spacing convention at Chinese–Latin and Chinese–number boundaries. Keep fullwidth sentence punctuation next to the text it belongs to.
 
-## Design Markdown for both languages
+## Use Chinese punctuation in Markdown
 
-Choose one Markdown structure that works in English and Chinese, then write the visible text and its punctuation in the output language. Keep ASCII list markers and their following space, heading markers, table pipes and separator rows, link brackets and parentheses, fences, and emphasis delimiters in their syntactic roles. Translate visible headings, table cells, link labels, and prose examples. Preserve code and destinations according to their own contracts.
+For a field label, write `**标签**：正文` with the fullwidth colon directly before the explanation. When a visible pipe separates the label and explanation in prose, write `标签｜说明` with no spaces around the fullwidth pipe.
 
-When a visible pipe separates a label from its explanation in prose, use `Label | Explanation` in English with one space on each side of the ASCII pipe, and `标签｜说明` in Chinese with no spaces around the fullwidth pipe. Markdown tables use ASCII pipes in both languages.
+A lettered menu item can read `- A． **通过**（推荐）：按当前方案发布。` Leave one space after the fullwidth period. Place the fullwidth parentheses, colon, and explanation directly against the preceding text. Without a recommendation, write `- B． **继续**：审阅下一组。`
 
-In a lettered action menu, the list marker is Markdown. The option letter and its punctuation are visible text. English uses `- A. **Pass** (recommended): Publish as planned.` and Chinese uses `- A． **通过**（推荐）：按当前方案发布。` Leave one space after the letter's period in both languages. In English, leave a space before the parenthesized recommendation and after the colon. In Chinese, place the fullwidth parentheses, colon, and explanation directly against the preceding text. On other options, omit the recommendation and place the colon directly after the label. Show examples in the template's output language.
-
-For emphasis in running prose, look at the characters on both sides of each delimiter. `提供**通过**。` renders with ordinary Chinese spacing. In `**结论。**后文`, the punctuation before the closing delimiter and the word after it prevent closure. Use `**结论**。后文` when emphasizing the word. An emphasized whole sentence can keep its punctuation when the delimiter can close, as in `**精简呈现。** 后文`.
+Keep the usual Chinese spacing around an emphasized word, as in `提供**通过**。` In `**结论。**后文`, the closing pair falls between `。` and `后`. Write `**结论**。后文` to emphasize the word. A complete sentence can include its punctuation, as in `**精简呈现。** 后文`.
 
 ## Check a Markdown file
 
@@ -48,4 +42,4 @@ python "<skill-root>/scripts/check_chinese_markdown.py" report.md
 python "<skill-root>/scripts/check_chinese_markdown.py" --action-menu options.md notes.md
 ```
 
-The default checks ASCII spaces between Han characters, including across simple `*italics*`, and simple same-line pairs of `**` in Chinese Markdown prose and examples in `md` or `markdown` fences. For reports, `--action-menu` also checks bold field labels followed by a colon and the headers of lettered Chinese action rows. A finding names its file and line. Exit 0 means no finding within these checks, 1 means findings, and 2 means usage or input failed, including when another file had findings. Review flagged text in context. Preview complex containers, raw HTML, and nested or multiline emphasis in the target renderer. Judge the wording and translation against the intended meaning.
+The default checks ASCII spaces between Han characters, including across simple `*italics*`, and simple same-line pairs of `**` in Chinese Markdown prose and examples in `md` or `markdown` fences. For reports, `--action-menu` also checks bold field labels followed by a colon and the headers of lettered Chinese action rows. A finding names its file and line. Exit 0 means no finding within these checks, 1 means findings, and 2 means usage or input failed, including when another file had findings. Review flagged text in context. A preview in the target renderer can help with complex containers, raw HTML, and nested or multiline emphasis. Judge the wording and translation against the intended meaning.
