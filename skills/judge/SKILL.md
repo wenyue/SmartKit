@@ -33,7 +33,7 @@ For a neutral “A or B?” choice, name the recommended option directly. If a p
 
 ## Report the judgment
 
-Use the matching column in order. Show the field labels and the chosen verdict in the response language. Bold each field label and follow it with that language's colon and spacing. Explain the judgment in your own plain words. A short finding can fit on one line.
+Use the matching column in order. Give the chosen verdict and bold field labels in the response language, following the format shown below. Explain the judgment in your own plain words. A short finding can fit on one line.
 
 | Independent judgment | Comparative judgment |
 | --- | --- |

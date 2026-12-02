@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ENTRY_POINTS = (
     'skills/create-worktree/scripts/prepare_configuration.py',
     'skills/maintain-project-config/scripts/maintain.py',
+    'skills/rule-markdown-writing/scripts/check_chinese_markdown.py',
     'runtime/recommended-tools/codegraph_runtime.py',
     'runtime/rules/dispatch.py',
     'runtime/local_web/__main__.py',

@@ -1,0 +1,7 @@
+interface:
+  display_name: "Rule Markdown Writing"
+  short_description: "编写或检查 Markdown 消息、文档和模板，正确使用列表、强调、代码和链接。"
+  icon_small: "./assets/rule.svg"
+  icon_large: "./assets/rule.svg"
+  brand_color: "#64748B"
+  default_prompt: "使用 $rule-markdown-writing，检查这份 Markdown 文档的格式并指出需要修改的地方。"

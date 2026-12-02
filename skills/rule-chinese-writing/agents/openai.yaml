@@ -1,0 +1,7 @@
+interface:
+  display_name: "Rule Chinese Writing"
+  short_description: "撰写或审校中文时，选准术语，处理好标点和中西文混排。"
+  icon_small: "./assets/rule.svg"
+  icon_large: "./assets/rule.svg"
+  brand_color: "#64748B"
+  default_prompt: "使用 $rule-chinese-writing，检查这份中文说明中的术语、标点和中西文间距。"

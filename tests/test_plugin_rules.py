@@ -170,9 +170,9 @@ class PluginRuleContractTest(unittest.TestCase):
                 named = self.session_context(harness, {'prompt': 'Edit src/main.py and lib/app.dart'})
                 self.assertEqual(plain, named)
 
-    def test_code_policies_use_skill_discovery_and_leave_harness_delivery_intact(self):
+    def test_rule_led_skills_use_native_discovery_and_leave_harness_delivery_intact(self):
         expected = {
-            'rule-code', 'rule-error-handling', 'rule-code-comment',
+            'rule-chinese-writing', 'rule-markdown-writing', 'rule-code', 'rule-error-handling', 'rule-code-comment',
             'rule-cpp', 'rule-dart', 'rule-flutter', 'rule-go', 'rule-python',
         }
         skills = json.loads((ROOT / 'skills/registry.json').read_text(encoding='utf-8'))
