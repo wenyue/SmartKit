@@ -18,16 +18,16 @@ Use this template for writing the PR body:
 
 ## Evidence
 
-- **Before**: <screenshot/output/failing test run>
-  **After**: <screenshot/output/passing test run>
+- **Before:** <screenshot/output/failing test run>
+  **After:** <screenshot/output/passing test run>
 
 ## Merge Danger
 
-**Door**: `<one-way or two-way>`
+**Door:** <one-way or two-way>
 
 <optional: description>
 
-**Blast Radius**: `<one-word description>`
+**Blast Radius:** <one-word description>
 
 <optional: potential ramifications of merge>
 ```

@@ -166,9 +166,9 @@ Presentation ramp implies fewer nodes — 16px names in 64px boxes eat the canva
 
 ### Safe areas
 
-- **All presets**: 40px outer margin; legend strip is the bottom 60px and nothing else lives there.
-- **`social-og`**: keep the outer 64px clear on every side — link-card crops are unpredictable across platforms.
-- **`slide-*`**: keep the bottom 80px clear if the deck template has a footer bar; ask if unsure.
+- **All presets:** 40px outer margin; legend strip is the bottom 60px and nothing else lives there.
+- **`social-og`:** keep the outer 64px clear on every side — link-card crops are unpredictable across platforms.
+- **`slide-*`:** keep the bottom 80px clear if the deck template has a footer bar; ask if unsure.
 
 ---
 

@@ -1,6 +1,6 @@
 # Architecture
 
-**Best for**: system overviews, data-flow diagrams, integration maps, infra topology.
+**Best for:** system overviews, data-flow diagrams, integration maps, infra topology.
 
 ## Layout conventions
 - Group components by tier or trust boundary (frontend → backend → data; public → private).

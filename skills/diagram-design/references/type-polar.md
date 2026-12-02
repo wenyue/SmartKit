@@ -1,6 +1,6 @@
 # Polar Chart
 
-**Best for**: one quantitative series across 4–8 categories whose clockwise order is meaningful.
+**Best for:** one quantitative series across 4–8 categories whose clockwise order is meaningful.
 
 ## Input contract
 

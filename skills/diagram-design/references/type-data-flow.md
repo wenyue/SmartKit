@@ -1,6 +1,6 @@
 # Data Flow
 
-**Best for**: visualising how data moves through a pipeline *across organisational roles* — who initiates, who processes, who publishes, and who consumes. The canonical use case is a multi-role data platform (Admin → Engineers → Scientists → Consumers) with 4–6 process steps. Use when the reader needs to understand **who does what at each stage**, not just the technical components.
+**Best for:** visualising how data moves through a pipeline *across organisational roles* — who initiates, who processes, who publishes, and who consumes. The canonical use case is a multi-role data platform (Admin → Engineers → Scientists → Consumers) with 4–6 process steps. Use when the reader needs to understand **who does what at each stage**, not just the technical components.
 
 Prefer standard **Swimlane** for cross-functional business processes (HR approvals, support tickets). Use **Data flow** when the subject is a data pipeline with typed payloads (raw files, tables, reports) and role-scoped access boundaries.
 
@@ -55,14 +55,14 @@ arrows:                             # explicit edges; styles bind to topology (s
 dark: false
 ```
 
-**Reserved field semantics**:
+**Reserved field semantics:**
 - `lanes[k].key` — the 3-letter role chip text (e.g., `ADM`, `ENG`, `SCI`, `CON`). Used inside every node in that lane.
 - `lanes[k].name` — two-line lane label; both lines use the uppercase `eyebrow` role.
 - `steps[j].focal: true` — exactly **one** step may declare this. Header chip renders in accent.
 - `nodes[i].focal: true` — exactly **one** node may declare this. Renders with accent border (§5).
 - `nodes[i].chips` — data-type chips for the node. Either form accepted:
-  - **Object form (preferred)**: `{in: "<CODE>", out: "<CODE>"}` — explicit input/output semantic. Either side optional.
-  - **Array form**: `["<INPUT_CODE>", "<OUTPUT_CODE>"]` — first item is input, second is output.
+  - **Object form (preferred):** `{in: "<CODE>", out: "<CODE>"}` — explicit input/output semantic. Either side optional.
+  - **Array form:** `["<INPUT_CODE>", "<OUTPUT_CODE>"]` — first item is input, second is output.
   - Codes from §8 (`WB`, `DB`, `TB`, `FL`, `LS`). Position is **fixed**: input chip on the node's bottom-**left**, output chip on the bottom-**right**.
 - `nodes[i].color` — optional **per-node color override**. Any valid `"#hex"` string is accepted; the §4 palette is recommended for cross-diagram consistency but not required. Every node can carry its own color independently of others.
 
@@ -186,12 +186,12 @@ Four styles, bound to topology. Connectors are drawn **before** all node rects (
 
 ### 3.1 Routing rules (non-negotiable)
 
-- **Single-bend routing**: horizontal-first, then vertical. Exit a node from the **right edge**; enter from the **left** (same-lane horizontal) or **top/bottom** (cross-lane vertical).
+- **Single-bend routing:** horizontal-first, then vertical. Exit a node from the **right edge**; enter from the **left** (same-lane horizontal) or **top/bottom** (cross-lane vertical).
 - **No diagonals.** Bends use an 8-px Q-bezier corner.
 - **Same-step cross-lane (vertical)**: line directly between `(step_cx(j), lane_y_top(k_to)−12)` and `(step_cx(j), lane_y_top(k_to))`. Used for admin → engineers triggers under the same step.
 - **Cross-lane cross-step (focal)**: exit right, run horizontal past the source node's right edge to a corridor x just before the target's step, then drop vertically.
-- **Labels**: only the `accent` arrow gets a label. Use a paper-filled rect mask (opaque) 6 px behind the text. Other arrows are unlabelled.
-- **Z-order**: all arrows emitted before any node rect (the rect fills mask the line ends inside the node).
+- **Labels:** only the `accent` arrow gets a label. Use a paper-filled rect mask (opaque) 6 px behind the text. Other arrows are unlabelled.
+- **Z-order:** all arrows emitted before any node rect (the rect fills mask the line ends inside the node).
 
 ---
 

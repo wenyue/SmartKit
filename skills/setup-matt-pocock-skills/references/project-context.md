@@ -75,7 +75,7 @@ Let them edit and accept the draft before writing. Reuse acceptance of the same 
 
 ### 4. Write
 
-**Pick the file to edit**:
+**Pick the file to edit:**
 
 - If `CLAUDE.md` exists, edit it.
 - Else if `AGENTS.md` exists, edit it.

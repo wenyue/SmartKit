@@ -30,12 +30,10 @@ The solution to the problem, from the user's perspective.
 
 A numbered list of user stories covering the agreed scope. Each user story should be in the format of:
 
-1. As an `<actor>`, I want a `<feature>`, so that `<benefit>`
+1. As an <actor>, I want a <feature>, so that <benefit>
 
 <user-story-example>
-
 1. As a mobile bank customer, I want to see balance on my accounts, so that I can make better informed decisions about my spending
-
 </user-story-example>
 
 Cover the accepted outcomes and relevant boundary cases without adding features or splitting stories merely to lengthen the list.

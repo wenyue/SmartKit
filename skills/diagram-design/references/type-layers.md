@@ -1,6 +1,6 @@
 # Layer Stack
 
-**Best for**: OSI model, CSS cascade, context hierarchy, tech stack, abstraction layers, memory hierarchy.
+**Best for:** OSI model, CSS cascade, context hierarchy, tech stack, abstraction layers, memory hierarchy.
 
 ## Layout conventions
 - Horizontal bands stacked vertically. Each layer is a full-width rectangle (same x, same width). 4–6 layers total.

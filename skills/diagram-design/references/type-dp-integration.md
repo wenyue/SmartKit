@@ -1,6 +1,6 @@
 # DP integration
 
-**Best for**: the integration topology of a data platform — which source systems plug in, which consumer surfaces plug out, and which protocol each one speaks. Hub-and-spoke layout wrapped in an explicit **Data platform** layer; no time/phase axis.
+**Best for:** the integration topology of a data platform — which source systems plug in, which consumer surfaces plug out, and which protocol each one speaks. Hub-and-spoke layout wrapped in an explicit **Data platform** layer; no time/phase axis.
 
 Use when the question is *"what surfaces does this platform expose, and over what wire?"* rather than *"how does data move through phases?"*.
 
@@ -62,7 +62,7 @@ focal_accent: accent                # one color for all focal components; the `a
 dark: false
 ```
 
-**Reserved `kind` values for `platform.rows`**:
+**Reserved `kind` values for `platform.rows`:**
 - `bar` — full-zone-width strip. Default height 44 px (focal bars get 56 px). Required fields: `name`, `icon`. Optional: `subtitle`, `role`, `color`, `focal`.
 - `row` — N nodes evenly spaced across zone width. Required: `nodes` list. Each node has `name`, `icon`, optional `role`, `subtitle`, `color`, `focal`.
 
@@ -231,10 +231,10 @@ Five styles, bound to topology. Footer service connections use `auth` even when 
 ### 3.2 Routing
 
 - Orthogonal elbows with at most two bends; Q-bezier `r=8` at every corner.
-- **Fan-out staggering**: when one node fans out to N targets on the same side, stagger the exit y by ±4 px per index so arrows don't overlap (e.g., Trino → 4 consumers exits at y=124, 132, 140, 148). The vertical segments run in the corridor between the zone edge and the consumer column, also y-staggered.
-- **Z-order**: all connectors drawn **before** any rect (so node fills mask the line ends).
-- **Markers**: exactly one `marker-end` per `<line>` / `<path>`. Never `marker-start`.
-- **Labels**: every `primary`, `secondary`, `federated` edge gets a protocol label; footer `auth` edges get a service-function label such as `AUTH` for authentication or `LOGGING` for logging (§9). Use the `arrow-label` role at 8 px and a paper-filled rect mask with 6–10 px clear gap above the stroke. `trigger` edges are unlabelled.
+- **Fan-out staggering:** when one node fans out to N targets on the same side, stagger the exit y by ±4 px per index so arrows don't overlap (e.g., Trino → 4 consumers exits at y=124, 132, 140, 148). The vertical segments run in the corridor between the zone edge and the consumer column, also y-staggered.
+- **Z-order:** all connectors drawn **before** any rect (so node fills mask the line ends).
+- **Markers:** exactly one `marker-end` per `<line>` / `<path>`. Never `marker-start`.
+- **Labels:** every `primary`, `secondary`, `federated` edge gets a protocol label; footer `auth` edges get a service-function label such as `AUTH` for authentication or `LOGGING` for logging (§9). Use the `arrow-label` role at 8 px and a paper-filled rect mask with 6–10 px clear gap above the stroke. `trigger` edges are unlabelled.
 
 ### 3.3 Footer → zone trunk
 
@@ -278,7 +278,7 @@ Any source, consumer, platform component (node or bar), or footer node accepts a
 
 `C_light` = the same hex lightened ~15% for dark-mode contrast (e.g., `#b85450` → `#d97a78`).
 
-**Rules**:
+**Rules:**
 
 - **Never on focal components.** `focal_accent` always wins — a `color` on a focal component is ignored.
 - **Never on connectors.** If you want a colored edge, pick a different `style` from §3, not a color override.

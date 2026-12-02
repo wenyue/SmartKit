@@ -44,7 +44,7 @@
           "source_path": "skills/engineering/diagnosing-bugs",
           "destination": "skills/diagnosing-bugs",
           "files": {
-            "SKILL.md": "54ad3393c089efdd71d701b52a6ed8468e3c7886d97163306f44274076616954",
+            "SKILL.md": "190aad0ef22c2e6c646307afea2b3638253a39ae84e53fd6916e3a6b9a716d01",
             "agents/openai.yaml": "175da994ec187c1ad6e0e7d759f9913f4f2a10542ac84626d5cab0932af63b7f",
             "assets/icon.svg": "41c0daec81dad52b3b6a9ff068f82da1d4740f3239a023bf6cf61afce615258b",
             "scripts/hitl-loop.template.sh": "35103539fc36873eea36074769ad454f9379d6fc8b2dc0e26ce987fd3bfe5503"
@@ -57,10 +57,6 @@
             {
               "path": "vendor/patches/mattpocock/diagnosing-bugs.evidence.patch",
               "sha256": "6a40daf75abfeafcf2d2e4910faa2a4fd6bb13ffff9d16f7e2827fed62ccc224"
-            },
-            {
-              "path": "vendor/patches/mattpocock/diagnosing-bugs.markdown.patch",
-              "sha256": "a8c03d88ae7d3d81d07253be3a6a81cd39863f9e85da171bedbceeb52b038194"
             }
           ]
         },
@@ -89,9 +85,9 @@
           "source_path": "skills/engineering/triage",
           "destination": "skills/triage",
           "files": {
-            "AGENT-BRIEF.md": "508b123f79c4c72a8ae8a0659f46752a000374f269bf7870140980e9fb0f2434",
-            "OUT-OF-SCOPE.md": "3b7f1d329bf773690009c86684ecd7ed8f02f689f71b55a7245bac7292561d05",
-            "SKILL.md": "8d5ccabb3b380c3ebebc64c145e04050d55cf5db67ccac8e3c2a7736c92f4ea6",
+            "AGENT-BRIEF.md": "7f5f87fed3033df1b06e083c480f3e847b1fbb0647746b8a4c6a50f9f26ef44f",
+            "OUT-OF-SCOPE.md": "1fbf9b432130c6380aa65813b55553cfda150309b27c595e183f8e335b8a190d",
+            "SKILL.md": "349b1b43f337ad3418155c125b4a8231685d78c02e29773123c2c9837a528be1",
             "agents/openai.yaml": "7da371ed83d913e76415cbf968816eeaaece352a6d617079ec6f42f5df34eee1",
             "assets/icon.svg": "5b956757163299194b71608993c0f50ebf2347e9b36f019b5049b6756176e107"
           },
@@ -103,10 +99,6 @@
             {
               "path": "vendor/patches/mattpocock/triage.harness.patch",
               "sha256": "06251ad9d02efa0484a5416a7c962c5410149ef428f1bb1df4c07ec9e132f6c0"
-            },
-            {
-              "path": "vendor/patches/mattpocock/triage.markdown.patch",
-              "sha256": "ba39f3b2d6fdba05fe85d1f346eb766d37a03b25d3c3e0011a1302fcddbff996"
             }
           ]
         },
@@ -115,7 +107,7 @@
           "source_path": "skills/engineering/improve-codebase-architecture",
           "destination": "skills/improve-codebase-architecture",
           "files": {
-            "HTML-REPORT.md": "b083b7ba39af8958d8e8d409242411514990b37a3d33bc8f6f6c17f12e8cb3c9",
+            "HTML-REPORT.md": "b0face240a17600bfbe030a13da74af6232d03a21bf94f651403c747991a7385",
             "SKILL.md": "2da06fe40050fbefbca29e1f3edef83e9ea23fd175dd7f3ace8b27b5cee9acbb",
             "agents/openai.yaml": "95c7c9ec988b09f662a6410ba9d9c955ac9684e66df799a68794737f146f5ff8",
             "assets/icon.svg": "0b7128dba97087ecf8f899b276974020732d1fe308d6915251b908c1a0eb6309"
@@ -128,10 +120,6 @@
             {
               "path": "vendor/patches/mattpocock/improve-codebase-architecture.harness.patch",
               "sha256": "c9cb104be0f41338c7fd7f5620db1b548f2c5feeadd9a749b848e7eb75ff55b9"
-            },
-            {
-              "path": "vendor/patches/mattpocock/improve-codebase-architecture.markdown.patch",
-              "sha256": "3c281fb9964c4e2122ea6ae2c8edef9d29f5ddc69b19991e364c1ee54811b864"
             }
           ]
         },
@@ -147,7 +135,7 @@
             "issue-tracker-github.md": "6fdb3e9b00b7b0b115ecac3b1c00e3790f637f190abf598815368722c0a94692",
             "issue-tracker-gitlab.md": "947602d33a80f98f939fb990995b8f95a3459b114b919c4221d08bd75d7cffe0",
             "issue-tracker-local.md": "7dcda20a2eb4bdc89b95d1143423c0691309921cadae3132e6424f371030506e",
-            "references/project-context.md": "607bc69dfbd1b45e09b901c174108eda9bb8f98dfcb026f4213027ee994a56ac",
+            "references/project-context.md": "474527156ae57eb05b987a0e747fe48037d3f0de0c9222ae1992fc376a952e74",
             "triage-labels.md": "ae512af838c78b8750471c42cd2b20fa32319553e61d84c9a23d171b40ce14aa"
           },
           "patches": [
@@ -158,10 +146,6 @@
             {
               "path": "vendor/patches/mattpocock/setup-matt-pocock-skills.workflow.patch",
               "sha256": "db4b274a75ce6eb9a1569d6397066b2ae0e76f7e1f3178547aa06bc6b869e6d4"
-            },
-            {
-              "path": "vendor/patches/mattpocock/setup-matt-pocock-skills.markdown.patch",
-              "sha256": "d02e339ff22bbe68214bed1f9d56e5695395554f0f7679907dc0af3637f143e2"
             }
           ]
         },
@@ -192,7 +176,7 @@
           "source_path": "skills/engineering/to-spec",
           "destination": "skills/to-spec",
           "files": {
-            "SKILL.md": "61cd8fc0a228ddec1fe965711dd4494e7c8d33e956304cf328ab0aa18e6f017c",
+            "SKILL.md": "8bf50e8e376cfb7463fe00e696169b6fd0f3452f1606d23879fcb6c572b609da",
             "agents/openai.yaml": "25e047bc0fedfa314f7cb2c6fa1c4876e9074b8e79ea27f654507ee143836bea",
             "assets/icon.svg": "70b0c9e694c79da8aa80348cacce9895b9ff6dda6cded15c9a83533c960816c5"
           },
@@ -204,10 +188,6 @@
             {
               "path": "vendor/patches/mattpocock/to-spec.synthesis.patch",
               "sha256": "b409cb296556dbd9ee8214b94407ee630dcaabe12e2af8d9e9f9f9810d6f98d2"
-            },
-            {
-              "path": "vendor/patches/mattpocock/to-spec.markdown.patch",
-              "sha256": "69b677c9e284f886cc73575cd7c4dd72a07df9521d5e03a8ff459a72e5d952e2"
             }
           ]
         },
@@ -216,7 +196,7 @@
           "source_path": "skills/engineering/to-tickets",
           "destination": "skills/to-tickets",
           "files": {
-            "SKILL.md": "056e019bb6cc87aa3e94c134d3f59dcd07e9e6dc74e89c13f0bfe6372710487e",
+            "SKILL.md": "688d909d011ddc7b38d0ddf126acdb9875e6d9b334fc853b329b19f281c90060",
             "agents/openai.yaml": "9ea195cd2821a81d95493c7f8f6c4899c91e250e3eb7be03652e76966bddd828",
             "assets/icon.svg": "397b262968a039696cead44f71ae532029234adda411ede52d76990e1bdddba4"
           },
@@ -228,10 +208,6 @@
             {
               "path": "vendor/patches/mattpocock/to-tickets.tracker.patch",
               "sha256": "b0009a5b3cc6dbdb3de3076386a5d26096f422e0437304a8eeadda9824757bc0"
-            },
-            {
-              "path": "vendor/patches/mattpocock/to-tickets.markdown.patch",
-              "sha256": "5af5484e870377d35aa545ad794668662c0402b62918f56b4c2007de56b6f999"
             }
           ]
         },
@@ -265,7 +241,7 @@
           "destination": "skills/pr",
           "files": {
             "CREDITS.md": "a7a087127665d7298a72280ef6e19c41ad8404523712a788c8dc3ab414bc2497",
-            "SKILL.md": "0234f1c68cf58f687b4cfd9c31274ee9759901ec2291a4a077a5b3c3e12838b5",
+            "SKILL.md": "ab63f1cf78647389edcd386c9427c5dfca27ed2836930c24773ffee834c19bcd",
             "agents/openai.yaml": "7dab489a9c4f43e80a83624bb6cb8b5eeb756e2f868e1b61ef6db9718bedbb4d",
             "assets/background.svg": "5963bc9b3d3c766a896f2b36c756a556dec1dabf198c789edec160c4e39696d4"
           },
@@ -273,10 +249,6 @@
             {
               "path": "vendor/patches/mattpocock/pr.openai.patch",
               "sha256": "1d6d5d9f680e273334842e1c613b71406fe8f485c9268ee62dfa092b8d87b5f3"
-            },
-            {
-              "path": "vendor/patches/mattpocock/pr.markdown.patch",
-              "sha256": "31ea736fb8b20dc90fd2044203e7b87ecdd3ab780c882c417598617eb28d3724"
             }
           ]
         },
@@ -344,7 +316,7 @@
           "destination": "skills/domain-modeling",
           "files": {
             "ADR-FORMAT.md": "46d1e3339fc7359a2f7dd11935a6ad9d9f0f1cceaffab05f5c2c0786892a524f",
-            "GLOSSARY-FORMAT.md": "f0f9d468f1fcfde5bc99847d54e9379a76ae546d967c6980ca395052c54b6fce",
+            "GLOSSARY-FORMAT.md": "a7eaed0b6a2c866704d2a9f471bca9f8d94254a8c06b90d69808901f6031a012",
             "SKILL.md": "7b925d7b1e341a2eeae33ad68a8a8c0ab889a38ddd22a7598e4c240e5a7556a3",
             "agents/openai.yaml": "52164b0649437b2e15bb41fa28712edef85693135924a6e987f6529cf82e0b9d",
             "assets/icon.svg": "1a511c9ef3ddb865a8468539f92813da6c9676c7b21bbe9370c5ca80eb78db55"
@@ -357,10 +329,6 @@
             {
               "path": "vendor/patches/mattpocock/domain-modeling.openai.patch",
               "sha256": "560eb2731a333aa81508a92032f73c53cccb1032a3bb45918e72c4ac969f26ae"
-            },
-            {
-              "path": "vendor/patches/mattpocock/domain-modeling.markdown.patch",
-              "sha256": "eb7e18d8d0b87c0dc081c2034379b0ef13a8b012c3895ed4913ec302ac4f93fa"
             }
           ]
         },
@@ -411,7 +379,7 @@
           "source_path": "skills/engineering/wizard",
           "destination": "skills/wizard",
           "files": {
-            "SKILL.md": "c6957d78584e34061b26f7871a39fd916ae431d378340c6934d284ab5e1e1009",
+            "SKILL.md": "63ba3ea3763987dc67286bfc986e971efb8f39d61ebb05fd59969198830aecf0",
             "agents/openai.yaml": "8c8518a611523c2ba068e4db2569d26b8d1c1c821c9422ff47302b5cb0e32d84",
             "assets/icon.svg": "28d21f0784ea9c07ccb433b6f805bfa0e59834534ecf471735e262f137e1bb70",
             "template.sh": "c2b7817b02a6194848712b526cb7f80061509ed95ec5726c8fd5e6cda8fc510f"
@@ -420,10 +388,6 @@
             {
               "path": "vendor/patches/mattpocock/wizard.openai.patch",
               "sha256": "957c9212476d5827082b5c56b41dca541902bfc9b558f32bd5b37421d0aaa8cf"
-            },
-            {
-              "path": "vendor/patches/mattpocock/wizard.markdown.patch",
-              "sha256": "d5900f85321bcb52f8acd99e40ca4f00bfdabb563051b0ec93f6830c001a5c98"
             }
           ]
         },
@@ -512,7 +476,7 @@
           "source_path": "skills/productivity/to-questionnaire",
           "destination": "skills/to-questionnaire",
           "files": {
-            "SKILL.md": "c73d6774f7c8361055266854edf49cbfe639ae07f83208b42b7d982ac2e8637c",
+            "SKILL.md": "b5eb929842ee0e93d867c5e906d183d350f2f2d149eaeaa86967d94d8eda1d3b",
             "agents/openai.yaml": "f7fdcae2d27b39c104eac7d676becb947486ece5093f36a3d08d76ff273a91fd",
             "assets/icon.svg": "ea76186515a3a81610ef6d99c63a1f2bda37f7a1261dae264145108b63407504"
           },
@@ -520,10 +484,6 @@
             {
               "path": "vendor/patches/mattpocock/to-questionnaire.openai.patch",
               "sha256": "c7109bc65c243a5bbf12aeaba01e152a55ad9db263da1d6ad9e7ccba4160f833"
-            },
-            {
-              "path": "vendor/patches/mattpocock/to-questionnaire.markdown.patch",
-              "sha256": "d1891175d5be13ce65f70edf6a49322f50af3bcc5ba5aeec8e780fc761d2d30e"
             }
           ]
         },
@@ -605,7 +565,7 @@
           "source_path": "skills/ponytail-review",
           "destination": "skills/ponytail-review",
           "files": {
-            "SKILL.md": "99d32f29dace5e08a0cfc4e5fb7a75054438047d890008d26b0ac3139e750d93",
+            "SKILL.md": "9240aaaa2f5c55d7f23c1274cc9f256ada0e3168ce0cbec631b2058ead26887a",
             "agents/openai.yaml": "8fa332bd64108cebf95ace10bb866da9cffcbbb8e4949c8b26ef1a70cc731a7e",
             "assets/icon.svg": "e3b0bf7b14f67c2d3c173743e94b1bccd37aef1582ca2a8ae87084939694110e"
           },
@@ -617,10 +577,6 @@
             {
               "path": "vendor/patches/ponytail/ponytail-review.openai.patch",
               "sha256": "238c57308f1775242d1cea6a26642faab2a8177c2b3d731bc97847bdf1874ff7"
-            },
-            {
-              "path": "vendor/patches/ponytail/ponytail-review.markdown.patch",
-              "sha256": "4dec85b143600ac51215ff78ca9b138239def234f7a0115905e1b48fab84b498"
             }
           ]
         },
@@ -629,7 +585,7 @@
           "source_path": "skills/ponytail-audit",
           "destination": "skills/ponytail-audit",
           "files": {
-            "SKILL.md": "e37bd0830097dadf77637b9ad3d36a8061600cbfa7a3e161e837f3348bba8d85",
+            "SKILL.md": "d65f40dc359265f79de9930eec1e2f44bc889678396624d02d7d14bb4ffc2565",
             "agents/openai.yaml": "133faca2b3fbe28a3c3bfd0aff400364910468f1cb15dc49c32e5c092f7fdeb4",
             "assets/icon.svg": "a0d8701a78a6a65e3c06c6b692648d6b08ce8a33a02b0073b6902a4698ad3b5d"
           },
@@ -641,10 +597,6 @@
             {
               "path": "vendor/patches/ponytail/ponytail-audit.openai.patch",
               "sha256": "af66cc95b5e657ee3af74ed50332055c5bdd62fd4e86be546ae68d4b881d46b1"
-            },
-            {
-              "path": "vendor/patches/ponytail/ponytail-audit.markdown.patch",
-              "sha256": "24d82cda51841ed501d058dd00d1eb792c61a6886d4d86f44556b18f2e7509c1"
             }
           ]
         },
@@ -689,7 +641,7 @@
           "source_path": "skills/diagram-design",
           "destination": "skills/diagram-design",
           "files": {
-            "SKILL.md": "0aa07aee3f1c9a77ef8e9bb6a95f189772103d7a70bdffcedc570a2dbe719162",
+            "SKILL.md": "2bbc80db03451568aa23d811d367731c80dd989d03f9dfcb6cc0a478da8af4fb",
             "agents/openai.yaml": "80f21e45cb2f50fc4d696292df12c138dedc391cf9eca9a2c5c96c2f7807558a",
             "assets/diagram-design.svg": "b4e6bc598240bbc1699c42f0b39f7b782d46d1181a4cc7bf1b22ad5305f4af06",
             "assets/example-architecture-containment-dark.html": "853399a330a541d63d5ca05834bb9f1545364fff61546754190899a49e54d28a",
@@ -912,66 +864,66 @@
             "references/animation.md": "f68388e400f8e11968c7f69ea4c980fe8c01df384b17bddc9e5bf47e6e5eff67",
             "references/doctor.md": "b0b38905019ec2eda92ef41ab5fedfae6adbe02761cab563a16496e0294af926",
             "references/export-registry.md": "6d35bdccf32e7a2f28ebafac75d099451881a3ad9e268798c86acea2c2c66410",
-            "references/export.md": "30d4acd8b1a43dea5bbade89b90cd3b3e2583ffa2ebb59792b03cc63c2f2995a",
+            "references/export.md": "2026cb91559ace006b4aa4f579adf9bd8a634c88c6516a80d0706ab038940f99",
             "references/import-drawio.md": "a94b687bedba5795d3c960e58d014856135cea3cba558967b4c5e8b519c9a69e",
             "references/import-excalidraw.md": "1424beba60d0d206685d45553539b31d58f6942e274f3a8f68718f2742e43da6",
             "references/import-mermaid.md": "41c1e5a5d223c37b45897c331b481249ffbcb1a6d63e75d0e06a9d35bbfd07cc",
-            "references/layout-budget.md": "32692eec19e3293b85cb695fc3c8097796b8272a996c9a3c79e458965596fc1d",
-            "references/onboarding.md": "b5095f806d366d3628ba7647340b1257dce4ee00e5efefcd5ac8b03f489fcc1f",
-            "references/output-spec.md": "5644565b3982b6fa07a08227ebf1c994e6069ec6df09f8a86b4d9d992dffede8",
+            "references/layout-budget.md": "792a1f328bf3ae6e0584b87513afbdb0f7c6dc4c2bafc28a3986af2d16a285d8",
+            "references/onboarding.md": "376f10aade2921918e770859659b12595b20c0a2c97e7d15bf4cceb6779bfa49",
+            "references/output-spec.md": "12dc0eed3514e387328651652604ef4fba1a76bce1823a79f4da2993336d1e69",
             "references/primitive-annotation.md": "c4cab11c4660375856a8bea668922b07932199dc26a695ebcf95c5a23ba03ec5",
             "references/primitive-icons.md": "ea768a2b2f169ff3cd98ed41da9ad3a30ed92374bc2da44a8ba83f1f3d453c43",
             "references/primitive-sketchy.md": "8859f0d70c10f46f59817cb348346e7fb9e1609b70a4a513d297b8c850c866a4",
             "references/primitive-terminal.md": "7b52c2fb229c822a60b0061caa64ae6a68aacd4f1c22a1a98d1d0eaaa2333b55",
             "references/primitives-core.md": "9f61356d3c7814dd8c5adbfc2ecce736d05c64b9ec4dcaf64a53103e3c33e96c",
-            "references/profiles.md": "73abcc7e7bd9a218f5bc90ca617726ef3fe985563a80aa89e3e9fed4e45d0431",
-            "references/semantic-patterns.md": "1128eb8b7aa41c93985c6b00b63cc58b418fcc44d209a0c80d7b03e04b14b305",
-            "references/style-guide.md": "32dbafb0144e9013e41db44e9b6999fcdb0a68dbfdafd0dc2f5e7a1f676f3027",
-            "references/type-architecture-delta.md": "d850faf4a5a4cdbee87eb795e61a5fdfc319f16ccd6ea3a9a6ba6959623c2f4d",
-            "references/type-architecture.md": "3b287e9b43e4d53aaff5bd85ca0bbf0fe8cde439fff56c3f677a3ff8fcd6316a",
-            "references/type-axonometric-plan.md": "d93d27a260d66c70a2b15eaadabff8a9c529452ec73adfa2bcfd5b3c9082b29a",
-            "references/type-bar.md": "ad59d0d40783d57d97c630de3b4fef3c068989911ff89b57adfa7e1279c8e186",
-            "references/type-data-flow.md": "d72f806443827e35a21c1f9b20da2f8bd5511625927278581a724bf8eade80ce",
-            "references/type-db-schema.md": "cc13391f18840f28f04ca3897b7936cfcd08ed17f4fb979683f467e3dcac3add",
-            "references/type-dependency.md": "9688a340c1d79fee31e965b95df3966e04e911844efe54798a11bb6c48fe6be6",
-            "references/type-deployment.md": "2351ccc289bc867e24ce787713799c0a8bf33df1ec3ab5c8cd2ee8d93a13f9e3",
-            "references/type-dp-integration.md": "9bf79f19273364ec2984e81e85426ae7ad129a3dd3b212b17241a8381e3521fc",
-            "references/type-dp-security-matrix.md": "137bed23c4d7d48db2e64a1e06406bc428afc7c5f8ed6b878a6df1c076c0cf25",
-            "references/type-er.md": "c981936d7670f2a1655e776518deb9bd65154bc59715e5a225f36a821b2604d8",
-            "references/type-exploded.md": "8b2cad2598d5ec96e07692ac0e8ac81aa745e1adac61938ce64f8373c1c0fba6",
-            "references/type-fishbone.md": "3e509650ed72561bc981fa26953a7d1f8ac9fa1f574c1f7d0126c50b0ec5fc2e",
-            "references/type-flowchart.md": "33c072b18e99f6cc2fb4d3f5367de35ee11853d3f7019f1e7b179e1fdde65a4d",
-            "references/type-gantt.md": "08aefdc12cdb2fa82957940b39c2b75d4e99b283c16fd505bf072e12edd009ba",
-            "references/type-heatmap.md": "18419bf1d36c3871772e8d12918a0adc2252beb3e90af3705548c1df2f202e0f",
-            "references/type-high-level.md": "cbd3e88702fcb643e5e56a4c03ee8487f73839f9676ad58d18ce7dd9b4a9e5ed",
-            "references/type-it-state.md": "52c8f994fab9cf9bcda21aae640541c8afe08fb11e70a498913af65c405cda02",
-            "references/type-journey.md": "0ba2a64c1c08659f99413955cf81432913ef79c7e54fb1d0d8ab4de8565834cf",
-            "references/type-kanban.md": "83801a6cb1b72e7cdffaf680694d7edb0233535629d75f44c59ce01b9f6e27bc",
-            "references/type-layers.md": "9c417ec50f19798c1f89baa597d97152c5d98516aacb8a5eff2d801fbc495abf",
-            "references/type-line.md": "999953898b3369f2ff9b4e4b7ebfcc55cf6c390fe24bd3b313a22919601d8e07",
-            "references/type-loop.md": "67f7de89991b89e18698a142519fcfffad8d090da5f9944c846c7f538e7e86a8",
-            "references/type-medallion.md": "8fef822a6736eec99d70dc9c33c194186b999d126d28adc9dac32cb11db9d4c7",
-            "references/type-nested.md": "bd329f9ee516983d58830fd04def0e7b33739034ecdb6a2ab63e19cd397b647a",
-            "references/type-org-chart.md": "c296dc0aa9bfbb679baf6fa73c753bd2e2a4f4e99244ada6edaa1a684b9aa414",
-            "references/type-polar.md": "ac4905186572b084910363aa8c3191e876af56f659582f4286946bf592333852",
-            "references/type-process.md": "ab889bd6518febac3e488941f0f0ed1988ba4b980d8db25a55518e14e65098c5",
-            "references/type-pyramid.md": "7d5b9bbbebe1803b01cb052b139519b8f66bdf0a655026ecef8cfdf0c5e51897",
-            "references/type-quadrant.md": "cfe31f5f2f3749c577910dd2984e100053371a636f135a6c9e66c29747a9a6de",
-            "references/type-radar.md": "979dd99095a70815787174f55ab1ea82584fb88b3eeaaba81cbf4f2d3851ee38",
-            "references/type-sankey.md": "fa10ce49608c45ef6ee1cd04124cf6285f922b564f9b808d78b78823738dfcca",
-            "references/type-scatter.md": "6f8d6d944714595b3b96ba866de88cc68de10be50f1de2b63b959878f6712799",
-            "references/type-sequence.md": "c65ee8ef9704562875eab67f8d093b17b60a2fb71316c117af126b5dd4c732af",
-            "references/type-service-blueprint.md": "7e1364d05f5e26b73cd74a128d1dd4cc1e358fed71a709684a6d6c62f5b7091b",
-            "references/type-state.md": "2d8720a6102f0423bbfd82c6a1379ebe4fc0bf08934f85c71af3e3dc9c55f13b",
-            "references/type-story-map.md": "36c1b8689f3ac8f36877aa54aa5ca57afd765b6256ba4402b3e7c7b0ead48ae7",
-            "references/type-swimlane.md": "3dd2698bc1eb14b19f5433fcb159b5331b535472bc5193f0e6e0a84b7832511d",
-            "references/type-timeline.md": "e411d888031f3eae4775afe2b6eb8c5bc9d6b038fcdc1affebc0df2da5375c7b",
-            "references/type-tree.md": "3c50e6382f73af68243e35e66108c44bd351e9f27093d3adcef1f8a008479048",
-            "references/type-treemap.md": "5ab46c0e0987ba8139303e364573dbc8fc1164292c186532e021620b7f1f33d2",
-            "references/type-uml-class.md": "fe8e8e0c4dd1b2e69469d4b19f0256ac03013bb29a2c8f548cba7a1c2dca0cce",
-            "references/type-venn.md": "a556b56b9db6e5469d97adf5d3e64ddb63678d913ad223967139ab8bb31efb80",
-            "references/type-wardley.md": "cd160bb66ad153119ee79dbf322787c800c3a6ab19edfa7fc41ecb65587e0adf",
-            "references/type-waterfall.md": "2ca5951fb5a04aa5c648a0d24d7dfd7fda494a0d87083139a4ec21fa3a35c6ca",
+            "references/profiles.md": "1f0b9f2e4d2c9c21977644c0b4673ae1708517b074a2f2546cf2e9e10e6749c5",
+            "references/semantic-patterns.md": "268e1735853cd717a1c606f7020ba8978135ccd1cd14785d8f0cebc192533ee2",
+            "references/style-guide.md": "4716fa1a4f4d31cf836e0b4363886aa7242657fb48c624e0b34c433179dc6673",
+            "references/type-architecture-delta.md": "e5813f26e1fb924863efe70db36f112e1b9570e47335d7f6fa6e46473136e4e5",
+            "references/type-architecture.md": "28260c9c0a72fe17ddf6eed7b1fff01c04f58f62bbb7147c45372574c9e38eea",
+            "references/type-axonometric-plan.md": "be8ead6d582df5c19fdf611f7540c058f166929293155ab40ddc3ef524232ba6",
+            "references/type-bar.md": "0e4d2c7b1df4b1c7a1c47c27db1d298f810bc73f4eb30186eda9827518d38f5b",
+            "references/type-data-flow.md": "ad1cd8358c9360663200f5100a199e57e43a4e6702982752220ad423127941e8",
+            "references/type-db-schema.md": "91f017b8813cfc63d775809d18659971d0aa5982967af94d47def31690713083",
+            "references/type-dependency.md": "dd76bc521408b1cf0a3f86ee7c9ea93e4ad0650e4855c8f2be2358db7b721a43",
+            "references/type-deployment.md": "296adfee79069e8fd8f9a19012cca731c5cc237990a0274ca1a8a807173c9fec",
+            "references/type-dp-integration.md": "b61924da6c7a8bb1b7b7534607526fd12472364a55f4d4b474b6662bc1171e6e",
+            "references/type-dp-security-matrix.md": "fc84bcd1ed9bff62cfd228b60b6c1b00f9159fc6b7e4abfe5ab919d3b2e902ae",
+            "references/type-er.md": "d1495abeb6f5004bd89fface17d3767ebab71c8450dca195b055e18bf3132c57",
+            "references/type-exploded.md": "785b904ce1a1be806824c97a5719578a2c32c931fb424d0a1a69c4480a527152",
+            "references/type-fishbone.md": "3441d3c73334813bf55cf1d0d96ea1aa4f9e46a60001ba83dfe9442be1745f8b",
+            "references/type-flowchart.md": "c2af5e2b849255ae4859125db7b101b74bfb9b201204725c1e83fac51a98ebab",
+            "references/type-gantt.md": "d7d6b199fd804b417200f2b878f36042cb5d6b025af711c06d3d3e429b0ae6b0",
+            "references/type-heatmap.md": "9ea18de9d461abd8afddef34c7658812ea7f2b22e45fbc3b03caa1099765966a",
+            "references/type-high-level.md": "f9629c9b3dd4b85da3a19c762d0f5fd58213b5e3994ad783b2033f4e83260264",
+            "references/type-it-state.md": "b5c35f1703a53e3ca4196352912898e5ea5f1fce054a40d4a3568629535cd7ec",
+            "references/type-journey.md": "85be7b12d841aec1638d67ad9a599d313a9d42300e35af675a87a0a3e67d9b6f",
+            "references/type-kanban.md": "447a8a231d5bb1e822945a02e8bd4adc219b0791bb0182cab48680fbbd88d045",
+            "references/type-layers.md": "a822afe4e06ffaf9793f5466810e2504c020e6ae3abd0b9e53c6f7b1368f2609",
+            "references/type-line.md": "4194cd47934fcdf04cde40d198ae4fb7195a6ecaec423a72dbe8d9ad7bc86109",
+            "references/type-loop.md": "9ac996dfa83f41064477f10b61b6bdd2b0ceaefa6053b87432554668adf22af6",
+            "references/type-medallion.md": "a1af03521adb53431766a559e05c984ee07871fd3cf495cf63146999f56f6f42",
+            "references/type-nested.md": "c16da375df52f047748c65276f564a1b0d7d2dd420170b92dbf7cdac68981516",
+            "references/type-org-chart.md": "fd64716f3f419f41785c40fbabb96b36cfddcdfd0cc7ee444585f3e2b528f9c9",
+            "references/type-polar.md": "11237fa0be82c3c6e963bc1aaed20283d839c7570dadfd0805e202ea129edba0",
+            "references/type-process.md": "20b525da568fe7caaed014722acb5708e23c4da447a1d82ed2a5eba7ad20ce89",
+            "references/type-pyramid.md": "c21ef0c6f3832eb30f0cd1aef0e0ec72b6758abbb1b8128acf36e81384679714",
+            "references/type-quadrant.md": "eb7d542ddac72e2e1a75cb7ca64ddb67901283859413a133a332137e7fb9e5b1",
+            "references/type-radar.md": "49c66e7921e1fd7575cf879852c41aa86e0db7f98b0c8105e3103202af49f563",
+            "references/type-sankey.md": "874866a0867e56525f11f38a11b442b9c33f02f416b632ee76aced7f3bfc2bb5",
+            "references/type-scatter.md": "d4fbfb1711392abf30d57a8ce7f05ae319617957799e94187fd1b42d522dfad7",
+            "references/type-sequence.md": "e3a109d4983a951ff670346c352529e48619c1e81db1774edfa6f05d3e93f778",
+            "references/type-service-blueprint.md": "ae0475dc5972273d3ff2ab0bf53ae9947e8e35f59decef85f4422459c60c64ca",
+            "references/type-state.md": "9c8ed85762d5bbb3672907bc1664ebf94bcc72850efbacf33d5ee12731053122",
+            "references/type-story-map.md": "0ab4fae3de1f9909e20f27ca30414c5574fd8af583c28e1f55ba2af1b50f51fc",
+            "references/type-swimlane.md": "3557f11a03e5660e4e44e767caba91a4b8c35892d9aa920967b4387708bcf9fb",
+            "references/type-timeline.md": "a6b4ad26c05957835705229579f8c733b32791de9d01f9f268fea8a70228f501",
+            "references/type-tree.md": "60194950ef4e46725d7670d93e405a7d4b9af44bf775c549b8f3ce63ca6ce15c",
+            "references/type-treemap.md": "7c80b1aa7f3fff205ec74261d874971f5bb09324e3cd357d58c0214acdbbf2de",
+            "references/type-uml-class.md": "2940353d4c0afeb25b8d5e830e3408d5fdec3c4c89504739f5d847e064ad12c2",
+            "references/type-venn.md": "7ead49ed70f1b2506beb83e9c84862d7dbc63f1225f0e50ecc6e2b1b4a632b38",
+            "references/type-wardley.md": "4060402f648fa2ec858850f532675f52ac5d5df0b209c9c9450cc3df332114fb",
+            "references/type-waterfall.md": "07db1d30ce52356884b9c7005ad473434c6104257eee0252e3487209e59d0da9",
             "scripts/drawio_extract.py": "72098800fb5893ba620a432275b332901cfdbfa45bcd608c15d055466b25abe6",
             "scripts/excalidraw_extract.py": "10f6a6b999b3b2e8a626774515ba6817df331a6d39d671a4876541262b63697c",
             "scripts/export_png.py": "430ddcc2d39441808bd4217fbdeb944dbb6de0be281782705a81747986d7d348",
@@ -1011,10 +963,6 @@
             {
               "path": "vendor/patches/diagram-design/footer-semantics.patch",
               "sha256": "8d414da02998436034d6514dfbaee30af7a274ebd99a5c1f313eb9c0d0ac6413"
-            },
-            {
-              "path": "vendor/patches/diagram-design/markdown.patch",
-              "sha256": "586174569980cb65e9789ab461082f7d99cff68265ac8b59bc5cf7a6d5dc3906"
             }
           ]
         }
