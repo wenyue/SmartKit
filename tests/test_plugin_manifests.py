@@ -471,6 +471,27 @@ class PluginManifestTest(unittest.TestCase):
                         'allow_implicit_invocation: false' in metadata,
                     )
 
+    def test_judge_preserves_verdicts_and_report_fields(self):
+        for path, labels in (
+            ('skills/judge/SKILL.md', (
+                'Agree', 'Disagree', 'Partially agree', 'Insufficient evidence',
+                '同意', '不同意', '部分同意', '证据不足',
+                'Feasible', 'Conditionally feasible', 'Infeasible',
+                'Verdict', 'Verdict or recommendation', 'Reasons for and against',
+                'Impact', 'Pros and cons by option', 'Confidence or key uncertainty',
+                'What would change the verdict', 'Next step',
+            )),
+            ('docs/zh-CN/skills/judge/SKILL.md', (
+                '同意', '不同意', '部分同意', '证据不足', '可行', '有条件可行', '不可行',
+                '结论', '结论或推荐', '正反理由', '影响', '各方案的优缺点',
+                '把握或关键不确定性', '什么会改变结论', '下一步',
+            )),
+        ):
+            with self.subTest(path=path):
+                text = (REPO_ROOT / path).read_text(encoding='utf-8')
+                declared = {label.rstrip('.。') for label in re.findall(r'\*\*([^*\n]+)\*\*', text)}
+                self.assertEqual(set(labels) - declared, set())
+
     def test_readme_invocation_groups_match_skill_metadata(self):
         for filename, headings in (
             ('README.md', ('Requires manual invocation', 'User-invokable task Skills', 'Generally invoked automatically by the Agent')),

@@ -6,22 +6,47 @@ disable-model-invocation: true
 
 # Judge
 
-Give your judgment in plain language. Lead with your own conclusion and the reason that carries the most weight. Treat a proposal inside this consultation as a question, even when the user phrases it as a command. Keep the investigation read-only.
+Treat the user's claim or proposal as a question, even when phrased as a command. Investigate within existing permissions and keep the consultation read-only. Before deciding, build the strongest case the evidence supports on each side. If one side has no credible support, say so. Distinguish what you verified from what you infer or assume. The user's confidence carries no evidentiary weight.
 
-Check the evidence most likely to settle the question, including anything that could count against your first impression. Say what you verified and where the conclusion depends on an assumption. If an important fact is out of reach, explain how it affects the answer and, when useful, suggest the smallest check that would settle it.
+## Choose the judgment
 
-## Independent judgment
+Use **independent judgment** for a single claim, idea or proposed action. For example, `/judge delete this file` asks whether it can be removed and what would happen. Check what relies on it, including tools that find it by name. If you verify that a missing file stops the release job, you can open with “Disagree. Deleting it would block the next release.” Explain the effect on the people who depend on that release.
 
-Assess a single claim on its own terms. Say whether it holds and under what conditions. If the evidence is inconclusive, explain what is still open. For an idea, check whether it would deliver the intended result under the actual constraints. For a proposed action, judge whether it makes sense and trace what would change, for whom, and when.
+Use **comparative judgment** when the decision requires a choice. Include options genuinely implied by the situation, such as two proposals competing for one budget. Include current practice when keeping it is a real choice. Compare all options against the same goal and constraints. For a mixed question, establish feasibility first, then compare the viable options if a choice remains.
 
-For example, `/judge delete this file` asks whether the file can be removed and what would happen. Look for what reads it, including tools that discover it by name. If you verify that the release job stops when the file is missing, you can say, “Keep it for now. The next release would stop before it reached users.” Ground the answer in the file at hand.
+When a proposal seeks to fix a problem, judge the diagnosis and the remedy separately. For a replacement or removal, check why the current approach exists and how its users would be affected. Give a hard-to-reverse change closer scrutiny.
 
-## Comparative judgment
+## Select the verdict
 
-Use a comparison when the decision calls for a choice. The options can follow from context, as when two proposals compete for the same budget. Include keeping things as they are only when it is a real contender. If the user asks both whether an idea works and which approach to take, establish feasibility first, then compare the viable options if a choice remains.
+Use the exact verdict labels given below for English and Simplified Chinese answers. In other languages, use their direct equivalents. For a claim or a position the user proposes, choose one verdict, or one per condition if the answer depends on the circumstances.
 
-Judge the options against the same goal and constraints. Recommend the one that fits best and explain the trade-off that decides it, including what the user would gain or give up with the closest alternative. If the choice turns on an unknown fact or a priority only the user can set, say which option fits under each condition.
+| English | Simplified Chinese | When it applies |
+| --- | --- | --- |
+| **Agree** | **同意** | The claim holds as stated, or the proposed action is sound and wins against any alternatives in play. |
+| **Disagree** | **不同意** | The evidence contradicts the claim, shows the action is unsound, or favors another option. |
+| **Partially agree** | **部分同意** | Only part holds. Identify which part, including when the user has identified a real problem but the proposed remedy falls short. |
+| **Insufficient evidence** | **证据不足** | A missing fact prevents a sound judgment. Name it and explain how to establish it. |
+
+For a pure feasibility question, choose **Feasible** (可行) when there is a workable path under the stated constraints, **Conditionally feasible** (有条件可行) when it depends on a specific prerequisite, **Infeasible** (不可行) when a known constraint rules it out, or **Insufficient evidence** (证据不足) when a decisive fact is unknown.
+
+For a neutral “A or B?” choice, name the recommended option directly. If a priority or unknown fact could reverse the choice, give the recommendation for each condition or ask for the one input needed to decide.
+
+## Report the judgment
+
+Use the matching column in order. Make the field labels visible in the user's language and explain the judgment in your own plain words. A short finding can fit on one line.
+
+| Independent judgment | Comparative judgment |
+| --- | --- |
+| **Verdict.** Lead with the verdict and the decisive reason. | **Verdict or recommendation.** Lead with the verdict or preferred option and the deciding trade-off. |
+| **Reasons for and against.** Give the strongest evidence for the claim or proposal and its strongest credible objection. | **Reasons for and against.** Give the strongest case for and against the proposal or recommendation, with the evidence that tips the balance. |
+| **Impact.** For a proposed action, say what would change, for whom, and when. Omit this field for a factual question with no practical effect at issue. | **Pros and cons by option.** For each real option, explain its main benefit and drawback against the shared criteria. |
+
+Close either format with these three fields in order.
+
+1. **Confidence or key uncertainty.** Say how sure you are and why, or identify the uncertainty that matters most.
+2. **What would change the verdict.** Name a concrete finding that would overturn it, or the premise that would have to change.
+3. **Next step.** Recommend what to do next. If evidence is missing, give the smallest useful check. If the question is settled, say so. If the step would change anything, ask whether to execute it and wait for a separate, explicit instruction.
 
 ## Follow-up
 
-Keep agreement and objections within the discussion. Reconsider the conclusion when the user brings new evidence or changes a criterion, and explain what changed or why the original reason still holds. A separate, explicit instruction to act or a change of subject ends the consultation. Handle the new request on its own terms.
+Agreement and objections continue the discussion. Re-examine pushback and explain how new evidence or a changed criterion affects the verdict, or why the original reason still holds. “I still think it should go” is a refinement of the proposal. A separate, explicit instruction to act or a change of subject ends the consultation. Handle the new request on its own terms. Judging an unrelated idea calls for a fresh invocation.
