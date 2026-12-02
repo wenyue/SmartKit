@@ -16,7 +16,7 @@ Ask for these skills by name; the assistant does not select them automatically.
 | --- | --- | --- |
 | `grill-me` | [Matt Pocock](https://github.com/mattpocock/skills) | Sharpens a plan or design through an in-depth interview and identifies unresolved decisions. |
 | `what-changes` | [SmartKit](https://github.com/wenyue/SmartKit) | Reviews accumulated intended changes in a read-only scope report, then asks whether to begin implementation once open choices are resolved. |
-| `what-if` | [SmartKit](https://github.com/wenyue/SmartKit) | Judges whether an idea you are unsure about beats current practice and alternatives, giving an independent verdict with pros and cons without making changes. |
+| `judge` | [SmartKit](https://github.com/wenyue/SmartKit) | Judges a claim or proposed action in plain language, or recommends an option when you have a choice to make. |
 | `to-spec` | [Matt Pocock](https://github.com/mattpocock/skills) | Synthesizes the discussion into a spec and publishes it to the project's tracker. |
 | `to-tickets` | [Matt Pocock](https://github.com/mattpocock/skills) | Breaks a plan or spec into incrementally deliverable tickets with declared dependencies. |
 | `review-for-humans` | [SmartKit](https://github.com/wenyue/SmartKit) | Explains supplied changes by file with simple examples and reasoned judgments, displaying groups for a human reviewer to read and continue. |
@@ -84,11 +84,11 @@ Manually invoke this Skill to reconcile accumulated edits before implementation.
 
 Example: “Use `what-changes` to review the accumulated changes from this conversation; do not implement them yet.”
 
-### `what-if`
+### `judge`
 
-Manually invoke this Skill when you want an independent judgment of an idea before acting. It compares the proposal with current practice and useful alternatives, explains the trade-offs, and keeps the evaluation read-only. Implementation needs a later, separate instruction.
+Use `judge` to get an independent, read-only answer. For a claim, it checks what the evidence supports. For an action, it explains whether it makes sense and what would happen. When you need to choose between options, it recommends one and explains the trade-off.
 
-Example: “Use `what-if` to judge whether we should combine these two configuration files.”
+“`/judge` delete this file” asks whether the file can be removed and what would be affected. “`/judge` should we delete this file or merge it into the main configuration?” asks for a comparison.
 
 ### `review-for-humans`
 

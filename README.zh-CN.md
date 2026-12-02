@@ -16,7 +16,7 @@ WenYue SmartKit 是适用于 Codex、Cursor、GitHub Copilot 和 Qoder 的插件
 | --- | --- | --- |
 | `grill-me` | [Matt Pocock](https://github.com/mattpocock/skills) | 通过深入追问梳理计划或设计，找出尚未明确的决定。 |
 | `what-changes` | [SmartKit](https://github.com/wenyue/SmartKit) | 以只读范围报告核对累积的预期修改，待未决选择明确后，再询问是否开始实施。 |
-| `what-if` | [SmartKit](https://github.com/wenyue/SmartKit) | 判断你不确定的想法是否优于当前做法和替代方案，给出带优缺点的独立结论，且不做任何修改。 |
+| `judge` | [SmartKit](https://github.com/wenyue/SmartKit) | 用通俗的话判断一个说法是否成立、一项操作会有什么影响，或几个方案该选哪个。 |
 | `to-spec` | [Matt Pocock](https://github.com/mattpocock/skills) | 将已讨论的内容整理成规格，发布到项目任务跟踪器。 |
 | `to-tickets` | [Matt Pocock](https://github.com/mattpocock/skills) | 将计划或规格拆成可逐步交付的工单，并声明依赖关系。 |
 | `review-for-humans` | [SmartKit](https://github.com/wenyue/SmartKit) | 按文件用简单例子和有依据的评价解释用户提供的修改，分组展示，便于人类 reviewer 阅读并继续审核。 |
@@ -84,11 +84,11 @@ Agent 通常会在工作过程中自行选用这些辅助 Skill。用户也可�
 
 例子：“用 `what-changes` 核对这次对话中累积的修改，暂不实施。”
 
-### `what-if`
+### `judge`
 
-在行动前需要独立判断一个想法时，手动调用。它会比较提议、当前做法和有价值的替代方案，说明利弊，全程只读。实施需要后续单独下达指令。
+手动调用 `judge`，可以得到独立的只读判断。问一个说法，它会核实依据。问一项操作，它会说明是否合适、做了会怎样。需要在几个方案中选择时，它会给出建议并解释取舍。
 
-例子：“用 `what-if` 判断这两个配置文件是否应该合并。”
+“`/judge` 删除这个文件”是在问能不能删、删了会影响什么。“`/judge` 该删掉这个文件，还是把它合并到主配置里？”则需要比较方案。
 
 ### `review-for-humans`
 

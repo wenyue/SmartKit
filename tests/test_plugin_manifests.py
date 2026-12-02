@@ -200,7 +200,7 @@ class PluginManifestTest(unittest.TestCase):
             )
         for name in (
             'maintain-project-config', 'create-worktree', 'implement', 'refactor-code', 'rename-code', 'diagnose-agent-session',
-            'what-changes', 'review-for-humans', 'collect-todos', 'what-if',
+            'what-changes', 'review-for-humans', 'collect-todos', 'judge',
             'finish-worktree',
             'write-rules-and-skills',
             'cross-session-communication',
@@ -643,7 +643,7 @@ class PluginManifestTest(unittest.TestCase):
         custom = {
             'setup-project-agents', 'maintain-project-config', 'create-worktree', 'implement', 'refactor-code', 'rename-code',
             'diagnose-agent-session', 'what-changes', 'review-for-humans', 'collect-todos',
-            'what-if', 'finish-worktree',
+            'judge', 'finish-worktree',
             'write-rules-and-skills',
             'cross-session-communication',
             'rule-code', 'rule-error-handling', 'rule-code-comment',
