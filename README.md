@@ -128,9 +128,9 @@ Examples: “Use `setup-project-agents` to upgrade this repository's agent confi
 
 Ask for this Skill by name to get a diagnosis at any usage level. For another session, give the client and session ID. The report explains the conclusion and compares final-turn and whole-session token usage, tool activity and estimated API-equivalent cost. Missing values appear as `-`.
 
-To enable automatic model review on Codex, Cursor, GitHub Copilot CLI or Qoder, set `SMARTKIT_DIAGNOSTICS_BASE_URL` to an OpenAI-compatible Chat Completions API base (for example, `http://127.0.0.1:11434/v1` or your HTTPS endpoint) and `SMARTKIT_DIAGNOSTICS_MODEL` to its model name. Set `SMARTKIT_DIAGNOSTICS_API_KEY` if the endpoint requires authentication.
+On Codex, Cursor, GitHub Copilot CLI and Qoder, the completion hook requests one follow-up when local counters confirm that a single completed turn exceeded 10 million tokens. The parent asks one native subagent to assess the task summary and recorded counts without using tools, selecting a read-only role when available. If the task is missing, the subagent receives the counts with “task unavailable” and the outcome is inconclusive. Your client may show the delegation.
 
-When local counters confirm that one completed turn exceeded 10 million tokens, the hook asks that model once whether the usage fits the task. The model receives up to 4,000 characters of the user task, aggregate usage and tool counts, with no tools or conversation history. Reasonable usage produces no notice. Missing configuration or insufficient evidence produces a short inconclusive notice. An abnormal verdict triggers the report and a Tokscale lookup, which may scan local usage records, contact pricing endpoints and update its cache. The report is delivered even if pricing fails.
+Reasonable usage produces no diagnostic report. An unavailable subagent, an unidentified task or insufficient evidence produces a short inconclusive notice. Only an abnormal verdict triggers a Tokscale lookup, which may scan local usage records, contact pricing endpoints and update its cache. The diagnostic report follows even if pricing fails.
 
 Example: “Use `diagnose-agent-session` to investigate tool activity and waits in the current Codex turn.”
 

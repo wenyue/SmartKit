@@ -1,23 +1,24 @@
-"""Exercise the native Stop adapters, dispatch, private review, and public delivery together."""
+"""Exercise native Stop continuations, one-use review tickets, and report delivery."""
 
 import io
 import json
 import os
+import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
-import threading
 import unittest
-from contextlib import redirect_stdout
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
 from runtime.session_diagnostics import dispatch
+from session_diagnostics import provider
 
 
 ROOT = Path(__file__).resolve().parents[1]
-GATE = ROOT / 'runtime' / 'session_diagnostics' / 'dispatch.py'
+FINISH = ROOT / 'runtime' / 'session_diagnostics' / 'finish.py'
 RULES = ROOT / 'runtime' / 'rules' / 'dispatch.py'
 CLIENTS = ('codex', 'cursor', 'copilot', 'qoder')
 TASK = 'Reconcile the fictional invoice TEST-PRIVATE-TASK.'
@@ -38,6 +39,19 @@ def usage_row(client):
                 messageCount=2, performance={'totalDurationMs': 3000}, cost=4.25)
 
 
+def shell_result(client, command, signal, session='s1'):
+    if client == 'cursor':
+        return dict(hook_event_name='postToolUse', conversation_id=session, generation_id='continuation',
+                    tool_name='Shell', tool_use_id='review-result', tool_input={'command': command},
+                    tool_output=json.dumps({'exitCode': 0, 'stdout': signal}))
+    if client == 'copilot':
+        return dict(sessionId=session, timestamp=NOW + 1, cwd='/project', toolName='bash',
+                    toolArgs={'command': command}, toolResult={'resultType': 'success', 'textResultForLlm': signal})
+    response = signal if client == 'codex' else {'stdout': signal, 'stderr': ''}
+    return dict(hook_event_name='PostToolUse', session_id=session, tool_name='Bash',
+                tool_use_id='review-result', tool_input={'command': command}, tool_response=response)
+
+
 class SessionGateIntegration(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -54,11 +68,52 @@ class SessionGateIntegration(unittest.TestCase):
         self.addCleanup(env.stop)
 
     def run_event(self, client, payload, event='stop'):
-        output = io.StringIO()
-        with patch.object(sys, 'stdin', io.StringIO(json.dumps(payload))), redirect_stdout(output):
-            self.assertEqual(dispatch.main(['--harness', client, '--event', event]), 0)
-        text = output.getvalue()
-        return json.loads(text) if text else {}
+        output, errors = io.StringIO(), io.StringIO()
+        with patch.object(sys, 'stdin', io.StringIO(json.dumps(payload))), \
+                redirect_stdout(output), redirect_stderr(errors):
+            code = dispatch.main(['--harness', client, '--event', event])
+        if event == 'stop':
+            return self.stop_message(client, code, output.getvalue(), errors.getvalue())
+        self.assertEqual(code, 0)
+        self.assertFalse(errors.getvalue())
+        return json.loads(output.getvalue()) if output.getvalue() else {}
+
+    def stop_message(self, client, code, stdout, stderr):
+        if client == 'qoder' and stderr:
+            self.assertEqual(code, 2)
+            self.assertFalse(stdout)
+            return stderr.strip()
+        self.assertEqual(code, 0, stderr)
+        self.assertFalse(stderr)
+        if not stdout:
+            return ''
+        reply = json.loads(stdout)
+        if client == 'cursor':
+            self.assertEqual(set(reply), {'followup_message'})
+            return reply['followup_message']
+        self.assertIn(client, ('codex', 'copilot'))
+        self.assertEqual(set(reply), {'decision', 'reason'})
+        self.assertEqual(reply['decision'], 'block')
+        return reply['reason']
+
+    def context(self, client, reply):
+        if not reply:
+            return ''
+        if client in ('codex', 'qoder'):
+            self.assertEqual(set(reply), {'hookSpecificOutput'})
+            nested = reply['hookSpecificOutput']
+            self.assertEqual(set(nested), {'hookEventName', 'additionalContext'})
+            self.assertEqual(nested['hookEventName'], 'PostToolUse')
+            return nested['additionalContext']
+        field = 'additional_context' if client == 'cursor' else 'additionalContext'
+        self.assertEqual(set(reply), {field})
+        return reply[field]
+
+    def post_result(self, client, ticket, verdict, reason):
+        command = shlex.join(['python', str(FINISH), ticket, verdict, reason])
+        signal = f'SMARTKIT_REVIEW_RESULT {ticket} {verdict} {reason}\n'
+        event = shell_result(client, command, signal)
+        return self.context(client, self.run_event(client, event, 'tool'))
 
     def native_stop(self, client, total):
         path = self.root / client / 's1.jsonl'
@@ -121,82 +176,202 @@ class SessionGateIntegration(unittest.TestCase):
             self.assertNotIn(marker, json.dumps(reply))
             self.assertNotIn(marker.encode(), state_bytes)
 
+    def handoff(self, message, helper=FINISH):
+        self.assert_private_data_absent(message)
+        self.assertRegex(message.lower(), r'\b(one|once|single|1)\b[^\n.]*?sub-?agent')
+        self.assertRegex(message.lower(), r'read[- ]only')
+        self.assertNotIn('| Metric |', message)
+        records = []
+        for line in message.splitlines():
+            if line.startswith('{') and '"ticket"' in line:
+                records.append(json.loads(line))
+        self.assertEqual(len(records), 1)
+        record = records[0]
+        self.assertEqual(set(record), {'ticket', 'turn_id', 'has_task', 'observations'})
+        self.assertTrue(all(type(value) is int for value in record['observations'].values()))
+        ticket = record['ticket']
+        self.assertRegex(ticket, r'^[0-9a-f]{32}\Z')
+        commands = [line for line in message.splitlines() if str(helper) in line and ticket in line]
+        self.assertEqual(len(commands), 1)
+        command = shlex.split(commands[0].strip('` '))
+        self.assertEqual(command, ['python', str(helper), ticket, 'VERDICT', 'REASON'])
+        return record
+
     def test_exact_threshold_near_miss_and_incomplete_stops_never_review(self):
-        with patch.object(dispatch.reviewer, 'review') as review, patch.object(
-                dispatch.provider, 'acquire_tokscale_evidence') as price:
+        with patch.object(provider, 'acquire_tokscale_evidence') as price:
             for client in CLIENTS:
                 for amount in (LIMIT - 1, LIMIT):
-                    with self.subTest(client=client, amount=amount):
-                        self.assertEqual(self.run_event(client, self.native_stop(client, amount)), {})
+                    with self.subTest(client=client, amount=amount), patch.dict(os.environ, {
+                        'SMARTKIT_DIAGNOSTICS_STATE_DIR': str(self.data / str(amount)),
+                    }):
+                        self.assertFalse(self.run_event(client, self.native_stop(client, amount)))
                 payload = self.native_stop(client, LIMIT + 1)
+                child = dict(payload, agent_id='child-review', agentId='child-review')
+                self.assertFalse(self.run_event(client, child))
                 if client == 'copilot':
                     payload['stopReason'] = 'error'
                 elif client == 'cursor':
                     payload['status'] = 'aborted'
                 else:
                     payload['stop_hook_active'] = True
-                self.assertEqual(self.run_event(client, payload), {})
-        review.assert_not_called()
+                self.assertFalse(self.run_event(client, payload))
         price.assert_not_called()
 
-    def test_abnormal_each_native_contract_gets_the_shared_report_once(self):
+    def test_all_native_stops_issue_one_ticket_and_finish_prices_only_once(self):
         for client in CLIENTS:
             with self.subTest(client=client):
                 result = {'outcome': 'succeeded', 'rows': [usage_row(client)]}
-                with patch.object(dispatch.reviewer, 'review', return_value=('abnormal', 'redundant_work')) as review, \
-                        patch.object(dispatch.provider, 'acquire_tokscale_evidence', return_value=result) as price:
+                with patch.object(provider, 'acquire_tokscale_evidence', return_value=result) as price:
                     payload = self.native_stop(client, LIMIT + 1)
-                    reply = self.run_event(client, payload)
-                    message_key = {'cursor': 'followup_message', 'copilot': 'reason'}.get(client, 'systemMessage')
-                    expected_keys = {message_key, 'decision'} if client == 'copilot' else {message_key}
-                    self.assertEqual(set(reply), expected_keys)
-                    if client == 'copilot':
-                        self.assertEqual(reply['decision'], 'block')
-                    self.assertIn('| Total tokens | 10,000,001 | 16,000,200 |', reply[message_key])
-                    self.assertIn('| Estimated API-equivalent cost (USD) | - | $4.25 |', reply[message_key])
-                    task, facts = review.call_args.args
-                    self.assertEqual(task, TASK)
-                    self.assertEqual(facts['total_tokens'], LIMIT + 1)
-                    self.assertNotIn('turn_id', facts)
-                    self.assertNotIn('signature', json.dumps(facts))
-                    self.assertNotIn(ARGUMENT, json.dumps(facts))
-                    self.assertNotIn(RAW, json.dumps(facts))
-                    self.assertEqual(self.run_event(client, payload), {})
+                    message = self.run_event(client, payload)
+                    self.assertNotIn('diagnose-agent-session', message)
+                    record = self.handoff(message)
+                    ticket = record['ticket']
+                    self.assertEqual(record['turn_id'], 't1')
+                    self.assertTrue(record['has_task'])
+                    observations = record['observations']
+                    self.assertEqual(observations['total_tokens'], LIMIT + 1)
+                    self.assertNotIn('turn_id', observations)
+                    self.assertNotIn('signature', json.dumps(record))
+                    if client != 'qoder':
+                        self.assertEqual(observations['max_identical_failures'], 1)
+                    self.assertFalse(self.run_event(client, payload))
                     if client == 'cursor':
-                        self.assertEqual(self.run_event(client, dict(payload, generation_id='continuation', loop_count=1)), {})
+                        self.assertFalse(self.run_event(client, dict(payload, generation_id='continuation', loop_count=1)))
                         self.assertEqual(dispatch.state.latest('cursor', 's1')['failed_tools'], 1)
-                    review.assert_called_once()
+                    price.assert_not_called()
+                    message = self.post_result(client, ticket, 'abnormal', 'redundant_work')
+                    self.assertIn('| Total tokens | 10,000,001 | 16,000,200 |', message)
+                    self.assertIn('| Estimated API-equivalent cost (USD) | - | $4.25 |', message)
+                    self.assert_private_data_absent(message)
+                    self.assertEqual(self.post_result(client, ticket, 'abnormal', 'redundant_work'), '')
+                    self.assertFalse(self.run_event(client, payload))
                     price.assert_called_once_with(client, 's1', None, None)
-                    self.assert_private_data_absent(reply)
 
-    def test_reasonable_is_silent_and_inconclusive_reports_no_price(self):
-        for client, verdict, reason in (('codex', 'reasonable', 'task_scope'),
-                                        ('qoder', 'inconclusive', 'insufficient_evidence')):
-            with self.subTest(verdict=verdict), patch.object(dispatch.reviewer, 'review',
-                    return_value=(verdict, reason)) as review, patch.object(
-                    dispatch.provider, 'acquire_tokscale_evidence') as price:
-                payload = self.native_stop(client, LIMIT + 1)
-                reply = self.run_event(client, payload)
-                if verdict == 'reasonable':
-                    self.assertEqual(reply, {})
+    def test_reasonable_and_inconclusive_verdicts_skip_pricing(self):
+        samples = (
+            ('codex', 'reasonable', 'task_scope'), ('cursor', 'inconclusive', 'insufficient_evidence'),
+            ('qoder', 'inconclusive', 'reviewer_unavailable'),
+        )
+        with patch.object(provider, 'acquire_tokscale_evidence') as price:
+            for client, verdict, reason in samples:
+                with self.subTest(client=client, reason=reason):
+                    payload = self.native_stop(client, LIMIT + 1)
+                    message = self.run_event(client, payload)
+                    if reason == 'reviewer_unavailable':
+                        self.assertIn('reviewer_unavailable', message)
+                    ticket = self.handoff(message)['ticket']
+                    report = self.post_result(client, ticket, verdict, reason)
+                    if verdict == 'reasonable':
+                        self.assertEqual(report, '')
+                    else:
+                        self.assertIn('inconclusive', report.lower())
+                        self.assertNotIn('$', report)
+                    self.assertEqual(self.post_result(client, ticket, verdict, reason), '')
+            price.assert_not_called()
+
+    def test_only_matching_parent_shell_results_can_consume_the_ticket(self):
+        for client in CLIENTS:
+            with self.subTest(client=client), patch.object(provider, 'acquire_tokscale_evidence') as price:
+                stop = self.native_stop(client, LIMIT + 1)
+                ticket = self.handoff(self.run_event(client, stop))['ticket']
+                command = shlex.join(['python', str(FINISH), ticket, 'abnormal', 'failed_retries'])
+                signal = f'SMARTKIT_REVIEW_RESULT {ticket} abnormal failed_retries\n'
+                child = shell_result(client, command, signal)
+                if client == 'cursor':
+                    child.update(conversation_id='child-review', parent_conversation_id='s1')
                 else:
-                    self.assertIn('inconclusive', reply['systemMessage'].lower())
-                    self.assertNotIn('$', reply['systemMessage'])
-                self.assertEqual(self.run_event(client, payload), {})
-                review.assert_called_once()
+                    child['agentId' if client == 'copilot' else 'agent_id'] = 'child-review'
+                other_client = 'cursor' if client == 'codex' else 'codex'
+                for harness, event in (
+                    (client, child), (client, shell_result(client, command, signal, session='other')),
+                    (other_client, shell_result(other_client, command, signal)),
+                    (client, shell_result(client, command.replace(str(FINISH), '/other/finish.py'), signal)),
+                    (client, shell_result(client, command, RAW)),
+                ):
+                    self.assertFalse(self.run_event(harness, event, 'tool'))
                 price.assert_not_called()
+                report = self.post_result(client, ticket, 'inconclusive', 'insufficient_evidence')
+                self.assertIn('inconclusive', report.lower())
+                self.assert_private_data_absent(report)
+                price.assert_not_called()
+
+    def test_missing_task_does_not_accept_an_abnormal_finding(self):
+        payload = self.native_stop('cursor', LIMIT + 1)
+        Path(payload['transcript_path']).unlink()
+        message = self.run_event('cursor', payload)
+        self.assertRegex(message.lower(), r'child[^.]*task (?:marked )?(?:unavailable|missing)')
+        handoff = self.handoff(message)
+        self.assertFalse(handoff['has_task'])
+        with patch.object(provider, 'acquire_tokscale_evidence') as price:
+            report = self.post_result('cursor', handoff['ticket'], 'abnormal', 'disproportionate_work')
+        self.assertIn('inconclusive', report.lower())
+        self.assertIn('task', report.lower())
+        self.assertNotIn('$', report)
+        price.assert_not_called()
+
+    def test_cursor_foreign_or_child_callback_cannot_redeem_parent_ticket(self):
+        ticket = self.handoff(self.run_event('cursor', self.native_stop('cursor', LIMIT + 1)))['ticket']
+        command = shlex.join(['python', str(FINISH), ticket, 'abnormal', 'failed_retries'])
+        marker = f'SMARTKIT_REVIEW_RESULT {ticket} abnormal failed_retries\n'
+        event = shell_result('cursor', command, marker)
+        with patch.object(provider, 'acquire_tokscale_evidence', return_value={'outcome': 'failed', 'rows': []}) as price:
+            for conflicting in (dict(conversation_id='other', session_id='s1'),
+                                dict(parent_conversation_id='s1'), dict(sessionId='other')):
+                with self.subTest(conflicting=conflicting):
+                    self.assertFalse(self.run_event('cursor', dict(event, **conflicting), 'tool'))
+                    price.assert_not_called()
+            self.assertIn('Abnormal', self.run_event('cursor', event, 'tool')['additional_context'])
+            price.assert_called_once()
+
+    def test_copilot_serialized_arguments_and_vscode_tool_result(self):
+        for variant in ('camelcase', 'vscode'):
+            with self.subTest(variant=variant), patch.dict(os.environ, {
+                'SMARTKIT_DIAGNOSTICS_STATE_DIR': str(self.data / variant),
+            }):
+                handoff = self.run_event('copilot', self.native_stop('copilot', LIMIT + 1))
+                ticket = self.handoff(handoff)['ticket']
+                command = handoff.splitlines()[-1].replace('VERDICT REASON', 'abnormal failed_retries')
+                signal = f'SMARTKIT_REVIEW_RESULT {ticket} abnormal failed_retries\n'
+                if variant == 'camelcase':
+                    event = shell_result('copilot', command, signal)
+                    event['toolArgs'] = json.dumps(event['toolArgs'])
+                    invalid = dict(event, toolArgs='{')
+                else:
+                    event = dict(hook_event_name='PostToolUse', session_id='s1', tool_name='Bash',
+                                 timestamp='2026-01-01T00:00:01Z', cwd='/project', tool_input={'command': command},
+                                 tool_result={'result_type': 'success', 'text_result_for_llm': signal})
+                    invalid = dict(event, tool_result=dict(event['tool_result'], result_type='failure'))
+                result = {'outcome': 'succeeded', 'rows': [usage_row('copilot')]}
+                with patch.object(provider, 'acquire_tokscale_evidence', return_value=result) as price:
+                    self.assertFalse(self.run_event('copilot', invalid, 'tool'))
+                    price.assert_not_called()
+                    report = self.context('copilot', self.run_event('copilot', event, 'tool'))
+                    self.assertIn('| Estimated API-equivalent cost (USD) | - | $4.25 |', report)
+                    self.assertFalse(self.run_event('copilot', event, 'tool'))
+                    price.assert_called_once_with('copilot', 's1', None, None)
+
+    def test_free_text_reason_cannot_enter_the_report_or_trigger_pricing(self):
+        payload = self.native_stop('copilot', LIMIT + 1)
+        ticket = self.handoff(self.run_event('copilot', payload))['ticket']
+        rejected = subprocess.run([sys.executable, str(FINISH), ticket, 'abnormal', RAW], capture_output=True,
+                                  cwd=self.root, text=True, timeout=10)
+        self.assertNotEqual(rejected.returncode, 0)
+        self.assertFalse(rejected.stdout)
+        self.assert_private_data_absent(rejected.stderr)
+        with patch.object(provider, 'acquire_tokscale_evidence') as price:
+            message = self.post_result('copilot', ticket, 'inconclusive', 'insufficient_evidence')
+        self.assertIn('inconclusive', message.lower())
+        self.assert_private_data_absent(message)
+        price.assert_not_called()
 
     def test_delayed_cursor_stop_never_reviews_an_older_task(self):
         older = self.native_stop('cursor', LIMIT + 1)
         newer = dict(older, generation_id='t2', input_tokens=100, output_tokens=2)
         self.run_event('cursor', dict(newer, hook_event_name='beforeSubmitPrompt', prompt='next'), 'prompt')
-        with patch.object(dispatch.reviewer, 'review') as review, patch.object(
-                dispatch.provider, 'acquire_tokscale_evidence') as price:
-            self.assertFalse(self.run_event('cursor', newer))
-            self.assertFalse(self.run_event('cursor', older))
-            self.assertEqual(dispatch.state.latest('cursor', 's1')['total_tokens'], 102)
-            review.assert_not_called()
-            price.assert_not_called()
+        self.assertFalse(self.run_event('cursor', newer))
+        self.assertFalse(self.run_event('cursor', older))
+        self.assertEqual(dispatch.state.latest('cursor', 's1')['total_tokens'], 102)
 
     def test_later_qoder_turn_with_hidden_usage_invalidates_manual_count(self):
         payload = self.native_stop('qoder', 100)
@@ -208,122 +383,89 @@ class SessionGateIntegration(unittest.TestCase):
                 {'sessionId': 's1', 'type': 'assistant', 'message': {'id': 'm2', 'content': 'answer'}},
             ):
                 stream.write(json.dumps(event) + '\n')
-        with patch.object(dispatch.reviewer, 'review') as review:
-            self.assertFalse(self.run_event('qoder', payload))
-            self.assertIsNone(dispatch.state.latest('qoder', 's1'))
-            review.assert_not_called()
+        self.assertFalse(self.run_event('qoder', payload))
+        self.assertIsNone(dispatch.state.latest('qoder', 's1'))
 
     def test_provider_decode_and_cleanup_errors_preserve_once_only_report(self):
         from session_diagnostics import cursor
         payload = self.native_stop('cursor', LIMIT + 1)
         broken = UnicodeDecodeError('utf-8', b'x', 0, 1, 'invalid data')
-        with patch.object(dispatch.reviewer, 'review', return_value=('abnormal', 'redundant_work')) as review, \
-             patch.object(dispatch.provider, 'acquire_tokscale_evidence', side_effect=broken) as price, \
-             patch.object(cursor, 'discard_tools', side_effect=OSError('fixture')):
-            result = self.run_event('cursor', payload)
-            self.assertIn('Tokscale lookup failed', result['followup_message'])
-            self.assertIn('| Estimated API-equivalent cost (USD) | - | - |', result['followup_message'])
+        with patch.object(cursor, 'discard_tools', side_effect=OSError('fixture')):
+            ticket = self.handoff(self.run_event('cursor', payload))['ticket']
+        with patch.object(provider, 'acquire_tokscale_evidence', side_effect=broken) as price:
+            result = self.post_result('cursor', ticket, 'abnormal', 'redundant_work')
+            self.assertIn('Tokscale lookup failed', result)
+            self.assertIn('| Estimated API-equivalent cost (USD) | - | - |', result)
             self.assertFalse(self.run_event('cursor', payload))
+            self.assertFalse(self.post_result('cursor', ticket, 'abnormal', 'redundant_work'))
             self.assert_private_data_absent(result)
-            review.assert_called_once()
             price.assert_called_once()
 
-    def test_existing_cursor_and_copilot_stop_restoration_survives_report(self):
-        for client, key in (('cursor', 'followup_message'), ('copilot', 'reason')):
+    def test_pending_cursor_and_copilot_rule_restoration_survives_handoff(self):
+        for client in ('cursor', 'copilot'):
             with self.subTest(client=client):
                 payload = self.native_stop(client, LIMIT + 1)
                 compact = subprocess.run([sys.executable, str(RULES), '--harness', client, '--event', 'compact'],
                                          input=json.dumps(payload), capture_output=True, text=True, check=True)
                 self.assertFalse(compact.stderr)
-                with patch.object(dispatch.reviewer, 'review', return_value=('inconclusive', 'insufficient_evidence')):
-                    reply = self.run_event(client, payload)
-                self.assertIn('<smartkit-rule-file', reply[key])
-                self.assertIn('diagnosis inconclusive', reply[key])
-                self.assertEqual(self.run_event(client, payload), {})
+                message = self.run_event(client, payload)
+                self.assertIn('<smartkit-rule-file', message)
+                self.handoff(message)
+                self.assertFalse(self.run_event(client, payload))
+
+    def registered_hook(self, installed, env, client, event, payload):
+        hooks = json.loads((installed / 'hooks' / (client + '.json')).read_text(encoding='utf-8'))
+        handlers = hooks['hooks'][event][0]
+        handler = handlers['hooks'][0] if 'hooks' in handlers else handlers
+        if client == 'qoder':
+            command = [handler['command']] + [
+                arg.replace('${QODER_PLUGIN_ROOT}', str(installed)) for arg in handler['args']]
+        else:
+            command = ['sh', '-c', handler.get('bash') or handler['command']]
+        return subprocess.run(command, input=json.dumps(payload), env=env, cwd=self.root,
+                              capture_output=True, text=True, timeout=10)
 
     @unittest.skipIf(os.name == 'nt', 'Exercises the POSIX native launchers')
-    def test_registered_stop_commands_emit_the_native_json_when_review_is_unconfigured(self):
-        names = {'codex': 'Stop', 'cursor': 'stop', 'copilot': 'agentStop', 'qoder': 'Stop'}
-        env = dict(os.environ, PLUGIN_ROOT=str(ROOT), CURSOR_PLUGIN_ROOT=str(ROOT),
-                   CLAUDE_PLUGIN_ROOT=str(ROOT), QODER_PLUGIN_ROOT=str(ROOT),
-                   SMARTKIT_DIAGNOSTICS_BASE_URL='', SMARTKIT_DIAGNOSTICS_MODEL='')
-        for client, event_name in names.items():
+    def test_registered_stop_and_tool_hooks_work_with_read_only_parent_state(self):
+        stop_names = {'codex': 'Stop', 'cursor': 'stop', 'copilot': 'agentStop', 'qoder': 'Stop'}
+        installed = self.root / 'SmartKit plugin'
+        for directory in ('runtime', 'rules', 'hooks'):
+            shutil.copytree(ROOT / directory, installed / directory, ignore=shutil.ignore_patterns('__pycache__'))
+        helper = installed / FINISH.relative_to(ROOT)
+        host_bin = self.root / 'bin'
+        host_bin.mkdir()
+        for name in ('python', 'sh', 'dirname'):
+            (host_bin / name).symlink_to(sys.executable if name == 'python' else shutil.which(name))
+        env = dict(os.environ, PLUGIN_ROOT=str(installed), CURSOR_PLUGIN_ROOT=str(installed),
+                   CLAUDE_PLUGIN_ROOT=str(installed), QODER_PLUGIN_ROOT=str(installed), PATH=str(host_bin))
+        # An ordinary file cannot hold the state database, even when the test runs as root.
+        blocked = self.root / 'inaccessible-user-state'
+        blocked.touch()
+        sandbox = dict(env, SMARTKIT_DIAGNOSTICS_STATE_DIR=str(blocked / 'diagnostics'))
+        for client, stop_name in stop_names.items():
             with self.subTest(client=client):
-                hooks = json.loads((ROOT / 'hooks' / (client + '.json')).read_text(encoding='utf-8'))
-                handlers = hooks['hooks'][event_name][0]
-                handler = handlers['hooks'][0] if 'hooks' in handlers else handlers
-                if client == 'qoder':
-                    command = [handler['command']] + [
-                        arg.replace('${QODER_PLUGIN_ROOT}', str(ROOT)) for arg in handler['args']]
-                else:
-                    # The native clients expand their plugin-root variable in the registered command.
-                    command = ['sh', '-c', handler.get('bash') or handler['command']]
-                payload = self.native_stop(client, LIMIT + 1)
-                finished = subprocess.run(command, env=env, input=json.dumps(payload), capture_output=True,
-                                          text=True, timeout=10, check=True)
-                self.assertFalse(finished.stderr)
-                reply = json.loads(finished.stdout)
-                key = {'cursor': 'followup_message', 'copilot': 'reason'}.get(client, 'systemMessage')
-                self.assertIn('inconclusive', reply[key].lower())
-                self.assert_private_data_absent(reply)
-
-    def test_missing_provider_preserves_abnormal_finding_and_turn_usage(self):
-        with patch.dict(os.environ, PATH=''), patch.object(dispatch.reviewer, 'review',
-                return_value=('abnormal', 'failed_retries')):
-            reply = self.run_event('codex', self.native_stop('codex', LIMIT + 1))
-        message = reply['systemMessage']
-        self.assertIn('Tokscale lookup failed', message)
-        self.assertIn('| Total tokens | 10,000,001 | 10,000,001 |', message)
-        self.assertIn('| Estimated API-equivalent cost (USD) | - | - |', message)
-
-    def test_cli_sends_one_tool_free_request_to_loopback_and_handles_missing_tokscale(self):
-        requests = []
-
-        class Handler(BaseHTTPRequestHandler):
-            def do_POST(self):
-                body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
-                requests.append((self.path, body))
-                response = {'choices': [{'message': {'content': json.dumps(
-                    {'verdict': 'abnormal', 'reason': 'failed_retries'})}}]}
-                self.send_response(200)
-                self.end_headers()
-                self.wfile.write(json.dumps(response).encode())
-
-            def log_message(self, *args):
-                pass
-
-        try:
-            server = HTTPServer(('127.0.0.1', 0), Handler)
-        except PermissionError:
-            self.skipTest('This sandbox prohibits loopback sockets')
-        worker = threading.Thread(target=server.serve_forever, daemon=True)
-        worker.start()
-        try:
-            env = dict(os.environ, SMARTKIT_DIAGNOSTICS_BASE_URL='http://127.0.0.1:%d/v1' % server.server_port,
-                       SMARTKIT_DIAGNOSTICS_MODEL='fixture-model', SMARTKIT_DIAGNOSTICS_API_KEY='', PATH='')
-            payload = self.native_stop('codex', LIMIT + 1)
-            completed = subprocess.run([sys.executable, str(GATE), '--harness', 'codex', '--event', 'stop'],
-                                       env=env, input=json.dumps(payload), capture_output=True, text=True,
-                                       timeout=10, check=True)
-        finally:
-            server.shutdown()
-            server.server_close()
-            worker.join()
-        self.assertFalse(completed.stderr)
-        reply = json.loads(completed.stdout)
-        self.assertIn('Tokscale lookup failed', reply['systemMessage'])
-        self.assertIn('| Estimated API-equivalent cost (USD) | - | - |', reply['systemMessage'])
-        self.assert_private_data_absent(reply)
-        self.assertEqual(len(requests), 1)
-        path, body = requests[0]
-        self.assertEqual(path, '/v1/chat/completions')
-        self.assertEqual(body['model'], 'fixture-model')
-        self.assertFalse(body.get('tools'))
-        user = json.loads(body['messages'][1]['content'])
-        self.assertEqual(user['user_task'], TASK)
-        self.assertEqual(user['observations']['max_identical_failures'], 1)
-        self.assertNotIn(RAW, json.dumps(body))
-        self.assertNotIn(ARGUMENT, json.dumps(body))
+                stop = self.registered_hook(installed, env, client, stop_name, self.native_stop(client, LIMIT + 1))
+                handoff = self.stop_message(client, stop.returncode, stop.stdout, stop.stderr)
+                ticket = self.handoff(handoff, helper)['ticket']
+                command = next(line for line in handoff.splitlines() if str(helper) in line and ticket in line)
+                command = command.replace('VERDICT REASON', 'abnormal failed_retries')
+                signal = subprocess.run(['sh', '-c', command], env=sandbox, cwd=self.root, check=True,
+                                        capture_output=True, text=True, timeout=10)
+                self.assertFalse(signal.stderr)
+                self.assertEqual(signal.stdout, f'SMARTKIT_REVIEW_RESULT {ticket} abnormal failed_retries\n')
+                event = shell_result(client, command, signal.stdout)
+                tool_name = 'postToolUse' if client in ('cursor', 'copilot') else 'PostToolUse'
+                post = self.registered_hook(installed, env, client, tool_name, event)
+                self.assertEqual(post.returncode, 0, post.stderr)
+                self.assertFalse(post.stderr)
+                report = self.context(client, json.loads(post.stdout))
+                self.assertIn('Tokscale lookup failed', report)
+                self.assertIn('| Estimated API-equivalent cost (USD) | - | - |', report)
+                self.assert_private_data_absent(report)
+                replay = self.registered_hook(installed, env, client, tool_name, event)
+                self.assertEqual(replay.returncode, 0, replay.stderr)
+                self.assertFalse(replay.stdout)
+                self.assertFalse(replay.stderr)
 
 
 if __name__ == '__main__':

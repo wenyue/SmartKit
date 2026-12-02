@@ -1,10 +1,12 @@
 """Check hook ordering at the shared, persistent manual-report boundary."""
 
 import os
+import sqlite3
 import sys
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from pathlib import Path
 from threading import Barrier
 from unittest.mock import patch
@@ -82,17 +84,108 @@ class SnapshotOrderTest(unittest.TestCase):
         self.assertIs(state.remember('qoder', 'chat', self.counts('a', 100)), False)
         self.assertEqual(state.latest('qoder', 'chat'), self.counts('b', 10))
 
-    def test_concurrent_receipts_keep_the_order_and_only_one_model_claim(self):
+    def test_concurrent_receipts_keep_the_order_and_issue_and_redeem_a_single_ticket(self):
         barrier = Barrier(4)
+        expected = {'turn_id': 'original', 'total_tokens': 10_000_001, 'captured_at': '2026-01-01T00:00:00Z'}
 
         def stop(position):
             barrier.wait()
             state.remember('copilot', 'chat', self.counts(str(position), position), order=position)
-            return state.claim('copilot', 'chat', 'same-paid-review')
+            return state.prepare_review('copilot', 'chat', 'original', expected, has_task=True, chinese=False)
 
         with ThreadPoolExecutor(max_workers=4) as workers:
-            self.assertEqual(sum(workers.map(stop, (3, 1, 2, 4))), 1)
+            tickets = [item for item in workers.map(stop, (3, 1, 2, 4)) if item is not None]
+            self.assertEqual(len(tickets), 1)
+            self.assertRegex(tickets[0], r'^[0-9a-f]{32}$')
+
+            def redeem(_):
+                barrier.wait()
+                return state.take_review(tickets[0], client='copilot', session_id='chat')
+
+            results = [item for item in workers.map(redeem, range(4)) if item is not None]
+        self.assertEqual(results, [dict(client='copilot', session_id='chat', counts=expected,
+                                        has_task=True, chinese=False)])
+        self.assertIsNone(state.prepare_review('copilot', 'chat', 'original', expected, has_task=True, chinese=False))
         self.assertEqual(state.latest('copilot', 'chat'), self.counts('4', 4))
+
+    def test_pending_and_receipt_expiry_have_separate_boundaries(self):
+        counts = {'turn_id': 'a', 'total_tokens': 10_000_001}
+
+        def issue():
+            return state.prepare_review('codex', 'chat', 'a', counts, has_task=False, chinese=True)
+
+        with patch.object(state.time, 'time', return_value=100):
+            ticket = issue()
+        with patch.object(state.time, 'time', return_value=100 + 86400):
+            self.assertIsNone(state.take_review(ticket, client='codex', session_id='chat'))
+            self.assertIsNone(issue())
+        with patch.object(state.time, 'time', return_value=100 + 30 * 86400):
+            renewed = issue()
+            self.assertIsNotNone(renewed)
+            self.assertNotEqual(renewed, ticket)
+
+    def test_ticket_survives_a_later_turn_without_capturing_private_evidence(self):
+        counts = {'turn_id': 'a', 'total_tokens': 10_000_002, 'tools': ['PRIVATE-TOOL'],
+                  'user_task': 'PRIVATE-PROMPT', 'verdict': 'PRIVATE-VERDICT'}
+        ticket = state.prepare_review('cursor', 'chat', 'a', counts, has_task=True, chinese=True)
+        counts['total_tokens'] = 1
+        state.remember('cursor', 'chat', self.counts('b', 20), order=3)
+        db_bytes = (state.state_root() / 'turns.sqlite3').read_bytes()
+        self.assertNotIn(b'PRIVATE-', db_bytes)
+        self.assertNotIn(ticket.encode(), db_bytes)
+        self.assertEqual(state.take_review(ticket, client='cursor', session_id='chat'), {
+            'client': 'cursor', 'session_id': 'chat', 'has_task': True, 'chinese': True,
+            'counts': {'turn_id': 'a', 'total_tokens': 10_000_002},
+        })
+        self.assertIsNone(state.take_review(ticket, client='cursor', session_id='chat'))
+
+    def test_wrong_native_session_and_client_cannot_burn_a_valid_ticket(self):
+        ticket = state.prepare_review('codex', 'root-chat', 'a', {'total_tokens': 10_000_007},
+                                      has_task=True, chinese=False)
+        for client, session in (('codex', 'child-chat'), ('codex', 'ROOT-chat'),
+                                ('cursor', 'root-chat'), ('unknown', 'root-chat')):
+            with self.subTest(client=client, session=session):
+                self.assertIsNone(state.take_review(ticket, client=client, session_id=session))
+        result = state.take_review(ticket, client='codex', session_id='root-chat')
+        self.assertEqual(result['counts']['total_tokens'], 10_000_007)
+        self.assertIsNone(state.take_review(ticket, client='codex', session_id='root-chat'))
+
+    def test_malformed_identifiers_are_rejected_before_state_io(self):
+        with patch.object(state, 'state_root', side_effect=AssertionError('unexpected state access')):
+            for ticket, client, session in (('bad', 'codex', 'chat'), ('a' * 32, None, 'chat'),
+                                            ('a' * 32, 'codex', '../chat'), ('a' * 32, 'cursor', '')):
+                self.assertIsNone(state.take_review(ticket, client=client, session_id=session))
+
+    def test_unknown_and_malformed_tickets_and_pre_ticket_schema(self):
+        for ticket in (None, 'invalid', 'A' * 32, 'a' * 32):
+            self.assertIsNone(state.take_review(ticket, client='qoder', session_id='chat'))
+        self.assertFalse(state.state_root().exists())
+        state.state_root().mkdir()
+        database = state.state_root() / 'turns.sqlite3'
+        with closing(sqlite3.connect(database)) as db, db:
+            db.execute('CREATE TABLE reports (id TEXT PRIMARY KEY, seen INTEGER)')
+            db.execute('INSERT INTO reports VALUES (?, ?)', (state._key('qoder', 'chat', 'old'), 200))
+        with patch.object(state.time, 'time', return_value=201):
+            self.assertIsNone(state.take_review('a' * 32, client='qoder', session_id='chat'))
+            self.assertIsNone(state.prepare_review('qoder', 'chat', 'old', {'total_tokens': 123},
+                                                   has_task=True, chinese=False))
+            ticket = state.prepare_review('qoder', 'chat', 'new', {'total_tokens': 456},
+                                          has_task=False, chinese=False)
+            self.assertEqual(state.take_review(ticket, client='qoder', session_id='chat')['counts'],
+                             {'turn_id': 'new', 'total_tokens': 456})
+
+    def test_malformed_frozen_record_is_consumed_without_returning_pricing_inputs(self):
+        state.remember('cursor', 'chat', self.counts('a', 10))
+        database = state.state_root() / 'turns.sqlite3'
+        with closing(sqlite3.connect(database)) as db:
+            self.assertIsNone(db.execute("SELECT 1 FROM sqlite_master WHERE name='pending_reviews'").fetchone())
+        ticket = state.prepare_review('cursor', 'chat', 'b', {'total_tokens': 10_000_001},
+                                      has_task=False, chinese=False)
+        with closing(sqlite3.connect(database)) as db, db:
+            db.execute("UPDATE pending_reviews SET data='invalid frozen data'")
+        self.assertIsNone(state.take_review(ticket, client='cursor', session_id='chat'))
+        with closing(sqlite3.connect(database)) as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM pending_reviews').fetchone()[0], 0)
 
     def test_cursor_successful_dispatch_without_command_status_is_still_completed(self):
         event = dict(conversation_id='chat', generation_id='turn', hook_event_name='postToolUse',

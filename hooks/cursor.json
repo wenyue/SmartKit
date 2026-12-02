@@ -36,7 +36,8 @@
     "postToolUse": [
       {
         "name": "smartkit diagnostic tool outcome",
-        "command": "\"${CURSOR_PLUGIN_ROOT}/runtime/session_diagnostics/dispatch.cmd\" --harness cursor --event tool"
+        "command": "\"${CURSOR_PLUGIN_ROOT}/runtime/session_diagnostics/dispatch.cmd\" --harness cursor --event tool",
+        "timeout": 150
       }
     ],
     "postToolUseFailure": [

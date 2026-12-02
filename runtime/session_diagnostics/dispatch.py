@@ -8,29 +8,16 @@ from collections import Counter
 import importlib
 import json
 import os
+import shlex
 import sqlite3
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from session_diagnostics import provider, report, reviewer, state
+from session_diagnostics import provider, report, state, finish
 
 
 THRESHOLD = 10_000_000
-MESSAGES = {
-    'review_not_configured': ('The read-only review endpoint and model must be configured.',
-                              '需要先配置只读评审模型及其端点。'),
-    'review_unavailable': ('The reviewer did not return a usable decision.', '本次未取得有效的模型评审结果。'),
-    'missing_task': ('The triggering user task could not be attributed to this turn.', '无法将用户任务准确归属到这一轮。'),
-    'insufficient_evidence': ('The available observations cannot establish whether this usage was reasonable.',
-                              '现有记录不足以判断这次消耗是否合理。'),
-    'failed_retries': ('The reviewer identified repeated failed attempts in relation to the task.',
-                       '评审结合本轮任务，发现重复失败的尝试造成了额外消耗。'),
-    'redundant_work': ('The reviewer identified repeated work beyond what the task required.',
-                       '评审发现本轮重复执行了超出任务所需的工作。'),
-    'disproportionate_work': ('The reviewer judged the observed work disproportionate to the assignment.',
-                              '评审认为，本轮任务范围不足以解释实际消耗。'),
-}
 
 
 def _chinese():
@@ -65,37 +52,99 @@ def _observations(evidence, counts):
     return facts
 
 
-def _diagnose(client, task, evidence, counts, chinese):
-    facts = _observations(evidence, counts)
-    if task and any('\u4e00' <= char <= '\u9fff' for char in task):
-        chinese = True
-    verdict, reason = reviewer.review(task, facts)
-    if verdict == 'reasonable':
+def _handoff(client, adapter, payload, evidence, counts):
+    # Read the instructions and evidence before reserving the one-time native continuation.
+    prompt = (Path(__file__).parent / 'prompts' / 'review.md').read_text(encoding='utf-8').strip()
+    task = adapter.task_context(payload, evidence['turn_id'])
+    chinese = _chinese() or bool(task and any('\u4e00' <= char <= '\u9fff' for char in task))
+    ticket = state.prepare_review(client, evidence['session_id'], evidence['turn_id'], counts,
+                                  has_task=bool(task), chinese=chinese)
+    if not ticket:
         return ''
-    explanation = MESSAGES[reason][int(chinese)]
-    if verdict == 'inconclusive':
-        return (f"末轮消耗 {counts['total_tokens']:,} token，诊断证据不足。" if chinese else
-                f"Turn diagnosis inconclusive ({counts['total_tokens']:,} tokens). ") + explanation
+    packet = {'ticket': ticket, 'turn_id': evidence['turn_id'], 'has_task': bool(task),
+              'observations': _observations(evidence, counts)}
+    command = _command(ticket, 'VERDICT', 'REASON')
+    return prompt + '\n\n' + json.dumps(packet, ensure_ascii=True) + '\n\n' + command
 
-    try:
-        result = provider.acquire_tokscale_evidence(client, evidence['session_id'], None, None)
-        session = report.session_counts(result['rows'])
-    except (provider.UsageError, OSError, ValueError, OverflowError, RecursionError):
-        result = {'rows': [], 'outcome': 'failed'}
-        session = {}
-    if not session and 'session_tokens' in counts:
-        session['total_tokens'] = counts['session_tokens']
-    if 'completed_tools' in counts and 'failed_tools' in counts:
-        completed, failed = counts['completed_tools'], counts['failed_tools']
-        explanation += (f' 已观察到 {completed:,} 次完成的工具调用，其中 {failed:,} 次失败。' if chinese else
-                        f' Of {completed:,} observed completed tool calls, {failed:,} failed.')
-    if not result['rows']:
-        if result['outcome'] == 'failed':
-            explanation += ' Tokscale 取价失败。' if chinese else ' The Tokscale lookup failed.'
+
+def _command(ticket, verdict, reason):
+    helper = str(Path(__file__).resolve().with_name('finish.py'))
+    quoted = "'" + helper.replace("'", "''") + "'" if os.name == 'nt' else shlex.quote(helper)
+    return f'python {quoted} {ticket} {verdict} {reason}'
+
+
+def _submitted_verdict(client, payload):
+    if any(payload.get(key) for key in ('agent_id', 'agentId', 'agent_type', 'parent_conversation_id',
+                                        'parent_agent_id', 'parentAgentId', 'parentToolCallId', 'parent_tool_use_id')):
+        return None
+    event = payload.get('hook_event_name', payload.get('hookEventName'))
+    if event not in (None, 'PostToolUse', 'postToolUse'):
+        return None
+    name = payload.get('tool_name', payload.get('toolName'))
+    if name not in ('Bash', 'Shell', 'bash', 'powershell', 'exec_command'):
+        return None
+    arguments = payload.get('tool_input', payload.get('toolArgs'))
+    if client == 'copilot' and isinstance(arguments, str):
+        try:
+            arguments = json.loads(arguments)
+        except ValueError:
+            return None
+    if not isinstance(arguments, dict):
+        return None
+    command = arguments.get('command', arguments.get('cmd'))
+    if not isinstance(command, str) or 'finish.py' not in command:
+        return None
+    parts = command.strip().rsplit(' ', 3)
+    if len(parts) != 4:
+        return None
+    _, ticket, verdict, reason = parts
+    if (len(ticket) != 32 or reason not in finish.REASONS.get(verdict, ())
+            or command.strip() != _command(ticket, verdict, reason)):
+        return None
+    result = payload.get('tool_response', payload.get('tool_output', payload.get('toolResult', payload.get('tool_result'))))
+    if client == 'cursor' and isinstance(result, str):
+        try:
+            result = json.loads(result)
+        except ValueError:
+            return None
+    if isinstance(result, dict):
+        status = result.get('resultType', result.get('result_type', 'success'))
+        if result.get('exitCode', 0) != 0 or status != 'success':
+            return None
+        if client == 'copilot':
+            result = result.get('textResultForLlm', result.get('text_result_for_llm'))
         else:
-            explanation += ' Tokscale 没有可归属到该会话的费用。' if chinese else ' Tokscale returned no matching session cost.'
-    title = '本轮 token 消耗异常。' if chinese else 'Abnormal token use in the completed turn.'
-    return report.render(counts, session, title, explanation, chinese=chinese)
+            result = result.get('stdout', result.get('output'))
+    marker = f'SMARTKIT_REVIEW_RESULT {ticket} {verdict} {reason}'
+    if not isinstance(result, str) or marker not in result.splitlines():
+        return None
+    return ticket, verdict, reason
+
+
+def _post_tool(client, payload):
+    verdict = _submitted_verdict(client, payload)
+    if verdict is None:
+        if client == 'cursor':
+            from session_diagnostics import cursor
+            cursor.record_tool(payload)
+        return {}
+    if client == 'cursor':
+        session_id = payload.get('conversation_id')
+    elif client == 'copilot':
+        session_id = payload.get('sessionId', payload.get('session_id'))
+    else:
+        session_id = payload.get('session_id')
+    if not session_id or any(payload[key] != session_id for key in ('session_id', 'sessionId', 'conversation_id')
+                             if key in payload):
+        return {}
+    message = finish.complete(*verdict, client=client, session_id=session_id)
+    if not message:
+        return {}
+    if client == 'copilot':
+        return {'additionalContext': message}
+    if client == 'cursor':
+        return {'additional_context': message}
+    return {'hookSpecificOutput': {'hookEventName': 'PostToolUse', 'additionalContext': message}}
 
 
 def check_stop(client, payload):
@@ -120,34 +169,23 @@ def check_stop(client, payload):
             state.remember(client, session_id, None, turn_id=turn_id, order=order)
         return ''
     counts = report.counters(evidence)
-    key = (client, evidence['session_id'], evidence['turn_id'])
     if client != 'codex':
         if state.remember(client, evidence['session_id'], counts, order=order) is False:
             return ''
-    message = ''
-    if counts['total_tokens'] > THRESHOLD:
-        # Freeze context before the winning Stop can clean up the turn's prompt binding.
-        task = adapter.task_context(payload, evidence['turn_id'])
-        if state.claim(*key):
-            message = _diagnose(client, task, evidence, counts, _chinese())
-    return message
+    if counts['total_tokens'] <= THRESHOLD:
+        return ''
+    return _handoff(client, adapter, payload, evidence, counts)
 
 
 def deliver(client, message, restoration):
     if not message:
         return restoration
-    if client in ('codex', 'qoder'):
-        return {'systemMessage': message}
-    # These two Stop APIs expose reports through a single continuation.
-    # Preserve a pending Rule restoration in the same response.
     field = 'followup_message' if client == 'cursor' else 'reason'
-    parts = [restoration[field]] if restoration.get(field) else []
-    parts.append('Present the following completed session diagnostic in the user’s language. '
-                 'Do not run the diagnosis again.\n\n' + message)
-    reply = {field: '\n\n'.join(parts)}
-    if client == 'copilot':
-        reply['decision'] = 'block'
-    return reply
+    combined = restoration.get(field, '')
+    combined = combined + '\n\n' + message if combined else message
+    if client == 'cursor':
+        return {field: combined}
+    return {'decision': 'block', field: combined}
 
 
 def main(argv=None):
@@ -160,16 +198,18 @@ def main(argv=None):
         payload = json.load(sys.stdin)
         if not isinstance(payload, dict):
             return 0
-        if args.event != 'stop':
+        if args.event == 'tool':
+            reply = _post_tool(args.harness, payload)
+            if reply:
+                print(json.dumps(reply, ensure_ascii=True))
+            return 0
+        if args.event == 'prompt':
             if args.harness == 'cursor':
                 from session_diagnostics import cursor
-                if args.event == 'tool':
-                    cursor.record_tool(payload)
-                else:
-                    try:
-                        cursor.record_prompt(payload)
-                    finally:
-                        print(json.dumps({'continue': True}))
+                try:
+                    cursor.record_prompt(payload)
+                finally:
+                    print(json.dumps({'continue': True}))
             return 0
         if args.harness in ('copilot', 'cursor'):
             from rules.dispatch import RuleConfigError, delivery, plugin_root
@@ -191,6 +231,10 @@ def main(argv=None):
     except (OSError, ValueError, RecursionError, sqlite3.Error):
         # An optional diagnostic must not expose private decoder errors or lose Rule delivery.
         message = ''
+    if args.harness == 'qoder' and message:
+        # Qoder CLI injects stderr as a continuation on Stop exit 2.
+        print(message, file=sys.stderr)
+        return 2
     reply = deliver(args.harness, message, restore)
     if reply:
         print(json.dumps(reply, ensure_ascii=True))
