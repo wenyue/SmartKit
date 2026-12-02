@@ -1,6 +1,6 @@
 ---
 name: diagnose-agent-session
-description: Diagnose suspected abnormal token use, cost, or execution in one current or completed agent session.
+description: Diagnose suspected abnormal token use, cost, or execution in one current or completed agent session, including when a turn clearly overruns its task or an uninterrupted run exceeds two hours.
 ---
 
 # Diagnose Agent Session
@@ -17,6 +17,8 @@ Resolve the client and session together. Supported clients are `codex`, `cursor`
 
 Choose `turn`, `session` or `both`. Use `both` when the question spans turn and session, their comparison can resolve material causal uncertainty, or the request gives no basis for a narrower choice.
 
+For an automatic duration check, carry forward the triggering turn and elapsed time. For Codex, request `both` for the turn and whole-session usage needed to price each scope. For Cursor and Copilot CLI, only whole-session usage can be acquired.
+
 Within the acquired scope, analyze only capabilities material to the question, including those needed to distinguish a material alternative cause. Expand the analysis when an observation exposes new material uncertainty, rather than because another metric is available.
 
 `turn` means the final recorded turn of the selected Codex session's immutable snapshot: its latest user-message boundary through its last event. For a diagnosis of the current live session, this is the invoking turn as recorded; for a completed session, it is the final recorded turn. There is no interface for selecting an earlier historical turn.
@@ -26,7 +28,7 @@ Within the acquired scope, analyze only capabilities material to the question, i
 | Codex | `turn`, `session` or `both`, with local-log turn and behavior evidence and whole-session Tokscale evidence when requested. |
 | Cursor or GitHub Copilot CLI | Whole-session Tokscale evidence. A `turn` request stops before acquisition; `both` acquires session evidence and marks the turn unsupported. Neither client has behavior integration in this wrapper. |
 
-Stop before acquisition for a missing, partial or unsupported identity, an invalid session ID, or a request for another historical turn. State the exact prerequisite without changing the requested identity or presenting whole-session evidence as turn evidence.
+Stop before acquisition for a missing, partial or unsupported identity, an invalid session ID, or a request for another historical turn. This includes a triggering turn displaced by a later user message. State the exact prerequisite. A separately authorized whole-session request can still supply session context.
 
 ## 2. Establish authority for this acquisition
 
@@ -37,6 +39,8 @@ Before each attempt that requests session evidence, confirm authority for that i
 - Scan the selected client's records in the requested date window, or its available local history when reliable bounds are unavailable, to select the exact session and read existing Tokscale identity state.
 - Access the pricing or provider endpoints used by the installed build.
 - Read or write only the Tokscale-owned config and cache directories that build resolves on this host.
+
+Automatic invocation grants no access to the log or provider. If an automatic Codex check has authority for the exact local-log read alone, acquire `turn` before asking for provider permission so a reply cannot displace the triggering turn. Record the whole-session provider price as uncollected. If the user later authorizes session evidence for that pair, make a separate `session` acquisition. Retain the original turn observations and both cutoffs, since the later session total can include intervening activity. If the required access is missing, identify it before acquisition.
 
 A previous diagnosis grant is not continuing authority. The wrapper performs no login, sync, credential change, installation, telemetry configuration or remediation. Missing authentication or prior telemetry is a separate prerequisite; obtain separate authorization before an affected rerun or any work to supply it.
 
@@ -50,7 +54,7 @@ Resolve the directory of the loaded `SKILL.md` as `<skill-root>`. The CLI can be
 python "<skill-root>/scripts/timing.py" diagnose --help
 ```
 
-Generate 32 fresh random bytes and encode them as exactly 64 lowercase hexadecimal characters. Pass this acquisition ID to the owned wrapper once, with the selected scope and identity:
+Generate 32 fresh random bytes for each authorized attempt and encode them as exactly 64 lowercase hexadecimal characters. Run one duration check for a triggering turn even when both conditions apply. Keep the diagnosis itself outside automatic re-entry. Pass this acquisition ID to the owned wrapper once, with the selected scope and identity:
 
 ```text
 python "<skill-root>/scripts/timing.py" diagnose --scope both --client "<client>" --session-id "<id>" --acquisition-id "<64-lowercase-hex>"
@@ -64,7 +68,7 @@ The profile copies the exact local log before recording its cutoff and then read
 
 ### Tokscale observations
 
-Record the resolved Tokscale executable path and version, provider start/end, supported effect contract and validated JSON schema. Accept grouped client/session/model rows for the exact pair. Codex alone may use the single `rollout-{session-id}` alias; exact and aliased rows together are ambiguous and fail attribution. An incompatible schema is a provider failure, not a reason to guess a version. Provider stdout and stderr remain withheld.
+Record the resolved Tokscale executable path and version, provider start/end, supported effect contract and validated JSON schema. Accept grouped client/session/model rows for the exact pair. For Codex, match the requested ID or a complete rollout filename stem, either `rollout-{session-id}` or `rollout-YYYY-MM-DDTHH-MM-SS-{session-id}`. Multiple models may share one ID form. If distinct ID forms match the same request, attribution fails as ambiguous. An incompatible schema is a provider failure, not a reason to guess a version. Provider stdout and stderr remain withheld.
 
 The Codex and Tokscale acquisitions do not form an atomic snapshot. Keep their immutable observations, intervals, effects and failures distinct even when the wrapper presents them in one report. If a source is unavailable or fails, retain supported partial evidence instead of trying another telemetry command. If the wrapper itself cannot run, report that failed step and the exact missing capability; do not invent an equivalent acquisition route.
 
@@ -80,7 +84,7 @@ For each selected capability, use exactly one wrapper state and its source-speci
 
 The exposed capabilities cover session usage, whole-session model activity and cost, current-turn usage, current-turn model activity and cost, tool calls, incomplete calls, subagent lifecycle, agent coordination and waits. Selection follows the diagnostic question and its material causal dependencies. Give each selected behavior capability its `turn` or `session` identity; at `both` scope, keep separate records wherever both matter.
 
-This package has no owned turn-bounded model-activity or cost provider. If either capability matters, state that unsupported limitation. A rerun cannot supply it without a future accepted contract that provides an owned source and invocation path.
+The wrapper has no turn-bounded model-activity or cost provider. Keep those capability states unchanged when calculating a separate rate-card quote.
 
 Preserve facts, inferences, uncertainty and unavailable or failed coverage separately for every selected capability. A source failure may coexist with useful observations from another source or unaffected capability. For noncritical gaps, narrow the analysis to supported evidence and name what remains untested. Do not broaden acquisition or declare every capability failed merely to make the report uniform.
 
@@ -98,7 +102,15 @@ An unknown lifecycle kind fails that capability alone. Tool-output envelopes can
 
 An incomplete call has a supported start without a matching completion in the captured evidence. It is not automatically a stuck call. Waits, timeouts, repeated calls and incomplete calls need task context before supporting a cause. Summed durations can overlap elapsed time, lifecycle counts are observed lower bounds, and child-session tokens need a stable child mapping before attribution.
 
-Compare reliable observations with the task and applicable concurrency limits. Direct knowledge of the current turn may inform the interpretation as an explicit inference. Token, call, cost and duration volume is descriptive; there is no fixed abnormal threshold. Label every monetary value `estimated API-equivalent cost`, never a bill.
+Compare reliable observations with the task and applicable concurrency limits. Direct knowledge of the current turn may inform the interpretation as an explicit inference. Token, call, cost and duration volume is descriptive; there is no fixed abnormal threshold.
+
+### Price the observed usage
+
+Price each acquired scope independently. Use the verified Tokscale whole-session estimate in USD when available. A separate rate-card estimate requires observed token buckets and a tariff attributable to the same scope. For a live turn, use the snapshot cutoff. A whole-session amount or cache share cannot be apportioned to a turn. Leave omitted scopes uncollected.
+
+Name a model only when evidence identifies it for the reported scope. A client name, configured default, whole-session model row or pricing example cannot establish which model ran a particular turn. Use an official rate card matching the evidenced model, tier and pricing conditions, or applicable rates supplied by the user. Leave an unidentified model or unattributable cost unknown. Only if the user explicitly requests an illustrative comparison, give a separate reference quote naming its assumed model, tier and rate source. A public lookup needs only public tariff information.
+
+Multiply each non-overlapping token bucket by its matching rate and divide by the rate's token unit. Codex already separates uncached input, cache reads, cache writes, visible output and reasoning. When reasoning is billed at the output rate, price visible output plus reasoning once. Apply any distinct cache-write rate to writes. Carry partial coverage into the quote. If a nonzero bucket lacks a matching rate or a mixed tariff lacks a token breakdown, mark that price unavailable and retain the specific gap. A quote never changes the provider result or establishes an actual charge.
 
 ## 5. Reach one conclusion within the evidence boundary
 
@@ -112,18 +124,30 @@ Choose exactly one conclusion at the narrowest scope supported by the evidence:
 
 Whole-session usage alone cannot establish behavior health. Missing behavior evidence cannot support a healthy-behavior conclusion. Likewise, an acquisition timeout is evidence about acquisition until task-relevant observations support a claim about the session itself.
 
-## 6. Report the diagnosis and supported recovery needs
+## 6. Give the conclusion, its basis and the figures
 
-Return one structured report in this order:
+Lead with one plain-language conclusion from §5, scoped to the question. Follow with two or three short sentences explaining which observations support it, what they suggest about the work and which material gap limits the finding. For example, a failed session-ID match can leave the price unknown while readable records still establish partial token counts. Describe the matching failure actually observed. A missing row alone cannot locate the defect.
 
-1. Client/session identity, requested and selected scope, actual boundaries, harness profile, and every used source's interval and effect contract.
-2. Selected capabilities with their scope, state, and reason; relevant usage and estimated API-equivalent cost; material observations and causal inferences; and uncertainty or failed evidence.
-3. Exactly one conclusion and the untested surfaces that limit it.
+Close with one compact table in the user's language. Use plain labels without emoji throughout the report. Keep model evidence for pricing and show model names only when the user asks about them or requests an illustrative model comparison. Keep the columns for the requested scopes and the rows relevant to the question.
 
-Include the resolved provider executable and version when attempted or when its identity affects interpretation or recovery.
+| Metric | Final recorded turn | Whole session |
+| --- | --- | --- |
+| Total tokens | <count> | <count> |
+| Uncached input | <count> | <count> |
+| Cache reads (% of input) | <count and share> | <count and share> |
+| Output including reasoning | <count> | <count> |
+| Tool calls completed (of which failed) | <completed (failed)> | <completed (failed)> |
+| Estimated API-equivalent cost | <amount, currency and basis or `-`> | <amount, currency and basis or gap> |
 
-Derive actionable recovery prerequisites only from a requested source the wrapper attempted and an observed failure or missing prerequisite. Unsupported, unrequested or noncritical capabilities create no provider recovery action. For example, an observed provider execution/schema failure concerns that installed provider; it does not establish a need to log in, sync or configure telemetry. Retain the exact client/session pair and source boundary for any authorized rerun.
+Include a cache-write row when writes contribute to the total. Use all input tokens, including cache reads and writes, as the denominator for cache-read share. Mark readable counts and estimates affected by failed validation as “partial, validation failed” beside the value. In either report format, show a missing final-turn cost as a single ASCII hyphen (`-`). For other missing values, give a short reason such as “not collected,” “unsupported” or “no matching row.” Use zero only for measured zero. If acquisition stopped before any measurements, give the conclusion and missing prerequisite without an empty table.
 
-State each fact once, where it helps the reader decide what follows, rather than repeating it as a problem, limitation and recovery step. A pre-wrapper stop or wrapper failure still uses this structure wherever evidence permits, naming the missing prerequisite and failed step.
+Keep elapsed time out of the default report. When answering a timing question, distinguish session span from evidenced uninterrupted execution. Retain source intervals, effects and capability states for detailed follow-up.
 
-The diagnosis is complete when identity and scope are explicit, every selected capability has one state, reliable partial evidence is retained, source boundaries remain distinct, private content is absent and the conclusion respects coverage without implying that untested behavior was examined.
+### Two-line usage reference
+
+Use this format only when the user explicitly asks for a quick usage and price reference. Fill it with final-turn tokens and the two independently attributed costs, using the same conventions for partial and missing values. Localize the labels and units.
+
+```text
+末轮 204.27 万 token
+末轮费用 - ｜ 整段费用 $21.17
+```

@@ -3248,6 +3248,42 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
         self.assertEqual(duplicate['collection']['outcome'], 'failed')
         self.assertIn('duplicate rows', duplicate['collection']['cause'])
 
+    def test_timestamped_codex_groups_supply_only_the_requested_models_and_cost(self):
+        session_id = 'session.main'
+        stem = 'rollout-2026-07-21T11-00-00-' + session_id
+        first = dict(self.usage_row(), sessionId=stem)
+        second = dict(first, model='another-model', cost=0.50)
+        entries = [
+            first, second,
+            dict(first, sessionId=stem.replace('session.main', 'sessionXmain')),
+            dict(first, sessionId=stem + '-other'),
+            dict(first, sessionId='rollout-bad-timestamp-' + session_id),
+        ]
+        runner = mock.Mock(return_value=self.timing.subprocess.CompletedProcess(
+            [], 0, stdout=json.dumps({'entries': entries}), stderr=''
+        ))
+        rows = self.timing.capture_tokscale_snapshot(
+            'codex', None, None, runner, session_id=session_id, executable='/tools/tokscale'
+        )
+        usage = self.timing.build_session_usage(
+            'codex', session_id, self.captured_at, tokscale_rows=rows
+        )
+        self.assertEqual(rows, [first, second])
+        self.assertEqual(usage['totals']['cost'], 0.75)
+        self.assertEqual(usage['source'], 'tokscale')
+        for client in ('cursor', 'copilot'):
+            with self.subTest(client=client):
+                self.assertFalse(self.timing.session_id_matches(client, stem, session_id))
+
+        for other_form in (session_id, 'rollout-' + session_id, stem.replace('T11', 'T12')):
+            with self.subTest(other_form=other_form):
+                ambiguous = self.timing.build_session_usage(
+                    'codex', session_id, self.captured_at,
+                    tokscale_rows=[first, dict(second, sessionId=other_form)],
+                    codex_home=self.codex_home,
+                )
+                self.assertIn('attribution is ambiguous', ambiguous['collection']['cause'])
+
     def test_tokscale_acquisition_fails_ambiguous_codex_aliases(self):
         exact = self.usage_row()
         alias = dict(exact)

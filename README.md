@@ -158,6 +158,8 @@ Example: “Use `write-rules-and-skills` to write a project Rule requiring verif
 
 Use this Skill to investigate abnormal token usage, tool activity, waits, or incomplete calls in one agent session. Name the client and session for another session; the current Codex session can be inferred when both are omitted. Codex supports turn and session evidence; Cursor and Copilot CLI support whole-session usage evidence. The report distinguishes observations from missing evidence and labels cost as an estimate; whole-session acquisition requires authorization for the provider's record scanning, network, and cache access.
 
+The Agent also invokes this Skill when a turn clearly takes longer than its goal warrants or when uninterrupted work exceeds two hours. The report opens with a conclusion and a brief explanation, then compares usage, tool activity and estimated API-equivalent costs for the final turn and the whole session. Ask for a two-line summary to see just token usage and estimated costs.
+
 Example: “Use `diagnose-agent-session` to investigate tool activity and waits in the current Codex turn.”
 
 ## Third-party Skills and tools

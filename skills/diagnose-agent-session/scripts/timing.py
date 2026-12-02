@@ -42,6 +42,10 @@ PROFILE_LABELS = {
 }
 SESSION_ID_LITERAL = r'[A-Za-z0-9._:\-]+'
 SESSION_ID_PATTERN = re.compile(SESSION_ID_LITERAL)
+CODEX_TIMESTAMPED_ROLLOUT = re.compile(
+    r'rollout-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-'
+    rf'(?P<session_id>{SESSION_ID_LITERAL})'
+)
 ACQUISITION_ID_LITERAL = r'[a-f0-9]{64}'
 ACQUISITION_ID_PATTERN = re.compile(ACQUISITION_ID_LITERAL)
 TOKSCALE_EFFECTS = (
@@ -129,10 +133,16 @@ def _duration_milliseconds(start: datetime, end: datetime) -> int:
 
 
 def session_id_matches(client: str, candidate: str, requested: str) -> bool:
+    """Tokscale's Codex group ID can be the local rollout filename stem."""
     client = validate_client(client)
     if candidate == requested:
         return True
-    return client == 'codex' and candidate == f'rollout-{requested}'
+    if client != 'codex':
+        return False
+    if candidate == f'rollout-{requested}':
+        return True
+    rollout = CODEX_TIMESTAMPED_ROLLOUT.fullmatch(candidate)
+    return rollout is not None and rollout['session_id'] == requested
 
 
 def _tokscale_session_id(row: dict[str, Any]) -> str:
@@ -175,7 +185,7 @@ def _matching_tokscale_rows(
         matching.append(row)
     if len(aliases) > 1:
         raise UsageError(
-            'Tokscale returned both exact and normalized Codex session aliases; '
+            'Tokscale returned multiple ID forms for the same Codex session; '
             'attribution is ambiguous.'
         )
     return matching
@@ -614,24 +624,13 @@ def detect_current_session(
 
 
 def _codex_log_paths(codex_home: Path, session_id: str) -> list[Path]:
-    timestamped_name = re.compile(
-        r'^rollout-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-'
-        + re.escape(session_id)
-        + r'$'
-    )
-
-    def matches(path: Path) -> bool:
-        return path.stem in (session_id, f'rollout-{session_id}') or bool(
-            timestamped_name.fullmatch(path.stem)
-        )
-
     paths = []
     for root in (codex_home / 'sessions', codex_home / 'archived_sessions'):
         if root.is_dir():
             paths.extend(
                 path
                 for path in root.rglob('*.jsonl')
-                if matches(path)
+                if session_id_matches('codex', path.stem, session_id)
             )
     return sorted(set(paths))
 

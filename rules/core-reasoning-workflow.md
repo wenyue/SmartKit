@@ -80,6 +80,15 @@ Run supported independent read-only operations concurrently. Sequence state chan
 
 Preserve long-running operations and their output. A timeout, bounded wait, or lost control channel does not establish completion. When uncertain, inspect the original operation and its saved output. Retry only after confirming it ended and repetition is safe; claim process-backed success only from authoritative final status.
 
+### Diagnose a long-running turn
+
+On clients supported by the bundled `smartkit:diagnose-agent-session` Skill, use a reliable turn-start timestamp or note the time when work begins. Check time spent working at ordinary opportunities, including when a long operation returns and before finishing. Count observed task execution, including running tools. Exclude pauses for user input and idle gaps. Invoke the Skill when either condition holds.
+
+- Total time spent working in this turn, across all periods of activity, clearly exceeds what its goal reasonably requires, even within two hours.
+- A single uninterrupted period of work in this turn exceeds two hours, even when that duration was expected. A pause or idle gap breaks continuity. Session age alone cannot establish it.
+
+Request token usage and estimated API-equivalent cost for the work that triggered the check. Follow the Skill's scope and authorization requirements, report what the available evidence supports, and continue the original task. Diagnose the same episode once, even when both conditions hold. A diagnosis cannot trigger itself.
+
 ## Change course when evidence requires it
 
 Pause an affected action when its prerequisite or consequential choice remains open, or its method has a substantive flaw, lacks necessary justification, or carries serious or difficult-to-recover risk. Reversibility or an instruction to start cannot supply missing evidence or readiness. Explain the concern and next useful step.
