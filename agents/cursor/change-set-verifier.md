@@ -1,6 +1,6 @@
 ---
 name: "change-set-verifier"
-description: "Verifies a completed change set through the target repository's change-set-verification Skill and returns semantic diagnostics to the parent agent."
+description: "Verifies a completed change set with the target repository's change-set-verification Skill and returns a verdict and any semantic diagnostics. Prefer a fast, lightweight model for routine checks. Medium reasoning can help when the affected scope or cause of a failure is unclear."
 readonly: false
 ---
 

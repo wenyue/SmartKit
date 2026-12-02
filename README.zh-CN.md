@@ -21,6 +21,7 @@ WenYue SmartKit 是适用于 Codex、Cursor、GitHub Copilot 和 Qoder 的插件
 | `to-tickets` | [Matt Pocock](https://github.com/mattpocock/skills) | 将计划或规格拆成可逐步交付的工单，并声明依赖关系。 |
 | `review-for-humans` | [SmartKit](https://github.com/wenyue/SmartKit) | 按文件用简单例子和有依据的评价解释用户提供的修改，分组展示，便于人类 reviewer 阅读并继续审核。 |
 | `collect-todos` | [SmartKit](https://github.com/wenyue/SmartKit) | 将暂缓任务保存到项目配置的任务跟踪器，并报告收集了哪些待办；需要记录旁支任务并继续当前主任务时使用。 |
+| `write-agent` | [SmartKit](https://github.com/wenyue/SmartKit) | 创建或修改具名 Agent，写明什么时候委派给它，以及它应该返回什么结果。 |
 | `handoff` | [Matt Pocock](https://github.com/mattpocock/skills) | 将当前对话整理成交接文档，供另一个 Agent 或后续会话继续工作。 |
 | `retro` | [Matt Pocock](https://github.com/mattpocock/skills) | 复盘编码会话，提出 Agent 工作环境改进建议。 |
 | `ask-matt` | [Matt Pocock](https://github.com/mattpocock/skills) | 根据当前情况推荐适合的 Skill 或工作流；不知道该选哪个时使用。 |
@@ -104,6 +105,12 @@ Agent 通常会在工作过程中自行选用这些辅助 Skill。用户也可�
 需要将选定的暂缓任务保存到项目声明的任务跟踪器，再回到主任务时，手动调用。它会检查已有记录，报告经验证的链接。先配置项目的任务跟踪器；缺少配置时，Skill 不会自行改用其他存储位置。
 
 例子：“用 `collect-todos` 记录刚才讨论的缓存清理，留待以后处理，然后继续修复登录问题。”
+
+### `write-agent`
+
+说明要创建的角色及准备委派给它的任务。如果已有 Skill 定义了工作流程，告诉它使用哪个 Skill。
+
+“用 `write-agent` 创建一个验证 Agent，调用项目已有的验证 Skill。常规检查优先用轻量模型。”
 
 ### `setup-project-agents`
 
