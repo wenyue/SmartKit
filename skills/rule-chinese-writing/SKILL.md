@@ -5,17 +5,9 @@ description: Use when drafting, revising, translating into, or reviewing Chinese
 
 # Chinese Writing
 
-Write for the person who will read the Chinese. Match their locale, vocabulary, and purpose. In a revision or translation, preserve the facts, actors, scope, conditions, exceptions, and degree of certainty or obligation. Rearrange clauses when that makes the same relationship easier to follow.
-
-## Say what happens
-
-Use the words a colleague would use to describe the action or result. Name the actor when ownership matters, put a condition beside the action it controls, and replace abstract nouns with the verb they stand for. For example, if a service retries only on timeout and has a three-retry limit, “服务仅在超时后重试，最多重试三次。” preserves both constraints. “服务会自动重试三次。” promises three retries and drops the condition.
-
-Lead with what the reader needs to know or do. Omit opening pleasantries, repeated conclusions, and assurances that add no information. Keep an established voice or a useful detail when editing another author's work.
-
 ## Choose terms by their use
 
-Use the project's glossary and the names readers actually see in the product. For a concept in ordinary prose, prefer its established Chinese term for that audience. Keep an industry abbreviation such as API or SDK when readers know the concept by that name. Keep a product name in its approved form, including an official Chinese name where applicable. Add the original term on first mention when readers need it for lookup or to distinguish two meanings.
+Use the project's glossary and the names readers actually see in the product. For a concept in ordinary prose, prefer the Chinese term established for the intended audience and locale. Keep an industry abbreviation such as API or SDK when readers know the concept by that name. Keep a product name in its approved form, including an official Chinese name where applicable. Add the original term on first mention when readers need it for lookup or to distinguish two meanings.
 
 Keep commands, code, API keys, paths, and other values that readers must type, copy, or match exactly as written. A sentence can use both forms for different jobs. In “将重试次数写入 `retry_count`。”, the concept has a Chinese name and the field keeps its exact spelling. Likewise, use a button's approved label when naming it and ordinary Chinese when explaining its effect.
 
