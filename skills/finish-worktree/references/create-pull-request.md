@@ -14,4 +14,4 @@ Refresh local and remote refs before publication. A moved base needs a fresh che
 
 After rejection, interruption or a missing response, inspect remote refs and PR state before retrying. Push and PR creation can succeed independently. Preserve a successful publication in the report even if PR creation fails, and retain the source and remote ref for continuation.
 
-Verify the remote and PR heads equal the accepted OID, with the intended repository, base, head ref, open state, metadata and URL. Retain what review and future updates need. Report the PR and any remaining work; worktree cleanup must preserve that ability to continue.
+Verify the remote and PR heads equal the accepted OID, with the intended repository, base, head ref, open state, metadata and URL. Report the PR URL, published commit and source worktree path so the next review change can continue there.

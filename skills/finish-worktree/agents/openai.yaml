@@ -1,6 +1,6 @@
 interface:
   display_name: "Finish Worktree"
-  short_description: "完成工作树的保留、发布、整合、转移或明确授权的丢弃。"
+  short_description: "交接工作树中的修改，提交审查或合并到指定的本地分支。"
   icon_small: "./assets/icon.svg"
   icon_large: "./assets/icon.svg"
   brand_color: "#15803D"

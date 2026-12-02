@@ -1,44 +1,30 @@
 ---
 name: finish-worktree
-description: Finish work in an isolated linked Git worktree, cleaning it up after completion or retaining it for unfinished work or a concrete continuing use.
+description: Hand off work from a linked Git worktree when edits are ready for review, a pull request, or an authorized local merge.
 ---
 
 # Finish Worktree
 
-Finish by verifying the chosen destination or retention state and leaving any remaining work easy to resume. The implementation workflow owns content, checks and review; the issue tracker's owner decides when to close records. A PR or transfer hands work off without proving that it was integrated.
+Finish the current round by reporting where the work stands or delivering it to the user's chosen destination. The implementation workflow owns the content, checks and review. The issue tracker's owner decides when to close records.
 
-## Choose the outcome
+## Choose the handoff
 
-Confirm the source's physical path, Git worktree registration, repository, branch and HEAD against the intended task. Establish its scope, local changes and any unfinished earlier operation. Reuse an existing choice and authorization; ask when the destination or a consequential choice is missing. Read the selected route before changing state:
+Match the work to its repository, registered worktree path, branch and HEAD. Check the task scope, local changes and any interrupted operation. When the request ends at completing edits, report the state a reviewer or a later session needs: the worktree path, branch and commit, relevant uncommitted changes, verification results and outstanding work. Leave the checkout available for the next round.
 
-| Outcome | When to use it |
+When delivery is requested, reuse the agreed destination and authorization. Ask if a consequential choice is still open. Read the applicable route before changing state:
+
+| Route | Verified outcome |
 | --- | --- |
-| Keep for later | Retain unfinished work or a worktree needed for a concrete continuing use. Follow the guidance below. |
-| [Create a pull request](references/create-pull-request.md) | Publish the accepted commits and hand them off for review. |
-| [Merge locally](references/merge-local.md) | Deliver to an authorized local branch by fast-forward. |
-| [Return for review](references/return-for-review.md) | Combine task changes with a checkout's working files while preserving its HEAD and complete index. |
-| [Explicit discard](references/discard.md) | Remove work whose actual loss the user has authorized. |
+| [Create a pull request](references/create-pull-request.md) | The intended open PR points at the accepted commit and is available for review and further changes. |
+| [Merge locally](references/merge-local.md) | The authorized local target contains the accepted result. |
+| [Return for review](references/return-for-review.md) | The target working files contain the combined changes, with its HEAD and complete index preserved for user review. |
 
-A blocked route does not authorize a different outcome. Preserve commits unless the user explicitly requests consolidation or project policy requires it.
+Publication, local integration and requested consolidation require [History Preparation](references/history.md). Preserve commits unless the user requests consolidation or project policy requires it. A working-file transfer requires formal review only where the project or caller requires it.
 
-Publication, local integration and requested consolidation require [History Preparation](references/history.md). Keeping, transferring and discarding do not otherwise require formal review; independent project and caller requirements still apply.
+## Verify and report the result
 
-To **keep for later**, require unfinished work or a concrete continuing use; a possible future need alone is insufficient. Leave files, indexes and refs untouched. Explicitly tell the user the worktree path, branch, HEAD, why it remains, and the next use or action that will allow cleanup. Refresh that account if concurrent work changes it. There is no need to clean or review work merely to keep it. Retaining the residue of an earlier failed operation does not make that operation successful.
+Immediately before a write, refresh the identity, refs, files and host state it depends on. Coordinate writers and stop the affected operation if those facts change. Reuse still-valid checks. Return changed content to the implementation workflow for applicable checks and review.
 
-## Handle changes and interrupted operations
+After a failure or missing response, inspect the actual result before retrying. For example, if the push succeeded and PR creation failed, resume with the PR. Continue only the unfinished part of the selected route under its existing authorization. If an effect cannot be established or an essential capability is unavailable, preserve the working state and recovery evidence and report what would allow continuation.
 
-Immediately before a write, refresh the identities, refs, files or host state it depends on. Coordinate writers and stop the affected operation when those facts change. Reuse immutable evidence and valid checks; changes to previously accepted content go back to the implementation workflow for the applicable checks and review. If an essential capability is unavailable, retain the work and report what is needed to continue.
-
-After a failure or missing response, inspect what the original operation actually did before retrying. Continue only the unfinished work whose preconditions and authorization still hold. For example, a successful push followed by failed PR creation needs PR recovery; delivered work followed by failed cleanup needs cleanup alone. If the effect cannot be established, keep the uncertainty visible and retain the state needed to resolve it. For an interrupted file transfer, keep the source and external backups while inspecting the partial result under its route.
-
-## Clean up and report
-
-Remove a task-owned worktree by default once the task is complete and required results and evidence are safely preserved outside it. Apply the retention conditions above when work or a concrete continuing use remains. Routine cleanup needs no further confirmation when these conditions are met and the content inventory establishes that removal loses no protected work.
-
-Before removal, inventory staged, unstaged, untracked and ignored contents. Preserve user work, unique evidence and shared outputs; a clean Git status alone does not establish that removal is safe. Disposable dependency caches and reproducible outputs need not be retained. Treat uncertain ownership or loss as unfinished cleanup: retain the worktree and tell the user what must be resolved. If removal would abandon work or lose contents needing explicit loss authority, follow [Explicit Discard](references/discard.md). Use the creating host's removal interface for host-created worktrees.
-
-Before deleting a branch, establish that no worktree uses it. Delete owned branch and recovery refs only when their removal is authorized, using their expected old OIDs. Observe each removal before proceeding; partial cleanup does not undo a verified handoff or delivery. Transfer backups and sources have the stricter acceptance condition in their route.
-
-Report the selected outcome and its verified evidence: relevant paths, branches/commits or PR URL, checks, retained work, and next action. Keep completed actions distinct from failure or uncertainty. For example, “delivered to main; source cleanup failed” calls for cleanup, not another integration.
-
-Finish when the selected result is verified and every remaining item is safely removed or deliberately retained with enough information to continue.
+Report the verified destination and evidence for the route taken, including the source path and commit, target branch or PR URL, checks and any pending review, acceptance or recovery action. An open PR and a working-file transfer are handoffs for review. Report integration only when verified at the target.

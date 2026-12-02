@@ -32,4 +32,4 @@ Use an owned message file and ordinary commit hooks. If the staged diff is empty
 
 Only after those checks, move the original branch using `git update-ref <original-branch-ref> <candidate-oid> <old-oid>`, then switch back to it and verify branch, HEAD/tree and clean state. A changed branch rejects the update instead of replacing someone else's work.
 
-On any failure or interruption, inspect HEAD, branch, index and working files before continuing; retain the candidate, backup ref and message for manual recovery. Do not reset or retry blindly. Remove recovery items only under the entry's cleanup conditions.
+On any failure or interruption, inspect HEAD, branch, index and working files before continuing; retain the candidate, backup ref and message for manual recovery. Report their identities and locations so the next attempt can resume from the observed state.
