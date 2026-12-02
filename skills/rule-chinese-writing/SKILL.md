@@ -1,11 +1,15 @@
 ---
 name: rule-chinese-writing
-description: Use when drafting, revising, translating into, or reviewing Chinese prose, including replies and documentation, or designing Markdown templates for both English and Chinese, even when drafting the English source first.
+description: Use when drafting, revising, translating into, or reviewing Chinese prose, including replies and documentation. Also use for Markdown templates shared by English and Chinese, even when drafting the English source first, and for Markdown labels or emphasis in any language.
 ---
 
 # Chinese Writing
 
 Write for the person who will read the Chinese. Match their locale, vocabulary, and purpose. In a revision or translation, preserve the facts, actors, scope, conditions, exceptions, and degree of certainty or obligation. Rearrange clauses when that makes the same relationship easier to follow.
+
+## Format Markdown labels and emphasis in any language
+
+For Markdown with no Chinese prose or planned Chinese output, only this section applies. In Markdown prose and examples, bold only the words carrying the emphasis. When a label introduces an explanation, emphasize only the label and place its colon outside the bold span. Match the punctuation and spacing to the output language, as in `**Label**: Text` or `**标签**：正文`. If the emphasis fails to render, rephrase the passage.
 
 ## Say what happens
 
@@ -29,7 +33,7 @@ Use the target locale's quotation marks and parentheses. Preserve punctuation th
 
 Choose one Markdown structure that works in English and Chinese, then write the visible text and its punctuation in the output language. Keep ASCII list markers and their following space, heading markers, table pipes and separator rows, link brackets and parentheses, fences, and emphasis delimiters in their syntactic roles. Translate visible headings, table cells, link labels, and prose examples. Preserve code and destinations according to their own contracts.
 
-In a label followed by an explanation, emphasize only the label. English uses `**Label**: Text` and Chinese uses `**标签**：正文`, both with the colon outside the emphasis. When a visible pipe separates a label from its explanation in prose, use `Label | Explanation` in English with one space on each side of the ASCII pipe, and `标签｜说明` in Chinese with no spaces around the fullwidth pipe. Markdown tables use ASCII pipes in both languages.
+When a visible pipe separates a label from its explanation in prose, use `Label | Explanation` in English with one space on each side of the ASCII pipe, and `标签｜说明` in Chinese with no spaces around the fullwidth pipe. Markdown tables use ASCII pipes in both languages.
 
 In a lettered action menu, the list marker is Markdown. The option letter and its punctuation are visible text. English uses `- A. **Pass** (recommended): Publish as planned.` and Chinese uses `- A． **通过**（推荐）：按当前方案发布。` Leave one space after the letter's period in both languages. In English, leave a space before the parenthesized recommendation and after the colon. In Chinese, place the fullwidth parentheses, colon, and explanation directly against the preceding text. On other options, omit the recommendation and place the colon directly after the label. Show examples in the template's output language.
 

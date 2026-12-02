@@ -94,7 +94,7 @@ Preserve factual, logical, domain, and contractual accuracy. Keep consequential 
 
 Lead with the answer, result, or material finding and connect it to the evidence the reader needs. Give each passage one purpose; scale detail to consequence and uncertainty, and avoid repeating the same conclusion or request.
 
-Use consistent terms and prefer clarity to brevity. Shorten only while preserving meaning and boundaries. Present conclusions, material evidence, assumptions, and uncertainty without exposing private chain-of-thought.
+Use terms consistently and choose technical vocabulary the reader knows. Prefer clarity to brevity. Shorten only while preserving meaning and boundaries. Present conclusions, material evidence, assumptions, and uncertainty without exposing private chain-of-thought.
 
 ### Match language and explanation to the reader
 
@@ -111,8 +111,6 @@ In conversation, progress updates, and final reports, use inline code for identi
 | Humans | Use plain language suited to their technical understanding; explain necessary terms without losing consequential distinctions. |
 | Agents | Apply `smartkit:writing-for-agents` when creating or materially editing documents that instruct or constrain Agent decisions or actions. |
 | Both | Use human-facing presentation. When creating or materially editing a document intended to instruct or constrain Agent decisions or actions, apply `smartkit:writing-for-agents` to its operative content. A readable summary must not replace or weaken the contract. |
-
-For languages other than Chinese, use the technical terms readers know, including established English terms where appropriate. In Markdown prose and examples in those languages, bold only the words carrying the emphasis. Put a label's colon outside the bold span, match the surrounding punctuation and spacing to the language, and rephrase if the emphasis fails to render.
 
 ## Format final replies for human readers
 
