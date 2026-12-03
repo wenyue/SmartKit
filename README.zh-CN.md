@@ -133,11 +133,9 @@ Agent 通常会在工作过程中自行选用这些辅助 Skill。用户也可�
 
 ### `diagnose-agent-session`
 
-无论用量多少，点名调用此 Skill 即可获得诊断报告。要查看其他会话，请提供客户端和会话 ID。报告先解释结论，再对照末轮和整段会话的 token 用量、工具活动和 API 等价估算费用。缺失值显示为 `-`。
+调用 `$smartkit:diagnose-agent-session` 可以调查一次会话。诊断当前 Codex 会话时，可省略客户端和会话 ID。诊断其他会话时，请同时提供这两项。报告会解释诊断结论，并指出用量、工具活动和费用数据中的缺口。
 
-已完成的一轮用量超过 2000 万 token 时，Codex 和 Qoder CLI 会显示一次用量摘要，列出本轮总量和有数据的明细。GitHub Copilot CLI 会在时间线中显示这份摘要。Cursor 的 Stop 钩子没有被动通知通道，可用的轮次计数会保留供手动诊断。需要分析原因时，可以调用 `$smartkit:diagnose-agent-session`。
-
-例子：“用 `diagnose-agent-session` 调查当前 Codex 轮次中的工具活动和等待。”
+例子：“用 `diagnose-agent-session` 查看 Codex 会话 `<session-id>` 中哪些工具调用失败了。”
 
 ### `maintain-project-config`
 
@@ -168,6 +166,10 @@ Agent 通常会在工作过程中自行选用这些辅助 Skill。用户也可�
 需要编写或修订一条可复用的 Agent Rule 或一个 Skill 时使用。用户可以明确指定调用，Agent 也可以在任务匹配时自行选用。说明预期任务、读者和约束。它会产出一份完整工件，经过必需检查以及质量、变更和正确性审查；发布和安装是另外的操作。
 
 例子：“用 `write-rules-and-skills` 编写一条项目 Rule，要求在替换已有导出文件前核对导出记录。”
+
+## 自动轮次用量提醒
+
+已完成的一轮用量超过 2000 万 token 时，Codex 和 Qoder CLI 会显示一次用量摘要，GitHub Copilot CLI 会在时间线中显示摘要。Cursor 会保留可用的轮次计数，供手动诊断时查阅。
 
 ## 第三方 Skills 与工具
 
