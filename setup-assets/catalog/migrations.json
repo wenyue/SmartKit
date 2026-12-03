@@ -31,6 +31,10 @@
     {
       "version": "1.2.30",
       "guide": "references/migrations/1.2.30.md"
+    },
+    {
+      "version": "1.2.32",
+      "guide": "references/migrations/1.2.32.md"
     }
   ]
 }
