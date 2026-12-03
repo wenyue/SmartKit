@@ -61,6 +61,14 @@ Create at the selected commit. For clean mode, copy no source changes during thi
 
 Verify the registered target path, named branch, and `HEAD` at the chosen base. Compare its index and working state to the expected result, including file contents, types, modes, and staged versus unstaged changes. Compare index semantics, not binary index-extension metadata. Confirm that the source stayed unchanged and that container, exclusion, and creation effects match the chosen plan. Drift or an incomplete comparison yields `non-ready`.
 
+### Start the new worktree's CodeGraph index in the background
+
+After creation and verification succeed, use the registered physical target as `<target-root>`. This step applies once to every new worktree, including short tasks. Skip it entirely on reuse. Within existing authorization, check for an installed CodeGraph CLI and its target-local database (normally `<target-root>/.codegraph/codegraph.db`, subject to the CLI's data-directory choice). Inspect the local path directly because CodeGraph status can resolve a parent index. Skip initialization if the database exists or any index writes would follow a link or change inherited files or their Git state.
+
+Use the installed CLI's supported noninteractive options to keep generated index files local, Git hooks intact, and the scan within its existing scope. With CodeGraph 1.6.5, set `CODEGRAPH_NO_DOWNLOAD=1` for checks and launch. When creating fresh index metadata, run `codegraph init --local-only --yes "<target-root>"`. If the target already has an index-directory `.gitignore` that keeps generated files ignored and ordinary init preserves it (including the current stock file), use `codegraph init --yes "<target-root>"` to preserve its contents and Git status. Skip when neither mode preserves the verified state. For the init process alone, set `CODEGRAPH_NO_WATCH=0` and `CODEGRAPH_FORCE_WATCH=1` to suppress the hook fallback that `--yes` could otherwise accept.
+
+Launch in a host-supported background job or yielding command session with the target as its working directory. If a scoped background launch is unavailable, skip it. Continue configuration and task work immediately. Retain the launch result and any job handle for the handoff. After an interruption, leave a prior or uncertain launch alone. Neither workspace readiness nor task delivery depends on index completion. While the index is building, busy, unavailable, or failed, use `rg` and direct source inspection.
+
 ### Continue safely after interruption
 
 Inspect what actually exists before retrying after interruption or failure. Retain partial paths, branches, registrations, and copied work with enough context to continue safely; do not replay a copy over later changes. Remove partial artifacts only when they belong solely to this attempt, contain no other work, and removal is authorized. Recheck the applicable choices before resuming.
@@ -83,20 +91,6 @@ When preparation applies, discover the selected target's project `prepare-worktr
 
 If the Skill is absent, report `not-provided` and skip it; a known indispensable missing input or preparation still prevents readiness. If the absent Skill is indispensable, return `non-ready` and identify project setup as the route to provide it.
 
-For a project already using CodeGraph, prepare a local index when the selected tree will support sustained implementation and repeated code-relationship queries. Do so on first use or when current evidence shows a missing or stale index, reusing a current local index. A short review or one-off verification does not need index preparation merely because it uses a worktree.
-
-Use the already-installed CodeGraph CLI within accepted local preparation permissions, checking its version and help for the supported interface. Bind `<target-root>` to the selected physical worktree. Keep its database at `<target-root>/.codegraph/codegraph.db`, rather than copying or linking another tree's index. Initialize only when that local database is absent. For an existing database, inspect status and synchronize pending changes only when it identifies a usable index for this exact tree; preserve and report a mismatched index or one requiring repair or rebuilding:
-
-```text
-codegraph init "<target-root>"
-codegraph status "<target-root>" --json
-codegraph sync "<target-root>"
-```
-
-These are conditional operations, not a sequence to run on every visit. Status and sync can resolve a parent index, so require the local database and a matching status `projectPath` before sync. Keep any interactive choice limited to local indexing and manual synchronization; decline hook installation or expansion of the scan scope. Account for tool-owned `.codegraph` metadata updates, including during status checks. Recheck status after indexing and confirm that the reported project and worktree identity match the target and that indexing is complete. Subsequent CodeGraph queries must explicitly identify this tree with `projectPath`. This branch neither installs CodeGraph nor configures or manages its services.
-
-Treat this CodeGraph branch as an aid unless the accepted task requires it. If the tool is unavailable or preparation fails, retain existing and partial index state, report the gap and continue through direct source inspection where sufficient; this alone does not change the project environment result or make the workspace `non-ready`. A genuinely task-required CodeGraph capability follows the required-capability checks below. Include its prepared, reused, skipped or unavailable disposition in the handoff.
-
 After preparation, verify any remaining task-required host settings and MCP capabilities, including that their project operations target this worktree. Report configuration `ready` only when the required configuration is usable; unresolved activation or a required unavailable capability yields `non-ready` with its next action.
 
 Recheck target identity and expected state after the assessments and any preparation, accounting for authorized changes. Return `ready` only when creation or reuse is verified, existing work is preserved, configuration status is `ready` or `not-needed`, environment status is `environment-ready`, `not-needed`, or `not-provided`, and no unresolved choice, unauthorized effect, or indispensable prerequisite remains. Otherwise return `non-ready` and preserve the workspace and partial state for safe continuation.
@@ -105,8 +99,9 @@ Give the caller a concise readiness handoff:
 
 - Status, target path, branch, immutable base, and current `HEAD`.
 - Whether the worktree was created or reused, its carried/inherited-state summary and any carry decision, configuration source and scope with link/copy provenance and readiness, and environment status.
+- For a newly created tree, the observed CodeGraph launch outcome (started, skipped with reason, or failed). Report completion only from a confirmed successful result already available at handoff.
 - For `non-ready`, the blocker, retained partial state, and concrete next action.
 
-Keep supporting observations available; the handoff need not reproduce the full evidence inventory.
+For later CodeGraph queries in a created or reused worktree, pass its physical root as `projectPath`. Keep supporting observations available; the handoff need not reproduce the full evidence inventory.
 
 Readiness covers the workspace and its preparation, not project health. This Skill runs no project baseline, build, or test checks. The implementation workflow owns those checks and commit decisions; carrying inherited work does not authorize committing it. Before using a returned workspace, recheck its current identity and state and investigate unexpected drift.
