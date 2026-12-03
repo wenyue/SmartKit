@@ -27,7 +27,7 @@ Give the reader concrete directions for selecting the minimum sufficient checks 
 
 Before the first project edit, the parent records the task's starting comparison using the project's supported initialization. It keeps that comparison and runs targeted checks during editing. For a request to verify an existing change, use the trusted comparison for that change.
 
-For each completed checkpoint, the parent dispatches one built-in general-purpose subagent. Give it the verification Skill entry, checkout, saved comparison, accepted scope and permitted effects, plus any normalization and checks already performed. The assigned subagent runs the final checks directly in that checkout against that comparison, without starting another verifier. It returns its verdict, evidence and remaining semantic diagnostics to the parent. If the required subagent is unavailable, report the missing prerequisite and return `inconclusive` for the independent check.
+For each completed checkpoint, the parent dispatches one subagent. Give it the verification Skill entry, checkout, saved comparison, accepted scope and permitted effects, plus any normalization and checks already performed. The assigned subagent runs the final checks directly in that checkout against that comparison, without starting another verifier. It returns its verdict, evidence and remaining semantic diagnostics to the parent. If the required subagent is unavailable, report the missing prerequisite and return `inconclusive` for the independent check.
 
 ### Scope and effects
 
