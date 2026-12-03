@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Choose the requested outcome first: full setup, restoration from a configuration repository, or limited local synchronization. Each route owns different effects and completion conditions.
 
-When the migration gate requires configuration work, full setup reassesses every declared blueprint and project custom Agent, including unchanged fingerprints, and prepares CodeGraph for the target. Full setup also reuses the repository's existing OpenWiki or generates the first one. Restoration copies the accepted backup's bytes into the current project and checks this machine's prerequisites.
+When the migration gate requires configuration work, full setup reassesses every declared blueprint, including unchanged fingerprints, reconciles the project's custom Agent sources, and prepares CodeGraph for the target. Full setup also reuses the repository's existing OpenWiki or generates the first one. Restoration copies the accepted backup's bytes into the current project and checks this machine's prerequisites.
 
 ## Ask and wait
 
@@ -130,24 +130,15 @@ python "<skill-root>/scripts/adopt_project_agents.py" inspect --target "<target-
 
 Automatic discovery covers the four supported native Agent directories and project `.codex/config.toml` role `config_file` references, resolved relative to the declaring config. The inventory deduplicates matching discoveries and reports conflicting identities, unsafe paths, and unavailable files; it never reads outside the target.
 
-Fileless Codex roles appear in `role_declarations`: assess their declaration and inherited settings without requiring file-backed conversion. Explicit invalid references remain issues. See the [Codex configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference) for native role semantics.
+Fileless Codex roles appear in `role_declarations`: retain their declarations and inheritance without requiring file-backed conversion. Explicit invalid references remain issues. See the [Codex configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference) for native role semantics.
 
 Inspect other enabled host discovery mechanisms manually. User configuration and unsupported layouts are outside automatic coverage; unsupported layouts need host-owner correction or a source-preserving relocation.
 
-Read every custom Agent's complete prompt and configuration, including undeclared Agents; distinguish recorded plugin defaults under Ownership. Match identities by responsibility and references, preserving tools, permissions, sandbox boundaries, host metadata and intentionally inherited settings.
-
-Assess every Agent's model and reasoning settings on each full run, using current official provider/host information and available model evidence. A new release alone does not require migration. Use the following conditions to decide whether to retain a setting, select a successor or ask the user:
-
-| Situation | Action or choice | Reason |
-| --- | --- | --- |
-| A successor is appropriate and verified usable within the same responsibility and cost/latency class | Choose it with compatible reasoning settings, unless this changes an explicit project choice. | The Agent should retain its role and operating trade-offs. |
-| A proposed change crosses a model tier, materially increases cost or changes an explicit project choice | Use [Confirm changes to custom Agents](references/confirm-custom-agent-changes.md) before changing it. | The project owner needs to make this choice. |
-| Availability cannot be verified | Retain the values, report incomplete assessment and continue independent work. | Missing evidence does not justify replacing a setting. |
-| Evidence shows the model is unusable | Pause that Agent until a supported choice is settled. Use [Confirm changes to custom Agents](references/confirm-custom-agent-changes.md) when the user needs to select a replacement. | A known unusable model cannot count as a working Agent. |
+Read each custom Agent's complete definition, including undeclared Agents, and identify recorded plugin defaults under Ownership. Match identities by responsibility and references. Preserve tools, permissions, sandbox boundaries and host metadata. The project owns its Agents' model and reasoning effort. Carry explicit values, inheritance and omissions through setup as declared, without assessing availability or asking the user to choose replacements.
 
 Use Ownership's `native_source` route when retaining a complete native document. An inventory item marked `requires_relocation` needs an explicit source-preserving relocation before adoption: resolve the active host reference and keep relative prompt/config references meaningful at the installed location. Copying a file alone does not redirect the host.
 
-For first adoption, prepare complete final native content and a manifest from the inventory's captured hashes. Explain model changes and preservation of other behavior, then use the guarded import in any maintenance mode:
+For first adoption, build the manifest from the inventoried native paths and captured digests using the format in `apply --help`. The guarded import copies the inspected native document verbatim in every maintenance mode.
 
 ```text
 python "<skill-root>/scripts/adopt_project_agents.py" apply --help
@@ -156,9 +147,9 @@ python "<skill-root>/scripts/adopt_project_agents.py" apply --target "<target-ro
 
 In repository mode, the guarded import first saves accepted source and configuration changes in the selected source entry, then applies its existing protected target transaction and records the applied source. Its inventory, hash and ownership guards remain required. Preserve saved source work and report target recovery independently if that transaction fails.
 
-For managed adapters, edit their selected canonical sources; full setup renders them under existing digest protection. Resolve source and setting ownership before converting structured declarations. The helper neither chooses models nor certifies semantic preservation.
+Once a native source is registered, its contents, including pending project edits, are authoritative. For authorized changes to a managed Agent, edit the owning native source or structured declaration. Establish ownership of both the prompt and settings before converting a structured declaration. Full setup renders the managed adapter under existing digest protection.
 
-Use [Confirm changes to custom Agents](references/confirm-custom-agent-changes.md) if a conflict or relocation needs a user decision. Preserve conflicting inputs while resolving them. Continue to freezing only when every custom Agent is mapped and accounted for, reported issues are resolved, and model changes, retentions and incomplete verification are distinguished.
+Use [Confirm custom Agent sources](references/confirm-custom-agent-changes.md) if a source conflict or relocation needs a user decision. Preserve conflicting inputs while resolving them. Continue to freezing when every custom Agent is accounted for and the reported source and ownership issues are resolved.
 
 ## 4. Prepare CodeGraph and start one frozen session
 
@@ -257,7 +248,7 @@ Make the handoff easy to inspect across these concerns:
 | Concern | Report |
 | --- | --- |
 | Source and scope | Maintenance mode and repository entry when applicable, SmartKit source provenance, previous/resulting setup versions, migrations, enabled hosts, changed/preserved paths, and external provenance. |
-| Decisions | Custom Agent/model decisions and the direct Rule set's context assessment. |
+| Decisions | Custom Agent source conflicts or relocations resolved during setup and the direct Rule set's context assessment. |
 | Verification and limitations | Actual configuration checks, Git exclusions and already tracked paths, CodeGraph installation/index/runtime results, incomplete verification, and recovery evidence. |
 | OpenWiki | The reused baseline or completed initial generation, applicable backup and remote results, or the pending step and evidence for recovery. |
 
@@ -265,7 +256,7 @@ Report full Setup complete when the configuration work required by the gate, app
 
 ## Local synchronization
 
-For the selected synchronization operation, use `smartkit:maintain-project-config` with `<maintain>` from the loaded plugin. These commands use the maintenance-owned engine; setup's `project-config`, `sync-project` and `sync-project-rules` workflow phases remain forwarding entry points to that same owner. This route performs no fetch, generation, model assessment, blueprint/shared/external refresh or CodeGraph preparation. Ownership defines the prerequisites and retained boundaries; `clean` establishes configuration convergence only.
+For the selected synchronization operation, use `smartkit:maintain-project-config` with `<maintain>` from the loaded plugin. These commands use the maintenance-owned engine; setup's `project-config`, `sync-project` and `sync-project-rules` workflow phases remain forwarding entry points to that same owner. This route performs no fetch, generation, blueprint/shared/external refresh or CodeGraph preparation. Ownership defines the prerequisites and retained boundaries; `clean` establishes configuration convergence only.
 
 1. Check the requested scope:
 

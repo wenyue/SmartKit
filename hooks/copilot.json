@@ -45,12 +45,21 @@
         "timeoutSec": 30
       }
     ],
+    "postToolUse": [
+      {
+        "matcher": "bash|powershell",
+        "type": "command",
+        "bash": "sh \"${CLAUDE_PLUGIN_ROOT}/runtime/session_diagnostics/dispatch.sh\" --harness copilot --event tool",
+        "powershell": "& \"$env:CLAUDE_PLUGIN_ROOT\\runtime\\session_diagnostics\\dispatch.ps1\" --harness copilot --event tool",
+        "timeoutSec": 150
+      }
+    ],
     "agentStop": [
       {
         "type": "command",
-        "bash": "sh \"${CLAUDE_PLUGIN_ROOT}/runtime/rules/dispatch.sh\" --harness copilot --event stop",
-        "powershell": "& \"$env:CLAUDE_PLUGIN_ROOT\\runtime\\rules\\dispatch.ps1\" --harness copilot --event stop",
-        "timeoutSec": 30
+        "bash": "sh \"${CLAUDE_PLUGIN_ROOT}/runtime/session_diagnostics/dispatch.sh\" --harness copilot --event stop",
+        "powershell": "& \"$env:CLAUDE_PLUGIN_ROOT\\runtime\\session_diagnostics\\dispatch.ps1\" --harness copilot --event stop",
+        "timeoutSec": 150
       }
     ]
   }

@@ -946,11 +946,12 @@ class ProjectConfigurationTest(unittest.TestCase):
         self.initialize()
         helper = AgentAdoptionTest()
         helper.root, helper.target = self.root, self.target
-        helper.native('codex', b'model = "before"\n')
-        manifest = helper.manifest({'codex': b'model = "after"\n'})
+        original = b'model = "project-pin"\nmodel_reasoning_effort = "high"\n'
+        helper.native('codex', original)
+        manifest = helper.manifest()
         original_apply = adoption.apply_plan
         def observed_apply(target, plan, **kwargs):
-            self.assertEqual((self.entry / 'files/.agents/agents/local.codex.toml').read_bytes(), b'model = "after"\n')
+            self.assertEqual((self.entry / 'files/.agents/agents/local.codex.toml').read_bytes(), original)
             return original_apply(target, plan, **kwargs)
         with mock.patch.object(adoption, 'apply_plan', side_effect=observed_apply):
             adoption.apply(self.target, manifest)

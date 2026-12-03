@@ -23,11 +23,11 @@ Settle any consequential interfaces or handoffs others depend on and leave inter
 
 ## Coordinate delegated work
 
-Give each worker its outcome, authoritative inputs, permitted actions, shared interfaces, dependencies, and required checks. Match expertise to the assignment. Within available host capabilities, honor the user's model choice first, then the host's selection guidance. If the choice remains open, normally choose one tier below the parent, or a peer when the work needs comparable capability.
+Give each worker its outcome, authoritative inputs, permitted actions, shared interfaces, dependencies, and required checks. Match expertise to the assignment.
 
 Dispatch work as prerequisites are met. Run assignments concurrently only when each is authorized and their effects can be isolated. Check returned evidence before accepting a result, integrating changes, or releasing work that depends on it.
 
-If a worker stalls, inspect its original run and preserve partial results. Supply missing context to the same worker. If the assignment exceeds its capability, narrow it, split it, or choose a more capable worker within scope. Before repeating or reassigning work, establish that the original run has stopped and repetition is safe.
+If a worker stalls, inspect its original run and preserve partial results. Supply missing context to the same worker. If the assignment is too broad, narrow it or split it into independently verifiable parts. Before repeating or reassigning work, establish that the original run has stopped and repetition is safe.
 
 Pause affected actions and dependent workers if an indispensable input, role, or check cannot be recovered within scope, or the work requires a change to the agreed goal, deliverables, interfaces, or permissions. The parent explains the blocker and recommends a way forward. Obtain the user's decision before changing an agreement, update affected assignments, and continue work whose prerequisites and authorization still hold.
 

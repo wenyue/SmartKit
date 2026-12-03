@@ -5,3 +5,5 @@ interface:
   icon_large: "./assets/icon.svg"
   brand_color: "#2563EB"
   default_prompt: "使用 $diagnose-agent-session，分析我指定的智能体会话是否存在异常开销或执行问题。"
+policy:
+  allow_implicit_invocation: false

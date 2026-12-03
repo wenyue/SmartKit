@@ -21,6 +21,7 @@ Ask for these skills by name; the assistant does not select them automatically.
 | `to-tickets` | [Matt Pocock](https://github.com/mattpocock/skills) | Breaks a plan or spec into incrementally deliverable tickets with declared dependencies. |
 | `review-for-humans` | [SmartKit](https://github.com/wenyue/SmartKit) | Explains supplied changes by file with simple examples and reasoned judgments, displaying groups for a human reviewer to read and continue. |
 | `collect-todos` | [SmartKit](https://github.com/wenyue/SmartKit) | Saves deferred tasks in the project's configured tracker and reports what was collected; use to record side tasks and continue the current main task. |
+| `write-agent` | [SmartKit](https://github.com/wenyue/SmartKit) | Creates or revises a named agent, including when to delegate to it and what it should return. |
 | `handoff` | [Matt Pocock](https://github.com/mattpocock/skills) | Compacts the conversation into a handoff document for another agent or a later session. |
 | `retro` | [Matt Pocock](https://github.com/mattpocock/skills) | Reviews a coding session and suggests improvements to the agent’s working environment. |
 | `ask-matt` | [Matt Pocock](https://github.com/mattpocock/skills) | Recommends a skill or flow for your situation; use when unsure which one to choose. |
@@ -33,10 +34,11 @@ Ask for these skills by name; the assistant does not select them automatically.
 | `wayfinder` | [Matt Pocock](https://github.com/mattpocock/skills) | Maps large work spanning multiple sessions into decision tickets and resolves the path to implementation. |
 | `setup-project-agents` | [SmartKit](https://github.com/wenyue/SmartKit) | Initializes or upgrades project agent configuration, or updates/restores local configuration from a configuration repository, with recommendations based on local state. |
 | `setup-matt-pocock-skills` | [Matt Pocock](https://github.com/mattpocock/skills) | Configures the issue tracker, triage labels, and domain docs; run before first using Matt Pocock's engineering skills. |
+| `diagnose-agent-session` | [SmartKit](https://github.com/wenyue/SmartKit) | Reports token usage, tool activity and estimated cost for one named or current session. |
 
 ### User-invokable task Skills
 
-Use these Skills for a specific task. Ask for them by name, or let the assistant select them when the task fits. They are ordered by purpose: research and validation, development and improvement, audit and delivery, then setup and session diagnosis.
+Use these Skills for a specific task. Ask for them by name, or let the assistant select them when the task fits.
 
 | Skill | Source | What it does and when to use it |
 | --- | --- | --- |
@@ -55,7 +57,6 @@ Use these Skills for a specific task. Ask for them by name, or let the assistant
 | `cleanup-worktree` | [SmartKit](https://github.com/wenyue/SmartKit) | Assesses one or all linked worktrees, removes delivered or obsolete work, and brings remaining changes to PR review. |
 | `write-rules-and-skills` | [SmartKit](https://github.com/wenyue/SmartKit) | Authors or revises one agent Rule or Skill; use when creating or changing reusable agent instructions. |
 | `wizard` | [Matt Pocock](https://github.com/mattpocock/skills) | Generates an interactive Bash guide for steps only a human can perform, such as credentials, CI secrets, or migration cutovers. |
-| `diagnose-agent-session` | [SmartKit](https://github.com/wenyue/SmartKit) | Investigates one agent session's token cost, tool activity, waits, or incomplete calls; use when session behavior looks abnormal. |
 
 ### Generally invoked automatically by the Agent
 
@@ -105,6 +106,12 @@ Manually invoke this Skill to save selected deferred tasks in the project's decl
 
 Example: “Use `collect-todos` to record the cache cleanup we discussed for later, then continue the login fix.”
 
+### `write-agent`
+
+Name the role and the task you want to delegate. If a Skill already defines the workflow, name it so the agent can use it.
+
+“Use `write-agent` to create a verifier that runs our verification Skill on a completed change and reports the verdict and any failing checks.”
+
 ### `setup-project-agents`
 
 Manually invoke this Skill to initialize or upgrade project agent configuration, or update/restore local configuration from a configuration repository. State the operation you want, or let it inspect local state read-only and recommend one before you choose:
@@ -123,6 +130,16 @@ Full setup checks project Rules, Skills, custom Agents, and MCP mappings, suppli
 “Update or restore local configuration from the configuration repository” applies a snapshot in one direction: **configuration repository → current project**. It serves both new checkouts and existing projects. Within the selected backup scope, files may be added, overwritten or deleted; you choose whether to accept the actual differences before application. Saving local edits back to the repository is a separate operation. Restoration then checks local prerequisites without regenerating configuration, preparing services or publishing source changes; it does not complete full setup. Automatic startup synchronization is optional and defaults to off. Session startup does not discover missing configuration or ask to restore it.
 
 Examples: “Use `setup-project-agents` to upgrade this repository's agent configuration.” Or: “Use `setup-project-agents` to restore local configuration from my configuration repository.”
+
+### `diagnose-agent-session`
+
+Ask for this Skill by name to get a diagnosis at any usage level. For another session, give the client and session ID. The report explains the conclusion and compares final-turn and whole-session token usage, tool activity and estimated API-equivalent cost. Missing values appear as `-`.
+
+On Codex, Cursor, GitHub Copilot CLI and Qoder, the completion hook requests one follow-up when local counters confirm that a single completed turn exceeded 10 million tokens. The parent asks one native subagent to assess the task summary and recorded counts without using tools, selecting a read-only role when available. If the task is missing, the subagent receives the counts with “task unavailable” and the outcome is inconclusive. Your client may show the delegation.
+
+Reasonable usage produces no diagnostic report. An unavailable subagent, an unidentified task or insufficient evidence produces a short inconclusive notice. Only an abnormal verdict triggers a Tokscale lookup, which may scan local usage records, contact pricing endpoints and update its cache. The diagnostic report follows even if pricing fails.
+
+Example: “Use `diagnose-agent-session` to investigate tool activity and waits in the current Codex turn.”
 
 ### `maintain-project-config`
 
@@ -153,12 +170,6 @@ Ask “Which worktrees can I delete?” for a read-only assessment. Ask “Clean
 Use this Skill to author or revise one reusable Agent Rule or Skill. You can ask for it by name or let the Agent select it when the task fits. Describe the intended job, readers, and constraints. It produces one coherent artifact with required checks and quality, change, and correctness reviews; publication and installation are separate actions.
 
 Example: “Use `write-rules-and-skills` to write a project Rule requiring verification of exported records before replacing an existing export.”
-
-### `diagnose-agent-session`
-
-Use this Skill to investigate abnormal token usage, tool activity, waits, or incomplete calls in one agent session. Name the client and session for another session; the current Codex session can be inferred when both are omitted. Codex supports turn and session evidence; Cursor and Copilot CLI support whole-session usage evidence. The report distinguishes observations from missing evidence and labels cost as an estimate; whole-session acquisition requires authorization for the provider's record scanning, network, and cache access.
-
-Example: “Use `diagnose-agent-session` to investigate tool activity and waits in the current Codex turn.”
 
 ## Third-party Skills and tools
 

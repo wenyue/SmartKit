@@ -28,6 +28,31 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python",
+            "args": ["-B", "${QODER_PLUGIN_ROOT}/runtime/session_diagnostics/dispatch.py", "--harness", "qoder", "--event", "tool"],
+            "timeout": 150
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python",
+            "args": ["-B", "${QODER_PLUGIN_ROOT}/runtime/session_diagnostics/dispatch.py", "--harness", "qoder", "--event", "stop"],
+            "timeout": 150
+          }
+        ]
+      }
     ]
   }
 }

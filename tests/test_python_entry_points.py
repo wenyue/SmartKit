@@ -14,6 +14,8 @@ ENTRY_POINTS = (
     'skills/rule-markdown-writing/scripts/check_chinese_markdown.py',
     'runtime/recommended-tools/codegraph_runtime.py',
     'runtime/rules/dispatch.py',
+    'runtime/session_diagnostics/dispatch.py',
+    'runtime/session_diagnostics/finish.py',
     'runtime/local_web/__main__.py',
     'runtime/recommended-tools/check_recommended_tools.py',
     'skills/setup-project-agents/scripts/maintain_recommended_tools.py',
