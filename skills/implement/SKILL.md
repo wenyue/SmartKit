@@ -1,6 +1,6 @@
 ---
 name: implement
-description: Carry out an authorized task when no more specific workflow or operating procedure governs it, including operations on existing systems and changes to deliverables.
+description: Carry out an authorized task when no more specific workflow or operating procedure governs it. Tasks include read-only checks, operations on existing systems, and changes to deliverables.
 ---
 
 # Implement
@@ -11,7 +11,7 @@ Start from the latest agreed outcome and any referenced specification or tickets
 
 Before making or assigning a change, identify the compatibility and migration commitments it must preserve and apply any agreed test-first approach. For a defect, establish the cause before choosing a fix if it could affect what is safe to change or how to verify it.
 
-For a quick, straightforward task, carry it out yourself, check the outcome, and report the result. For example, to identify a running release, inspect the live version on the requested target. If the task also changes a deliverable, decide whether the change needs independent review.
+Carry out quick, straightforward tasks yourself, whether checking a system or making a change. Verify the outcome and report the result.
 
 ## Decide who should do the work
 
