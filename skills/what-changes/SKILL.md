@@ -67,4 +67,4 @@ These placeholders stand for conversation-supported goals, decisions, and paths.
 
 ❓ **Scope of Goal C**
 
-Should the plan include Goal C and the corresponding changes to `<possible-file>`?
+Should this change still include Goal C?

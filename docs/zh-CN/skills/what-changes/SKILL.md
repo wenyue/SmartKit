@@ -67,4 +67,4 @@ disable-model-invocation: true
 
 ❓ **目标 C 的范围**
 
-是否将目标 C 及其涉及的 `<possible-file>` 改动纳入计划？
+这次改动还要包含目标 C 吗？
