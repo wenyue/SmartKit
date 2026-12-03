@@ -41,18 +41,14 @@ class AgentAdoptionTest(unittest.TestCase):
         path.write_bytes(content)
         return path
 
-    def manifest(self, replacements=None):
+    def manifest(self):
         inspected = adoption.inspect(self.target)
         harnesses = {}
         for entry in inspected['agents']:
             if entry['id'] != 'local':
                 continue
             host = entry['harness']
-            content = (replacements or {}).get(host, (self.target / entry['path']).read_bytes())
-            prepared = self.root / f'{host}.prepared'
-            prepared.write_bytes(content)
             harnesses[host] = {key: entry[key] for key in ('path', 'sha256', 'canonical_sha256')}
-            harnesses[host]['content_file'] = str(prepared)
         return {'config_sha256': inspected['config_sha256'], 'agents': [
             {'id': 'local', 'description': 'Translate project content', 'harnesses': harnesses},
         ]}
@@ -202,10 +198,10 @@ class AgentAdoptionTest(unittest.TestCase):
             validate_rendered_state(replace(rendered, files=(*rendered.files, wrapper)))
 
     def test_invalid_toml_adoption_preserves_existing_agent_and_config(self):
-        native = self.native('codex', b'model = "working"\n')
+        native = self.native('codex', b'model =\n')
         with self.assertRaisesRegex(ValueError, 'invalid toml'):
-            adoption.apply(self.target, self.manifest({'codex': b'model =\n'}))
-        self.assertEqual(native.read_bytes(), b'model = "working"\n')
+            adoption.apply(self.target, self.manifest())
+        self.assertEqual(native.read_bytes(), b'model =\n')
         self.assertFalse((self.target / '.agents/config.json').exists())
         self.assertFalse((self.target / '.agents/agents/local.codex.toml').exists())
 
@@ -247,10 +243,10 @@ class AgentAdoptionTest(unittest.TestCase):
 
     def test_import_preserves_complete_host_documents_and_repeat_does_not_write(self):
         documents = {
-            'codex': b'# Preserve comment\nmodel = "current"\ntools = ["translate"]\n[unknown]\nflag = true\n',
+            'codex': b'# Preserve comment\nmodel = "current"\nmodel_reasoning_effort = "high"\ntools = ["translate"]\n[unknown]\nflag = true\n',
             'cursor': b'---\nname: local\ntools:\n  - read\ncustom: {retain: true}\n---\nFull prompt.\n',
-            'copilot': b'---\nname: local\nhandoffs:\n  - label: Continue\n    agent: editor\n---\nFull prompt.\n',
-            'qoder': b'---\nname: local\npermission:\n  commands: [read]\n---\nFull prompt.\n',
+            'copilot': b'---\nname: local\nmodel: project-choice\nhandoffs:\n  - label: Continue\n    agent: editor\n---\nFull prompt.\n',
+            'qoder': b'---\nname: local\nmodel: inherit\neffort: low\npermission:\n  commands: [read]\n---\nFull prompt.\n',
         }
         for host, content in documents.items():
             self.native(host, content)
@@ -263,17 +259,59 @@ class AgentAdoptionTest(unittest.TestCase):
         self.install()
         self.assertEqual(synchronize_project(REPO_ROOT, self.target, check_only=True).check, 'clean')
 
-    def test_model_update_during_first_adoption_and_managed_update_keep_ownership(self):
-        path = self.native('codex', b'model = "old"\ncustom = true\n')
-        updated = b'model = "new"\ncustom = true\n'
-        adoption.apply(self.target, self.manifest({'codex': updated}))
-        self.assertEqual(path.read_bytes(), updated)
+    def test_adoption_rejects_replacement_and_repeated_adoption_retains_canonical_edits(self):
+        original = b'model = "project-pin"\nmodel_reasoning_effort = "high"\ncustom = true\n'
+        path = self.native('codex', original)
+        manifest = self.manifest()
+        replacement = self.root / 'replacement.toml'
+        replacement.write_bytes(b'model = "suggested"\nmodel_reasoning_effort = "low"\n')
+        manifest['agents'][0]['harnesses']['codex']['content_file'] = str(replacement)
+        with self.assertRaisesRegex(ValueError, 'adoption harness'):
+            adoption.apply(self.target, manifest)
+        self.assertEqual(path.read_bytes(), original)
+        self.assertFalse((self.target / '.agents/config.json').exists())
+        adoption.apply(self.target, self.manifest())
         self.install()
-        later = b'model = "later"\ncustom = true\n'
-        adoption.apply(self.target, self.manifest({'codex': later}))
-        self.assertEqual(path.read_bytes(), updated)
+        canonical = self.target / '.agents/agents/local.codex.toml'
+        later = b'custom = true\n'
+        canonical.write_bytes(later)
+        self.assertEqual(adoption.apply(self.target, self.manifest()), [])
+        self.assertEqual(canonical.read_bytes(), later)
+        self.assertEqual(path.read_bytes(), original)
         self.assertEqual(synchronize_project(REPO_ROOT, self.target, check_only=False).check, 'clean')
         self.assertEqual(path.read_bytes(), later)
+
+    def test_structured_conversion_requires_current_project_settings(self):
+        shared = self.target / '.agents/agents/local.md'
+        shared.parent.mkdir(parents=True)
+        shared.write_text('Translate project content.\n', encoding='utf-8')
+        settings = {'sandbox_mode': 'read-only', 'model': 'pinned', 'model_reasoning_effort': 'high'}
+        config = {'agents': [{'id': 'local', 'description': 'Translate project content',
+                              'source': '.agents/agents/local.md', 'harnesses': {'codex': settings}}]}
+        config_path = self.target / '.agents/config.json'
+        config_path.write_text(json.dumps(config), encoding='utf-8')
+        self.install()
+        config = json.loads(config_path.read_bytes())
+        config['agents'][0]['harnesses']['codex']['model_reasoning_effort'] = 'low'
+        config_path.write_text(json.dumps(config), encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'synchronize the current project Agent declaration'):
+            adoption.apply(self.target, self.manifest())
+        self.assertEqual(json.loads(config_path.read_bytes()), config)
+        synchronize_project(REPO_ROOT, self.target, check_only=False)
+        native = self.target / '.codex/agents/local.toml'
+        self.assertIn(b'model_reasoning_effort = "low"', native.read_bytes())
+        adoption.apply(self.target, self.manifest())
+        self.assertEqual((shared.parent / 'local.codex.toml').read_bytes(), native.read_bytes())
+
+    def test_missing_registered_source_is_not_recreated_from_the_adapter(self):
+        native = self.native('codex', b'model = "project-pin"\n')
+        adoption.apply(self.target, self.manifest())
+        canonical = self.target / '.agents/agents/local.codex.toml'
+        canonical.unlink()
+        with self.assertRaisesRegex(ValueError, 'registered native Agent source is missing'):
+            adoption.apply(self.target, self.manifest())
+        self.assertFalse(canonical.exists())
+        self.assertEqual(native.read_bytes(), b'model = "project-pin"\n')
 
     def test_native_drift_and_canonical_collision_refuse_without_overwrite(self):
         native = self.native('codex', b'model = "old"\n')
@@ -307,7 +345,7 @@ class AgentAdoptionTest(unittest.TestCase):
 
     def test_ownership_appearing_during_planning_prevents_adoption(self):
         native = self.native('codex', b'model = "old"\n')
-        manifest = self.manifest({'codex': b'model = "new"\n'})
+        manifest = self.manifest()
         lock = self.target / '.agents/smartkit.lock.json'
         external = b'{"sources":[],"assets":[],"contracts":[]}\n'
         build = adoption.build_plan
@@ -335,7 +373,7 @@ class AgentAdoptionTest(unittest.TestCase):
                     lock.write_bytes(b'{"sources":[],"assets":[]}\n')
                 saved_target = self.target
                 self.target = target
-                manifest = self.manifest({'codex': b'model = "new"\n'})
+                manifest = self.manifest()
                 self.target = saved_target
                 external = b'{"sources":[],"assets":[],"contracts":[]}\n'
                 commit = adoption.apply_plan

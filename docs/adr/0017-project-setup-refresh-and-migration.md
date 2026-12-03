@@ -50,10 +50,8 @@ their instructions, permissions, tool settings, and host-specific behavior. Mate
 both sources, differing fields and values, consequences of the alternatives, and the user decision
 needed; preserve those files and do not declare full success until the conflict is resolved.
 
-Every full setup assesses models and reasoning settings against each Agent's role and current
-availability, preferring a suitable successor with similar positioning. A tier change, material
-cost increase, or change to an explicit project choice needs confirmation. Unverified model
-availability keeps the existing selection and is reported without blocking other setup work;
-known unusable settings stop the affected work. Local synchronization maps existing settings without
-model reassessment. A new model release alone does not require project migration. The OtakuRoom
-l10n Agent is an example, not evidence that its model is obsolete or permission to modify that project.
+The project owns its Agents' model and reasoning settings, including the choice to inherit them.
+Full setup adopts existing native Agent definitions verbatim. Maintenance renders project-owned
+declarations and copies selected backup files with their settings intact. A new model release
+alone does not require project migration. When a delegated task leaves model selection open,
+the active Harness rule guides the parent Agent's choice for that task.

@@ -28,7 +28,7 @@ Require migration when a change affects existing setup's requirements, generated
 | --- | --- |
 | Substantive blueprint requirement, incompatible configuration format, required `AGENTS.md` loading, or incompatible project-defined Agent configuration | Determine the required change to existing project state. |
 | Blueprint typo | Valid existing outputs can remain usable; a textual delta alone does not require migration. |
-| New shared Skill or newly available model | Neither alone requires migration. Full setup owns routine assessment of Agent models and reasoning settings; this decision concerns necessary configuration-contract changes. |
+| New shared Skill or newly available model | Neither change alone requires a migration. |
 
 Account for every relevant release change as requiring migration or remaining usable without it, with its concrete project consequence. Resolve uncertain compatibility through the owning source or a targeted check. Complete this decision only when it covers the whole release; a version mismatch is not enough evidence.
 

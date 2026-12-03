@@ -403,7 +403,7 @@ def _inspect(args: argparse.Namespace) -> int:
         errors.extend(result['agents'].get('issues', []))
     check('codegraph', lambda: _verify_codegraph(target))
     result['pending_assessment'] = [
-        'Resolve custom Agent identities, sources, models and any required relocation.',
+        'Resolve custom Agent identities, sources and any required relocation.',
         'Confirm project intent, effect authority and source-specific migrations after start.',
         'Plan and reconcile the complete Rule/Skill set; final rendering checks remaining ownership collisions.',
     ]

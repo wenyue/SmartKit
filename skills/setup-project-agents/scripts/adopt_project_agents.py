@@ -18,11 +18,11 @@ from agents_setup.agent_discovery import (
     HOST_PATHS as _HOST_PATHS,
     discover_native_agents,
 )
-from project_state.paths import is_link_like
 from project_config.models import DesiredFile
 from project_state.ownership import OWNERSHIP_PATH
 from project_config.ownership import load_ownership, verify_ownership
 from project_config.planner import build_plan
+from project_config.project_rendering import _render_project_agents
 from project_state.paths import confined_target
 from project_state.structured import parse_document
 from project_config.transaction import TransactionError, apply_plan
@@ -70,7 +70,7 @@ def inspect(target: Path) -> dict[str, object]:
 
 
 def apply(target: Path, manifest: dict[str, object]) -> list[str]:
-    """Import checked bytes; semantic preservation and model choices belong to the caller."""
+    """Adopt the inspected document verbatim, retaining any registered native source."""
     if not isinstance(manifest, dict) or set(manifest) != {'config_sha256', 'agents'}:
         raise ValueError('adoption manifest requires config_sha256 and agents')
     source = Path(__file__).resolve().parents[3]
@@ -87,7 +87,7 @@ def apply(target: Path, manifest: dict[str, object]) -> list[str]:
     original = _read(target, _CONFIG)
     if _digest(original) != manifest['config_sha256']:
         raise ValueError('project config changed after Agent inspection')
-    load_project_config(target / _CONFIG, catalog=catalog)
+    project_config = load_project_config(target / _CONFIG, catalog=catalog)
     config = {} if original is None else json.loads(original)
     declarations = {item['id']: item for item in config.get('agents', [])}
     entries = manifest['agents']
@@ -115,9 +115,9 @@ def apply(target: Path, manifest: dict[str, object]) -> list[str]:
             raise ValueError('adoption harnesses must be a nonempty object')
         for host, inputs in proposed.items():
             if host not in _HOST_PATHS or not isinstance(inputs, dict) or set(inputs) != {
-                'path', 'sha256', 'canonical_sha256', 'content_file',
+                'path', 'sha256', 'canonical_sha256',
             }:
-                raise ValueError('adoption harness requires path, sha256, canonical_sha256, content_file')
+                raise ValueError('adoption harness requires only path, sha256, canonical_sha256')
             directory, suffix = _HOST_PATHS[host]
             native = PurePosixPath(f'{directory}/{agent_id}{suffix}')
             canonical = PurePosixPath(
@@ -134,19 +134,20 @@ def apply(target: Path, manifest: dict[str, object]) -> list[str]:
             previous = harnesses.get(host)
             expected = {'native_source': canonical.as_posix()}
             asset = owned.get(native)
-            if previous is not None and previous != expected and (
-                asset is None or asset.kind != 'file' or asset.role != 'project-agent'
-            ):
-                raise ValueError(f'Agent {agent_id}/{host} has competing mapped settings; resolve source ownership before adoption')
+            if previous is not None and previous != expected:
+                if asset is None or asset.kind != 'file' or asset.role != 'project-agent':
+                    raise ValueError(f'Agent {agent_id}/{host} has competing mapped settings; resolve source ownership before adoption')
+                # A stale adapter would discard pending project settings during conversion.
+                mapped = parse_project_agents([{**declared, 'harnesses': {host: previous}}])
+                rendered: dict[PurePosixPath, bytes] = {}
+                _render_project_agents(rendered, target, replace(project_config, agents=mapped))
+                if rendered[native] != before:
+                    raise ValueError(f'synchronize the current project Agent declaration before converting {native}')
+            if previous == expected and old_canonical is None:
+                raise ValueError(f'registered native Agent source is missing: {canonical}')
             if old_canonical is not None and previous != expected:
                 raise ValueError(f'canonical Agent path is independently owned: {canonical}')
-            content_path = inputs['content_file']
-            if not isinstance(content_path, str) or not content_path:
-                raise ValueError('adoption content_file must name a prepared file')
-            content_file = Path(content_path)
-            if is_link_like(content_file):
-                raise ValueError('adoption content must be a regular file')
-            content = content_file.read_bytes()
+            content = before if old_canonical is None else old_canonical
             if not content.decode('utf-8').strip():
                 raise ValueError('adoption content must be nonempty UTF-8')
             if host == 'codex':
@@ -157,7 +158,7 @@ def apply(target: Path, manifest: dict[str, object]) -> list[str]:
             guards[canonical] = old_canonical
             guards[native] = before
             if asset is None:
-                files[native] = content
+                files[native] = before
             harnesses[host] = expected
         declared['harnesses'] = harnesses
         parse_project_agents([declared])
@@ -200,7 +201,7 @@ def main(argv: list[str] | None = None) -> int:
         child.add_argument('--target', type=Path, required=True)
         if command == 'apply':
             child.add_argument('--manifest', type=Path, required=True,
-                               help='JSON: config_sha256 and agents[{id,description,harnesses:{host:{path,sha256,canonical_sha256,content_file}}}]')
+                               help='JSON: config_sha256 and agents[{id,description,harnesses:{host:{path,sha256,canonical_sha256}}}]')
     args = parser.parse_args(argv)
     try:
         target = args.target.absolute()
