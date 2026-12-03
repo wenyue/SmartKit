@@ -208,7 +208,7 @@ class PluginRuleContractTest(unittest.TestCase):
             with self.subTest(harness=harness):
                 context = self.session_context(harness)
                 self.assert_core_and_index(context)
-                self.assertIn('smartkit/harness-codex', context)
+                self.assertIn(f'smartkit/harness-{harness}', context)
                 self.assertNotIn('smartkit/file-', context)
                 self.assertNotIn('skills/rule-', context)
 
@@ -216,7 +216,7 @@ class PluginRuleContractTest(unittest.TestCase):
         root = self.fixture_root()
         context = self.session_context('cursor', root=root, cwd=Path(self.temporary.name))
         self.assert_core_and_index(context, root)
-        self.assertIn(str(root / 'rules' / 'harness-codex.md'), context)
+        self.assertIn(str(root / 'rules' / 'harness-cursor.md'), context)
 
     def test_descriptions_are_opaque_text_and_do_not_select_bodies(self):
         root = self.fixture_root()
