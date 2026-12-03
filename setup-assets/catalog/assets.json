@@ -1,7 +1,7 @@
 {
   "plugin": {
     "id": "smartkit",
-    "version": "1.2.32",
+    "version": "1.2.33",
     "repository": "https://github.com/wenyue/SmartKit.git",
     "ref": "master"
   },
@@ -66,15 +66,6 @@
       "kind": "template",
       "source": "setup-assets/templates/harness-config/codex.rules",
       "target": ".codex/rules/setup-project-agents.rules",
-      "harnesses": [
-        "codex"
-      ]
-    },
-    {
-      "id": "plugin-agents-codex",
-      "kind": "agent",
-      "source": "agents/codex",
-      "target": ".codex/agents",
       "harnesses": [
         "codex"
       ]

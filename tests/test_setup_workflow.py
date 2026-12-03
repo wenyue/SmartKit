@@ -138,7 +138,7 @@ class SetupWorkflowTest(unittest.TestCase):
             self.assertTrue(result['generation_requests'])
             self.assertEqual(before, {p: p.read_bytes() for p in target.rglob('*') if p.is_file()})
 
-    def test_pending_migration_still_starts_full_session(self):
+    def test_previous_release_starts_full_verifier_migration(self):
         with tempfile.TemporaryDirectory() as directory:
             target = Path(directory)
             self.write_matt_context(target)
@@ -147,7 +147,7 @@ class SetupWorkflowTest(unittest.TestCase):
                 '{"sources":[],"assets":[]}', encoding='utf-8',
             )
             (target / '.agents/config.json').write_text(
-                '{"setupVersion":"1.0.0","maintenance":{"mode":"local"}}', encoding='utf-8',
+                '{"setupVersion":"1.2.32","maintenance":{"mode":"local"}}', encoding='utf-8',
             )
             output = StringIO()
             with mock.patch.object(bootstrap, 'fetch_canonical', side_effect=bootstrap.SourceUnavailable('offline')), \
@@ -157,7 +157,11 @@ class SetupWorkflowTest(unittest.TestCase):
             session = Path(result['session'])
             self.addCleanup(lambda: workflow._remove_session(session) if session.exists() else None)
             self.assertTrue(session.is_dir())
-            self.assertTrue(result['migrations'])
+            self.assertIn({
+                'version': '1.2.33', 'guide': 'references/migrations/1.2.33.md',
+            }, result['migrations'])
+            self.assertTrue(any(request['id'] == 'blueprint-change-set-verification'
+                                for request in result['generation_requests']))
 
     def test_invalid_setup_baseline_is_never_skipped(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -707,9 +711,7 @@ class SetupWorkflowTest(unittest.TestCase):
             copilot = target / '.github/agents/change-set-verifier.agent.md'
             for path in (codex, cursor, copilot):
                 path.parent.mkdir(parents=True, exist_ok=True)
-            codex.write_bytes(
-                (REPO_ROOT / 'agents/codex/change-set-verifier.toml').read_bytes()
-            )
+            codex.write_text('name = "local-verifier"\n', encoding='utf-8')
             cursor.write_text(
                 '---\nmodel: cursor-existing\nreadonly: true\n---\n',
                 encoding='utf-8',

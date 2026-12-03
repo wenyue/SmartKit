@@ -1,6 +1,6 @@
 interface:
   display_name: "Change-Set Verification"
-  short_description: "验证已完成的变更集，执行适用检查并给出有证据支持的结论。"
+  short_description: "编辑前记录基线，编辑中按需检查，变更完成后委派最终验收。"
   icon_small: "./assets/icon.svg"
   icon_large: "./assets/icon.svg"
   brand_color: "#2563EB"

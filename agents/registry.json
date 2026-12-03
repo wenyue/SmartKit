@@ -1,21 +1,3 @@
 {
-  "agents": [
-    {
-      "id": "change-set-verifier",
-      "source": "source/change-set-verifier.md",
-      "description": "Uses the project's change-set-verification Skill to select and run checks for a completed change set. Returns a verdict, evidence gaps, and any semantic diagnostics.",
-      "harnesses": {
-        "codex": {
-          "sandbox_mode": "workspace-write"
-        },
-        "cursor": {
-          "readonly": false
-        },
-        "copilot": {
-          "disable_model_invocation": false
-        },
-        "qoder": {}
-      }
-    }
-  ]
+  "agents": []
 }

@@ -1,7 +1,7 @@
 {
   "name": "smartkit",
   "displayName": "WenYue SmartKit",
-  "version": "1.2.32",
+  "version": "1.2.33",
   "description": "Install and maintain shared project-agent workflows across repositories.",
   "author": {
     "name": "wenyue"
@@ -14,7 +14,6 @@
     "skills"
   ],
   "category": "developer-tools",
-  "agents": "./agents/qoder/",
   "skills": "./skills/",
   "hooks": "./hooks/qoder.json",
   "mcpServers": "./mcp/qoder.json"

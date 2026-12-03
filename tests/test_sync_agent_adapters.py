@@ -27,12 +27,6 @@ class SyncAgentAdaptersTest(unittest.TestCase):
         cls.module = load_module()
 
     def test_repository_adapters_match_registry(self):
-        agents = self.module.load_registry(ROOT)
-        self.assertEqual([agent['id'] for agent in agents], ['change-set-verifier'])
-        self.assertEqual(
-            set(agents[0]['harnesses']), {'codex', 'cursor', 'copilot', 'qoder'}
-        )
-
         result = subprocess.run(
             [sys.executable, str(SCRIPT), '--check'],
             text=True,
@@ -41,18 +35,6 @@ class SyncAgentAdaptersTest(unittest.TestCase):
             check=False,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-
-        codex = (ROOT / 'agents/codex/change-set-verifier.toml').read_text()
-        cursor = (ROOT / 'agents/cursor/change-set-verifier.md').read_text()
-        copilot = (ROOT / 'agents/copilot/change-set-verifier.agent.md').read_text()
-        qoder = (ROOT / 'agents/qoder/change-set-verifier.md').read_text()
-        for adapter in (codex, cursor, copilot, qoder):
-            self.assertIn('.agents/skills/change-set-verification/SKILL.md', adapter)
-            self.assertNotIn('model =', adapter)
-            self.assertNotIn('model:', adapter)
-        self.assertIn('sandbox_mode = "workspace-write"', codex)
-        self.assertIn('readonly: false', cursor)
-        self.assertIn('disable-model-invocation: false', copilot)
 
     def test_check_reports_drift_without_writing(self):
         with tempfile.TemporaryDirectory() as directory:

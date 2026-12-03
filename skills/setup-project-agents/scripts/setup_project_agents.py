@@ -1205,6 +1205,7 @@ def _plan(
         rendered.fields,
         delete_paths=rendered.delete_paths,
         replace_roots=rendered.replace_roots,
+        protect_agent_references=True,
     )
     return plan, project.root, config, rendered
 

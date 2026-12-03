@@ -37,7 +37,7 @@ For each planned file or module, explain the change and its reason together, lin
 
 ## Resolve open items, then confirm implementation
 
-End the report by asking the user to resolve pending items. After each answer, update and recheck the report. Ask whether to begin implementation only when no pending items remain; if the initial report has none, end with that implementation question.
+Use SmartKit's communication rules for both kinds of closing question. When items are pending, ask for the decisions needed to settle their scope. After each answer, update and recheck the report. When the scope is settled, end by asking whether to begin implementation.
 
 Implement only on an affirmative answer to that question. An earlier execution request does not count as the answer. Resolving a pending item alone is not implementation confirmation.
 
@@ -65,4 +65,6 @@ These placeholders stand for conversation-supported goals, decisions, and paths.
 | `<file-a>` | G1 | Adjust the relevant behavior so outcome A is available. |
 | `<module-b>/` (about 30 files, including consequential `<file-b>`) | G1, G2 | Update the shared behavior so outcome A works consistently with outcome B. |
 
-Is the older Goal C still in scope?
+❓ **Scope of Goal C**
+
+Should the plan include Goal C and the corresponding changes to `<possible-file>`?

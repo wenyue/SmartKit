@@ -1698,7 +1698,41 @@ class SetupCliTest(unittest.TestCase):
             )
             self.assertTrue((target / '.agents/smartkit.lock.json').is_file())
 
-    def test_finish_installs_only_codex_plugin_agent_fallback(self):
+    def test_finish_keeps_old_verifier_while_an_independent_role_references_it(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target = root / 'target'
+            relative = '.codex/agents/change-set-verifier.toml'
+            adapter = target / relative
+            adapter.parent.mkdir(parents=True)
+            adapter.write_text('name = "change-set-verifier"\n', encoding='utf-8')
+            (target / '.codex/config.toml').write_text(
+                '[agents.review]\nconfig_file = "agents/change-set-verifier.toml"\n',
+                encoding='utf-8',
+            )
+            lock = target / '.agents/smartkit.lock.json'
+            lock.parent.mkdir(parents=True)
+            lock.write_text(json.dumps({
+                'sources': [], 'assets': [{
+                    'kind': 'file', 'role': 'agent', 'path': relative,
+                    'digest': hashlib.sha256(adapter.read_bytes()).hexdigest(),
+                }],
+            }), encoding='utf-8')
+            session = self.private_session(root)
+            with redirect_stdout(StringIO()):
+                self.assertEqual(self.prepare(target, session), 0)
+            self.write_generated_outputs(session)
+            before = self.snapshot_tree(target)
+            errors = StringIO()
+            with redirect_stdout(StringIO()), redirect_stderr(errors):
+                status = setup_project_agents.main([
+                    'finish', '--target', str(target), '--session', str(session), *self.source_args(),
+                ])
+            self.assertEqual(status, 2)
+            self.assertIn('agents.review.config_file', errors.getvalue())
+            self.assertEqual(self.snapshot_tree(target), before)
+
+    def test_finish_omits_retired_verifier_on_all_hosts(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
             target = root / 'target'
@@ -1724,12 +1758,9 @@ class SetupCliTest(unittest.TestCase):
                     ),
                     0,
                 )
-            codex = target / '.codex/agents/change-set-verifier.toml'
-            self.assertEqual(
-                codex.read_bytes(),
-                (REPO_ROOT / 'agents/codex/change-set-verifier.toml').read_bytes(),
-            )
             for relative in (
+                '.codex/agents/change-set-verifier.toml',
+                '.qoder/agents/change-set-verifier.md',
                 '.cursor/agents/change-set-verifier.md',
                 '.github/agents/change-set-verifier.agent.md',
             ):
@@ -1737,11 +1768,7 @@ class SetupCliTest(unittest.TestCase):
             ownership = json.loads(
                 (target / '.agents/smartkit.lock.json').read_text(encoding='utf-8')
             )
-            verifier = next(
-                item for item in ownership['assets']
-                if item['path'] == '.codex/agents/change-set-verifier.toml'
-            )
-            self.assertEqual(verifier['role'], 'agent')
+            self.assertFalse(any(item['role'] == 'agent' for item in ownership['assets']))
 
     def test_project_agent_round_trips_through_prepare_and_finish(self):
         with tempfile.TemporaryDirectory() as temp_dir:
