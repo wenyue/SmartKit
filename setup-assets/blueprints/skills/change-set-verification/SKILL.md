@@ -25,9 +25,9 @@ Give the reader concrete directions for selecting the minimum sufficient checks 
 
 ### Parent and verifier
 
-Before the first project edit, the parent records the task's starting comparison using the project's supported initialization. It keeps that comparison and runs targeted checks during editing. For a request to verify an existing change, use the trusted comparison for that change.
+**Parent.** Before the first edit, use the project's initialization procedure to record the baseline. For an existing change, use its trusted baseline. Run targeted checks during editing. At each completed checkpoint, assign one verifier and pass the Skill entry, checkout, baseline, agreed scope, permitted effects, and a record of normalization and checks already performed. If the verifier is unavailable, report why and return `inconclusive` for the independent check.
 
-For each completed checkpoint, the parent dispatches one subagent. Give it the verification Skill entry, checkout, saved comparison, accepted scope and permitted effects, plus any normalization and checks already performed. The assigned subagent runs the final checks directly in that checkout against that comparison, without starting another verifier. It returns its verdict, evidence and remaining semantic diagnostics to the parent. If the required subagent is unavailable, report the missing prerequisite and return `inconclusive` for the independent check.
+**Verifier.** In the assigned checkout, compare the change with that baseline, select the required checks, apply permitted normalization, and run the final checks yourself. Judge whether the evidence covers the change. Return the verdict, supporting evidence, and remaining semantic diagnostics to the parent. The implementation owner investigates business logic failures and makes semantic repairs.
 
 ### Scope and effects
 
