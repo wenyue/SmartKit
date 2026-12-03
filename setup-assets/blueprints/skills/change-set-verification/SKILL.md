@@ -1,13 +1,13 @@
 ---
 name: change-set-verification
-description: Verify a coherent completed change set with scoped normalization and required project checks, and report an evidence-backed result before handoff.
+description: Use before the first edit of an implementation task to record its baseline and guide targeted checks, or when asked to verify an existing change set. Delegate the final checkpoint and report the result and evidence gaps.
 ---
 
 # Change-Set Verification
 
 ## Purpose and evidence
 
-For an independent request to create or revise `.agents/skills/change-set-verification/SKILL.md`, use `smartkit:write-rules-and-skills` to produce one target-owned, model-invoked Skill for an Agent, including the repository's `change-set-verifier`, to verify a coherent completed implementation checkpoint before handoff. It owns mechanical normalization, sufficient verification, and an evidence-backed verdict. Implementation and debugging stay with their current owner until a new completed checkpoint exists.
+For an independent request to create or revise `.agents/skills/change-set-verification/SKILL.md`, use `smartkit:write-rules-and-skills` to produce one target-owned, model-invoked Skill for verifying a coherent completed implementation checkpoint before handoff. It owns mechanical normalization, sufficient verification, and an evidence-backed verdict. Implementation and debugging stay with their current owner until a new completed checkpoint exists.
 
 Use `name: change-set-verification` and omit `disable-model-invocation`. Supply [fixed-content.json](fixed-content.json) and this directory's source files to the public writer as fixed-content inputs: the blueprint's `description` is copied unchanged into the target Skill, [target metadata](target/agents/openai.yaml) supplies its six interface fields, and [the icon](target/assets/icon.svg) supplies its packaged asset. Preserve independent metadata fields and valid project additions. The blueprint and these sources work with the writer independently of Setup.
 
@@ -22,6 +22,12 @@ Keep the accepted verification sequence, effect boundaries, and result meanings 
 Give the reader concrete directions for selecting the minimum sufficient checks and interpreting their outcomes. Refresh obsolete mappings in place, preserve still-valid project-specific checks and exceptions, and remove duplicated recipes. Reuse unchanged prose and supporting references when they remain complete; existing content is evidence to assess, not a reason to skip assessment.
 
 ## Verification contract
+
+### Parent and verifier
+
+Before the first project edit, the parent records the task's starting comparison using the project's supported initialization. It keeps that comparison and runs targeted checks during editing. For a request to verify an existing change, use the trusted comparison for that change.
+
+For each completed checkpoint, the parent dispatches one subagent. Give it the verification Skill entry, checkout, saved comparison, accepted scope and permitted effects, plus any normalization and checks already performed. The assigned subagent runs the final checks directly in that checkout against that comparison, without starting another verifier. It returns its verdict, evidence and remaining semantic diagnostics to the parent. If the required subagent is unavailable, report the missing prerequisite and return `inconclusive` for the independent check.
 
 ### Scope and effects
 
@@ -46,7 +52,7 @@ Require the order that protects state and keeps evidence current:
 3. Run minimum supported non-mutating static checks on the resulting state.
 4. Run directly owned tests, followed by broader test, build, runtime, or diff-integrity surfaces justified by risk or ownership and every applicable project-mandated check. Run each selected surface once. Repeat it only when a relevant change invalidates its evidence or the cause of a previous failure has been resolved.
 5. Interpret authoritative completion evidence, account for normalization and other effects, and produce the result and handoff below. Missing tools, prerequisites, authority, or evidence follow the applicable failure or inconclusive path rather than silently skipping a required surface.
-6. Return remaining semantic diagnostics with exact evidence to the implementation owner. Its next change establishes a new checkpoint and restarts verification from current repository state.
+6. Return remaining semantic diagnostics with exact evidence to the implementation owner. A semantic repair establishes a new checkpoint against the same task comparison. Refresh checks whose evidence the repair invalidated.
 
 Independent non-mutating checks may run concurrently when the Harness preserves selectors and evidence. Mutation-sensitive checks and generated-output consumers retain their dependencies. Classify a possibly pre-existing failure against a trustworthy baseline only on the failing surface, with no broader baseline work than classification needs.
 
@@ -77,7 +83,7 @@ The script contract establishes input and output schemas, permitted filesystem a
 
 ## Acceptance for the target Skill
 
-The public writer owns authoring roles, review, Candidate evidence, and terminal results. The following requirements supply task-specific acceptance for the authored target Skill. Verify invocation, scope, effects, check mappings, order, broadening, baseline classification, verdict precedence, the script exception, exits, and handoff. Each supported runtime input must select exactly one result, and every accepted obligation and mapping needs evidence. Run applicable owner-supported deterministic non-fixing checks, including any script's validation; omitting a check needs evidence that it is not applicable.
+The public writer owns authoring roles, review, Candidate evidence, and terminal results. The following requirements supply task-specific acceptance for the authored target Skill. Trace initialization and targeted checks in the parent through a single final dispatch, including direct execution by the assigned verifier against the saved comparison. Verify invocation, scope, effects, check mappings, order, broadening, baseline classification, verdict precedence, the script exception, exits, and handoff. Each supported runtime input must select exactly one result, and every accepted obligation and mapping needs evidence. Run applicable owner-supported deterministic non-fixing checks, including any script's validation; omitting a check needs evidence that it is not applicable.
 
 Before effectful acceptance, freeze the Candidate fingerprint, protected target state (`HEAD`, index, unrelated and user-owned state), and exact mutable paths and expected effects within the writer's authorized runtime bounds.
 

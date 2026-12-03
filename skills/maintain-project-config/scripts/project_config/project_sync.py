@@ -87,7 +87,16 @@ def _plan(source: Path, target: Path, catalog):
     config = inspect_project(target, catalog=catalog).config
     if _external_declarations(config) != _recorded_declarations(state):
         raise ProjectSyncError('external Skill declarations changed; run full setup')
-    managed = tuple(asset for asset in state.assets if asset.role in {'project-agent', 'project-mcp', 'project-setting'})
+    # An installed verifier with matching plugin ownership retires through the same
+    # digest-checked transaction as project mappings. Independently owned agents survive.
+    managed = tuple(
+        asset for asset in state.assets
+        if asset.role in {'project-agent', 'project-mcp', 'project-setting'}
+        or (
+            asset.role == 'agent' and asset.kind == 'file'
+            and asset.path == PurePosixPath('.codex/agents/change-set-verifier.toml')
+        )
+    )
     retained = tuple(asset for asset in state.assets if asset not in managed)
     project_state = OwnershipState((), managed)
     files = {}
@@ -161,10 +170,10 @@ def _plan(source: Path, target: Path, catalog):
         *(output.as_posix() for contract in state.contracts for output in contract.outputs),
     }))
     plan = build_plan(target, tuple(DesiredFile(path, content) for path, content in files.items()),
-                      fields, delete_paths=result.delete_paths)
+                      fields, delete_paths=result.delete_paths, protect_agent_references=True)
     if observed != {path: _read_current(target, path) for path in observed_paths}:
         raise ProjectSyncError('project adapters changed while synchronization was planned; retry from current inputs')
-    return Plan(plan.changes, rule_plan.read_guards), preserved
+    return Plan(plan.changes, (*plan.read_guards, *rule_plan.read_guards)), preserved
 
 
 def _changed(plan: Plan) -> tuple[str, ...]:

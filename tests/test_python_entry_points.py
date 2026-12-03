@@ -22,7 +22,6 @@ ENTRY_POINTS = (
     'skills/write-rules-and-skills/scripts/candidate_evidence.py',
     'skills/diagnose-agent-session/scripts/timing.py',
     'skills/setup-project-agents/scripts/workflow.py',
-    'scripts/sync_agent_adapters.py',
     'scripts/sync_mcp_adapters.py',
     'scripts/sync_plugin_version.py',
     'scripts/update_external_skills.py',

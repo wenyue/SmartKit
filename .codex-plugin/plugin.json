@@ -1,6 +1,6 @@
 {
   "name": "smartkit",
-  "version": "1.2.32",
+  "version": "1.2.33",
   "description": "Install and maintain shared project-agent workflows across repositories.",
   "author": {
     "name": "wenyue",

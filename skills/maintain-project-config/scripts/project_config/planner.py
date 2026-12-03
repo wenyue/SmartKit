@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import stat
 from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
@@ -7,6 +8,7 @@ from pathlib import Path, PurePosixPath
 from project_state.catalog import safe_field_key
 from project_state.models import ContractError
 from project_state.paths import is_link_like as _is_link_like, ProjectError, confined_target
+from project_state.structured import parse_document
 
 from .models import Change, ChangeKind, DesiredField, DesiredFile, ExpectedEntry, Plan
 
@@ -155,6 +157,24 @@ def _retired_entries(
     return files, directories
 
 
+def _check_codex_agent_references(
+    target: Path, config: PurePosixPath, content: bytes | None, retired: set[Path],
+) -> None:
+    roles = parse_document(content or b'', 'toml').get('agents', {})
+    if not isinstance(roles, dict):
+        raise PlanningError(f'{config}: agents must be a table')
+    for name, role in roles.items():
+        value = role.get('config_file') if isinstance(role, dict) else None
+        if isinstance(value, str):
+            # The declaring TOML file owns the base for relative role paths.
+            referenced = Path(os.path.abspath(target / config.parent / value))
+            if referenced in retired:
+                raise PlanningError(
+                    f'cannot retire {referenced.relative_to(target.absolute())}: '
+                    f'{config}:agents.{name}.config_file still references it'
+                )
+
+
 def build_plan(
     target_root: Path,
     desired_files: Sequence[DesiredFile],
@@ -162,6 +182,7 @@ def build_plan(
     *,
     delete_paths: Sequence[PurePosixPath] = (),
     replace_roots: Sequence[PurePosixPath] = (),
+    protect_agent_references: bool = False,
 ) -> Plan:
     """Build a deterministic force-convergence plan from current and desired content."""
     files = _desired_files(desired_files)
@@ -189,9 +210,26 @@ def build_plan(
         raise PlanningError(f'desired and deleted path overlap: {_path_key(path)}')
 
     changes: list[Change] = []
+    read_guards = []
+    config = PurePosixPath('.codex/config.toml')
+    retired_agents = {
+        target_root.absolute() / path for path in removals
+        if protect_agent_references and path.parent == PurePosixPath('.codex/agents')
+        and path.suffix == '.toml'
+    }
+    if retired_agents and config not in files and config not in removals:
+        current, expected = _read_current(target_root, config)
+        _check_codex_agent_references(target_root, config, current, retired_agents)
+        read_guards.append((config, expected))
     for path in sorted(set(files) | removals, key=_path_key):
         current, expected = _read_current(target_root, path)
         desired = files.get(path)
+        if retired_agents and path == config and desired is not None:
+            _check_codex_agent_references(target_root, config, desired.content, retired_agents)
+            if current == desired.content:
+                # Keep a precondition through the last mutation for this read-only dependency.
+                read_guards.append((path, expected))
+                continue
         if desired is None:
             if current is not None:
                 changes.append(Change(ChangeKind.DELETE, path, None, expected))
@@ -212,4 +250,4 @@ def build_plan(
             None,
             _directory_expected(target_root, path),
         ))
-    return Plan(tuple(changes))
+    return Plan(tuple(changes), tuple(read_guards))

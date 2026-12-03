@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 import tempfile
@@ -233,7 +234,6 @@ class SyncProjectTest(unittest.TestCase):
             else:
                 self.assertNotIn('local', doc[key])
         after = self.snapshot()
-        self.assertEqual(after['.codex/agents/change-set-verifier.toml'], before['.codex/agents/change-set-verifier.toml'])
         self.assertEqual(after['.agents/skills/external-check/SKILL.md'], before['.agents/skills/external-check/SKILL.md'])
         self.assertTrue(after['AGENTS.md'].startswith(b'# Project\r\n\r\n'))
         self.assertIn(b'## Agent skills\r\n\r\nKeep exact bytes.\r\n', after['AGENTS.md'])
@@ -460,8 +460,6 @@ class SyncProjectTest(unittest.TestCase):
         self.save_config()
         self.sync()
         self.assertFalse((self.target / '.qoder/agents/local.md').exists())
-        self.assertEqual((self.target / '.codex/agents/change-set-verifier.toml').read_bytes(),
-                         before['.codex/agents/change-set-verifier.toml'])
         self.assertEqual((self.target / '.agents/rules/constraints.md').read_bytes(),
                          before['.agents/rules/constraints.md'])
         self.assertEqual(self.sync().changed_paths, ())
@@ -491,7 +489,7 @@ class SyncProjectTest(unittest.TestCase):
             with redirect_stdout(StringIO()):
                 self.assertEqual(workflow.main(['sync-project-rules', '--target', str(self.target)]), 0)
 
-    def test_unmanaged_equal_adapter_and_default_collision_are_refused(self):
+    def test_unmanaged_adapter_collision_is_refused(self):
         self.config['agents'] = [self.agent('new')]
         self.save_config()
         self.write('.cursor/agents/new.md', 'user content')
@@ -499,11 +497,57 @@ class SyncProjectTest(unittest.TestCase):
         with self.assertRaisesRegex(project_sync.ProjectSyncError, 'unrecorded Agent adapter collision'):
             self.sync()
         self.assertEqual(self.snapshot(), before)
-        (self.target / '.cursor/agents/new.md').unlink()
-        self.config['agents'] = [self.agent('change-set-verifier')]
-        self.save_config()
-        with self.assertRaisesRegex(project_sync.ProjectSyncError, 'collision'):
+
+    def test_retiring_alias_target_waits_for_independent_codex_role(self):
+        adapter = '.codex/agents/change-set-verifier.toml'
+        self.write(adapter, 'name = "change-set-verifier"\n')
+        lock_path = self.target / OWNERSHIP_PATH
+        lock = json.loads(lock_path.read_bytes())
+        lock['assets'].append({
+            'path': adapter, 'kind': 'file', 'role': 'agent',
+            'digest': hashlib.sha256((self.target / adapter).read_bytes()).hexdigest(),
+        })
+        lock_path.write_text(json.dumps(lock), encoding='utf-8')
+        config = self.target / '.codex/config.toml'
+        original = config.read_bytes()
+        for value in ('agents/../agents/change-set-verifier.toml', str(self.target / adapter)):
+            with self.subTest(reference=value):
+                config.write_bytes(original + (
+                    '\n[agents.review]\nconfig_file = ' + json.dumps(value) + '\n'
+                ).encode())
+                before = self.snapshot()
+                for check in (True, False):
+                    with self.assertRaisesRegex(project_sync.ProjectSyncError, 'agents.review.config_file'):
+                        self.sync(check)
+                self.assertEqual(self.snapshot(), before)
+        config.write_bytes(original)
+        self.assertIn(adapter, self.sync().changed_paths)
+
+    def test_retire_only_recorded_unmodified_verifier(self):
+        path = '.codex/agents/change-set-verifier.toml'
+        content = 'name = "change-set-verifier"\n'
+        self.write(path, content)
+        self.assertEqual(self.sync().changed_paths, ())
+        self.assertTrue((self.target / path).is_file())
+
+        lock_path = self.target / OWNERSHIP_PATH
+        lock = json.loads(lock_path.read_bytes())
+        lock['assets'].append({'path': path, 'role': 'agent', 'kind': 'file',
+                               'digest': hashlib.sha256(content.encode()).hexdigest()})
+        lock_path.write_text(json.dumps(lock), encoding='utf-8')
+        self.write(path, content + '# user edits\n')
+        before = self.snapshot()
+        with self.assertRaisesRegex(project_sync.ProjectSyncError, 'modified outside setup'):
             self.sync()
+        self.assertEqual(self.snapshot(), before)
+
+        self.write(path, content)
+        self.assertIn(path, self.sync(True).changed_paths)
+        self.assertTrue((self.target / path).is_file())
+        self.assertIn(path, self.sync().changed_paths)
+        self.assertFalse((self.target / path).exists())
+        self.assertFalse(any(asset.path.as_posix() == path for asset in load_ownership(self.target).assets))
+        self.assertEqual(self.sync(True).changed_paths, ())
 
     def test_modified_project_adapter_and_ambiguous_rule_section_refuse_without_mutation(self):
         path = self.target / '.qoder/agents/local.md'

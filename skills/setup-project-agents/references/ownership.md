@@ -4,7 +4,7 @@ Read this before full setup, backup restoration or either local synchronization 
 
 ## Establish project inputs
 
-The shipped catalog enables Codex, Cursor, Copilot and Qoder. It installs declared shared Rules and Skills, Codex Plugin Agent defaults and every catalog-declared project blueprint. Optional project configuration adds external Skills, project Agents, MCP servers and supported project-level host settings.
+The shipped catalog enables Codex, Cursor, Copilot and Qoder. It installs declared shared Rules and Skills and every catalog-declared project blueprint. Optional project configuration adds external Skills, project Agents, MCP servers and supported project-level host settings.
 
 When `.agents/config.json` exists or accepted intent needs non-default inputs, reconcile or create that project-owned file before `start` using the loaded plugin's schema: `<skill-root>/../../setup-assets/catalog/project-config.schema.json`. Absence means shipped defaults; a missing `maintenance` choice remains readable and is resolved during explicit full setup. The same schema governs local synchronization and defines external Skill sources, project Agent mappings, MCP declarations and supported host settings. Settings currently address structured fields in `.codex/config.toml` and `.cursor/cli.json`; their renderer preserves undeclared fields.
 
@@ -16,7 +16,7 @@ The target's `maintenance` declaration selects Project shared (`local`), This ma
 
 Full-file restoration and setup rendering are separate operations. The backup may preserve complete native configuration, selected generated files and the selected Rule entry, including its generated section, under the maintenance Skill's scope rules. Restoration does not use lock ownership to filter those files or regenerate their content. The target-local synchronization receipt remains outside the backup. A restored `.agents/config.json` may contain binding and `setupVersion`; copied records establish neither successful setup nor runtime readiness for this checkout.
 
-The user explicitly selects initialization/upgrade or restoration through Setup. Restoration uses only the shared maintenance contract and the restored configuration's local prerequisite checks; it does not enter the full-session, migration or authoring lifecycle. Session hooks perform no missing-configuration discovery or restoration inquiry. Repository startup synchronization requires an existing valid binding and explicit local opt-in; absent preference means off, while ordinary upgrades preserve a recorded preference.
+The user explicitly selects initialization/upgrade or restoration through Setup. Restoration uses only the shared maintenance contract and the restored configuration's local prerequisite checks. Session hooks perform no missing-configuration discovery or restoration inquiry. Repository startup synchronization requires an existing valid binding and explicit local opt-in; the default is off, and Setup preserves the recorded choice.
 
 ### Setup completion and source validation
 
@@ -30,7 +30,7 @@ Project Rule and Skill contents under `.agents/rules/` and `.agents/skills/`, in
 
 A target edit does not update its backup automatically. Follow the maintenance Skill's user-choice route for every source/target difference before restoration; keeping local skips synchronization, while adopting an accepted target edit into the backup remains a separate operation.
 
-Codex Plugin Agent defaults are fallbacks, not project Agent declarations. Native Cursor, Copilot and Qoder Plugin Agents, and native plugin Rules, Skills and MCP, remain outside setup rendering even when selected for full-file backup.
+Native plugin Rules, Skills and MCP stay outside setup rendering even when selected for full-file backup.
 
 Project custom Agents discovered in native host directories must be reconciled during full setup, including undeclared ones. The `native_source` harness branch preserves a complete native document under `.agents/agents/` and copies it verbatim to its adapter; that source alone owns its prompt and settings. It is exclusive with structured settings for that harness. A shared prompt `source` is required only for harnesses using the structured branch. Existing recorded plugin defaults retain their owner. The adoption helper's guarded import preserves independent canonical content and existing adapter digest protection; it does not authorize rewriting an ownership record. In repository mode, it saves accepted source and configuration changes to the entry before its guarded target transaction under the maintenance Skill's backup contract, retaining source evidence when target recovery is needed.
 
@@ -40,7 +40,7 @@ Every direct `.agents/rules/*.md` file is an unconditional required Rule. Numeri
 
 Conditional policy belongs in a native `.agents/skills/rule-<domain>/SKILL.md`. Its frontmatter name matches its folder, and its nonempty model-facing description supports discovery. Ordinary project Skills keep their existing discovery behavior. Harness-native plugin Rules retain their own loading policy.
 
-Full setup and both local operations refuse explicit legacy conditional Rule declarations, including old conditional index rows. Before retrying, separately authorize the source migration to rule-led Skills and the update or removal of legacy declarations in the selected Rule entry. Setup does not silently change when policy loads. Fenced examples are not operative index rows.
+Changes to when a Rule loads require separate authorization. Fenced examples are not operative index rows.
 
 ## Distinguish reauthoring from recorded retirement
 
@@ -50,7 +50,7 @@ A Skill blueprint's fingerprint covers its complete source directory; a Rule blu
 
 Blueprint removal retires its recorded outputs. A renamed catalog target retires old recorded paths and generates the current destination. A supporting output omitted from a new complete handoff is retired; unrecorded supporting files remain project-owned. Exact records bound retirement, so nearby or apparently obsolete files do not acquire removal authority by association. An existing independently owned file at a new target remains a collision to resolve under the ordinary preservation rules.
 
-The maintenance-owned project synchronization preserves generated sources and blueprint records. Full setup separately records project Agent adapters and MCP fields from shared/default ownership. Broad local sync needs that established record; an older or absent record requires full setup first. It retires only recorded project mappings on declaration deletion or rename, keeping shared/default/external assets and provenance intact. Changed external Skill declarations require full setup; a local synchronization refusal reports that prerequisite without invoking it.
+The maintenance-owned project synchronization preserves generated sources and blueprint records. Full setup separately records project Agent adapters and MCP fields from shared/default ownership. Broad local sync needs that established record; an older or absent record requires full setup first. It retires recorded project mappings on declaration deletion or rename. Recorded ownership protects shared assets and preserves external provenance. Changed external Skill declarations require full setup; a local synchronization refusal reports that prerequisite without invoking it.
 
 Setup rendering and deliberate local synchronization retain digest protection for managed rendered, shared and external assets. Within a frozen session, setup-relevant target drift is governed by the [Full Session Protocol](session-protocol.md).
 

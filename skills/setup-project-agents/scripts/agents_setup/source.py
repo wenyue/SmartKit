@@ -55,25 +55,10 @@ _PROJECT_STATE_FILES = tuple(
     )
 )
 _MANIFESTS = (
-    (
-        PurePosixPath('.codex-plugin/plugin.json'),
-        {'skills': './skills/'},
-    ),
-    (
-        PurePosixPath('.cursor-plugin/plugin.json'),
-        {
-            'agents': './agents/cursor/',
-            'skills': './skills/',
-        },
-    ),
-    (
-        PurePosixPath('.claude-plugin/plugin.json'),
-        {'agents': './agents/copilot/', 'skills': './skills/'},
-    ),
-    (
-        PurePosixPath('.qoder-plugin/plugin.json'),
-        {'agents': './agents/qoder/', 'skills': './skills/'},
-    ),
+    PurePosixPath('.codex-plugin/plugin.json'),
+    PurePosixPath('.cursor-plugin/plugin.json'),
+    PurePosixPath('.claude-plugin/plugin.json'),
+    PurePosixPath('.qoder-plugin/plugin.json'),
 )
 _SOURCE_CONTRACT_FILES = (
     *_PROJECT_STATE_FILES,
@@ -285,8 +270,8 @@ def _validate_source(source_root: Path, *, fd_root: bool) -> Path:
     except OSError as error:
         raise InvalidFetchedSource('cannot read source VERSION') from error
 
-    for relative, expected_roots in _MANIFESTS:
-        _load_manifest(_safe_required(root, relative), version, expected_roots)
+    for relative in _MANIFESTS:
+        _load_manifest(_safe_required(root, relative), version, {'skills': './skills/'})
 
     git_dir = root / '.git'
     if git_dir.exists() or _is_link_like(git_dir):

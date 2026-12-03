@@ -95,15 +95,15 @@ def write_valid_source(root: Path, *, version: str = '0.1.0') -> None:
         },
         '.cursor-plugin/plugin.json': {
             'name': 'smartkit', 'version': version,
-            'agents': './agents/cursor/', 'skills': './skills/',
+            'skills': './skills/',
         },
         '.claude-plugin/plugin.json': {
             'name': 'smartkit', 'version': version,
-            'agents': './agents/copilot/', 'skills': './skills/',
+            'skills': './skills/',
         },
         '.qoder-plugin/plugin.json': {
             'name': 'smartkit', 'version': version,
-            'agents': './agents/qoder/', 'skills': './skills/',
+            'skills': './skills/',
         },
     }
     for relative, document in manifests.items():

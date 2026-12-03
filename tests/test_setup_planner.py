@@ -11,7 +11,7 @@ sys.path.insert(0, str(REPO_ROOT / 'skills' / 'setup-project-agents' / 'scripts'
 
 from project_config.models import ChangeKind, DesiredField, DesiredFile  # noqa: E402
 from project_config.planner import PlanningError, build_plan  # noqa: E402
-from project_config.transaction import apply_plan  # noqa: E402
+from project_config.transaction import TransactionError, apply_plan  # noqa: E402
 
 
 class SetupPlannerTest(unittest.TestCase):
@@ -62,6 +62,45 @@ class SetupPlannerTest(unittest.TestCase):
                 delete_paths=(PurePosixPath('.agents/lock.json'),),
             )
             self.assertEqual(plan.changes[0].kind, ChangeKind.DELETE)
+
+    def test_agent_can_retire_with_its_last_role_reference(self):
+        agent = PurePosixPath('.codex/agents/old.toml')
+        config = PurePosixPath('.codex/config.toml')
+        for retire_config in (False, True):
+            with self.subTest(retire_config=retire_config), tempfile.TemporaryDirectory() as temp:
+                target = Path(temp)
+                self.write(target, str(agent), b'name = "old"\n')
+                self.write(target, str(config), b'[agents.review]\nconfig_file = "agents/old.toml"\n')
+                desired = () if retire_config else (DesiredFile(config, b'# remaining settings\n'),)
+                retired = (agent, config) if retire_config else (agent,)
+                plan = build_plan(target, desired, delete_paths=retired, protect_agent_references=True)
+                apply_plan(target, plan)
+                self.assertFalse((target / agent).exists())
+                if retire_config:
+                    self.assertFalse((target / config).exists())
+                else:
+                    self.assertEqual((target / config).read_bytes(), desired[0].content)
+
+    def test_new_reference_during_retirement_rolls_back_and_keeps_the_role(self):
+        agent = PurePosixPath('.codex/agents/old.toml')
+        config = PurePosixPath('.codex/config.toml')
+        new_role = b'[agents.review]\nconfig_file = "agents/old.toml"\n'
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp)
+            self.write(target, str(agent), b'name = "old"\n')
+            self.write(target, str(config), b'')
+            plan = build_plan(
+                target, (DesiredFile(config, b''),), delete_paths=(agent,),
+                protect_agent_references=True,
+            )
+            def add_role():
+                self.assertFalse((target / agent).exists())
+                (target / config).write_bytes(new_role)
+
+            with self.assertRaisesRegex(TransactionError, 'target changed after planning'):
+                apply_plan(target, plan, postcondition=add_role)
+            self.assertEqual((target / config).read_bytes(), new_role)
+            self.assertEqual((target / agent).read_bytes(), b'name = "old"\n')
 
     def test_explicit_retired_directory_is_deleted_without_touching_siblings(self):
         with tempfile.TemporaryDirectory() as temp_dir:

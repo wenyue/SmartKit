@@ -14,6 +14,10 @@ An existing `.agents/smartkit.lock.json` without `setupVersion` needs a full set
 
 Missing `maintenance` does not change this classification: ask once for its source choice during explicit full setup, save that choice, and preserve it on later upgrades. This choice requires neither guessing an old setup version nor inventing a release migration.
 
+## Resolve conditional Rule declarations
+
+Full setup and both local operations reject legacy conditional Rule declarations, including conditional rows in the selected Rule entry. Before retrying, obtain separate authorization to move the policy into a rule-led Skill and update or remove the old declaration.
+
 ## Retain necessary guides and apply them to the right source
 
 Keep historical necessary declarations and their guide files. Each version file explains the change and required project action; shared Skill changes and wording-only edits do not belong here. Add new version guides to the directory without duplicating a release list in this entry.

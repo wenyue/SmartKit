@@ -40,6 +40,5 @@ Capability directories may contain both source and generated output. Use these r
 
 | Area | Canonical inputs | Derived output and owning tool |
 | --- | --- | --- |
-| Plugin Agents | `agents/source/` and `agents/registry.json` | `agents/<harness>/`, through `scripts/sync_agent_adapters.py` |
 | Plugin MCP | `mcp/registry.json` | `mcp/<harness>.json`, through `scripts/sync_mcp_adapters.py`; external server implementations stay outside this configuration boundary |
 | Third-party Skills | Source declarations in `skills/registry.json` and patches in `vendor/patches/` | Selected `skills/` snapshots, `licenses/`, and `vendor/external-skills.lock.json`, through `scripts/update_external_skills.py` |

@@ -522,11 +522,6 @@ class SetupRendererTest(unittest.TestCase):
             self.materialize(target, first.files)
             source = root / 'source'
             shutil.copytree(REPO_ROOT / 'setup-assets', source / 'setup-assets')
-            plugin_agent = source / 'agents/codex/change-set-verifier.toml'
-            plugin_agent.parent.mkdir(parents=True)
-            shutil.copy2(
-                REPO_ROOT / 'agents/codex/change-set-verifier.toml', plugin_agent,
-            )
             template = source / 'setup-assets/templates/harness-config/agents.config.json'
             document = json.loads(template.read_text(encoding='utf-8'))
             document['$schema'] = 'https://example.invalid/project-config.schema.json'
@@ -1217,73 +1212,34 @@ class SetupRendererTest(unittest.TestCase):
                     sources=({'secret': 'must-not-be-written'},),
                 )
 
-    def test_project_setup_renders_only_codex_plugin_agent_fallback(self):
-        with tempfile.TemporaryDirectory() as temp_dir:
-            root = Path(temp_dir)
-            target = root / 'target'
-            rendered = self.render(target, self.generated_tree(root))
-            codex_path = '.codex/agents/change-set-verifier.toml'
-            self.assertEqual(
-                rendered.files_by_path[codex_path],
-                (REPO_ROOT / 'agents/codex/change-set-verifier.toml').read_bytes(),
-            )
-            self.assertNotIn(
-                '.cursor/agents/change-set-verifier.md', rendered.files_by_path,
-            )
-            self.assertNotIn(
-                '.github/agents/change-set-verifier.agent.md', rendered.files_by_path,
-            )
-            lock = json.loads(rendered.files_by_path['.agents/smartkit.lock.json'])
-            verifier = next(
-                item for item in lock['assets'] if item['path'] == codex_path
-            )
-            self.assertEqual(verifier['kind'], 'file')
-            self.assertEqual(verifier['role'], 'agent')
-
-    def test_codex_plugin_agent_fallback_obeys_file_ownership_lifecycle(self):
-        with tempfile.TemporaryDirectory() as temp_dir:
-            root = Path(temp_dir)
+    def test_full_setup_retires_verified_legacy_adapter_and_preserves_unowned_copy(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target = root / 'project'
             generated = self.generated_tree(root)
-            expected = (
-                REPO_ROOT / 'agents/codex/change-set-verifier.toml'
-            ).read_bytes()
             relative = PurePosixPath('.codex/agents/change-set-verifier.toml')
+            adapter = target / relative
+            adapter.parent.mkdir(parents=True)
+            adapter.write_bytes(b'legacy verifier\n')
+            fresh = self.render(target, generated)
+            self.assertNotIn(relative, fresh.delete_paths)
+            self.materialize(target, fresh.files)
 
-            adopted_target = root / 'adopted'
-            adopted = adopted_target / relative
-            adopted.parent.mkdir(parents=True)
-            adopted.write_bytes(expected)
-            first = self.render(adopted_target, generated)
-            self.materialize(adopted_target, first.files)
-            adopted.write_bytes(b'user modification\n')
+            lock_path = target / '.agents/smartkit.lock.json'
+            lock = json.loads(lock_path.read_bytes())
+            lock['assets'].append({
+                'path': str(relative), 'kind': 'file', 'role': 'agent',
+                'digest': hashlib.sha256(adapter.read_bytes()).hexdigest(),
+            })
+            lock_path.write_text(json.dumps(lock), encoding='utf-8')
+            upgraded = self.render(target, generated)
+            self.assertIn(relative, upgraded.delete_paths)
+            ownership = json.loads(upgraded.files_by_path['.agents/smartkit.lock.json'])
+            self.assertNotIn(str(relative), [item['path'] for item in ownership['assets']])
+
+            adapter.write_bytes(b'edited verifier\n')
             with self.assertRaisesRegex(RenderError, 'modified outside setup'):
-                self.render(adopted_target, generated)
-
-            conflicting_target = root / 'conflicting'
-            conflicting = conflicting_target / relative
-            conflicting.parent.mkdir(parents=True)
-            conflicting.write_bytes(b'unowned conflict\n')
-            with self.assertRaisesRegex(RenderError, 'cannot adopt conflicting'):
-                self.render(conflicting_target, generated)
-
-            removed_target = root / 'removed'
-            installed = self.render(removed_target, generated)
-            self.materialize(removed_target, installed.files)
-            without_fallback = replace(
-                self.catalog,
-                assets=tuple(
-                    asset for asset in self.catalog.assets
-                    if asset.id != 'plugin-agents-codex'
-                ),
-            )
-            removed = render_desired_state(
-                REPO_ROOT,
-                removed_target,
-                without_fallback,
-                self.config(),
-                generated,
-            )
-            self.assertIn(relative, removed.delete_paths)
+                self.render(target, generated)
 
     def test_codex_plugin_agent_directory_tracks_add_rename_and_delete_per_file(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -1343,7 +1299,7 @@ class SetupRendererTest(unittest.TestCase):
                 second.delete_paths,
             )
 
-    def test_project_agent_id_cannot_shadow_codex_plugin_agent_default(self):
+    def test_project_agent_can_use_retired_verifier_name(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
             target = root / 'target'
@@ -1361,11 +1317,9 @@ class SetupRendererTest(unittest.TestCase):
             }), encoding='utf-8')
             config = load_project_config(config_path, catalog=self.catalog)
 
-            with self.assertRaisesRegex(
-                RenderError,
-                'Project Agent id conflicts with Codex Plugin Agent default',
-            ):
-                self.render_with_config(target, self.generated_tree(root), config)
+            rendered = self.render_with_config(target, self.generated_tree(root), config)
+            self.assertIn(b'.agents/agents/change-set-verifier.md',
+                          rendered.files_by_path['.codex/agents/change-set-verifier.toml'])
 
     def test_project_agents_render_thin_host_adapters_and_preserve_source(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -1395,7 +1349,6 @@ class SetupRendererTest(unittest.TestCase):
                 item['path'] for item in lock['assets'] if item['role'] in {'agent', 'project-agent'}
             }
             self.assertEqual(agent_assets, {
-                '.codex/agents/change-set-verifier.toml',
                 '.codex/agents/l10n.toml',
                 '.cursor/agents/l10n.md',
                 '.github/agents/l10n.agent.md',

@@ -688,8 +688,7 @@ class PluginManifestTest(unittest.TestCase):
             load_json('.qoder-plugin/plugin.json')['displayName'],
             'WenYue SmartKit',
         )
-        self.assertFalse((REPO_ROOT / 'agents' / '.codex-plugin').exists())
-        self.assertFalse((REPO_ROOT / 'agents' / 'skills').exists())
+        self.assertFalse((REPO_ROOT / 'agents').exists())
         for obsolete_manifest in (
             'plugin.json', '.plugin/plugin.json', '.github/plugin/plugin.json',
         ):
@@ -729,10 +728,8 @@ class PluginManifestTest(unittest.TestCase):
         self.assertEqual(cursor['mcpServers'], './mcp/cursor.json')
         self.assertEqual(copilot['mcpServers'], './mcp/copilot.json')
         self.assertEqual(qoder['mcpServers'], './mcp/qoder.json')
-        self.assertNotIn('agents', codex)
-        self.assertEqual(cursor['agents'], './agents/cursor/')
-        self.assertEqual(copilot['agents'], './agents/copilot/')
-        self.assertEqual(qoder['agents'], './agents/qoder/')
+        for manifest in (codex, cursor, copilot, qoder):
+            self.assertNotIn('agents', manifest)
         for manifest, expected in (
             (codex, 'mcp/codex.json'),
             (cursor, 'mcp/cursor.json'),
@@ -742,8 +739,6 @@ class PluginManifestTest(unittest.TestCase):
             self.assertTrue((REPO_ROOT / expected).is_file())
         for manifest in (codex, cursor, copilot, qoder):
             self.assertTrue((REPO_ROOT / manifest['skills']).is_dir())
-        for manifest in (cursor, copilot, qoder):
-            self.assertTrue((REPO_ROOT / manifest['agents']).is_dir())
         self.assertNotIn('rules', codex)
         self.assertNotIn('rules', copilot)
         self.assertNotIn('rules', qoder)
@@ -804,9 +799,6 @@ class PluginManifestTest(unittest.TestCase):
                 / 'runtime/project_state/_vendor/tomli/__init__.py'
             ).is_file()
         )
-        self.assertTrue((REPO_ROOT / 'agents/registry.json').is_file())
-        self.assertTrue((REPO_ROOT / 'agents/source/change-set-verifier.md').is_file())
-        self.assertTrue((REPO_ROOT / 'scripts/sync_agent_adapters.py').is_file())
         self.assertTrue((REPO_ROOT / 'rules/registry.json').is_file())
         self.assertFalse(any((REPO_ROOT / 'runtime').rglob('SKILL.md')))
         self.assertEqual(
@@ -1052,7 +1044,6 @@ class PluginManifestTest(unittest.TestCase):
 
     def test_internal_json_contracts_use_only_the_plugin_version(self):
         internal_documents = (
-            'agents/registry.json',
             'mcp/registry.json',
             'rules/registry.json',
             'skills/registry.json',
@@ -1063,25 +1054,6 @@ class PluginManifestTest(unittest.TestCase):
         for relative in internal_documents:
             with self.subTest(relative=relative):
                 self.assertNotIn('version', load_json(relative))
-
-    def test_agent_registry_has_generated_host_adapters_without_model_pins(self):
-        registry = load_json('agents/registry.json')
-        self.assertEqual(set(registry), {'agents'})
-        self.assertEqual([item['id'] for item in registry['agents']], ['change-set-verifier'])
-
-        paths = {
-            'codex': REPO_ROOT / 'agents/codex/change-set-verifier.toml',
-            'cursor': REPO_ROOT / 'agents/cursor/change-set-verifier.md',
-            'copilot': REPO_ROOT / 'agents/copilot/change-set-verifier.agent.md',
-            'qoder': REPO_ROOT / 'agents/qoder/change-set-verifier.md',
-        }
-        for harness, path in paths.items():
-            with self.subTest(harness=harness):
-                self.assertTrue(path.is_file())
-                content = path.read_text(encoding='utf-8')
-                self.assertIn('change-set-verification/SKILL.md', content)
-                self.assertNotRegex(content, r'(?m)^model\s*[:=]')
-
 
 if __name__ == '__main__':
     unittest.main()
