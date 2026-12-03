@@ -688,8 +688,7 @@ class PluginManifestTest(unittest.TestCase):
             load_json('.qoder-plugin/plugin.json')['displayName'],
             'WenYue SmartKit',
         )
-        self.assertFalse((REPO_ROOT / 'agents' / '.codex-plugin').exists())
-        self.assertFalse((REPO_ROOT / 'agents' / 'skills').exists())
+        self.assertFalse((REPO_ROOT / 'agents').exists())
         for obsolete_manifest in (
             'plugin.json', '.plugin/plugin.json', '.github/plugin/plugin.json',
         ):
@@ -800,8 +799,6 @@ class PluginManifestTest(unittest.TestCase):
                 / 'runtime/project_state/_vendor/tomli/__init__.py'
             ).is_file()
         )
-        self.assertTrue((REPO_ROOT / 'agents/registry.json').is_file())
-        self.assertTrue((REPO_ROOT / 'scripts/sync_agent_adapters.py').is_file())
         self.assertTrue((REPO_ROOT / 'rules/registry.json').is_file())
         self.assertFalse(any((REPO_ROOT / 'runtime').rglob('SKILL.md')))
         self.assertEqual(
@@ -1023,7 +1020,6 @@ class PluginManifestTest(unittest.TestCase):
 
     def test_internal_json_contracts_use_only_the_plugin_version(self):
         internal_documents = (
-            'agents/registry.json',
             'mcp/registry.json',
             'rules/registry.json',
             'skills/registry.json',

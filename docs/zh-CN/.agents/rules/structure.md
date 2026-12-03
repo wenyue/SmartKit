@@ -40,6 +40,5 @@
 
 | 领域 | 规范输入 | 派生输出及所属工具 |
 | --- | --- | --- |
-| 插件 Agents | `agents/source/` 和 `agents/registry.json` | 通过 `scripts/sync_agent_adapters.py` 生成 `agents/<harness>/` |
 | 插件 MCP | `mcp/registry.json` | 通过 `scripts/sync_mcp_adapters.py` 生成 `mcp/<harness>.json`；外部服务实现仍在此配置边界之外 |
 | 第三方 Skills | `skills/registry.json` 中的来源声明，以及 `vendor/patches/` 中的补丁 | 通过 `scripts/update_external_skills.py` 生成选定的 `skills/` 快照、`licenses/` 和 `vendor/external-skills.lock.json` |
