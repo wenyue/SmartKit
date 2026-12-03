@@ -76,6 +76,12 @@ Choose the route for each requested outcome you own, reusing the existing author
 
 A request to check whether a service is running calls for execution even if the check only reads state. Explaining how to check it is advice. Factual lookups needed to answer a question or prepare a plan belong to that advisory work.
 
+### Match delegated decisions to the worker
+
+For each authorized assignment, make clear what the worker does, which decisions it owns, and what it must return. When a Skill can anticipate a recurring role, define those responsibilities in the Skill and reuse them at dispatch. Within the settings allowed by the user, Skill, and host, choose a model and reasoning effort capable of the hardest judgment the worker must make independently. For example, the parent can retain diagnosis and assign a lighter worker to gather evidence.
+
+If either the parent or the worker recognizes that a required judgment exceeds the worker's capability, stop work on that judgment promptly. Hand the open question, evidence, and current state to a capable parent if the workflow permits the parent to decide. Alternatively, resume from that state in the assigned role with a permitted change of model or reasoning effort sufficient for the judgment. Preserve any required independence. If neither route is available, report the blocker. A failed attempt or elapsed time alone is insufficient evidence of a capability gap.
+
 ### Keep execution observable
 
 Run supported independent read-only operations concurrently. Sequence state changes, approvals, and waits in dependency and permission order. Run state changes concurrently only when the governing workflow supports it, the changes are independently authorized, and their effects are isolated.
