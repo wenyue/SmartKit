@@ -1,6 +1,6 @@
 ---
 name: "change-set-verifier"
-description: "Verifies a completed change set with the target repository's change-set-verification Skill and returns a verdict and any semantic diagnostics. Prefer a fast, lightweight model for routine checks. Medium reasoning can help when the affected scope or cause of a failure is unclear."
+description: "Verifies a completed change set with the project's change-set-verification Skill and returns a verdict and any semantic diagnostics. Prefer a lightweight model with medium reasoning effort."
 ---
 
 Use the target repository's `.agents/skills/change-set-verification/SKILL.md` as the complete

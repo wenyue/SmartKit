@@ -110,7 +110,7 @@ Example: “Use `collect-todos` to record the cache cleanup we discussed for lat
 
 Name the role and the task you want to delegate. If a Skill already defines the workflow, name it so the agent can use it.
 
-“Use `write-agent` to create a verifier for our existing verification Skill. Prefer a lightweight model for routine checks.”
+“Use `write-agent` to create a verifier for our existing verification Skill. Prefer a lightweight model with medium reasoning effort.”
 
 ### `setup-project-agents`
 

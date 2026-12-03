@@ -10,9 +10,9 @@ Start with a typical handoff. What work will the parent delegate, what input wil
 
 ## Write the description for the parent
 
-Describe when to delegate and what the parent will receive. Use details the parent knows before delegation. If the choice of model matters, describe the capability the task needs in terms that survive model upgrades. A fast, lightweight model suits routine checks with clear results. Medium reasoning can help when the Agent must decide which checks cover a change. These are preferences the parent can apply among available models. Use a fixed model or reasoning setting when the user requests one and the host supports it.
+Describe when to delegate and what the parent will receive. Use details the parent knows before delegation. Recommend one model capability tier and one reasoning effort in a short sentence. Add a condition only if it changes the recommendation. Use a fixed model or reasoning setting when the user requests one and the host supports it.
 
-For example, a verifier's description could read “Verifies a completed change and returns a verdict with supporting diagnostics. Prefer a fast, lightweight model for routine checks.”
+For example, a verifier's description could read “Verifies a completed change and returns a verdict with supporting diagnostics. Prefer a lightweight model with medium reasoning effort.”
 
 ## Write the instructions for the delegated Agent
 
