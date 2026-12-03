@@ -40,11 +40,11 @@ M2 restores access to a category's saved list when its translated name changes. 
 
 📄 **[src/catalog/gallery_controller.ts](http://127.0.0.1:47821/diff?example=repair-gallery)** · `+2 / −2`
 
-**M12** · Fix | When users open or refresh the gallery, it loads the saved list for the displayed category.
+**M12** · Modify | Opening or refreshing the gallery shows the saved items for the displayed category.
 
-> ⏪ Both actions look up the translated name, so a change in translation can hide saved items.
+> ⏪ Both actions search the saved lists by category ID in the gallery controller. They show the same items after a category rename.
 >
-> ⏩ Both actions pass the category ID to the [lookup](http://127.0.0.1:47821/diff?example=repair-index) so they keep finding the saved items after a translation change.
+> ⏩ Both actions pass that ID to the [shared lookup](http://127.0.0.1:47821/diff?example=repair-index). A rename still shows the same items.
 
 ---
 
