@@ -27,28 +27,9 @@
         "command": "\"${CURSOR_PLUGIN_ROOT}/runtime/rules/dispatch.cmd\" --harness cursor --event tool"
       }
     ],
-    "beforeSubmitPrompt": [
-      {
-        "name": "smartkit diagnostic turn start",
-        "command": "\"${CURSOR_PLUGIN_ROOT}/runtime/session_diagnostics/dispatch.cmd\" --harness cursor --event prompt"
-      }
-    ],
-    "postToolUse": [
-      {
-        "name": "smartkit diagnostic tool outcome",
-        "command": "\"${CURSOR_PLUGIN_ROOT}/runtime/session_diagnostics/dispatch.cmd\" --harness cursor --event tool",
-        "timeout": 150
-      }
-    ],
-    "postToolUseFailure": [
-      {
-        "name": "smartkit diagnostic tool failure",
-        "command": "\"${CURSOR_PLUGIN_ROOT}/runtime/session_diagnostics/dispatch.cmd\" --harness cursor --event tool"
-      }
-    ],
     "stop": [
       {
-        "name": "smartkit Rule restoration and session diagnostics",
+        "name": "smartkit Rule restoration and turn usage",
         "command": "\"${CURSOR_PLUGIN_ROOT}/runtime/session_diagnostics/dispatch.cmd\" --harness cursor --event stop",
         "timeout": 150
       }

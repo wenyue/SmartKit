@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import re
@@ -110,11 +109,7 @@ def _read_turn(payload: dict) -> tuple | None:
         elif kind == 'tool.execution_start':
             name, call_id = data.get('toolName'), data.get('toolCallId')
             if _identifier(name) and _identifier(call_id):
-                tool = {'name': name, 'completed': False, 'failed': None}
-                if 'arguments' in data:
-                    args = json.dumps([name, data['arguments']], sort_keys=True, separators=(',', ':'))
-                    tool['signature'] = hashlib.sha256(args.encode()).hexdigest()
-                tools[call_id] = tool
+                tools[call_id] = {'completed': False, 'failed': None}
         elif kind == 'tool.execution_complete':
             call_id, success = data.get('toolCallId'), data.get('success')
             if _identifier(call_id) and call_id in tools:
@@ -197,26 +192,3 @@ def collect(payload: dict) -> dict | None:
     if history and history <= counts.keys():
         result['session_tokens'] = sum(counts[k]['input_tokens'] + counts[k]['output_tokens'] for k in history)
     return result
-
-
-def task_context(payload: dict, turn_id: str) -> str | None:
-    """Return bounded original user text only for the identified prompt at this root stop."""
-    if not _identifier(turn_id):
-        return None
-    task = None
-    matches = 0
-    try:
-        for event in _root_events(payload):
-            if event.get('type') != 'user.message':
-                continue
-            data = event['data']
-            task = None
-            if (data.get('messageId') or event.get('id')) != turn_id:
-                continue
-            matches += 1
-            content = data.get('content')
-            if isinstance(content, str) and _user_authored(data):
-                task = content[:4000].strip()
-    except (OSError, ValueError, OverflowError, RecursionError):
-        return None
-    return task if matches == 1 and task else None

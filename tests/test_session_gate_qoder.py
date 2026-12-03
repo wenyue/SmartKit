@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from runtime.session_diagnostics.qoder import collect, task_context, turn_boundary
+from runtime.session_diagnostics.qoder import collect, turn_boundary
 
 
 def prompt(turn):
@@ -49,12 +49,11 @@ class QoderGateTests(unittest.TestCase):
         self.assertEqual(evidence['input_tokens'], 146)
         self.assertEqual(evidence['output_tokens'], 6)
         self.assertNotIn('cache_read', evidence)
+        self.assertNotIn('uncached', evidence)
         self.assertEqual(evidence['user_turns'], 2)
         self.assertEqual(len(evidence['tools']), 1)
-        self.assertEqual(evidence['tools'][0]['name'], 'Bash')
         self.assertIs(evidence['tools'][0]['completed'], True)
         self.assertIs(evidence['tools'][0]['failed'], True)
-        self.assertRegex(evidence['tools'][0]['signature'], '^[0-9a-f]{64}$')
         self.assertNotIn('private', json.dumps(evidence))
 
     def test_matched_results_mark_completion_independently_of_error_status(self):
@@ -64,9 +63,9 @@ class QoderGateTests(unittest.TestCase):
         evidence = self.collect_records(prompt('u1'), assistant('m1', {'input_tokens': 8, 'output_tokens': 3}, calls),
                                         dict(prompt('feedback'), message={'role': 'user', 'content': results}))
         self.assertEqual(evidence['tools'], [
-            {'name': 'returned', 'completed': True, 'failed': False},
-            {'name': 'malformed', 'completed': True, 'failed': None},
-            {'name': 'pending', 'completed': False, 'failed': None}])
+            {'completed': True, 'failed': False},
+            {'completed': True, 'failed': None},
+            {'completed': False, 'failed': None}])
 
     def test_suppressed_and_incomplete_usage_do_not_become_totals(self):
         visible = assistant('complete', {'input_tokens': 10, 'output_tokens': 3})
@@ -110,8 +109,21 @@ class QoderGateTests(unittest.TestCase):
                 self.assertEqual(current['input_tokens'], 91)
                 self.assertEqual(current['output_tokens'], 9)
                 self.assertEqual(current['cache_read'], 80)
+                if 'promptTokenCount' in usage:
+                    self.assertEqual(current['uncached'], 11)
+                else:
+                    self.assertNotIn('uncached', current)
                 self.assertNotIn('cache_write', current)
                 self.assertEqual(current['total_tokens'], 100)
+
+    def test_openai_prompt_tokens_include_explicit_reads_and_writes(self):
+        usage = {'prompt_tokens': 91, 'completion_tokens': 9,
+                 'prompt_tokens_details': {'cached_tokens': 80, 'cache_write_tokens': 4}}
+        current = self.collect_records(prompt('u1'), assistant('m1', usage))
+        self.assertEqual((current['total_tokens'], current['input_tokens'], current['uncached']), (100, 91, 7))
+        self.assertEqual((current['cache_read'], current['cache_write']), (80, 4))
+        usage['prompt_tokens_details']['cache_write_tokens'] = 12
+        self.assertIsNone(self.collect_records(prompt('u1'), assistant('m1', usage)))
 
     def test_cache_writes_and_reads_are_counted_once_across_fragments(self):
         usage = {'input_tokens': 10, 'output_tokens': 4, 'cache_read_input_tokens': 20,
@@ -120,7 +132,54 @@ class QoderGateTests(unittest.TestCase):
         self.assertEqual(current['input_tokens'], 39)
         self.assertEqual(current['cache_read'], 20)
         self.assertEqual(current['cache_write'], 9)
+        self.assertEqual(current['uncached'], 10)
         self.assertEqual(current['total_tokens'], 43)
+
+    def test_cache_lifetime_parts_cross_threshold_once_and_must_agree_with_total(self):
+        parts = {'ephemeral_5m_input_tokens': 9_000_000, 'ephemeral_1h_input_tokens': 10_000_000}
+        usage = {'input_tokens': 1_000_000, 'output_tokens': 1, 'cache_read_input_tokens': 0,
+                 'cache_creation': parts}
+
+        def measure():
+            return self.collect_records(prompt('u1'), assistant('m1', usage))
+
+        current = measure()
+        self.assertEqual((current['cache_write'], current['total_tokens']), (19_000_000, 20_000_001))
+        usage['cache_creation_input_tokens'] = 19_000_000
+        self.assertEqual(measure()['total_tokens'], 20_000_001)
+        usage['cache_creation_input_tokens'] += 1
+        self.assertIsNone(measure())
+        del parts['ephemeral_5m_input_tokens']
+        self.assertEqual(measure()['cache_write'], 19_000_001)
+        usage['cache_creation_input_tokens'] = 2
+        self.assertIsNone(measure())
+        del usage['cache_creation_input_tokens']
+        self.assertIsNone(measure())
+
+    def test_remote_chat_cache_overlap_cannot_push_an_ambiguous_total_over_the_threshold(self):
+        usage = {'input_tokens': 19_000_000, 'output_tokens': 1000, 'cache_read_input_tokens': 18_000_000,
+                 'cache_creation_input_tokens': 0, 'context_usage_ratio': 0.9}
+        partial = assistant('m1', {'input_tokens': 30, 'output_tokens': 2})
+        self.assertIsNone(self.collect_records(prompt('u1'), partial, assistant('m1', usage)))
+        later = self.collect_records(prompt('u1'), assistant('m1', usage), prompt('u2'), partial)
+        self.assertEqual(later['total_tokens'], 32)
+        self.assertNotIn('session_tokens', later)
+        usage['cache_read_input_tokens'] = 0
+        evidence = self.collect_records(prompt('u1'), assistant('m1', usage))
+        self.assertEqual(evidence['total_tokens'], 19_001_000)
+
+    def test_mixed_responses_keep_only_known_turn_breakdowns(self):
+        exclusive = assistant('m1', {'input_tokens': 3, 'output_tokens': 4, 'cache_creation_input_tokens': 5})
+        inclusive = assistant('m2', {'prompt_tokens': 20, 'completion_tokens': 3,
+                                     'prompt_tokens_details': {'cached_tokens': 19, 'cache_write_tokens': 0}})
+        current = self.collect_records(prompt('u1'), exclusive, inclusive)
+        self.assertEqual((current['total_tokens'], current['input_tokens'], current['uncached']), (35, 28, 4))
+        self.assertNotIn('cache_read', current)
+        self.assertEqual(current['cache_write'], 5)
+        del inclusive['message']['usage']['prompt_tokens_details']
+        current = self.collect_records(prompt('u1'), exclusive, inclusive)
+        self.assertEqual(current['total_tokens'], 35)
+        self.assertNotIn('uncached', current)
 
     def test_conflicting_snapshots_never_construct_a_larger_response(self):
         first = assistant('m1', {'input_tokens': 6000000, 'output_tokens': 1000000})
@@ -143,24 +202,21 @@ class QoderGateTests(unittest.TestCase):
             with self.subTest(fragments=fragments):
                 self.assertIsNone(self.collect_records(prompt('u1'), *fragments))
 
-    def test_root_session_and_stop_status_must_match_before_reading_task(self):
+    def test_root_session_and_stop_status_must_match(self):
         response = assistant('r1', {'input_tokens': 10, 'output_tokens': 3})
         human = dict(prompt('u1'), origin={'kind': 'human'}, session_id='session-1', parent_tool_use_id=None)
         del human['sessionId']
         self.assertEqual(self.collect_records(human, response)['turn_id'], 'u1')
-        self.assertEqual(task_context(self.payload, 'u1'), 'private prompt')
         for metadata in ({'status': 'aborted'}, {'parent_tool_use_id': 't'}, {'parent_agent_id': 'a'},
                          {'turn_id': 'u0'}, {'sessionId': 'other'}, {'hook_event_name': 'SubagentStop'}):
             with self.subTest(metadata=metadata):
                 payload = dict(self.payload, **metadata)
                 self.assertIsNone(collect(payload))
-                self.assertIsNone(task_context(payload, 'u1'))
         for record in (dict(human, session_id='other'), dict(response, session_id='other')):
             with self.subTest(record=record):
                 self.assertIsNone(self.collect_records(human, response, record))
-                self.assertIsNone(task_context(self.payload, 'u1'))
 
-    def test_nonhuman_and_replayed_turns_do_not_disclose_previous_or_incoming_text(self):
+    def test_nonhuman_and_replayed_turns_do_not_contribute_usage(self):
         response = assistant('r1', {'input_tokens': 10, 'output_tokens': 3})
         for metadata in ({'origin': {'kind': 'peer'}}, {'origin': {'kind': 'bridge'}},
                          {'origin': {'kind': 'task-notification'}, 'isSynthetic': True},
@@ -168,8 +224,6 @@ class QoderGateTests(unittest.TestCase):
             with self.subTest(metadata=metadata):
                 incoming = dict(prompt('u2'), **metadata)
                 self.assertIsNone(self.collect_records(prompt('u1'), response, incoming, response))
-                self.assertIsNone(task_context(self.payload, 'u1'))
-                self.assertIsNone(task_context(self.payload, 'u2'))
                 current = self.collect_records(incoming, prompt('u3'), response)
                 self.assertEqual(current['turn_id'], 'u3')
                 self.assertNotIn('session_tokens', current)
@@ -177,7 +231,6 @@ class QoderGateTests(unittest.TestCase):
                        {'type': 'result', 'subtype': 'error_during_execution', 'is_error': True}):
             with self.subTest(result=result):
                 self.assertIsNone(self.collect_records(prompt('u1'), response, result))
-                self.assertIsNone(task_context(self.payload, 'u1'))
 
     def test_child_prompts_and_responses_are_excluded(self):
         response = assistant('r1', {'input_tokens': 10, 'output_tokens': 3})
@@ -186,16 +239,13 @@ class QoderGateTests(unittest.TestCase):
                 child_prompt = dict(prompt('child-task'), **metadata)
                 child_response = dict(assistant('other', {'input_tokens': 999, 'output_tokens': 10}), **metadata)
                 self.assertIsNone(self.collect_records(child_prompt, child_response))
-                self.assertIsNone(task_context(self.payload, 'child-task'))
                 current = self.collect_records(prompt('u1'), response, child_prompt, child_response)
                 self.assertEqual(current['total_tokens'], 13)
-                self.assertIsNone(task_context(self.payload, 'child-task'))
         child_dir = self.transcript.parent / 'session-1' / 'subagents'
         child_dir.mkdir(parents=True)
         self.transcript = child_dir / 'agent-child.jsonl'
         self.payload['transcript_path'] = str(self.transcript)
         self.assertIsNone(self.collect_records(prompt('unmarked-child'), response))
-        self.assertIsNone(task_context(self.payload, 'unmarked-child'))
 
     def test_identity_recursion_and_truncated_records(self):
         response = assistant('m1', {'input_tokens': 1, 'output_tokens': 1})
@@ -206,30 +256,3 @@ class QoderGateTests(unittest.TestCase):
         self.assertIsNone(collect(self.payload))
         self.transcript.unlink()
         self.assertIsNone(collect(self.payload))
-
-    def test_review_text_only_from_matched_final_human_message(self):
-        human = prompt('u1')
-        human['message']['content'] = [
-            {'type': 'text', 'text': 'Summarize'},
-            {'type': 'image', 'source': {'data': 'private image'}},
-            {'type': 'text', 'text': 'the timings'},
-        ]
-        feedback = dict(prompt('feedback'), message={'content': [
-            {'type': 'tool_result', 'content': 'private error'}, {'type': 'text', 'text': 'tool note'}]})
-        self.collect_records(prompt('previous'), human, feedback, dict(prompt('synthetic'), isSynthetic=True),
-                             dict(prompt('metadata'), isMeta=True), dict(prompt('child'), isSidechain=True))
-        self.assertEqual(task_context(self.payload, 'u1'), 'Summarize\nthe timings')
-        self.assertIsNone(task_context(self.payload, 'previous'))
-        self.assertIsNone(task_context(self.payload, 'feedback'))
-        self.assertIsNone(task_context(dict(self.payload, session_id='different'), 'u1'))
-
-    def test_review_rechecks_turn_after_gate_and_limits_text(self):
-        human = prompt('u1')
-        human['message']['content'] = 'a' * 4050
-        evidence = self.collect_records(human, assistant('m1', {'input_tokens': 1000, 'output_tokens': 7}))
-        self.assertEqual(task_context(self.payload, evidence['turn_id']), 'a' * 4000)
-        with self.transcript.open('a', encoding='utf-8') as stream:
-            stream.write(json.dumps(prompt('next')) + '\n')
-        self.assertIsNone(task_context(self.payload, evidence['turn_id']))
-        self.collect_records(human, human)
-        self.assertIsNone(task_context(self.payload, 'u1'))

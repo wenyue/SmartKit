@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from runtime.session_diagnostics.codex import collect, task_context
+from runtime.session_diagnostics.codex import collect
 
 
 def entry(category, **payload):
@@ -69,9 +69,6 @@ class CodexGateTests(unittest.TestCase):
                          dict(total_tokens=166, session_tokens=286, user_turns=2, input_tokens=150,
                               output_tokens=16, cache_read=50, cache_write=5))
         self.assertEqual([t['failed'] for t in result['tools']], [True, False, None])
-        signatures = [t['signature'] for t in result['tools']]
-        self.assertEqual(signatures[0], signatures[1])
-        self.assertNotEqual(signatures[0], signatures[2])
         self.assertNotIn('private', json.dumps(result))
 
     def test_current_user_boundary_and_before_stop_cutoff(self):
@@ -100,6 +97,24 @@ class CodexGateTests(unittest.TestCase):
         self.assertIsNone(paired['failed'])
         self.assertFalse(pending.get('completed', False))
         self.assertIsNone(pending['failed'])
+
+    def test_uncovered_native_calls_omit_tool_counts_and_keep_token_totals(self):
+        for kind in ('web_search_call', 'image_generation_call', 'tool_search_call', 'local_shell_call'):
+            with self.subTest(kind=kind):
+                self.write(start('second'), USER,
+                           entry('response_item', type='function_call', name='mcp/my tool', call_id='a'),
+                           entry('response_item', type='function_call_output', call_id='a', output={'exit_code': 0}),
+                           entry('response_item', type=kind, id='b', status='completed'), sample(200, 30))
+                result = collect(self.hook)
+                self.assertEqual(result['total_tokens'], 230)
+                self.assertNotIn('tools', result)
+
+    def test_extended_tool_names_still_match_by_call_id(self):
+        self.write(start('second'), USER,
+                   entry('response_item', type='custom_tool_call', name='code mode/tool', call_id='a'),
+                   entry('response_item', type='custom_tool_call_output', call_id='a', output={'isError': False}),
+                   sample(200, 30))
+        self.assertEqual(collect(self.hook)['tools'], [{'completed': True, 'failed': False}])
 
     def test_native_command_terminal_status_is_scoped_and_counted_once(self):
         def done(status, thread='session-1', turn='second'):
@@ -163,33 +178,34 @@ class CodexGateTests(unittest.TestCase):
             self.write(start('second'), USER, sample(7, 1))
             self.assertIsNone(collect(self.hook))
 
-    def test_threshold_context_reads_only_the_requested_user_and_rechecks_a_displaced_turn(self):
-        records = [start('first'), event('user_message', message='older task'), sample(1, 0),
-                   start('second'), entry('response_item', type='message', role='developer',
-                                           content=[{'type': 'text', 'text': 'private instructions'}]),
-                   USER, sample(2, 1)]
-        self.write(*records)
-        self.assertEqual(task_context(self.hook, 'second'), 'private-user-text')
-        self.assertIsNone(task_context(self.hook, 'first'))
-        self.assertNotIn('private-user-text', json.dumps(collect(self.hook)))
-        self.write(*records, event('user_message', message='distinct steering'))
-        self.assertIsNone(task_context(self.hook, 'second'))
-        self.write(*records, start('third'), event('user_message', message='newer task'))
-        self.assertIsNone(task_context(self.hook, 'second'))
+    def test_missing_cache_read_is_unknown_at_either_delta_boundary(self):
+        before = sample(20, 3, 5)
+        after = sample(50, 8, 11)
+        for missing in (before, after):
+            with self.subTest(missing=missing):
+                usage = missing['payload']['info']['total_token_usage']
+                cached = usage.pop('cached_input_tokens')
+                self.write(start('first'), USER, before, start('second'), USER, after)
+                evidence = collect(self.hook)
+                self.assertEqual(evidence['total_tokens'], 35)
+                self.assertNotIn('cache_read', evidence)
+                usage['cached_input_tokens'] = cached
 
-    def test_paginated_context_is_bounded_and_never_substitutes_other_content(self):
-        def completed(content):
-            return event('item_completed', thread_id='session-1', turn_id='second',
-                         item={'type': 'UserMessage', 'content': content})
+    def test_missing_write_counter_preserves_reads_and_total_without_implying_uncached_input(self):
+        usage = sample(200, 30, cached=150)
+        del usage['payload']['info']['total_token_usage']['cache_write_input_tokens']
+        self.write(start('second'), USER, usage)
+        result = collect(self.hook)
+        self.assertEqual((result['input_tokens'], result['cache_read'], result['total_tokens']), (200, 150, 230))
+        self.assertNotIn('cache_write', result)
+        self.assertNotIn('uncached', result)
 
-        self.write(start('second'), completed([{'type': 'text', 'text': 'x' * 4500},
-                                               {'type': 'local_image', 'path': '/private/image.jpg'}]))
-        self.assertEqual(task_context(self.hook, 'second'), 'x' * 3999 + '…')
-        self.write(start('second'), completed([{'type': 'local_image', 'path': '/private/image.jpg'}]))
-        self.assertIsNone(task_context(self.hook, 'second'))
-        self.write(start('second'), entry('response_item', type='message', role='developer',
-                                          content=[{'type': 'input_text', 'text': 'private instructions'}]))
-        self.assertIsNone(task_context(self.hook, 'second'))
+    def test_cache_delta_cannot_turn_negative_across_a_missing_sample(self):
+        incomplete = sample(60, 5)
+        del incomplete['payload']['info']['total_token_usage']['cached_input_tokens']
+        self.write(start('first'), USER, sample(50, 4, 40),
+                   start('second'), USER, incomplete, sample(70, 7, 3))
+        self.assertIsNone(collect(self.hook))
 
     def test_direct_native_turn_record_avoids_an_unobserved_legacy_baseline(self):
         self.header = entry('session_meta', id='thread-1', session_id='session-1')
@@ -201,6 +217,7 @@ class CodexGateTests(unittest.TestCase):
         self.write(start('first'), USER, start('second'), user_item, record)
         evidence = collect(self.hook)
         self.assertEqual((evidence['total_tokens'], evidence['session_tokens']), (107, 420))
+        self.assertNotIn('cache_read', evidence)
         self.header['payload']['forked_from_id'] = 'parent'
         self.write(start('second'), user_item, record)
         fork_evidence = collect(self.hook)

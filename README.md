@@ -135,9 +135,7 @@ Examples: “Use `setup-project-agents` to upgrade this repository's agent confi
 
 Ask for this Skill by name to get a diagnosis at any usage level. For another session, give the client and session ID. The report explains the conclusion and compares final-turn and whole-session token usage, tool activity and estimated API-equivalent cost. Missing values appear as `-`.
 
-On Codex, Cursor, GitHub Copilot CLI and Qoder, the completion hook requests one follow-up when local counters confirm that a single completed turn exceeded 10 million tokens. The parent asks one native subagent to assess the task summary and recorded counts without using tools, selecting a read-only role when available. If the task is missing, the subagent receives the counts with “task unavailable” and the outcome is inconclusive. Your client may show the delegation.
-
-Reasonable usage produces no diagnostic report. An unavailable subagent, an unidentified task or insufficient evidence produces a short inconclusive notice. Only an abnormal verdict triggers a Tokscale lookup, which may scan local usage records, contact pricing endpoints and update its cache. The diagnostic report follows even if pricing fails.
+When a completed turn exceeds 20 million tokens, Codex and Qoder CLI show one summary with the measured total and available breakdown. GitHub Copilot CLI displays the summary in its timeline. Cursor saves available counts for manual diagnosis because its Stop hook lacks a passive notification channel. For an explanation, invoke `$smartkit:diagnose-agent-session`.
 
 Example: “Use `diagnose-agent-session` to investigate tool activity and waits in the current Codex turn.”
 

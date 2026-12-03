@@ -8,9 +8,7 @@ disable-model-invocation: true
 
 Run this Skill only when the user explicitly invokes it. Report on the exact client/session pair at any token count, even if the observed activity was reasonable or the evidence is inconclusive.
 
-The completion hook works independently of the Skill. When local counters establish that one completed turn used more than 10,000,000 tokens, the hook asks the parent agent to continue once after the turn. Delegate one review to a native subagent, selecting a read-only role when the host offers one. Instruct the reviewer to use no tools and judge whether the usage fits the task. Give it only a short summary of the original task and the token and tool counts captured at completion. If the original task cannot be identified, still delegate once with “task unavailable” and those counts. The hook script does not copy the raw task or write it to diagnostic state.
-
-The host may show the continuation and delegation. The parent returns the verdict as directed by the continuation, and the host hook applies it to the original turn. A missing task forces an inconclusive outcome regardless of the reviewer's answer. For any inconclusive outcome or unavailable native subagent, give one short notice and skip pricing. A reasonable verdict ends the review without a diagnostic report or Tokscale lookup. For an abnormal verdict, the hook attempts Tokscale for the exact session first, then produces the full compact report even if pricing fails. Deliver a completed notice or report once.
+A completed turn qualifies for a usage reminder only when its measured total exceeds 20,000,000 tokens. Codex and Qoder CLI show the available counters once. GitHub Copilot CLI shows the reminder once in its timeline. Cursor retains available turn counters for manual diagnosis because its Stop hook lacks a passive notification channel. Interpretation and any pricing lookup belong to the manual diagnosis.
 
 Keep the report to metadata and derived observations. Never reproduce prompts, responses, transcripts, tool inputs, tool outputs or credentials. This boundary applies to failure explanations as well as successful evidence.
 
@@ -29,7 +27,7 @@ For Codex, `turn` covers the latest user-message boundary through the last event
 | Client | Local turn evidence |
 | --- | --- |
 | Codex | Token deltas and tool behavior from the exact session rollout. |
-| Cursor | Native completion counters for the parent turn. |
+| Cursor | Token counts from the parent turn’s Stop event. The snapshot follows the order in which distinct generations are first observed at Stop. Cursor supplies no tool-call outcomes through this event. |
 | GitHub Copilot CLI | Durable session events matched to that turn's usage in a previously enabled local OpenTelemetry file export. |
 | Qoder | Token usage from identifiable assistant responses in the exact transcript. Some managed plans omit token counts. |
 
@@ -41,7 +39,7 @@ Stop before acquisition for a missing, partial or unsupported identity, an inval
 
 The Codex profile reads the exact local session log. It retains private content only within this attempt and reports no such content. Whole-session usage, model activity and estimated cost come from the installed Tokscale provider, whose acquisition has a different effect boundary.
 
-For a manual request, confirm authority for each whole-session provider attempt. The installed completion hook's abnormal-report path attempts the same operation within the host's permissions. The provider may:
+Confirm authority for each whole-session provider attempt. The provider may:
 
 - Scan the selected client's records in the requested date window, or its available local history when reliable bounds are unavailable, to select the exact session and read existing Tokscale identity state.
 - Access the pricing or provider endpoints used by the installed build.
@@ -49,7 +47,7 @@ For a manual request, confirm authority for each whole-session provider attempt.
 
 If only a Codex local-log read is authorized and the current turn matters, acquire `turn` before asking for provider permission so a reply cannot displace that turn. If the user later authorizes session evidence for the same pair, make a separate `session` acquisition. Retain both cutoffs since the later total can include intervening activity.
 
-A previous manual diagnosis grant is not continuing authority. The wrapper and hook perform no login, sync, credential change, installation, telemetry configuration or remediation. Missing authentication or prior telemetry is a separate prerequisite; obtain separate authorization before an affected manual rerun or any work to supply it.
+A previous manual diagnosis grant is not continuing authority. The wrapper performs no login, sync, credential change, installation, telemetry configuration or remediation. Missing authentication or prior telemetry is a separate prerequisite; obtain separate authorization before an affected manual rerun or any work to supply it.
 
 Cursor may depend on an existing valid Tokscale Cursor identity and a previously completed, separately authorized sync. Copilot CLI may depend on OTEL file export configured before the activity; telemetry that was never recorded cannot be reconstructed. These are possible source prerequisites, not diagnoses to infer from an empty result. A missing matching row alone establishes neither a missing sync nor missing OTEL history.
 
@@ -135,7 +133,7 @@ Whole-session usage alone cannot establish behavior health. Missing behavior evi
 
 Lead with one plain-language conclusion from §5, scoped to the question. Follow with two or three short sentences explaining which observations support it, what they suggest about the work and which material gap limits the finding. For example, a failed session-ID match can leave the price unknown while readable records still establish partial token counts. Describe the matching failure actually observed. A missing row alone cannot locate the defect.
 
-Close with one compact table comparing the final turn and whole session. Use plain labels in the user's language and omit emoji throughout the report, including the conclusion and explanation. Keep model evidence for pricing and show model names only when the user asks about them. Use this format for a manual diagnosis and for an abnormal turn reported by the hook.
+Close with one compact table comparing the final turn and whole session. Use plain labels in the user's language and omit emoji throughout the report, including the conclusion and explanation. Keep model evidence for pricing and show model names only when the user asks about them.
 
 | Metric | Final recorded turn | Whole session |
 | --- | --- | --- |

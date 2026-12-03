@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import re
 from pathlib import Path
@@ -26,10 +25,11 @@ def _human_origin(event: dict) -> bool:
     return 'origin' not in event or (isinstance(origin, dict) and origin.get('kind') == 'human')
 
 
-def _counts(usage: object) -> dict[str, int]:
+def _counts(usage: object) -> dict[str, int] | None:
     if not isinstance(usage, dict):
         return {}
     buckets = {}
+    can_split_input = False
     if 'promptTokenCount' in usage or 'candidatesTokenCount' in usage:
         # Native Gemini totals include both cached prompt and thinking tokens.
         inputs, outputs = usage.get('promptTokenCount'), usage.get('candidatesTokenCount')
@@ -45,12 +45,17 @@ def _counts(usage: object) -> dict[str, int]:
             return {}
         if 'cachedContentTokenCount' in usage:
             buckets['cache_read'] = usage['cachedContentTokenCount']
+            can_split_input = True
     elif 'prompt_tokens' in usage or 'completion_tokens' in usage:
         # OpenAI prompt/completion counts already include cache and reasoning.
         inputs, outputs = usage.get('prompt_tokens'), usage.get('completion_tokens')
         details = usage.get('prompt_tokens_details')
-        if isinstance(details, dict) and 'cached_tokens' in details:
-            buckets['cache_read'] = details['cached_tokens']
+        if isinstance(details, dict):
+            if 'cached_tokens' in details:
+                buckets['cache_read'] = details['cached_tokens']
+            if 'cache_write_tokens' in details:
+                buckets['cache_write'] = details['cache_write_tokens']
+            can_split_input = 'cache_read' in buckets and 'cache_write' in buckets
     else:
         # Qoder's Anthropic-style counters separate fresh, cached and written input.
         inputs, outputs = usage.get('input_tokens'), usage.get('output_tokens')
@@ -59,18 +64,41 @@ def _counts(usage: object) -> dict[str, int]:
         if 'cache_creation_input_tokens' in usage:
             buckets['cache_write'] = usage['cache_creation_input_tokens']
         cache = usage.get('cache_creation')
-        if isinstance(cache, dict) and 'ephemeral_1h_input_tokens' in cache:
-            one_hour = cache['ephemeral_1h_input_tokens']
-            if not _count(one_hour) or not _count(buckets.get('cache_write', 0)):
-                return {}
-            buckets['cache_write'] = max(buckets.get('cache_write', 0), one_hour)
+        if isinstance(cache, dict):
+            lifetimes = ('ephemeral_5m_input_tokens', 'ephemeral_1h_input_tokens')
+            parts = [cache[key] for key in lifetimes if key in cache]
+            if not all(_count(value) for value in parts):
+                return None
+            subtotal = sum(parts)
+            complete = len(parts) == len(lifetimes)
+            if 'cache_write' in buckets:
+                writes = buckets['cache_write']
+                if not _count(writes) or subtotal > writes or (complete and subtotal != writes):
+                    return None
+            elif complete:
+                buckets['cache_write'] = subtotal
+            else:
+                # An unreported lifetime may contain additional writes.
+                return None
         if not _count(inputs) or not all(_count(amount) for amount in buckets.values()):
             return {}
-        inputs += sum(buckets.values())
+        # Remote-chat records can put an inclusive prompt count in input_tokens.
+        # With overlapping cache and a context ratio, the schema alone cannot distinguish the two totals.
+        cached = sum(buckets.values())
+        if usage.get('context_usage_ratio') is not None and 0 < cached <= inputs:
+            return None
+        # The bare input/output pair alone does not identify the cache breakdown.
+        can_split_input = bool(buckets) and (
+            usage.get('context_usage_ratio') is None or cached > inputs
+            or 'cache_read' in buckets and 'cache_write' in buckets
+        )
+        inputs += cached
     if not all(_count(value) for value in (inputs, outputs, *buckets.values())):
         return {}
     if sum(buckets.values()) > inputs:
         return {}
+    if can_split_input:
+        buckets['uncached'] = inputs - sum(buckets.values())
     # Managed models can replace usage with credits or all-zero placeholders.
     return dict(buckets, input_tokens=inputs, output_tokens=outputs) if inputs + outputs else {}
 
@@ -143,7 +171,8 @@ def _usage_buckets(fragments: list) -> dict:
     responses = {}
     unmatched_message = unmatched_request = False
     for message_id, request_id, snapshot in fragments:
-        if not message_id and not request_id:
+        if snapshot is None or (not message_id and not request_id):
+            # Ambiguous usage cannot be replaced by an earlier partial response.
             return {}
         if message_id and message_id not in requests:
             unmatched_message = True
@@ -152,13 +181,13 @@ def _usage_buckets(fragments: list) -> dict:
         key = (message_id or messages.get(request_id), request_id or requests.get(message_id))
         previous = responses.setdefault(key, {})
         if snapshot:
-            if any(snapshot[bucket] < previous[bucket] for bucket in previous.keys() & snapshot.keys()):
+            if any(snapshot[bucket] < previous[bucket] for bucket in (previous.keys() & snapshot.keys()) - {'uncached'}):
                 return {}
             responses[key] = snapshot
     # An unlinked message ID and request ID may refer to the same model call.
     if (unmatched_message and unmatched_request) or not responses or not all(responses.values()):
         return {}
-    keys = ('input_tokens', 'output_tokens', 'cache_read', 'cache_write')
+    keys = ('input_tokens', 'output_tokens', 'cache_read', 'cache_write', 'uncached')
     return {key: sum(c[key] for c in responses.values()) for key in keys
             if all(key in c for c in responses.values())}
 
@@ -208,10 +237,7 @@ def _evidence(payload: dict) -> dict | None:
             call_id, name = block.get('id'), block.get('name')
             if not _identifier(call_id) or not _identifier(name):
                 continue
-            call = calls.setdefault(call_id, {'name': name, 'completed': False, 'failed': None})
-            if 'input' in block:
-                arguments = json.dumps([name, block['input']], sort_keys=True, separators=(',', ':'))
-                call['signature'] = hashlib.sha256(arguments.encode()).hexdigest()
+            calls.setdefault(call_id, {'completed': False, 'failed': None})
 
     if not _identifier(turn_id) or payload.get('turn_id', turn_id) != turn_id:
         return None
@@ -252,34 +278,3 @@ def turn_boundary(payload: dict) -> tuple[str, int] | None:
     if turn_id and payload.get('turn_id', turn_id) == turn_id:
         return turn_id, len(seen)
     return None
-
-
-def task_context(payload: dict, turn_id: str) -> str | None:
-    """Recheck the final human turn before disclosing its bounded text for review."""
-    if not _identifier(turn_id) or payload.get('turn_id', turn_id) != turn_id:
-        return None
-    matches = 0
-    task = None
-    try:
-        for kind, event, message, blocks in _messages(payload):
-            if kind not in ('user', 'unattributed'):
-                continue
-            task = None
-            if kind != 'user' or event.get('uuid') != turn_id:
-                continue
-            matches += 1
-            content = message.get('content')
-            if isinstance(content, str):
-                task = content[:4000].strip()
-            else:
-                task = ''
-                for block in blocks:
-                    if block.get('type') == 'text' and isinstance(block.get('text'), str):
-                        text = block['text'][:4000 - len(task)]
-                        task = (task + '\n' + text if task else text)[:4000]
-                        if len(task) == 4000:
-                            break
-                task = task.strip()
-    except (OSError, ValueError, RecursionError):
-        return None
-    return task if matches == 1 and task else None
