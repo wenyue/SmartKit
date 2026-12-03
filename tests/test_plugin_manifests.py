@@ -885,7 +885,7 @@ class PluginManifestTest(unittest.TestCase):
     def test_hook_names_identify_each_handler(self):
         for harness in ('codex', 'qoder', 'cursor', 'copilot'):
             hooks = load_json(f'hooks/{harness}.json')['hooks']
-            names = []
+            names: list[str] = []
             for event, entries in hooks.items():
                 for entry in entries:
                     with self.subTest(harness=harness, event=event):
@@ -903,7 +903,7 @@ class PluginManifestTest(unittest.TestCase):
                             names.extend(handler['statusMessage'].strip() for handler in entry['hooks'])
             with self.subTest(harness=harness):
                 self.assertNotIn('', names)
-                self.assertEqual(len(set(names)), len(names))
+                self.assertCountEqual(names, set(names))
 
     def test_session_diagnostics_hook_routes(self):
         cursor = load_json('hooks/cursor.json')['hooks']
