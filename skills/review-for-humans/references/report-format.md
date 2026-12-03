@@ -55,6 +55,12 @@ Fill the placeholders in the report language. Use a visible pipe for `<SEPARATOR
 
 > <CALLER_IMPACT>
 
+**M4** · <FIX_LABEL><SEPARATOR><BUG_AND_ITS_EFFECT_ON_CALLERS>
+
+> ⏪ <TRIGGER_AND_INCORRECT_RESULT>
+>
+> ⏩ <CORRECT_RESULT_FOR_THE_SAME_TRIGGER>
+
 ---
 
 <RESULT_AND_DECISIONS>
@@ -83,6 +89,7 @@ Open with the minimum context a reader new to the project needs. Identify the re
 | **Add** | Name what is newly available and the purpose it serves. Identify who uses it or the problem it solves. |
 | **Modify** | Show a concrete ⏪ prior / ⏩ new pair about the same behavior or responsibility in the blockquote before any verdict. Include both sides even for a tiny edit. |
 | **Delete** | Name what was removed, why, and the material effect on existing callers. If an alternative exists, explain which uses it covers and what affected callers still need to do. |
+| **Fix** | Use when the assessed change corrects a pre-existing bug. Show ⏪ the trigger and the incorrect result, then ⏩ the expected result the same trigger now produces, in the blockquote before any verdict. |
 
 Start the comparison prose immediately after each arrow. Separate items with ordinary paragraph spacing.
 
@@ -90,12 +97,12 @@ Start the comparison prose immediately after each arrow. Separate items with ord
 
 Assess reasonableness and elegance before choosing how much to write. All four approaches apply to any kind. A request that only limits the review to a file uses ordinary review judgment.
 
-- **Compact presentation**: When the necessary context and effect of an Add or Delete fit in one sentence, use that sentence as the full explanation after the pipe. For a concise Modify, keep the required pair and make each side brief. Give comparisons and risks the space the reader needs to understand them.
+- **Compact presentation**: When the necessary context and effect of an Add or Delete fit in one sentence, use that sentence as the full explanation after the pipe. For a concise Modify or Fix, keep the required pair and make each side brief. Give comparisons and risks the space the reader needs to understand them.
 - **Ordinary explanation**: Expand the explanation when a reason, mechanism, consequence, or guarantee that callers depend on helps the reader understand the change.
 - **Issue detail**: Use this depth for every incidental O observation. Give the neutral context and expected behavior before the judgment. For a behavior defect, describe a concrete situation and what the user or caller observes, then connect that outcome to its cause. For a structural defect, identify the violated obligation and the consequence for callers or maintainers. For an optional improvement, explain the burden and the benefit of relieving it. For material uncertainty, distinguish established facts from the missing evidence and name the judgment it affects. Follow the judgment with the remedy or the evidence that would resolve the uncertainty.
 - **Requested walkthrough**: When the user explicitly asks to explain a particular file or item, answer their question directly. Trace a concrete case as far as needed. When expanding a reported change, keep its ID and kind and carry forward any applicable finding. If the question concerns that finding, explain it once in the answer.
 
-Give each item enough context to stand alone. If an old bug motivated a modification, a simple trigger and outcome can make the comparison clear. Where they help, use concise actual excerpts, a diagram of paths or states, or enough proposed code to follow a fix. Preserve relevant state, error, and lifecycle context and label illustrative simplifications or proposed code. Define unfamiliar terms where they first appear. Quote UI text as displayed in the assessed version and leave paraphrases unquoted.
+Give each item enough context to stand alone. Where they help, use concise actual excerpts, a diagram of paths or states, or enough proposed code to follow a fix. Preserve relevant state, error, and lifecycle context and label illustrative simplifications or proposed code. Define unfamiliar terms where they first appear. Quote UI text as displayed in the assessed version and leave paraphrases unquoted.
 
 Show only defects, worthwhile optional improvements, or material uncertainty as judgments. Explain each issue once under the relevant axis. Prefix defects with ❌ ⚖️ or ❌ 🎨 and show their severity. A structural defect shown as ❌ 🎨 **Needs improvement** retains its classification as an unreasonable finding under the entry. Use 🎨 **Optional improvement** for a worthwhile optional remedy and ⚠️ ⚖️ or ⚠️ 🎨 for an **Uncertain** judgment. Place a finding that involves several files under the item where its cause is clearest; refer to that item from related file blocks instead of repeating the finding.
 
@@ -139,6 +146,6 @@ Use the same rendering for workspace menus. Use Continue for read-only advanceme
 
 ## Check the report before sending
 
-Confirm the first group places the standalone Change Overview section after verified scope and workspace context and before the horizontal rule that introduces the first file block. Check that the overview explains why the change is needed. Read each item on its own from the perspective of a reader new to the project. Check that every change item begins its explanation after the localized pipe on the same line and that the opening gives the relevant context and supported purpose. For Modify, verify a concrete, matched before/after pair. Check that the judgment itself explains the issue and why it matters. In a behavior finding, describe the situation and observable result in everyday words before introducing exact technical conditions or unfamiliar terms. Verify that quoted UI text matches the displayed wording. Check that each concrete remedy uses the 💡 format in the report language.
+Confirm the first group places the standalone Change Overview section after verified scope and workspace context and before the horizontal rule that introduces the first file block. Check that the overview explains why the change is needed. Read each item on its own from the perspective of a reader new to the project. Check that every change item begins its explanation after the localized pipe on the same line and that the opening gives the relevant context and supported purpose. For Modify and Fix, verify a concrete, matched before/after pair. Check that the judgment itself explains the issue and why it matters. In a behavior finding, describe the situation and observable result in everyday words before introducing exact technical conditions or unfamiliar terms. Verify that quoted UI text matches the displayed wording. Check that each concrete remedy uses the 💡 format in the report language.
 
 Check that file counts and link destinations match the assessed versions. Check that every required file has a usable link and that each screen, caller, or owner named from another file is linked at its mention. Check each item's ID and kind against the assessed change. Read additions and deletions for purpose and caller impact. Check that each item appears once in the body. Check each incidental O observation for correct placement and Issue detail in the body and for its own closing sentence with its O ID and core issue. Check accurate repair status and checks, unchanged main progress for additional coverage, visible uncertainty warnings, and the menu's punctuation, scope, recommendation, and effects.
