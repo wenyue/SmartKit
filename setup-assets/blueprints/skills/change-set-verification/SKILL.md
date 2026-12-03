@@ -27,9 +27,9 @@ Give the reader concrete directions for selecting the minimum sufficient checks 
 
 Before the first project edit, the parent records the task's starting comparison using the project's supported initialization. It keeps that comparison and runs targeted checks during editing. For a request to verify an existing change, use the trusted comparison for that change.
 
-Define the verifier's standing assignment in the target Skill so the parent can select a capable verifier before any final check runs. The verifier maps the checkpoint to the project's required checks, applies permitted normalization, runs the checks, judges whether their evidence covers the change, and returns the supported verdict. For example, if a test fails, the verifier reports the observed discrepancy and classifies it as far as the evidence allows. The implementation owner investigates any unresolved business cause and owns semantic repairs.
+Define the verifier's standing duties in the target Skill: select the required checks, apply permitted normalization, and judge whether the evidence covers the change. The implementation owner investigates failures in business logic and owns semantic repairs.
 
-For each completed checkpoint, the parent dispatches one subagent with the verification Skill entry, checkout, saved comparison, accepted scope and permitted effects, plus any normalization and checks already performed. The assigned verifier runs the final checks directly in that checkout against that comparison, without starting another verifier. It returns its verdict, supporting evidence, remaining semantic diagnostics, and any unresolved question to the parent. If the required subagent is unavailable, report the missing prerequisite and return `inconclusive` for the independent check.
+For each completed checkpoint, the parent dispatches one subagent. Give it the verification Skill entry, checkout, saved comparison, accepted scope and permitted effects, plus any normalization and checks already performed. The assigned subagent runs the final checks directly in that checkout against that comparison, without starting another verifier. It returns its verdict, evidence and remaining semantic diagnostics to the parent. If the required subagent is unavailable, report the missing prerequisite and return `inconclusive` for the independent check.
 
 ### Scope and effects
 
