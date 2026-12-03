@@ -110,7 +110,7 @@ Agent 通常会在工作过程中自行选用这些辅助 Skill。用户也可�
 
 说明要创建的角色及准备委派给它的任务。如果已有 Skill 定义了工作流程，告诉它使用哪个 Skill。
 
-“用 `write-agent` 创建一个验证 Agent，调用项目已有的验证 Skill。优先使用轻量模型，推理强度选中等。”
+“用 `write-agent` 创建一个验证 Agent，让它对已完成的变更运行项目的验证 Skill，报告验证结论和未通过的检查。”
 
 ### `setup-project-agents`
 

@@ -10,9 +10,9 @@ Start with a typical handoff. What work will the parent delegate, what input wil
 
 ## Write the description for the parent
 
-Describe when to delegate and what the parent will receive. Use details the parent knows before delegation. Recommend one model capability tier and one reasoning effort in a short sentence. Add a condition only if it changes the recommendation. Use a fixed model or reasoning setting when the user requests one and the host supports it.
+Limit the description to the Agent's responsibility and deliverables. Name the scope, the work or judgment the Agent owns, and what the parent will receive. The parent uses those facts, the actual assignment, and applicable Harness rules to choose a model and reasoning effort. Keep model names, tiers, effort levels, and indirect model recommendations out of the description. Put explicit user-requested constraints in supported host settings.
 
-For example, a verifier's description could read “Verifies a completed change and returns a verdict with supporting diagnostics. Prefer a lightweight model with medium reasoning effort.”
+For example, a verifier's description could read “Uses the project's verification Skill to select and run checks for a completed change. Returns a verdict, evidence gaps, and diagnostics for any semantic repairs the parent needs to make.”
 
 ## Write the instructions for the delegated Agent
 
