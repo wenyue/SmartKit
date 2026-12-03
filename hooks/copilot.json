@@ -4,44 +4,44 @@
     "sessionStart": [
       {
         "type": "command",
-        "bash": "sh \"${CLAUDE_PLUGIN_ROOT}/runtime/recommended-tools/check_recommended_tools.sh\" hook --harness copilot",
-        "powershell": "& \"$env:CLAUDE_PLUGIN_ROOT\\runtime\\recommended-tools\\check_recommended_tools.ps1\" hook --harness copilot",
+        "bash": "# SmartKit environment and CodeGraph health check\nsh \"${CLAUDE_PLUGIN_ROOT}/runtime/recommended-tools/check_recommended_tools.sh\" hook --harness copilot",
+        "powershell": "# SmartKit environment and CodeGraph health check\n& \"$env:CLAUDE_PLUGIN_ROOT\\runtime\\recommended-tools\\check_recommended_tools.ps1\" hook --harness copilot",
         "timeoutSec": 30
       },
       {
         "type": "command",
-        "bash": "sh \"${CLAUDE_PLUGIN_ROOT}/runtime/rules/dispatch.sh\" --harness copilot --event session",
-        "powershell": "& \"$env:CLAUDE_PLUGIN_ROOT\\runtime\\rules\\dispatch.ps1\" --harness copilot --event session",
+        "bash": "# SmartKit session rules\nsh \"${CLAUDE_PLUGIN_ROOT}/runtime/rules/dispatch.sh\" --harness copilot --event session",
+        "powershell": "# SmartKit session rules\n& \"$env:CLAUDE_PLUGIN_ROOT\\runtime\\rules\\dispatch.ps1\" --harness copilot --event session",
         "timeoutSec": 30
       },
       {
         "type": "command",
-        "bash": "sh \"${CLAUDE_PLUGIN_ROOT}/runtime/local_web/dispatch.sh\" hook --harness copilot",
-        "powershell": "& \"$env:CLAUDE_PLUGIN_ROOT\\runtime\\local_web\\dispatch.ps1\" hook --harness copilot",
+        "bash": "# SmartKit shared HTTP service startup\nsh \"${CLAUDE_PLUGIN_ROOT}/runtime/local_web/dispatch.sh\" hook --harness copilot",
+        "powershell": "# SmartKit shared HTTP service startup\n& \"$env:CLAUDE_PLUGIN_ROOT\\runtime\\local_web\\dispatch.ps1\" hook --harness copilot",
         "timeoutSec": 15
       }
     ],
     "userPromptTransformed": [
       {
         "type": "command",
-        "bash": "sh \"${CLAUDE_PLUGIN_ROOT}/runtime/rules/dispatch.sh\" --harness copilot --event prompt",
-        "powershell": "& \"$env:CLAUDE_PLUGIN_ROOT\\runtime\\rules\\dispatch.ps1\" --harness copilot --event prompt",
+        "bash": "# SmartKit rule restoration before prompt processing\nsh \"${CLAUDE_PLUGIN_ROOT}/runtime/rules/dispatch.sh\" --harness copilot --event prompt",
+        "powershell": "# SmartKit rule restoration before prompt processing\n& \"$env:CLAUDE_PLUGIN_ROOT\\runtime\\rules\\dispatch.ps1\" --harness copilot --event prompt",
         "timeoutSec": 30
       }
     ],
     "preCompact": [
       {
         "type": "command",
-        "bash": "sh \"${CLAUDE_PLUGIN_ROOT}/runtime/rules/dispatch.sh\" --harness copilot --event compact",
-        "powershell": "& \"$env:CLAUDE_PLUGIN_ROOT\\runtime\\rules\\dispatch.ps1\" --harness copilot --event compact",
+        "bash": "# SmartKit rule context compaction\nsh \"${CLAUDE_PLUGIN_ROOT}/runtime/rules/dispatch.sh\" --harness copilot --event compact",
+        "powershell": "# SmartKit rule context compaction\n& \"$env:CLAUDE_PLUGIN_ROOT\\runtime\\rules\\dispatch.ps1\" --harness copilot --event compact",
         "timeoutSec": 30
       }
     ],
     "preToolUse": [
       {
         "type": "command",
-        "bash": "sh \"${CLAUDE_PLUGIN_ROOT}/runtime/rules/dispatch.sh\" --harness copilot --event tool",
-        "powershell": "& \"$env:CLAUDE_PLUGIN_ROOT\\runtime\\rules\\dispatch.ps1\" --harness copilot --event tool",
+        "bash": "# SmartKit rule restoration before tool use\nsh \"${CLAUDE_PLUGIN_ROOT}/runtime/rules/dispatch.sh\" --harness copilot --event tool",
+        "powershell": "# SmartKit rule restoration before tool use\n& \"$env:CLAUDE_PLUGIN_ROOT\\runtime\\rules\\dispatch.ps1\" --harness copilot --event tool",
         "timeoutSec": 30
       }
     ],
@@ -49,16 +49,16 @@
       {
         "matcher": "bash|powershell",
         "type": "command",
-        "bash": "sh \"${CLAUDE_PLUGIN_ROOT}/runtime/session_diagnostics/dispatch.sh\" --harness copilot --event tool",
-        "powershell": "& \"$env:CLAUDE_PLUGIN_ROOT\\runtime\\session_diagnostics\\dispatch.ps1\" --harness copilot --event tool",
+        "bash": "# SmartKit diagnostic review result\nsh \"${CLAUDE_PLUGIN_ROOT}/runtime/session_diagnostics/dispatch.sh\" --harness copilot --event tool",
+        "powershell": "# SmartKit diagnostic review result\n& \"$env:CLAUDE_PLUGIN_ROOT\\runtime\\session_diagnostics\\dispatch.ps1\" --harness copilot --event tool",
         "timeoutSec": 150
       }
     ],
     "agentStop": [
       {
         "type": "command",
-        "bash": "sh \"${CLAUDE_PLUGIN_ROOT}/runtime/session_diagnostics/dispatch.sh\" --harness copilot --event stop",
-        "powershell": "& \"$env:CLAUDE_PLUGIN_ROOT\\runtime\\session_diagnostics\\dispatch.ps1\" --harness copilot --event stop",
+        "bash": "# SmartKit rule restoration and end-of-turn diagnostics\nsh \"${CLAUDE_PLUGIN_ROOT}/runtime/session_diagnostics/dispatch.sh\" --harness copilot --event stop",
+        "powershell": "# SmartKit rule restoration and end-of-turn diagnostics\n& \"$env:CLAUDE_PLUGIN_ROOT\\runtime\\session_diagnostics\\dispatch.ps1\" --harness copilot --event stop",
         "timeoutSec": 150
       }
     ]
