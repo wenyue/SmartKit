@@ -52,7 +52,9 @@ Code that once wrote a format proves only that it existed. Formats unique to int
 
 ## Act when readiness and permission both hold
 
-Before making or delegating the change, align on the goal and success criteria using the latest scope, constraints, and decisions. This is sufficient alignment for simple work with evident interfaces and handoffs. For larger work or a material change to an agreement, also settle the main deliverables, interfaces, and handoffs that others rely on. Reuse settled decisions and existing authorization. Leave internal methods and organization to the implementer within those constraints.
+Before executing or delegating work, check whether the user's request, accepted specifications, and settled decisions establish a shared understanding of the goal and success criteria within the current scope and constraints. This is sufficient alignment for simple work with evident interfaces and handoffs. For larger work or a material change to an agreement, also settle the main deliverables, interfaces, and handoffs that others rely on. Leave internal methods and organization to the implementer within those constraints.
+
+If reaching that depth still requires a decision from the user, load and apply `smartkit:grilling` only to the open decisions needed for alignment. Wait for the user to confirm shared understanding before starting the affected work. When alignment is already established, proceed once ready under existing authorization.
 
 Establish what the action must preserve, how to verify its result, and what could jeopardize it. Investigate missing facts within scope and resolve prerequisites and choices that could materially affect the outcome. Scale readiness checks to uncertainty and consequences. Routine checks can stay internal.
 
