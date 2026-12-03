@@ -9,7 +9,7 @@
             "command": "sh \"${PLUGIN_ROOT}/runtime/recommended-tools/check_recommended_tools.sh\" hook --harness codex",
             "commandWindows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${PLUGIN_ROOT}\\runtime\\recommended-tools\\check_recommended_tools.ps1\" hook --harness codex",
             "timeout": 30,
-            "statusMessage": "Checking Python and daily readiness and session CodeGraph health"
+            "statusMessage": "SmartKit environment and CodeGraph health check"
           },
           {
             "type": "command",
@@ -17,7 +17,7 @@
             "commandWindows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${PLUGIN_ROOT}\\runtime\\rules\\dispatch.ps1\" --harness codex --event session",
             "timeout": 30,
             "additionalContextLimit": 50000,
-            "statusMessage": "Loading SmartKit plugin rules"
+            "statusMessage": "SmartKit session rules"
           }
         ]
       },
@@ -29,7 +29,7 @@
             "command": "sh \"${PLUGIN_ROOT}/runtime/local_web/dispatch.sh\" hook --harness codex",
             "commandWindows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${PLUGIN_ROOT}\\runtime\\local_web\\dispatch.ps1\" hook --harness codex",
             "timeout": 15,
-            "statusMessage": "Starting shared SmartKit HTTP service"
+            "statusMessage": "SmartKit shared HTTP service startup"
           }
         ]
       }
@@ -42,7 +42,8 @@
             "type": "command",
             "command": "sh \"${PLUGIN_ROOT}/runtime/session_diagnostics/dispatch.sh\" --harness codex --event tool",
             "commandWindows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${PLUGIN_ROOT}\\runtime\\session_diagnostics\\dispatch.ps1\" --harness codex --event tool",
-            "timeout": 150
+            "timeout": 150,
+            "statusMessage": "SmartKit diagnostic review result"
           }
         ]
       }
@@ -54,7 +55,8 @@
             "type": "command",
             "command": "sh \"${PLUGIN_ROOT}/runtime/session_diagnostics/dispatch.sh\" --harness codex --event stop",
             "commandWindows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${PLUGIN_ROOT}\\runtime\\session_diagnostics\\dispatch.ps1\" --harness codex --event stop",
-            "timeout": 150
+            "timeout": 150,
+            "statusMessage": "SmartKit end-of-turn diagnostics"
           }
         ]
       }

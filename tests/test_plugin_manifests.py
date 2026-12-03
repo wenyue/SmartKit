@@ -882,6 +882,29 @@ class PluginManifestTest(unittest.TestCase):
             {'SessionStart', 'PostToolUse', 'Stop'},
         )
 
+    def test_hook_names_identify_each_handler(self):
+        for harness in ('codex', 'qoder', 'cursor', 'copilot'):
+            hooks = load_json(f'hooks/{harness}.json')['hooks']
+            names: list[str] = []
+            for event, entries in hooks.items():
+                for entry in entries:
+                    with self.subTest(harness=harness, event=event):
+                        if harness == 'copilot':
+                            # Copilot timeout logs show the shell command, including its first line.
+                            label, command = entry['bash'].split('\n', 1)
+                            windows_label, windows_command = entry['powershell'].split('\n', 1)
+                            self.assertTrue(label.startswith('# '))
+                            self.assertEqual(windows_label, label)
+                            self.assertTrue(command.strip() and windows_command.strip())
+                            names.append(label[2:].strip())
+                        elif harness == 'cursor':
+                            names.append(entry['name'].strip())
+                        else:
+                            names.extend(handler['statusMessage'].strip() for handler in entry['hooks'])
+            with self.subTest(harness=harness):
+                self.assertNotIn('', names)
+                self.assertCountEqual(names, set(names))
+
     def test_session_diagnostics_hook_routes(self):
         cursor = load_json('hooks/cursor.json')['hooks']
         for event, action in (('beforeSubmitPrompt', 'prompt'), ('postToolUse', 'tool'),
@@ -901,7 +924,8 @@ class PluginManifestTest(unittest.TestCase):
                 self.assertEqual(entry.get('matcher'), expected_matcher)
                 handler, = entry['hooks'] if harness == 'codex' else [entry]
                 args = f'--harness {harness} --event {action}'
-                self.assertEqual(handler[unix_key], f'sh "${{{root}}}/runtime/session_diagnostics/dispatch.sh" {args}')
+                unix_command = handler[unix_key].split('\n', 1)[1] if harness == 'copilot' else handler[unix_key]
+                self.assertEqual(unix_command, f'sh "${{{root}}}/runtime/session_diagnostics/dispatch.sh" {args}')
                 self.assertTrue(handler[windows_key].endswith(f'runtime\\session_diagnostics\\dispatch.ps1" {args}'))
                 self.assertEqual(handler[timeout_key], 150)
 

@@ -9,7 +9,7 @@
             "command": "sh \"${QODER_PLUGIN_ROOT}/runtime/recommended-tools/check_recommended_tools.sh\" hook --harness qoder",
             "commandWindows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${QODER_PLUGIN_ROOT}\\runtime\\recommended-tools\\check_recommended_tools.ps1\" hook --harness qoder",
             "timeout": 30,
-            "statusMessage": "Checking daily readiness and session CodeGraph health"
+            "statusMessage": "SmartKit environment and CodeGraph health check"
           },
           {
             "type": "command",
@@ -17,14 +17,14 @@
             "commandWindows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${QODER_PLUGIN_ROOT}\\runtime\\rules\\dispatch.ps1\" --harness qoder --event session",
             "timeout": 30,
             "additionalContextLimit": 50000,
-            "statusMessage": "Loading SmartKit plugin rules"
+            "statusMessage": "SmartKit session rules"
           },
           {
             "type": "command",
             "command": "sh \"${QODER_PLUGIN_ROOT}/runtime/local_web/dispatch.sh\" hook --harness qoder",
             "commandWindows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${QODER_PLUGIN_ROOT}\\runtime\\local_web\\dispatch.ps1\" hook --harness qoder",
             "timeout": 15,
-            "statusMessage": "Starting shared SmartKit HTTP service"
+            "statusMessage": "SmartKit shared HTTP service startup"
           }
         ]
       }
@@ -37,7 +37,8 @@
             "type": "command",
             "command": "python",
             "args": ["-B", "${QODER_PLUGIN_ROOT}/runtime/session_diagnostics/dispatch.py", "--harness", "qoder", "--event", "tool"],
-            "timeout": 150
+            "timeout": 150,
+            "statusMessage": "SmartKit diagnostic review result"
           }
         ]
       }
@@ -49,7 +50,8 @@
             "type": "command",
             "command": "python",
             "args": ["-B", "${QODER_PLUGIN_ROOT}/runtime/session_diagnostics/dispatch.py", "--harness", "qoder", "--event", "stop"],
-            "timeout": 150
+            "timeout": 150,
+            "statusMessage": "SmartKit end-of-turn diagnostics"
           }
         ]
       }
