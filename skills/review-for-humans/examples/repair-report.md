@@ -8,7 +8,7 @@ M2 restores access to a category's saved list when its translated name changes. 
 
 📄 **[src/catalog/category_index.ts](http://127.0.0.1:47821/diff?example=repair-index)** · `+2 / −2`
 
-**M2** · Modify | Users should still be able to open a category's saved items after renaming the category.
+**M2** · Fix | Users should still be able to open a category's saved items after renaming the category.
 
 > ⏪ The lookup compares names. After a rename, the caller sends the new name while the saved list still carries the old one, so the lookup returns an empty list even though the saved items are still there.
 >
@@ -30,7 +30,7 @@ M2 restores access to a category's saved list when its translated name changes. 
 
 📄 **[src/catalog/editor_controller.ts](http://127.0.0.1:47821/diff?example=repair-editor)** · `+1 / −1`
 
-**M11** · Modify | Users can rename the category whose list is selected in the editor.
+**M11** · Fix | Users can rename the category whose list is selected in the editor.
 
 > ⏪ The editor passes the displayed category name to the lookup, so a rename loses the selection.
 >
@@ -40,11 +40,11 @@ M2 restores access to a category's saved list when its translated name changes. 
 
 📄 **[src/catalog/gallery_controller.ts](http://127.0.0.1:47821/diff?example=repair-gallery)** · `+2 / −2`
 
-**M12** · Modify | When users open or refresh the gallery, it loads the saved list for the displayed category.
+**M12** · Modify | Opening or refreshing the gallery shows the saved items for the displayed category.
 
-> ⏪ Both actions look up the translated name, so a change in translation can hide saved items.
+> ⏪ Both actions search the saved lists by category ID in the gallery controller. They show the same items after a category rename.
 >
-> ⏩ Both actions pass the category ID to the [lookup](http://127.0.0.1:47821/diff?example=repair-index) so they keep finding the saved items after a translation change.
+> ⏩ Both actions pass that ID to the [shared lookup](http://127.0.0.1:47821/diff?example=repair-index). A rename still shows the same items.
 
 ---
 

@@ -298,14 +298,14 @@ class PluginManifestTest(unittest.TestCase):
         report = (references / 'report-format.md').read_text(encoding='utf-8')
         self.assertIn('](zh-CN.json)', report)
         self.assertEqual(json.loads((references / 'zh-CN.json').read_text(encoding='utf-8')), {
-            'Add': '新增', 'Modify': '修改', 'Delete': '删除',
+            'Add': '新增', 'Modify': '修改', 'Delete': '删除', 'Fix': '修复',
             'Pass': '通过', 'Continue': '继续', 'Finish': '结束', 'recommended': '（推荐）',
         })
 
     def test_report_change_template_and_worked_example_separators(self):
         for prefix, kind, separator in (
-            ('skills', r'(?:Add|Modify|Delete)', ' | '),
-            ('docs/zh-CN/skills', r'(?:新增|修改|删除)', '｜'),
+            ('skills', r'(?:Add|Modify|Delete|Fix)', ' | '),
+            ('docs/zh-CN/skills', r'(?:新增|修改|删除|修复)', '｜'),
         ):
             with self.subTest(prefix=prefix):
                 path = REPO_ROOT / prefix / 'review-for-humans/references/report-format.md'
@@ -315,7 +315,7 @@ class PluginManifestTest(unittest.TestCase):
                     r'^\*\*(M\d+)\*\* · <([A-Z]+)_LABEL><SEPARATOR><[A-Z_]+>$',
                     template, re.MULTILINE,
                 )
-                self.assertEqual(headings, [('M1', 'ADD'), ('M2', 'MODIFY'), ('M3', 'DELETE')])
+                self.assertEqual(headings, [('M1', 'ADD'), ('M2', 'MODIFY'), ('M3', 'DELETE'), ('M4', 'FIX')])
                 worked = r'(?m)^\*\*M\d+\*\* · ' + kind + re.escape(separator) + r'\S'
                 self.assertRegex(without_fenced_code(text), worked)
 
