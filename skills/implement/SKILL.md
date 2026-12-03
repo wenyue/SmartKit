@@ -7,7 +7,7 @@ description: Carry out an authorized task when no more specific workflow or oper
 
 Use this Skill when the user asks you to carry out work. A request to check which release is running calls for execution. A question about how to check it calls for an explanation, including any lookup needed to answer. Follow a dedicated workflow for the outcome it governs, even when the user names Implement. For a mixed request, apply the appropriate route and existing authorization to each part.
 
-Start from the latest agreed outcome and any referenced specification or tickets. For a full specification, look for its accepted breakdown, including linked child issues where the project uses a tracker. Carry forward completion status, dependencies, and acceptance criteria. Work from the specification itself if no breakdown exists.
+Start from the latest agreed outcome and any referenced specification or tickets. For a full specification, look for its accepted breakdown, including linked child issues where the project uses a tracker. Carry forward completion status, dependencies, and acceptance criteria. Work from the specification itself if no breakdown exists. Before executing or delegating the work, check that you and the user share the understanding this task requires.
 
 Before making or assigning a change, identify the compatibility and migration commitments it must preserve and apply any agreed test-first approach. For a defect, establish the cause before choosing a fix if it could affect what is safe to change or how to verify it.
 

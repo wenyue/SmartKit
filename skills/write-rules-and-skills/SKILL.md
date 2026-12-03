@@ -9,7 +9,7 @@ Write guidance that helps an Agent do a particular job well. Aim for the minimum
 
 ## Establish one Candidate and its design
 
-Each invocation produces one **Candidate**: a Rule or Skill and its scoped supporting resources. The active Agent is the Controller; read the [Controller contract](references/controller.md) to establish the request, authority, evidence, and completion conditions. One resident [Author](references/author.md) owns the design and writing through repairs.
+Each invocation produces one **Candidate**: a Rule or Skill and its scoped supporting resources. The active Agent is the Controller; read the [Controller contract](references/controller.md) to establish the request, authority, evidence, and completion conditions. One resident [Author](references/author.md) owns the design and writing through repairs. Before assigning the writing to the Author, check that you and the user share the understanding this task requires.
 
 For a rewrite, reconsider content, structure, and mechanisms from the artifact's current goals and necessary constraints, including file layout and Skill metadata. Retain sound choices when justified; polishing existing sentences alone does not complete a rewrite.
 

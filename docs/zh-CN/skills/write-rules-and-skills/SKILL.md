@@ -9,7 +9,7 @@ description: 编写、修订或重写一个英文 Rule 或 Agent Skill。
 
 ## 确立一个 Candidate 及其设计
 
-每次调用产出一个 **Candidate**：一份 Rule 或 Skill 及其范围内的配套资源。当前 Agent 担任 Controller；阅读 [Controller 契约](references/controller.md)，确立请求、权限、证据和完成条件。一位常驻 [Author](references/author.md) 负责设计和编写，并持续承担后续修复。
+每次调用产出一个 **Candidate**：一份 Rule 或 Skill 及其范围内的配套资源。当前 Agent 担任 Controller；阅读 [Controller 契约](references/controller.md)，确立请求、权限、证据和完成条件。一位常驻 [Author](references/author.md) 负责设计和编写，并持续承担后续修复。将写作任务交给 Author 前，核对你与用户是否已达到这项任务所需的对齐深度。
 
 重写时，从工件当前的目标和必要约束出发，重新考虑内容、结构和机制，包括文件布局和 Skill 元数据。有依据时保留合理的选择；仅润色现有句子不算完成重写。
 
