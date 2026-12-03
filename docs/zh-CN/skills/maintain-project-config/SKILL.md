@@ -9,8 +9,6 @@ description: 维护项目 Agent 配置。适用于检查或更改维护绑定、
 
 将 `<maintain>` 解析为已加载插件中的 `skills/maintain-project-config/scripts/maintain.py`，将 `<target-root>` 指向业务项目。通过 `python "<maintain>" --help` 查询命令选项，通过同一插件的 `setup-assets/catalog/project-config.schema.json` 查询项目声明。写入期间须保持对源和目标的独占访问。资源缺失时报告缺口，依赖它的事项仍未完成。编辑、恢复和发布都需要相应的授权。
 
-项目决定每个自定义 Agent 的模型和推理强度，也可以继承或省略这些设置。原样保留结构化声明和原生源文件中的设置。渲染使用项目的权威声明，备份和恢复复制完整的选定文件。维护流程不评估模型可用性，不要求用户选择模型或推理强度，也不更新这两项设置。
-
 从用户请求的操作开始。
 
 - [检查或选择绑定](#inspect-or-choose-a-binding)，或[编辑、渲染或检查本地配置](#edit-and-verify-in-the-project)。

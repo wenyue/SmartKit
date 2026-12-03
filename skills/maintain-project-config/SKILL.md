@@ -9,8 +9,6 @@ Maintain the business project's Agent configuration within the scope granted by 
 
 Resolve `<maintain>` to `skills/maintain-project-config/scripts/maintain.py` in the loaded plugin and `<target-root>` to the business project. Use `python "<maintain>" --help` for command options and the same plugin's `setup-assets/catalog/project-config.schema.json` for declarations. Hold exclusive access to source and target during writes. Report a missing resource and leave dependent work incomplete. Discovery grants no edit, restore, or publication authority.
 
-The project owns each custom Agent's model and reasoning effort, including inherited or omitted settings. Preserve the values in structured declarations and native sources as supplied. Rendering uses the canonical declaration, and backup and restoration copy the complete selected files. Maintenance does not assess model availability, prompt for a model or effort, or update either setting.
-
 Start at the requested operation:
 
 - [Inspect or choose a binding](#inspect-or-choose-a-binding) or [edit, render, or check local configuration](#edit-and-verify-in-the-project).
