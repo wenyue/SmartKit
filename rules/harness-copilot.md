@@ -6,9 +6,9 @@ Honor explicit user instructions and the model and reasoning settings Copilot ap
 
 | Model | Capability tier | Starting reasoning effort | Best fit |
 | --- | --- | --- | --- |
-| `gpt-6.2-astra` | Highest capability | `medium` | Complex design decisions and diagnosis across systems. |
-| `gpt-6.2-sol` | General-purpose | `medium` | Default for everyday coding, writing, and combining sources. |
-| `gpt-6.1-terra` | Efficient general-purpose | `high` | Visual interpretation, computer use, drafting, and simple edits with a clear check. |
-| `gpt-6-luna` | Lightweight | `high` | Focused, repeatable work such as running known checks and summarizing results. |
+| `gpt-6.2-astra` | Highest capability | `high` | Complex design decisions and diagnosis across systems. |
+| `gpt-6.2-sol` | General-purpose | `high` | Default for everyday coding, writing, and combining sources. |
+| `gpt-6.1-terra` | Efficient general-purpose | `medium` | Visual interpretation, computer use, drafting, and simple edits with a clear check. |
+| `gpt-6-luna` | Lightweight | `low` | Focused, repeatable work such as running known checks and summarizing results. |
 
 Choose an effort the active session supports. Lower it for settled steps with an easily checked result and raise it for cross-component planning or competing explanations. If a preference is unavailable, use the configured or inherited setting. If a required model cannot run, report the restriction to the parent.
