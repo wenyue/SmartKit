@@ -83,7 +83,7 @@ def _saved_turn(client: str, session_id: str) -> dict[str, Any]:
         validate_session_id(snapshot.get('turn_id'))
         metrics = {key: snapshot[key] for key in (
             'total_tokens', 'input_tokens', 'output_tokens', 'cache_read', 'cache_write',
-            'session_tokens', 'completed_tools', 'failed_tools',
+            'uncached', 'session_tokens', 'completed_tools', 'failed_tools',
         ) if key in snapshot}
         if 'total_tokens' not in metrics or any(type(n) is not int or n < 0 for n in metrics.values()):
             raise ValueError

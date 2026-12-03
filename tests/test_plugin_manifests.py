@@ -840,18 +840,17 @@ class PluginManifestTest(unittest.TestCase):
                 self.assertNotIn(' upgrade', content.lower())
                 shell_hooks = json.loads(content)['hooks']
                 if harness == 'qoder':
-                    # Qoder diagnostic hooks use its cross-platform executable/argv form.
+                    # Qoder's Stop hook uses its cross-platform executable/argv form.
                     shell_hooks.pop('Stop')
-                    shell_hooks.pop('PostToolUse')
                 self.assertNotRegex(json.dumps(shell_hooks), r'\bpython(?:3)?\b')
 
         self.assertEqual(
             set(load_json('hooks/codex.json')['hooks']),
-            {'SessionStart', 'PostToolUse', 'Stop'},
+            {'SessionStart', 'Stop'},
         )
         self.assertEqual(
             set(load_json('hooks/cursor.json')['hooks']),
-            {'sessionStart', 'preCompact', 'preToolUse', 'beforeSubmitPrompt', 'postToolUse', 'postToolUseFailure', 'stop'},
+            {'sessionStart', 'preCompact', 'preToolUse', 'stop'},
         )
         cursor_hooks = load_json('hooks/cursor.json')['hooks']
         self.assertIn(
@@ -865,13 +864,12 @@ class PluginManifestTest(unittest.TestCase):
                 'userPromptTransformed',
                 'preCompact',
                 'preToolUse',
-                'postToolUse',
                 'agentStop',
             },
         )
         self.assertEqual(
             set(load_json('hooks/qoder.json')['hooks']),
-            {'SessionStart', 'PostToolUse', 'Stop'},
+            {'SessionStart', 'Stop'},
         )
 
     def test_hook_names_identify_each_handler(self):
@@ -899,37 +897,31 @@ class PluginManifestTest(unittest.TestCase):
 
     def test_session_diagnostics_hook_routes(self):
         cursor = load_json('hooks/cursor.json')['hooks']
-        for event, action in (('beforeSubmitPrompt', 'prompt'), ('postToolUse', 'tool'),
-                              ('postToolUseFailure', 'tool'), ('stop', 'stop')):
-            handler, = cursor[event]
-            self.assertEqual(handler['command'],
-                             f'"${{CURSOR_PLUGIN_ROOT}}/runtime/session_diagnostics/dispatch.cmd" --harness cursor --event {action}')
-        self.assertEqual(cursor['stop'][0]['timeout'], 150)
+        handler, = cursor['stop']
+        self.assertEqual(handler['command'],
+                         '"${CURSOR_PLUGIN_ROOT}/runtime/session_diagnostics/dispatch.cmd" --harness cursor --event stop')
+        self.assertEqual(handler['timeout'], 150)
 
-        for harness, stop, after_tool, matcher, root, unix_key, windows_key, timeout_key in (
-            ('codex', 'Stop', 'PostToolUse', 'Bash', 'PLUGIN_ROOT', 'command', 'commandWindows', 'timeout'),
-            ('copilot', 'agentStop', 'postToolUse', 'bash|powershell', 'CLAUDE_PLUGIN_ROOT', 'bash', 'powershell', 'timeoutSec'),
+        for harness, event, root, unix_key, windows_key, timeout_key in (
+            ('codex', 'Stop', 'PLUGIN_ROOT', 'command', 'commandWindows', 'timeout'),
+            ('copilot', 'agentStop', 'CLAUDE_PLUGIN_ROOT', 'bash', 'powershell', 'timeoutSec'),
         ):
-            hooks = load_json(f'hooks/{harness}.json')['hooks']
-            for event, action, expected_matcher in ((stop, 'stop', None), (after_tool, 'tool', matcher)):
-                entry, = hooks[event]
-                self.assertEqual(entry.get('matcher'), expected_matcher)
-                handler, = entry['hooks'] if harness == 'codex' else [entry]
-                args = f'--harness {harness} --event {action}'
-                unix_command = handler[unix_key].split('\n', 1)[1] if harness == 'copilot' else handler[unix_key]
-                self.assertEqual(unix_command, f'sh "${{{root}}}/runtime/session_diagnostics/dispatch.sh" {args}')
-                self.assertTrue(handler[windows_key].endswith(f'runtime\\session_diagnostics\\dispatch.ps1" {args}'))
-                self.assertEqual(handler[timeout_key], 150)
+            entry, = load_json(f'hooks/{harness}.json')['hooks'][event]
+            self.assertNotIn('matcher', entry)
+            handler, = entry['hooks'] if harness == 'codex' else [entry]
+            args = f'--harness {harness} --event stop'
+            unix_command = handler[unix_key].split('\n', 1)[-1]
+            self.assertEqual(unix_command, f'sh "${{{root}}}/runtime/session_diagnostics/dispatch.sh" {args}')
+            self.assertTrue(handler[windows_key].endswith(f'runtime\\session_diagnostics\\dispatch.ps1" {args}'))
+            self.assertEqual(handler[timeout_key], 150)
 
-        qoder = load_json('hooks/qoder.json')['hooks']
-        for event, action, matcher in (('Stop', 'stop', None), ('PostToolUse', 'tool', 'Bash')):
-            group, = qoder[event]
-            self.assertEqual(group.get('matcher'), matcher)
-            handler, = group['hooks']
-            self.assertEqual(handler['command'], 'python')
-            self.assertEqual(handler['args'], ['-B', '${QODER_PLUGIN_ROOT}/runtime/session_diagnostics/dispatch.py',
-                                               '--harness', 'qoder', '--event', action])
-            self.assertEqual(handler['timeout'], 150)
+        group, = load_json('hooks/qoder.json')['hooks']['Stop']
+        self.assertNotIn('matcher', group)
+        handler, = group['hooks']
+        self.assertEqual(handler['command'], 'python')
+        self.assertEqual(handler['args'], ['-B', '${QODER_PLUGIN_ROOT}/runtime/session_diagnostics/dispatch.py',
+                                          '--harness', 'qoder', '--event', 'stop'])
+        self.assertEqual(handler['timeout'], 150)
 
     def test_cursor_hook_uses_cross_platform_dispatcher(self):
         cursor_hooks = load_json('hooks/cursor.json')['hooks']

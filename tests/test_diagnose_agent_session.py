@@ -4366,6 +4366,21 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
                 self.assertIn('| Estimated API-equivalent cost (USD) | - | - |', rendered)
                 self.assertNotIn('private', rendered)
 
+    def test_manual_cursor_report_with_stop_counters_leaves_tool_counts_unavailable(self):
+        from session_diagnostics import cursor
+
+        evidence = cursor.collect({
+            'hook_event_name': 'stop', 'status': 'completed',
+            'conversation_id': 'session-main', 'generation_id': 'generation',
+            'input_tokens': 25, 'output_tokens': 7,
+        })
+        result, rendered = self.manual_snapshot_report(
+            'cursor', 'turn', self.timing.compact_report.counters(evidence),
+        )
+        self.assertEqual(result, 0)
+        self.assertIn('| Total tokens | 32 | - |', rendered)
+        self.assertIn('| Tool calls completed (of which failed) | - | - |', rendered)
+
     def test_manual_report_counts_completed_calls_with_unknown_outcomes(self):
         pending = {'name': 'read', 'completed': False, 'failed': None}
         unknown = {'name': 'read', 'completed': True, 'failed': None}
@@ -4384,14 +4399,14 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
 
     def test_both_scopes_keep_separate_cutoffs_and_whole_session_price(self):
         snapshot = {'turn_id': 'u', 'captured_at': '2026-07-21T11:00:00Z',
-                    'total_tokens': 17, 'session_tokens': 31}
+                    'total_tokens': 17, 'session_tokens': 31, 'uncached': 5}
         row = dict(self.usage_row(), client='qoder', model='private-model')
         result, rendered = self.manual_snapshot_report('qoder', 'both', snapshot, self.provider_evidence([row]))
         self.assertEqual(result, 0)
         self.assertIn('2026-07-21T11:00:00', rendered)
         self.assertIn('2026-07-21T12:00:01', rendered)
         self.assertIn('| Total tokens | 17 | 120 |', rendered)
-        self.assertIn('| Uncached input | - | 60 |', rendered)
+        self.assertIn('| Uncached input | 5 | 60 |', rendered)
         self.assertIn('| Estimated API-equivalent cost (USD) | - | $0.25 |', rendered)
         self.assertNotIn('private-model', rendered)
 

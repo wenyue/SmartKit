@@ -133,13 +133,9 @@ Examples: “Use `setup-project-agents` to upgrade this repository's agent confi
 
 ### `diagnose-agent-session`
 
-Ask for this Skill by name to get a diagnosis at any usage level. For another session, give the client and session ID. The report explains the conclusion and compares final-turn and whole-session token usage, tool activity and estimated API-equivalent cost. Missing values appear as `-`.
+Invoke `$smartkit:diagnose-agent-session` to investigate a session. For the current Codex session, you can omit the client and session ID. For any other session, supply both. The report explains the findings and identifies gaps in the usage, tool activity and cost data.
 
-On Codex, Cursor, GitHub Copilot CLI and Qoder, the completion hook requests one follow-up when local counters confirm that a single completed turn exceeded 10 million tokens. The parent asks one native subagent to assess the task summary and recorded counts without using tools, selecting a read-only role when available. If the task is missing, the subagent receives the counts with “task unavailable” and the outcome is inconclusive. Your client may show the delegation.
-
-Reasonable usage produces no diagnostic report. An unavailable subagent, an unidentified task or insufficient evidence produces a short inconclusive notice. Only an abnormal verdict triggers a Tokscale lookup, which may scan local usage records, contact pricing endpoints and update its cache. The diagnostic report follows even if pricing fails.
-
-Example: “Use `diagnose-agent-session` to investigate tool activity and waits in the current Codex turn.”
+Example: “Use `diagnose-agent-session` to check which tool calls failed in Codex session `<session-id>`.”
 
 ### `maintain-project-config`
 
@@ -170,6 +166,10 @@ Ask “Which worktrees can I delete?” for a read-only assessment. Ask “Clean
 Use this Skill to author or revise one reusable Agent Rule or Skill. You can ask for it by name or let the Agent select it when the task fits. Describe the intended job, readers, and constraints. It produces one coherent artifact with required checks and quality, change, and correctness reviews; publication and installation are separate actions.
 
 Example: “Use `write-rules-and-skills` to write a project Rule requiring verification of exported records before replacing an existing export.”
+
+## Automatic turn usage reminders
+
+When a completed turn exceeds 20 million tokens, Codex and Qoder CLI show one usage summary. GitHub Copilot CLI shows it in the timeline. Cursor retains the available turn counters for manual diagnosis.
 
 ## Third-party Skills and tools
 

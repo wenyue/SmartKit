@@ -45,20 +45,11 @@
         "timeoutSec": 30
       }
     ],
-    "postToolUse": [
-      {
-        "matcher": "bash|powershell",
-        "type": "command",
-        "bash": "# SmartKit diagnostic review result\nsh \"${CLAUDE_PLUGIN_ROOT}/runtime/session_diagnostics/dispatch.sh\" --harness copilot --event tool",
-        "powershell": "# SmartKit diagnostic review result\n& \"$env:CLAUDE_PLUGIN_ROOT\\runtime\\session_diagnostics\\dispatch.ps1\" --harness copilot --event tool",
-        "timeoutSec": 150
-      }
-    ],
     "agentStop": [
       {
         "type": "command",
-        "bash": "# SmartKit rule restoration and end-of-turn diagnostics\nsh \"${CLAUDE_PLUGIN_ROOT}/runtime/session_diagnostics/dispatch.sh\" --harness copilot --event stop",
-        "powershell": "# SmartKit rule restoration and end-of-turn diagnostics\n& \"$env:CLAUDE_PLUGIN_ROOT\\runtime\\session_diagnostics\\dispatch.ps1\" --harness copilot --event stop",
+        "bash": "# SmartKit rule restoration and turn usage\nsh \"${CLAUDE_PLUGIN_ROOT}/runtime/session_diagnostics/dispatch.sh\" --harness copilot --event stop",
+        "powershell": "# SmartKit rule restoration and turn usage\n& \"$env:CLAUDE_PLUGIN_ROOT\\runtime\\session_diagnostics\\dispatch.ps1\" --harness copilot --event stop",
         "timeoutSec": 150
       }
     ]

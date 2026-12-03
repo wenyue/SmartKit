@@ -34,20 +34,6 @@
         ]
       }
     ],
-    "PostToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "sh \"${PLUGIN_ROOT}/runtime/session_diagnostics/dispatch.sh\" --harness codex --event tool",
-            "commandWindows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${PLUGIN_ROOT}\\runtime\\session_diagnostics\\dispatch.ps1\" --harness codex --event tool",
-            "timeout": 150,
-            "statusMessage": "SmartKit diagnostic review result"
-          }
-        ]
-      }
-    ],
     "Stop": [
       {
         "hooks": [
@@ -56,7 +42,7 @@
             "command": "sh \"${PLUGIN_ROOT}/runtime/session_diagnostics/dispatch.sh\" --harness codex --event stop",
             "commandWindows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${PLUGIN_ROOT}\\runtime\\session_diagnostics\\dispatch.ps1\" --harness codex --event stop",
             "timeout": 150,
-            "statusMessage": "SmartKit end-of-turn diagnostics"
+            "statusMessage": "SmartKit turn usage"
           }
         ]
       }

@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from runtime.session_diagnostics.copilot import collect, task_context
+from runtime.session_diagnostics.copilot import collect
 
 
 def event(kind, data, **fields):
@@ -76,9 +76,8 @@ class CopilotStopTest(unittest.TestCase):
         self.assertEqual((result['input_tokens'], result['output_tokens'], result['cache_read'], result['cache_write']),
                          (140, 12, 20, 2))
         first, second = result['tools']
-        self.assertEqual((first['name'], first['failed'], second['failed']), ('read', True, None))
-        self.assertRegex(first['signature'], r'^[0-9a-f]{64}$')
-        self.assertEqual(first['signature'], second['signature'])
+        self.assertEqual(first, {'completed': True, 'failed': True})
+        self.assertEqual(second, {'completed': False, 'failed': None})
         self.assertNotIn('private', str(result))
         self.assertNotIn('secret', str(result))
 
@@ -129,29 +128,6 @@ class CopilotStopTest(unittest.TestCase):
                           'timestamp': '2026-01-01T00:00:01.000Z', 'stop_reason': 'end_turn'})
         self.assertEqual(result['total_tokens'], 152)
 
-    def test_task_review_uses_only_bounded_text_of_the_current_root_user(self):
-        request = 'Examine the metric. ' * 250
-        self.events[4]['data'].update(content=request, source='user', transformedContent='sensitive injected context')
-        self.events.append(event('user.message', {'content': 'private child'}, id='child', agentId='worker'))
-        self.run_hook()
-        with patch('builtins.print') as output:
-            self.assertEqual(task_context(self.payload, 'user-2'), request[:4000].strip())
-            self.assertIsNone(task_context(self.payload, 'user-1'))
-            self.assertIsNone(task_context(dict(self.payload, sessionId='unrelated'), 'user-2'))
-            self.assertIsNone(task_context(dict(self.payload, stop_hook_active=True), 'user-2'))
-            output.assert_not_called()
-        self.events.append(event('user.message', {'content': 'newer user'}, id='later'))
-        self.run_hook()
-        self.assertIsNone(task_context(self.payload, 'user-2'))
-
-    def test_legacy_native_user_request_requires_a_unique_identity(self):
-        self.events[4]['data']['content'] = 'private original'
-        self.assertEqual(self.run_hook()['turn_id'], 'user-2')
-        self.assertEqual(task_context(self.payload, 'user-2'), 'private original')
-        self.events.append(event('user.message', {'content': 'duplicate'}, id='user-2'))
-        self.run_hook()
-        self.assertIsNone(task_context(self.payload, 'user-2'))
-
     def test_injected_or_unsubmitted_task_invalidates_the_displaced_stop(self):
         original = list(self.events)
         for fields in ({'source': 'skill-pdf'}, {'source': 'agent-worker'}, {'source': 'system'},
@@ -168,5 +144,3 @@ class CopilotStopTest(unittest.TestCase):
                 ]
                 self.spans = [chat('i3', '1', 1234, 10, 'injected')]
                 self.assertIsNone(self.run_hook())
-                self.assertIsNone(task_context(self.payload, 'untrusted'))
-                self.assertIsNone(task_context(self.payload, 'user-2'))
