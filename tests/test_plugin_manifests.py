@@ -289,15 +289,20 @@ class PluginManifestTest(unittest.TestCase):
         root = REPO_ROOT / 'docs/zh-CN/skills/review-for-humans'
         paths = [root / 'references/report-format.md', *sorted((root / 'examples').rglob('*.md'))]
         for path in paths:
-            report = path.read_text(encoding='utf-8')
-            for number, message in check_chinese_markdown(report, action_menu=True):
+            for number, message in check_chinese_markdown(path.read_text(encoding='utf-8'), action_menu=True):
                 with self.subTest(path=path.relative_to(REPO_ROOT).as_posix(), line=number):
                     self.fail(message)
-            for line in without_fenced_code(report).splitlines():
-                if line.startswith(('> ❌ ⚖️ ', '> ❌ 🎨 ')):
-                    self.assertRegex(line, r'^> ❌ (?:⚖️|🎨) \*\*[^*]+\*\* · \*\*P[0-3]\*\*：\S', path)
-                elif line.startswith(('> ⚠️ ⚖️ ', '> ⚠️ 🎨 ', '> 🎨 ')):
-                    self.assertRegex(line, r'^> (?:⚠️ ⚖️|⚠️ 🎨|🎨) \*\*[^*]+\*\*：\S', path)
+
+    def test_review_judgment_titles_use_localized_colons(self):
+        for prefix, colon in (('skills', ': '), ('docs/zh-CN/skills', '：')):
+            root = REPO_ROOT / prefix / 'review-for-humans'
+            for path in [root / 'references/report-format.md', *sorted((root / 'examples').glob('*.md'))]:
+                prose = without_fenced_code(path.read_text(encoding='utf-8'))
+                for line in prose.splitlines():
+                    if line.startswith(('> ❌ ⚖️ ', '> ❌ 🎨 ')):
+                        self.assertRegex(line, r'^> ❌ (?:⚖️|🎨) \*\*[^*]+\*\* · \*\*P[0-3]\*\*' + colon + r'\S', path)
+                    elif line.startswith(('> ⚠️ ⚖️ ', '> ⚠️ 🎨 ', '> 🎨 ')):
+                        self.assertRegex(line, r'^> (?:⚠️ ⚖️|⚠️ 🎨|🎨) \*\*[^*]+\*\*' + colon + r'\S', path)
 
     def test_installed_report_format_exposes_fixed_chinese_labels(self):
         references = REPO_ROOT / 'skills/review-for-humans/references'

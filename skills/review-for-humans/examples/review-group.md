@@ -36,7 +36,7 @@ This PR aims to show which files succeeded and which failed, then let you retry 
 >
 > ⏩ Retry uses the [per-file results](http://127.0.0.1:47821/diff?example=upload-results) to send the first failed file. The screen keeps earlier successes visible.
 >
-> ❌ ⚖️ **Unreasonable** · **P2** · Retry skips all but the first failed file
+> ❌ ⚖️ **Unreasonable** · **P2**: Retry skips all but the first failed file
 >
 > Suppose `cover.jpg` uploads and both `map.png` and `notes.txt` fail. Choosing Retry sends only `map.png`, so `notes.txt` stays failed without another attempt. The call to `find` stops at the first failed result.
 >
@@ -52,9 +52,7 @@ This PR aims to show which files succeeded and which failed, then let you retry 
 
 > The `recentUploads` and `pinnedUploads` getters sort the recent and pinned lists. Both lists should follow the same ordering as [upload history](https://example.test/repo/blob/0123456/src/uploads/upload_history.ts). Both getters and their callers match in the pinned base and head. The result display and retry paths use neither getter.
 >
-> 🎨 **Optional improvement** · The ordering rule has three owners
->
-> Changing how upload history sorts files requires the same edit in both getters.
+> 🎨 **Optional improvement**: Each getter implements the ordering independently, so a change to the ordering has to be made in several places.
 >
 > 💡 High confidence · Small change (est. 1–2 files) · Reuse the history comparator in both getters to preserve the current order and keep future ordering changes in one place.
 
@@ -66,9 +64,7 @@ This PR aims to show which files succeeded and which failed, then let you retry 
 
 > `formatRecentSize` and `formatArchivedSize` produce the size labels in upload history. Both labels should use the units and rounding rules of the [existing file-size formatter](https://example.test/repo/blob/0123456/src/files/format_size.ts). Both functions, their callers, and the shared formatter match in the pinned base and head. Per-file upload results and retrying do not use these history labels.
 >
-> 🎨 **Optional improvement** · History labels can drift from the shared size format
->
-> Changing the rounding rule in the shared formatter leaves both history functions displaying sizes with the old precision.
+> 🎨 **Optional improvement**: The history functions implement those rules separately, so the labels can diverge when the rules change at only one site.
 >
 > 💡 High confidence · Small change (est. 1 file) · Use the same formatter for both history labels so future changes to size units or rounding have one owner.
 
@@ -104,7 +100,7 @@ Choosing B authorizes work on the two named observations. After their checks and
 >
 > ⏩ The [revised handler](http://127.0.0.1:47821/diff?example=upload-controller) uses the [outcome for each file](http://127.0.0.1:47821/diff?example=upload-results) to send the first failed file. The screen keeps earlier successes visible.
 >
-> ❌ ⚖️ **Unreasonable** · **P2** · Retry skips all but the first failed file
+> ❌ ⚖️ **Unreasonable** · **P2**: Retry skips all but the first failed file
 >
 > Choosing Retry sends only `map.png`, so `notes.txt` stays failed without another attempt. The call to `find` stops at the first failed result, so `notes.txt` never reaches `runUploads`.
 >
@@ -145,7 +141,7 @@ This item comes from a separate fictional review of the upload application.
 
 **M1** · Add | Users can select several files for one upload. The new size check runs after selection and before sending the files. It is meant to catch files above the server's limit of 10 MB per file.
 
-> ❌ ⚖️ **Unreasonable** · **P2** · The size check blocks valid files uploaded together
+> ❌ ⚖️ **Unreasonable** · **P2**: The size check blocks valid files uploaded together
 >
 > Selecting an 8 MB file and a 5 MB file blocks the upload. The check adds the sizes and compares the 13 MB total with the limit for one file, so the user gets a size error even though both files meet the limit.
 >
