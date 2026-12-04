@@ -49,7 +49,7 @@ Fill the placeholders in the report language. Use a visible pipe for `<SEPARATOR
 >
 > <JUDGMENT>
 >
-> 💡 <SOLUTION_CONFIDENCE> · <ESTIMATED_CHANGE_SIZE> · <REMEDY>
+> 💡 <Low/Medium/High> complexity · about <LINE_COUNT_OR_RANGE> lines: <WHERE_THE_CHANGE_BELONGS>. <HOW_TO_MAKE_THE_CHANGE>.
 
 **M3** · <DELETE_LABEL><SEPARATOR><REMOVAL_AND_REASON>
 
@@ -108,11 +108,11 @@ Show only defects, worthwhile optional improvements, or material uncertainty as 
 
 ### Format remedies and evidence requests
 
-Write each concrete remedy as `💡 <solution confidence> · <estimated change size> · <remedy>` in the report language, after any judgment. Apply this format to defects, worthwhile optional improvements, and concrete incidental O recommendations, including a remedy that introduces proposed code.
+After any judgment, write each concrete remedy on a single line in the report language, without a heading or emphasis. Choose low, medium, or high complexity and give an estimated line count or range. After the colon, name the main parts that would change in one sentence and explain how to change them in the next. For Simplified Chinese, use `💡 复杂度〈低／中／高〉 · 约 〈行数或范围〉 行：〈主要改哪里〉。〈怎么改〉。` Use this format for defects, optional improvements, and concrete incidental O recommendations, including those followed by proposed code.
 
-State how confident you are that the proposed change will solve the problem. The finding's verdict carries its P0–P3 severity where applicable. Estimate change size from the parts of the project the remedy would touch, including necessary supporting changes. Mark file and line counts as estimates when the evidence supports them. When the total scope is unclear, say what part is known and what still needs checking. If the evidence supports no estimate, say that the size is unknown.
+Estimate the lines the remedy would add, edit, or remove, including necessary supporting changes such as tests. If only part of the work can be sized, give the estimate for that part and identify what still needs inspection.
 
-For a note that only identifies evidence needed to resolve uncertainty, write `💡 <evidence needed>`. In the closing and action choices, refer to the items and state their effects without repeating the confidence and size fields.
+For a note that only identifies evidence needed to resolve uncertainty, write `💡 <evidence needed>`. In the closing and action choices, refer to the items and state their effects without repeating the estimate.
 
 ## Preserve identities and visible coverage
 

@@ -47,7 +47,7 @@ Before a non-obvious change, a change spanning several areas, a materially risky
 
 ### Ask for a reply or a user-only action
 
-Use a **Q** when the user needs to answer a question or make a decision. Ask the specific question and say what the answer affects. Offer options only for a real trade-off and recommend one only when evidence supports it. Put the recommendation beside the relevant option or use a separate ➡️ paragraph if the reason needs space. Refer to options already explained. Group independent questions the user can answer now and defer questions that depend on an earlier answer.
+Use a **Q** when the user needs to answer a question, make a decision, or authorize you to act. Ask the specific question and say what the answer affects. When seeking authorization, name the action, its scope, and its material effects. Offer options only for a real trade-off and recommend one only when evidence supports it. Put the recommendation beside the relevant option or use a separate ➡️ paragraph if the reason needs space. Refer to options already explained. Group independent questions the user can answer now and defer questions that depend on an earlier answer.
 
 These examples pair the request number with the task and a short title. Use the fields the request needs.
 
@@ -59,6 +59,12 @@ These examples pair the request number with the task and a short title. Use the 
 > - B. A PDF that preserves the printed layout.
 >
 > ➡️ **Recommendation**: Choose A because the reviewers plan to compare monthly totals.
+
+> ❓ **Q2 | Sales report | Share the report**
+>
+> **Authorization requested**: May I save the final report in the shared Finance folder and email the link to the three regional leads?
+
+“Yes to Q2” authorizes both steps. “Save it to the folder only” authorizes just the first.
 
 Use an **A** with 🛠️ when the user must perform a step personally. Give the action, its entry point, why it requires the user, and what happens next. Use ordinary language for progress, results, and work the Agent can perform within its authority.
 
@@ -125,7 +131,7 @@ For substantive analysis, implementation reports, reviews, and plans, prefer the
 | `✅` | Completed result, main changed files, and brief change summary. |
 | `❌` | Failure or blocker and what is needed to proceed. |
 | `📊` | Progress, with a clear counted unit and total. |
-| `❓` | A question or decision for the user. |
+| `❓` | A question, decision, or authorization request for the user. |
 | `🛠️` | A step the user must perform personally. |
 | `➡️` | A supported recommendation or next action. |
 
