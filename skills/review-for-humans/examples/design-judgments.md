@@ -8,7 +8,7 @@ A service's `stop()` must return the same future on repeat calls, including re-e
 
 > 🎨 **Optional improvement**: The completer adds separate completion bookkeeping to a result the mutex's future already provides.
 >
-> 💡 High confidence · Small change (est. 1 file) · Cache and return the mutex's future directly and remove the extra completer.
+> 💡 This is a local simplification of roughly 5–10 lines. Cache and return the mutex's future directly and remove the extra completer.
 
 ## When an adapter earns its boundary
 
@@ -18,7 +18,7 @@ In a variant, all supported inputs already use the current schema and the adapte
 
 > 🎨 **Optional improvement**: The forwarding step gives maintainers another layer to trace when investigating a load.
 >
-> 💡 High confidence · Small change (both readers and their adapter) · Call the loader directly from both readers and remove the forwarding adapter.
+> 💡 This is a straightforward refactor of about 8–15 lines across both readers and their adapter. Call the loader directly from both readers and remove the forwarding adapter.
 
 ## When a structural requirement blocks delivery
 
@@ -30,7 +30,7 @@ In a variant, all supported inputs already use the current schema and the adapte
 >
 > ❌ 🎨 **Needs improvement** · **P2**: The copy breaks the shared-default requirement. If the published timeout changes, new installations get the updated value while migrated installations can still get the copied value.
 >
-> 💡 High confidence · Size uncertain (one migration file identified, affected upgrade tests still to identify) · Read the timeout from the shared defaults again.
+> 💡 The migration edit is straightforward, roughly 1–3 lines. The upgrade tests still need inspection before their changes can be sized. Read the timeout from the shared defaults again.
 
 M7 remains an unreasonable finding. A selected Pass waits for repair or explicit acceptance of the consequence before delivery.
 

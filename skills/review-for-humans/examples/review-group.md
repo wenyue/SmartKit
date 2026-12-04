@@ -38,7 +38,7 @@ This PR aims to show which files succeeded and which failed, then let you retry 
 >
 > ❌ ⚖️ **Unreasonable** · **P2**: Suppose `cover.jpg` uploads and both `map.png` and `notes.txt` fail. Choosing Retry sends only `map.png`, so `notes.txt` stays failed without another attempt. The call to `find` stops at the first failed result.
 >
-> 💡 High confidence · Small change (est. 2 files, 10–20 lines) · Collect all failed results, pass their files to `runUploads` together, and add a retry check for a batch with two failures.
+> 💡 This is a small change, roughly 10–20 lines across the handler and its test. Collect all failed results, pass their files to `runUploads` together, and add a retry check for a batch with two failures.
 
 **M4** · Add | The file picker now has a label so screen-reader users can identify it.
 
@@ -52,7 +52,7 @@ This PR aims to show which files succeeded and which failed, then let you retry 
 >
 > 🎨 **Optional improvement**: Each getter implements the ordering independently, so a change to the ordering has to be made in several places.
 >
-> 💡 High confidence · Small change (est. 1–2 files) · Reuse the history comparator in both getters to preserve the current order and keep future ordering changes in one place.
+> 💡 This is a small refactor of roughly 4–8 lines. Reuse the history comparator in both getters to preserve the current order and keep future ordering changes in one place.
 
 ---
 
@@ -64,7 +64,7 @@ This PR aims to show which files succeeded and which failed, then let you retry 
 >
 > 🎨 **Optional improvement**: The history functions implement those rules separately, so the labels can diverge when the rules change at only one site.
 >
-> 💡 High confidence · Small change (est. 1 file) · Use the same formatter for both history labels so future changes to size units or rounding have one owner.
+> 💡 This is a straightforward change of about 4–8 lines in the history file. Use the same formatter for both history labels so future changes to size units or rounding have one owner.
 
 ---
 
@@ -107,7 +107,7 @@ Choosing B authorizes work on the two named observations. After their checks and
 > }
 > ```
 >
-> 💡 High confidence · Small change (est. 2 files, 10–20 lines) · Collect every failed file and make one upload call when the list has entries, as in the proposed handler below. Add a retry check for two failed files.
+> 💡 This is a small change, roughly 10–20 lines across the handler and its test. Collect every failed file and make one upload call when the list has entries, as in the proposed handler below. Add a retry check for two failed files.
 >
 > ```typescript
 > async function retryUploads() {
@@ -139,4 +139,4 @@ This item comes from a separate fictional review of the upload application.
 
 > ❌ ⚖️ **Unreasonable** · **P2**: Selecting an 8 MB file and a 5 MB file blocks the upload. The check adds the sizes and compares the 13 MB total with the limit for one file, so the user gets a size error even though both files meet the limit.
 >
-> 💡 High confidence · Small change (est. 2 files) · Check the limit for each file and add a check for a selection with two valid files whose combined size exceeds the per-file limit.
+> 💡 This is a small change of about 10–15 lines including the test. Check the limit for each file and add a check for a selection with two valid files whose combined size exceeds the per-file limit.
