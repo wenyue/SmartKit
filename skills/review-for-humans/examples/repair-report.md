@@ -40,7 +40,7 @@ M2 restores access to a category's saved list when its translated name changes. 
 
 📄 **[src/catalog/gallery_controller.ts](http://127.0.0.1:47821/diff?example=repair-gallery)** · `+2 / −2`
 
-**M12** · Modify | Opening or refreshing the gallery shows the saved items for the displayed category.
+**M12** · Modify | Opening or refreshing the gallery now uses a shared lookup by category ID, so a rename still shows the same saved items.
 
 > ⏪ Both actions search the saved lists by category ID in the gallery controller. They show the same items after a category rename.
 >
@@ -74,4 +74,4 @@ In this variation, `/work/catalog` also contains a separate gallery layout chang
 
 ## The selected item was an independent observation
 
-If Optimize O1 standardizes an existing menu label across `draft_menu.ts` and `draft_toolbar.ts`, show “**O1** · Modify | The draft menu and toolbar offer the same draft action.” once under the menu file. Follow the opening with ⏪ the previous menu label and ⏩ its replacement in a blockquote. Describe the supporting change in the toolbar file's overview and report the label test with the verification evidence. Main counts stay unchanged.
+If Optimize O1 standardizes an existing menu label across `draft_menu.ts` and `draft_toolbar.ts`, show “**O1** · Modify | The draft menu label now matches the toolbar label for the same action.” once under the menu file. Follow the opening with ⏪ the previous menu label and ⏩ its replacement in a blockquote. Describe the supporting change in the toolbar file's overview and report the label test with the verification evidence. Main counts stay unchanged.

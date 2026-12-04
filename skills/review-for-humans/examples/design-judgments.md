@@ -6,7 +6,7 @@ These fictional excerpts illustrate individual judgments and their effects on th
 
 A service's `stop()` must return the same future on repeat calls, including re-entry from its cleanup callback. The PR adds a completer to make the result available before cleanup. The reviewer verifies that this mutex always defers the callback, even when idle, so `stop()` can cache the mutex's future before any re-entry and return it on every call. That evidence supports **Reasonable** for the behavior. If the callback could run inline, direct caching after the call would leave a re-entry window.
 
-> 🎨 **Optional improvement** · The completer adds separate completion bookkeeping to a result the mutex's future already provides.
+> 🎨 **Optional improvement**: The completer adds separate completion bookkeeping to a result the mutex's future already provides.
 >
 > 💡 High confidence · Small change (est. 1 file) · Cache and return the mutex's future directly and remove the extra completer.
 
@@ -16,19 +16,19 @@ The only shared loading step for two configuration readers calls a third-party l
 
 In a variant, all supported inputs already use the current schema and the adapter only forwards calls from these two readers.
 
-> 🎨 **Optional improvement** · The forwarding step gives maintainers another layer to trace when investigating a load.
+> 🎨 **Optional improvement**: The forwarding step gives maintainers another layer to trace when investigating a load.
 >
 > 💡 High confidence · Small change (both readers and their adapter) · Call the loader directly from both readers and remove the forwarding adapter.
 
 ## When a structural requirement blocks delivery
 
-**M7** · Modify | The project's settings rule requires users who upgrade to get the timeout from the same [published settings defaults](https://example.test/repo/blob/0123456/src/settings/defaults.ts) as new installations.
+**M7** · Modify | The migration now uses a copied timeout. When the [published settings defaults](https://example.test/repo/blob/0123456/src/settings/defaults.ts) change, upgraded users can get a different timeout from new installations even though the project requires both to use those defaults.
 
 > ⏪ The migration reads the timeout from those defaults.
 >
 > ⏩ The migration copies today's timeout into its own code to avoid the lookup during migration.
 >
-> ❌ 🎨 **Needs improvement** · **P2** · The copy breaks the shared-default requirement. If the published timeout changes, new installations get the updated value while migrated installations can still get the copied value.
+> ❌ 🎨 **Needs improvement** · **P2**: The copy breaks the shared-default requirement. If the published timeout changes, new installations get the updated value while migrated installations can still get the copied value.
 >
 > 💡 High confidence · Size uncertain (one migration file identified, affected upgrade tests still to identify) · Read the timeout from the shared defaults again.
 
@@ -40,13 +40,13 @@ A parser starts rejecting a value the old version accepted. The new test proves 
 
 In a separate review, Pass is pending and all other delivery prerequisites are satisfied.
 
-**M12** · Modify | Callers supply the context their callbacks need to run.
+**M12** · Modify | Callbacks now read their context from a shared location, removing the need to pass the same context to each callback.
 
 > ⏪ Callers pass context directly to each callback. New callbacks need to wire the same context again.
 >
 > ⏩ Callbacks retrieve the context from one shared location, which removes repeated wiring. Source and checks confirm that callbacks keep their order and handle failures as before.
 >
-> ⚠️ 🎨 **Uncertain** · The shared location makes it harder for maintainers to tell which caller supplied the context. The available evidence leaves open whether any caller needs this arrangement.
+> ⚠️ 🎨 **Uncertain**: The shared location makes it harder for maintainers to tell which caller supplied the context. The available evidence leaves open whether any caller needs this arrangement.
 >
 > 💡 Check which callers need to set or use the context at different times before deciding whether direct arguments would suffice.
 

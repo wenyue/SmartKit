@@ -14,7 +14,7 @@ This PR aims to show which files succeeded and which failed, then let you retry 
 
 📄 **[src/uploads/batch_upload.ts](http://127.0.0.1:47821/diff?example=upload-results)** · `+9 / −1`
 
-**M1** · Modify | The [upload screen](http://127.0.0.1:47821/diff?example=upload-controller) sends the files the user selects and needs to tell them which uploads to retry.
+**M1** · Modify | The batch upload now reports which files succeeded and which failed so the [upload screen](http://127.0.0.1:47821/diff?example=upload-controller) can tell users what to retry.
 
 > ⏪ `uploadFiles` reports whether the whole batch succeeded.
 >
@@ -24,19 +24,19 @@ This PR aims to show which files succeeded and which failed, then let you retry 
 
 📄 **[src/uploads/upload_controller.ts](http://127.0.0.1:47821/diff?example=upload-controller)** · `+16 / −6`
 
-**M2** · Modify | Users look at the upload screen to find out what happened after sending several files.
+**M2** · Modify | The upload screen now shows a result for each file, so users can see which uploads failed and still see earlier successes during a retry.
 
 > ⏪ The screen shows one failure message for the entire batch.
 >
 > ⏩ The screen uses the [per-file outcomes](http://127.0.0.1:47821/diff?example=upload-results) to update individual rows and keep earlier successes visible during a retry.
 
-**M3** · Modify | Users choose Retry on the upload screen after a batch fails. One retry is meant to send every failed file while keeping earlier successes visible.
+**M3** · Modify | Retry now chooses files from individual upload results and keeps earlier successes visible. It resends only the first failed file, leaving later failures untouched.
 
 > ⏪ Retry resends the entire original selection, including files that already uploaded.
 >
 > ⏩ Retry uses the [per-file results](http://127.0.0.1:47821/diff?example=upload-results) to send the first failed file. The screen keeps earlier successes visible.
 >
-> ❌ ⚖️ **Unreasonable** · **P2** · Suppose `cover.jpg` uploads and both `map.png` and `notes.txt` fail. Choosing Retry sends only `map.png`, so `notes.txt` stays failed without another attempt. The call to `find` stops at the first failed result.
+> ❌ ⚖️ **Unreasonable** · **P2**: Suppose `cover.jpg` uploads and both `map.png` and `notes.txt` fail. Choosing Retry sends only `map.png`, so `notes.txt` stays failed without another attempt. The call to `find` stops at the first failed result.
 >
 > 💡 High confidence · Small change (est. 2 files, 10–20 lines) · Collect all failed results, pass their files to `runUploads` together, and add a retry check for a batch with two failures.
 
@@ -50,7 +50,7 @@ This PR aims to show which files succeeded and which failed, then let you retry 
 
 > The `recentUploads` and `pinnedUploads` getters sort the recent and pinned lists. Both lists should follow the same ordering as [upload history](https://example.test/repo/blob/0123456/src/uploads/upload_history.ts). Both getters and their callers match in the pinned base and head. The result display and retry paths use neither getter.
 >
-> 🎨 **Optional improvement** · Each getter implements the ordering independently, so a change to the ordering has to be made in several places.
+> 🎨 **Optional improvement**: Each getter implements the ordering independently, so a change to the ordering has to be made in several places.
 >
 > 💡 High confidence · Small change (est. 1–2 files) · Reuse the history comparator in both getters to preserve the current order and keep future ordering changes in one place.
 
@@ -62,7 +62,7 @@ This PR aims to show which files succeeded and which failed, then let you retry 
 
 > `formatRecentSize` and `formatArchivedSize` produce the size labels in upload history. Both labels should use the units and rounding rules of the [existing file-size formatter](https://example.test/repo/blob/0123456/src/files/format_size.ts). Both functions, their callers, and the shared formatter match in the pinned base and head. Per-file upload results and retrying do not use these history labels.
 >
-> 🎨 **Optional improvement** · The history functions implement those rules separately, so the labels can diverge when the rules change at only one site.
+> 🎨 **Optional improvement**: The history functions implement those rules separately, so the labels can diverge when the rules change at only one site.
 >
 > 💡 High confidence · Small change (est. 1 file) · Use the same formatter for both history labels so future changes to size units or rounding have one owner.
 
@@ -86,7 +86,7 @@ Choosing B authorizes work on the two named observations. After their checks and
 
 **User** · Walk me through M3. What would Retry send before and after this change, and what would the fix look like?
 
-**M3** · Modify | Suppose you select `cover.jpg`, `map.png`, and `notes.txt` on the upload screen. Only `cover.jpg` uploads successfully. Retry is meant to send both failed files in one attempt.
+**M3** · Modify | Suppose `cover.jpg` uploads and both `map.png` and `notes.txt` fail. The revised Retry sends only `map.png` and leaves `notes.txt` failed. One attempt is meant to send both failed files.
 
 > ⏪ Choosing Retry sends all three files again because the old handler uses the original selection.
 >
@@ -98,7 +98,7 @@ Choosing B authorizes work on the two named observations. After their checks and
 >
 > ⏩ The [revised handler](http://127.0.0.1:47821/diff?example=upload-controller) uses the [outcome for each file](http://127.0.0.1:47821/diff?example=upload-results) to send the first failed file. The screen keeps earlier successes visible.
 >
-> ❌ ⚖️ **Unreasonable** · **P2** · Choosing Retry sends only `map.png`, so `notes.txt` stays failed without another attempt. The call to `find` stops at the first failed result, so `notes.txt` never reaches `runUploads`.
+> ❌ ⚖️ **Unreasonable** · **P2**: Choosing Retry sends only `map.png`, so `notes.txt` stays failed without another attempt. The call to `find` stops at the first failed result, so `notes.txt` never reaches `runUploads`.
 >
 > ```typescript
 > async function retryUploads() {
@@ -137,6 +137,6 @@ This item comes from a separate fictional review of the upload application.
 
 **M1** · Add | Users can select several files for one upload. The new size check runs after selection and before sending the files. It is meant to catch files above the server's limit of 10 MB per file.
 
-> ❌ ⚖️ **Unreasonable** · **P2** · Selecting an 8 MB file and a 5 MB file blocks the upload. The check adds the sizes and compares the 13 MB total with the limit for one file, so the user gets a size error even though both files meet the limit.
+> ❌ ⚖️ **Unreasonable** · **P2**: Selecting an 8 MB file and a 5 MB file blocks the upload. The check adds the sizes and compares the 13 MB total with the limit for one file, so the user gets a size error even though both files meet the limit.
 >
 > 💡 High confidence · Small change (est. 2 files) · Check the limit for each file and add a check for a selection with two valid files whose combined size exceeds the per-file limit.
