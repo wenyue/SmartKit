@@ -1,17 +1,13 @@
 ---
 name: write-rules-and-skills
-description: Author or revise an English Rule or Agent Skill with Simplified-Chinese mirrors, or maintain mirrors of final English Rules and Skills.
+description: Write and maintain Rules and Agent Skills.
 ---
 
 # Write Rules and Skills
 
 Write guidance that helps an Agent do a particular job well. Aim for the minimum guidance that makes ordinary capable readers very likely to share the intended understanding in normal use. Alignment comes before brevity: preserve accepted outcomes, consequential boundaries, and the explanation needed to understand them. Use practical judgment rather than trying to prevent every possible misreading.
 
-## Maintain mirrors of final English sources
-
-When the request concerns only Simplified-Chinese mirrors, use the complete [Simplified-Chinese mirrors](references/chinese-mirrors.md) reference from this Skill. A request can cover one artifact or a batch. Establish the authorized source-to-mirror mappings and exact create, update, move or delete operations before writing. Preserve independently owned files at conflicting destinations and report the missing authority.
-
-Keep the English sources unchanged. Apply the reference directly, verify the resulting translations and links, run required checks and report changed paths, results and unresolved dependencies. The mirror-only request ends here without creating an authoring Candidate or convening its Reviewers.
+For requests limited to mirrors of final English sources, go directly to [mirror maintenance](#maintain-mirrors-of-final-english-sources). This workflow grants no downstream publishing, installation, out-of-scope translation, commit, or other authority.
 
 ## Establish one Candidate and its design
 
@@ -21,7 +17,7 @@ In every project, pair the operative English entry and each English supporting M
 
 For a bilingual Candidate, the Controller supplies the complete [Simplified-Chinese mirrors](references/chinese-mirrors.md) reference to the Author and Reviewers and freezes the exact source and mirror paths and operations together. The Author translates the stable English text and synchronizes any later repair before checks.
 
-For a rewrite, reconsider content, structure, and mechanisms from the artifact's current goals and necessary constraints, including file layout and Skill metadata. Retain sound choices when justified; polishing existing sentences alone does not complete a rewrite.
+For a rewrite, reconsider content, structure, and mechanisms from the artifact's current goals and necessary constraints, including file layout and Skill metadata. Retain sound choices when justified; polishing existing sentences alone does not complete a rewrite. When rewriting this Skill, its complete pre-write instructions govern the current invocation.
 
 Read a target Skill's `AUTHORING.md` when present. Create or update it only for a deliberate trade-off that a future writer is likely to undo and whose accidental reversal would be costly. Skip obvious or easily reversed choices. Record the decision and reason; add alternatives or consequences only when worth remembering. Ordinary use of the target does not load this record.
 
@@ -41,4 +37,8 @@ Reviewers apply the [common conduct](references/reviewer.md) and their professio
 
 Repeat writing, checks, and review within the agreed iteration budget. Keep acceptance standards fixed; optional improvements need not delay an accepted result. Return `COMPLETE` only when all required checks and all three reviews pass on the same final Candidate. Otherwise return `NEEDS_INPUT` or `BLOCKED`, identify the unresolved dependency, and preserve evidence.
 
-This workflow grants no downstream publishing, installation, out-of-scope translation, commit, or other authority. When rewriting this Skill, its complete pre-write instructions govern the current invocation.
+## Maintain mirrors of final English sources
+
+When the request concerns only Simplified-Chinese mirrors, use the complete [Simplified-Chinese mirrors](references/chinese-mirrors.md) reference from this Skill. A request can cover one artifact or a batch. Establish the authorized source-to-mirror mappings and exact create, update, move or delete operations before writing. Preserve independently owned files at conflicting destinations and report the missing authority.
+
+Keep the English sources unchanged. Apply the reference directly, verify the resulting translations and links, run required checks and report changed paths, results and unresolved dependencies. The mirror-only request ends here without creating an authoring Candidate or convening its Reviewers.

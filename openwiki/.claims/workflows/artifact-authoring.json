@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6164ad6e447a5b5843dc0ba58f74b10f268785fbe1de6161fbf2e3b2e26af032",
+  "pageVersion": "sha256:81030a25b6cb1a455e26dffbca4fa021931e3090e04bafef24793fdc92dee0c9",
   "claims": [
     {
       "id": "claim_a6af49e0c4ff406dbb8e5a7555e53ff6",
       "statement": "The authoring workflow assigns one Candidate to a resident Author, and the Controller keeps the three review judgments tied to the same checked version.",
       "evidence": [
         {
-          "resource": "repo://skills/write-rules-and-skills/SKILL.md#L16-L22",
+          "resource": "repo://skills/write-rules-and-skills/SKILL.md#L12-L18",
           "version": "repo-lines-v1:sha256:f97abce65ea15908d08616e2f8cffe8921e57364f42efdce8c60847bc5d4f588:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDZiZDA4YmVjMDgwYjE5NDkyMTA0NWE3OWY3MTlkMDYwNDdlNzRiYTFhYjljNWNmMDFhZDI3OTcyMzllZDcxNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzg5NzhmYzJkMWM4ZGQ2ZDAyZmEyNGJlNjU2MDJmOTI4OTExOTExYmNkYmU4MWRhM2FlYWRlMmQzMWExNTBmMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODcxZWZiNDljNDQ4Y2QxZGVkMTcwYWEwM2EyZGI2MGQ1MGUzNGU4ZDVlODdhYjVkOWYzOWNkYzdmMjhhZjBlOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDdhNWRiOThkNzNmNWRiY2E5NDdkMzdkZjRiY2ZjMGM0YjM3YmNmMDczNDY5MzI0MWVhODMyYjFmOWZlYmE1NSJ9"
         },
         {
-          "resource": "repo://skills/write-rules-and-skills/SKILL.md#L28-L42",
+          "resource": "repo://skills/write-rules-and-skills/SKILL.md#L24-L38",
           "version": "repo-lines-v1:sha256:0f03a082b2d394f79f270e0284de92d80a1166bcfdb4301ffe96d73a8fd778c3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4YTNkYTY3NjlhMWExZGUwZjM4MmI5Y2ViZDRlYWFhOWNhYjE1NjljMDI4NmVlYTNhMjk3NTNiM2I5YjkzZGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ3ZjkxMWNkNDlmYzNlYjAzOGY0Zjg1YTBkMDE5Zjg5M2MzMGI1MzNkNWEwOTYyNzFhMjBkODJhNzgzN2E1N2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMwNjE4NTA4YjdmYWUzYjQ3OGUzZDU1NDVkYjk5NjI5YmIzNDk5NGY4N2U2MjlhNDE2NDhlNjY2NTg0ZTcxYzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNiMTJlOGY3NTVkNWZhMjRiYTVkZTQ0Mzk0OWZmOWE5MDkxMGNkMTFlNzU3MjczYjhmMDc1NjVkOTc4MTM4NjcifQ"
         }
       ]
@@ -67,7 +67,7 @@
       "statement": "In any project, the public writer pairs the English entry and scoped supporting Markdown it writes or revises with Simplified-Chinese mirrors by default and freezes their authorized operations together.",
       "evidence": [
         {
-          "resource": "repo://skills/write-rules-and-skills/SKILL.md#L16-L22",
+          "resource": "repo://skills/write-rules-and-skills/SKILL.md#L12-L18",
           "version": "repo-lines-v1:sha256:f97abce65ea15908d08616e2f8cffe8921e57364f42efdce8c60847bc5d4f588:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDZiZDA4YmVjMDgwYjE5NDkyMTA0NWE3OWY3MTlkMDYwNDdlNzRiYTFhYjljNWNmMDFhZDI3OTcyMzllZDcxNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzg5NzhmYzJkMWM4ZGQ2ZDAyZmEyNGJlNjU2MDJmOTI4OTExOTExYmNkYmU4MWRhM2FlYWRlMmQzMWExNTBmMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODcxZWZiNDljNDQ4Y2QxZGVkMTcwYWEwM2EyZGI2MGQ1MGUzNGU4ZDVlODdhYjVkOWYzOWNkYzdmMjhhZjBlOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDdhNWRiOThkNzNmNWRiY2E5NDdkMzdkZjRiY2ZjMGM0YjM3YmNmMDczNDY5MzI0MWVhODMyYjFmOWZlYmE1NSJ9"
         }
       ]
@@ -91,14 +91,28 @@
           "version": "repo-lines-v1:sha256:3f3a34a3e01f4c295db0ec316b14a5b924178be41b3ada910db9b33700b0909c:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDk4NmJjNGZlOGVkMTBmNjNjMmNmOGFkYjc5OWU4ZTdmODY4NTNmYzU2MGEyN2IyZmQ0YmE0MmM5Y2IzMjUxNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjEwMjk4ZDgyYTdhYmI2NDBkYTFhMzIyYjljNTlhMGU3ZGU3NjQ5ZWFjZWNlOWY2ODhmODQxZmM1NDY0N2NhYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTk3MmYyZWE3MGZmYWIxMzg3Y2U5ZmQ0YTc0MjBlNzJiMjlkMTM3ZDkyZmRhMDRjMDk3OWVjMjNmMGY1MDZhMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODQ2NGIxZTM4MjM0MWQ3OTNjNzczMDYwOWQzNzA0NmI1MWM3YzMzNzE4NzdiMDBjMWMyMjk2MTM1ODdjZTkyMyJ9"
         },
         {
-          "resource": "repo://skills/write-rules-and-skills/SKILL.md#L10-L14",
+          "resource": "repo://skills/write-rules-and-skills/SKILL.md#L40-L44",
           "version": "repo-lines-v1:sha256:2bf66951d11ba63d654fd4d5b23b9700e5dd5fbf06809136434bd77f4099d47e:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTcyOTA0YTQ1YmVhM2MwNjk1ZTE1NzMyYjI1ODdjMDcwYWQ1ZDA2NDMwYmUzM2FlOGFhZGQ1YTJmNDY2YmQwNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmFjYmQ3NDg4MDAzYzdhYTE3MjMzMTg0YzZkN2RiYmE5Y2UyNDYwOTZkN2NmM2ZmMGUwODFjZjk5MDMyMjQ5MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWJjZDQyYWY4MTk3MTgzNThmMGJiNWEzNjJiNDM2NGQwZmRhYWQ2OTE5MmQyNDQwN2Q0YTI0Nzk0ZmM1YTAyMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDkzNDA5NTgyMmRkNmUzNzI1NGYyZGVmYmQ5OTZjZDIwMzJmZTcyNTA2ZjczZjJmMDY5MzQ2NjNjMWJhNTk2OCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_055eea4701ef47ed8f0d54f1de046db6",
+      "statement": "The public writer links mirror-only requests from its introduction directly to its final mirror maintenance section.",
+      "evidence": [
+        {
+          "resource": "repo://skills/write-rules-and-skills/SKILL.md#L10-L10",
+          "version": "repo-lines-v1:sha256:973d455bb826dcd16fda56a5cfbaeb27670be0d7598e63bd8546ad523a631895:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTczZDQ1NWJiODI2ZGNkMTZmZGE1NmE1Y2ZiYWViMjc2NzBiZTBkNzU5OGU2M2JkODU0NmFkNTIzYTYzMTg5NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTczZDQ1NWJiODI2ZGNkMTZmZGE1NmE1Y2ZiYWViMjc2NzBiZTBkNzU5OGU2M2JkODU0NmFkNTIzYTYzMTg5NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWJjZDQyYWY4MTk3MTgzNThmMGJiNWEzNjJiNDM2NGQwZmRhYWQ2OTE5MmQyNDQwN2Q0YTI0Nzk0ZmM1YTAyMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDkzNDA5NTgyMmRkNmUzNzI1NGYyZGVmYmQ5OTZjZDIwMzJmZTcyNTA2ZjczZjJmMDY5MzQ2NjNjMWJhNTk2OCJ9"
+        },
+        {
+          "resource": "repo://skills/write-rules-and-skills/SKILL.md#L40-L44",
+          "version": "repo-lines-v1:sha256:2bf66951d11ba63d654fd4d5b23b9700e5dd5fbf06809136434bd77f4099d47e:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTcyOTA0YTQ1YmVhM2MwNjk1ZTE1NzMyYjI1ODdjMDcwYWQ1ZDA2NDMwYmUzM2FlOGFhZGQ1YTJmNDY2YmQwNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmFjYmQ3NDg4MDAzYzdhYTE3MjMzMTg0YzZkN2RiYmE5Y2UyNDYwOTZkN2NmM2ZmMGUwODFjZjk5MDMyMjQ5MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmFjYTcxYThjNzU5NDNlNmQ0MzE4YWE4ZjYxMTBlYTI4YjhkODU2Yzg4ZGIzMjY5OGNiMWM4Nzc0ODM3MTMzYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-04T16:00:34.973Z"
+    "at": "2026-12-04T23:22:14.038Z"
   }
 }

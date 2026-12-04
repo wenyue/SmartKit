@@ -14,7 +14,6 @@
     {"id": "smartkit/finish-worktree", "path": "finish-worktree"},
     {"id": "smartkit/cleanup-worktree", "path": "cleanup-worktree"},
     {"id": "smartkit/write-rules-and-skills", "path": "write-rules-and-skills"},
-    {"id": "smartkit/write-agent", "path": "write-agent"},
     {"id": "smartkit/cross-session-communication", "path": "cross-session-communication"},
     {"id": "smartkit/rule-markdown-writing", "path": "rule-markdown-writing"},
     {"id": "smartkit/rule-chinese-writing", "path": "rule-chinese-writing"},
