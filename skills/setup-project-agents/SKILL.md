@@ -159,48 +159,39 @@ After target, active harness and input decisions are settled, establish authorit
 python "<skill-root>/scripts/workflow.py" setup-codegraph --target "<target-root>" --harness "<active-harness>" --approved
 ```
 
-Require exit 0, `phase: setup-codegraph` and `ready: true`. If the project has an ownership record and a successful `setupVersion` with applicable migrations, follow [Upgrade in place](references/migrations.md#upgrade-in-place). After local verification, continue at step 8.
-
-For first setup or a missing successful baseline, start an initialization session and continue through steps 5–7:
+Require exit 0, `phase: setup-codegraph` and `ready: true`. Run the `next_command` from the successful inspection with this target:
 
 ```text
-python "<skill-root>/scripts/workflow.py" start --target "<target-root>"
+python "<skill-root>/scripts/workflow.py" <next_command> --target "<target-root>"
 ```
 
-Retain the session, request and source/version/migration provenance returned by `start`. Read selected migration guides from that source; verify the complete blueprint request against accepted project and Agent decisions. A newly required input correction follows the protocol's cancel-and-restart rule.
+| Command | Inputs for authoring |
+| --- | --- |
+| `upgrade` | The installed plugin returns a preview with the blueprint requests, `authoring_root`, `outputs`, `retired_outputs` and a `fingerprint`. |
+| `start` | Initialization pins a source and returns a request, private session and generated directory. Keep these through finish under the [Full Session Protocol](references/session-protocol.md). |
 
-Continue only with verified runtime readiness, a valid full request and source-specific prerequisites settled.
+Read the selected migration guides from the returned `source_root`. Confirm the requested blueprints against the accepted project decisions. Before upgrades, identify existing staged, unstaged and untracked changes at affected paths, including the selected configuration entry in repository mode.
 
 ## 5. Plan the complete generated set
 
-Read [Generated Authoring](references/generated-authoring.md). From the frozen source, read every requested blueprint and its refresh focus, together with complete existing content and qualified project evidence. Plan responsibilities, coverage and loading across generated and retained Rules, relevant Skills and applicable global policy.
+Follow [Generated Authoring](references/generated-authoring.md) to plan coverage, loading and writer order across all requested blueprints and retained project guidance. Keep files scheduled for retirement readable as evidence until finish. Have independent owners resolve any changes the migration needs outside the writer outputs.
 
-For every request, identify what remains valid, what must change and why. Preserve project obligations and consequential exceptions; repair stale facts and genuine duplication. Neither fingerprint changes nor stylistic novelty justify rewriting. Continue when every request has a justified direction, evidence and place in the whole-set plan.
+For upgrades, the default preview retains every current blueprint entry and its recorded supporting outputs. To change that selection, repeat `--output <path>` for **every** final path across all blueprints. Check the resulting retirements. After any preparatory owner corrections, obtain the final preview and retain its fingerprint and exact output selection before writers edit. In an initialization session, a necessary correction to frozen inputs requires cancellation and a fresh start.
 
-## 6. Obtain and reconcile complete writer results
+## 6. Author and reconcile the outputs
 
-Save the resolved common plan in the private session outside `GENERATED`, including qualified evidence references and owner-dependency state. Prepare inputs using the live session:
+Follow Generated Authoring for each writer handoff and the combined checks. On upgrades, writers edit the approved canonical paths directly. In repository mode, author backed-up files in the selected entry, handle any backup-scope change through `smartkit:maintain-project-config`, and apply the accepted differences so the target and source agree for final verification. Keep the exact source changes for publication. For initialization, use the session protocol to prepare writer inputs and retain the accepted outputs through registration.
 
-```text
-python "<skill-root>/scripts/workflow.py" writer-inputs --help
-python "<skill-root>/scripts/workflow.py" writer-inputs --session "<SESSION>" --plan "<SESSION>/common-plan.md"
-```
+## 7. Finish and verify the installation
 
-Follow Generated Authoring to invoke the pinned public writer for one Candidate per request and reconcile the combined results. The bundle supplies evidence, not a semantic handoff. Continue only when every request, including unchanged artifacts and their supporting outputs, has its final individual `COMPLETE` and the whole set satisfies the plan. Corrections, blocked writing and dependencies follow that reference's registration and cancellation boundaries.
+After all writer and whole-set checks pass, confirm CodeGraph is ready. If its daemon idle-exited, repeat the authorized preparation from step 4 for the same target and harness.
 
-## 7. Register and finish
+- **Upgrade.** Run `python "<skill-root>/scripts/workflow.py" upgrade --target "<target-root>" --finish "<fingerprint>"` with the final preview's output selection. If external Skill sources are declared, finish needs authority and connectivity to fetch them into disposable download storage. Verify exit 0, `phase: upgrade`, `check: clean`, `codegraph.ready: true` and the expected `setup_version`.
+- **Initialization.** Register the accepted handoffs and finish the session as specified in the session protocol. Verify its successful result, including cleanup and the final version record.
 
-Register each reconciled handoff once, listing its complete outputs. The command help supplies path syntax:
+Verify the installed project Rules, Skills and supporting files at their declared paths under `<target-root>`, and the applicable Rules in the `Project rules` section selected by `ruleEntry`. Proceed to publication only after successful local finish.
 
-```text
-python "<skill-root>/scripts/workflow.py" register --help
-python "<skill-root>/scripts/workflow.py" register --session "<SESSION>" --request-id "<ID>" --output "<PATH>"
-python "<skill-root>/scripts/workflow.py" finish --session "<SESSION>"
-```
-
-Before the first `finish` attempt, confirm CodeGraph readiness and follow the protocol's runtime-refresh branch if its daemon idle-exited. In repository mode, finish saves accepted generated project sources to the entry before applying the ordinary target plan; preserve both source and target evidence if either part fails. Accept only the protocol's successful local finish result, including cleanup and the final setup-version record, before proceeding to publication. A failed finish blocks this operation's publication and follows the original-attempt recovery route.
-
-After a successful `finish`, confirm that the registered project Rules, Skills, and supporting files are installed at their declared paths under `<target-root>` and that the `Project rules` section in the entry selected by `ruleEntry` lists the applicable project Rules. Verify the same local installation in every maintenance mode.
+If an upgrade fails, report the failed check, actual changes since inspection and recorded version. Preserve existing work, authored files and the original fingerprint. Correct the cause, repeat affected checks and retry with that fingerprint while it remains valid. If protected inputs changed, review them and preview again before finishing. A newly authored file without an ownership record can block that preview. Preserve it and resolve the collision with its owner before resuming. Initialization failures follow the session's recovery rules.
 
 ## 8. Publish the configuration result
 

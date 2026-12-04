@@ -159,48 +159,39 @@ python "<skill-root>/scripts/adopt_project_agents.py" apply --target "<target-ro
 python "<skill-root>/scripts/workflow.py" setup-codegraph --target "<target-root>" --harness "<active-harness>" --approved
 ```
 
-确认退出码为 0，并且返回 `phase: setup-codegraph` 和 `ready: true`。如果项目已有所有权记录和成功的 `setupVersion`，并且存在适用迁移，请按[原地升级](references/migrations.md#upgrade-in-place)操作。本地验证成功后继续第 8 步。
-
-首次设置或缺少成功基线时，启动初始化会话，继续执行第 5 至 7 步。
+确认退出码为 0，且返回 `phase: setup-codegraph`、`ready: true`。对同一目标运行检查成功后返回的 `next_command`。
 
 ```text
-python "<skill-root>/scripts/workflow.py" start --target "<target-root>"
+python "<skill-root>/scripts/workflow.py" <next_command> --target "<target-root>"
 ```
 
-保留 `start` 返回的会话、请求及来源、版本和迁移信息。从该来源读取选定的迁移指南；对照已接受的项目与 Agent 决策，验证完整蓝图请求。新发现的输入修正需求遵循协议的取消并重启规则。
+| 命令 | 编写所用输入 |
+| --- | --- |
+| `upgrade` | 已安装的插件返回预览，其中列出蓝图请求、`authoring_root`、`outputs`、`retired_outputs` 和 `fingerprint`。 |
+| `start` | 初始化会固定来源，返回请求、私有会话和生成目录。按[完整会话协议](references/session-protocol.md)保留这些内容，直至完成。 |
 
-只有运行时就绪经过验证、完整请求有效，且该来源要求的前置条件均已解决，才能继续。
+从返回的 `source_root` 阅读选定的迁移指南。根据已接受的项目决策核对所请求的蓝图。升级前，识别受影响路径中已有的暂存、未暂存和未跟踪改动。仓库模式还要检查选定的配置条目。
 
 ## 5. 规划完整生成集合
 
-阅读[生成编写](references/generated-authoring.md)。从冻结来源读取每份请求的蓝图及其更新重点，同时读取完整既有内容和合格项目证据。在生成及保留的 Rules、相关 Skills 和适用全局策略之间，规划职责、覆盖和加载。
+按[生成编写](references/generated-authoring.md)规划所有请求的蓝图和保留的项目指引所覆盖的职责、加载方式和编写顺序。完成前保留待退役文件，以便查阅。迁移涉及 writer 输出范围外的改动时，由相应的独立所有者处理。
 
-对每个请求，指出哪些仍有效、哪些必须改变，以及原因。保留项目义务和影响结果的例外；修正过时事实和实际重复。指纹变化和追求新措辞都不能作为重写理由。每个请求都有依据明确的方向、证据及在整个集合计划中的位置后，继续执行。
+升级预览默认保留每个当前蓝图入口及其已记录的配套输出。需要调整时，为所有蓝图的**每个**最终路径分别传入 `--output <path>`，核对因此退役的路径。待相关所有者完成前置修正后，取得最终预览，在 writer 编辑前保留指纹和确切的输出选择。初始化会话中如需修正已冻结的输入，须取消会话并重新开始。
 
-## 6. 取得并协调完整编写结果
+## 6. 编写并核对各项输出
 
-将已确定的共同计划保存到私有会话中、`GENERATED` 之外，包含合格证据引用和所有者依赖状态。使用当前有效会话准备输入：
+按《生成编写》完成各 writer 的交接与整组检查。升级时，writer 直接编辑获准修改的权威文件。仓库模式在选定条目中编写纳入备份的文件，通过 `smartkit:maintain-project-config` 处理备份范围变化，并应用已接受的差异，使目标与来源在最终验证时一致。保留确切的来源改动供发布。初始化时，按会话协议准备 writer 输入，并将已接受的输出保留至登记。
 
-```text
-python "<skill-root>/scripts/workflow.py" writer-inputs --help
-python "<skill-root>/scripts/workflow.py" writer-inputs --session "<SESSION>" --plan "<SESSION>/common-plan.md"
-```
+## 7. 完成配置并验证安装结果
 
-按照“生成编写”，为每个请求的一个 Candidate 调用固定来源的公共 writer，并协调组合结果。输入包提供证据，不是语义交接结果。只有每个请求，包括未变化工件及其支持输出，都取得各自最终的 `COMPLETE`，且整个集合符合计划，才能继续。修正、编写受阻和依赖遵循该引用文档中的登记与取消边界。
+各 writer 的检查和整组检查均通过后，确认 CodeGraph 已就绪。若守护进程因空闲而退出，针对同一目标和 Harness 再执行第 4 步中已获授权的准备操作。
 
-## 7. 登记并完成
+- **升级**。沿用最终预览的输出选择，运行 `python "<skill-root>/scripts/workflow.py" upgrade --target "<target-root>" --finish "<fingerprint>"`。若项目声明了外部 Skill 来源，此步需要相应授权和网络连接，以将其拉取至临时下载目录。确认退出码为 0，且返回 `phase: upgrade`、`check: clean`、`codegraph.ready: true` 和预期的 `setup_version`。
+- **初始化**。按会话协议登记已接受的交接结果并完成会话。核验成功结果，包括会话清理和最终版本记录。
 
-每份协调后的交接结果只登记一次，列出完整输出。命令帮助提供路径语法：
+核对项目 Rules、Skills 及其配套文件是否已安装到 `<target-root>` 下声明的路径，并核对 `ruleEntry` 所选入口的 `Project rules` 一节是否列出了适用的 Rules。本地成功完成后才进入发布步骤。
 
-```text
-python "<skill-root>/scripts/workflow.py" register --help
-python "<skill-root>/scripts/workflow.py" register --session "<SESSION>" --request-id "<ID>" --output "<PATH>"
-python "<skill-root>/scripts/workflow.py" finish --session "<SESSION>"
-```
-
-首次尝试 `finish` 前，确认 CodeGraph 就绪；若守护进程因空闲退出，遵循协议的运行时刷新分支。在仓库模式下，finish 先将已接受的生成项目源保存到条目，再应用常规目标计划；任一部分失败时，都要保留来源和目标两侧的证据。只有取得协议规定的成功本地 finish 结果，包括清理和最终 setup 版本记录，才能继续发布。finish 失败会阻止本次操作的发布，并须遵循原始尝试的恢复路径。
-
-`finish` 成功后，核对已登记的项目 Rules、Skills 和配套文件均已安装到 `<target-root>` 下声明的路径，并确认 `ruleEntry` 选定的入口文件在 `Project rules` 区块中列出了适用的项目 Rules。每种维护模式都要核验这项本地安装结果。
+升级失败时，报告未通过的检查、从检查项目状态以来发生的实际改动，以及当前记录的版本。保留原有工作、已编写的文件和原预览指纹。修正原因，重新运行受影响的检查，指纹仍有效时用它重试。若受保护的输入发生变化，先审查差异，再重新预览。新编写的文件还没有所有权记录，可能阻止预览。保留文件，与其所有者解决冲突后再继续。初始化失败时按会话恢复规则处理。
 
 ## 8. 发布配置结果
 
