@@ -1,6 +1,6 @@
 interface:
   display_name: "Write Rules and Skills"
-  short_description: "编写并验证英文规则或技能，在 SmartKit 项目中默认同步简体中文镜像。"
+  short_description: "编写中英双语规则或技能，也可单独维护已定稿英文文档的简体中文镜像。"
   icon_small: "./assets/write-rules-and-skills.svg"
   icon_large: "./assets/write-rules-and-skills.svg"
   brand_color: "#15803D"

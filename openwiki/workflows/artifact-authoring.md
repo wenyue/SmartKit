@@ -5,7 +5,7 @@ description: How SmartKit scopes a Candidate, preserves its baseline, checks the
 tags: [authoring, rules, skills, review, evidence]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T15:31:21.906Z
+    at: 2026-12-04T16:00:34.973Z
 sources:
   - id: openwiki-source-47a588b84ba30f7e6d1437e8
     resource: repo://.agents/skills/write-shared-rules-and-skills/SKILL.md
@@ -21,7 +21,7 @@ sources:
     resource: repo://tests/test_write_rules_and_skills_checks.py
   - id: openwiki-source-ccd1dc2b803dedc607db464e
     resource: repo://tests/test_write_rules_and_skills_evidence.py
-generated: { by: "smartkit", at: "2026-12-04T15:31:21.906Z" }
+generated: { by: "smartkit", at: "2026-12-04T16:00:34.973Z" }
 ---
 
 # Rule and Skill authoring and review
@@ -36,9 +36,9 @@ The candidate checker validates Markdown paragraph boundaries, relative links an
 
 ## Bilingual authoring and mirror maintenance
 
-When SmartKit is the project's accepted provider, ordinary authoring of a project-owned Rule or Skill includes its Simplified-Chinese entry mirror by default. The Controller freezes the English and Chinese paths and operations together. The Author translates the stable English version and synchronizes repairs before checks and review. Translated links prefer the Chinese destination when both the file and the requested section are reachable, and otherwise use the reachable English destination. [Public writer](../../skills/write-rules-and-skills/SKILL.md) · [Mirror contract](../../skills/write-rules-and-skills/references/chinese-mirrors.md)
+When the public writer authors or revises a Rule or Skill, the English entry and each English supporting Markdown file written or revised in scope get a sibling Simplified-Chinese mirror by default. The Controller includes the authorized source and mirror operations in the same Candidate, accounting for any owner requirement or explicit authorized exception. The Author synchronizes repairs before checks and review. A translated link uses the reachable Chinese section when available and falls back to the English destination when needed. [Public writer](../../skills/write-rules-and-skills/SKILL.md) · [Mirror contract](../../skills/write-rules-and-skills/references/chinese-mirrors.md)
 
-SmartKit's repository-private [Write Shared Rules and Skills](../../.agents/skills/write-shared-rules-and-skills/SKILL.md) also handles mirror-only maintenance for finalized first-party English sources. That route can create, update, move, or delete multiple mirrors directly and validates their links and formatting. The same Skill's shared authoring route still qualifies one portable artifact and delegates its writing and review to the public writer. [Decision record](../../docs/adr/0023-keep-chinese-rule-and-skill-mirrors-with-their-sources.md)
+For finalized English sources, any project can invoke the same public writer to create, update, move, or delete the authorized mirrors in one batch. It preserves the English sources and checks the resulting translations and links. SmartKit’s repository-private wrapper delegates first-party mirror maintenance to this public route. It also qualifies portability when maintainers author shared English guidance. [Public writer](../../skills/write-rules-and-skills/SKILL.md) · [Private wrapper](../../.agents/skills/write-shared-rules-and-skills/SKILL.md) · [Decision record](../../docs/adr/0023-keep-chinese-rule-and-skill-mirrors-with-their-sources.md)
 
 ## Ownership and handoff
 

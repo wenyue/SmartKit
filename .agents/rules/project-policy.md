@@ -44,10 +44,6 @@ Give each SmartKit Skill in the first two groups its own section, following over
 
 Place internal workings, architecture, Rule delivery, discovery and precedence, implementation details, and maintainer or configuration reference material outside these READMEs.
 
-### Synchronize first-party mirrors
-
-Keep each repository-maintained first-party English Rule or Skill and its mirrored Markdown resources beside their Simplified-Chinese documentation, pairing `<stem>.md` with `<stem>.zh-CN.md`. The English source governs execution, discovery and required loading. Synchronize mirrors within the bilingual authoring Candidate. For finalized sources outside such a job, use the mirror-only route in [Write Shared Rules and Skills](../skills/write-shared-rules-and-skills/SKILL.md). This applies to both public and project-local artifacts.
-
 ## Verify the actual change
 
 Run required owner checks in non-fixing mode for the changed surfaces and affected integrations. Review generated diffs and run `git diff <comparison-point> --check`. Required checks must pass before reporting completion or success.

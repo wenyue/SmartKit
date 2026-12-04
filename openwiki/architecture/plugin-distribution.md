@@ -5,7 +5,7 @@ description: How SmartKit turns canonical sources into native harness payloads, 
 tags: [distribution, manifests, adapters, vendoring, testing]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T15:31:21.906Z
+    at: 2026-12-04T16:00:34.973Z
 sources:
   - id: openwiki-source-e3d4d4361f2dca61da7e1822
     resource: repo://.codex-plugin/plugin.json

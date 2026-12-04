@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4464ab2e9273891159bd614d8e1ec95886c585a8fd2bb21a81b840dde2efcbfa",
+  "pageVersion": "sha256:63a74d98c8c9f79a7c804bf599d3244c7ebcd9dfced435324d201cf814f19dd0",
   "claims": [
     {
       "id": "claim_c0f4b5c5364b47d0a4032b716919550d",
@@ -55,18 +55,14 @@
       "statement": "First-party Rule and Skill Chinese mirrors sit beside their English Markdown as <stem>.zh-CN.md, while the English entries retain their loading and discovery paths.",
       "evidence": [
         {
-          "resource": "repo://docs/adr/0023-keep-chinese-rule-and-skill-mirrors-with-their-sources.md#L3-L5",
-          "version": "repo-lines-v1:sha256:ee2daa6bdbb353400818324cadd3554ae95d48fb296bc1bdd8100c405adfd1c4:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWUwMmNkMDNkZmYwNDZmNzQxYjJhNTU0YjM4ZTgyZTliZjFiZjlmNzc2ZWQ5N2U5ZTE1OWRjOGVlMWYwMmZlYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjNlOTBkNjNjMDQzZmM4MWUzZDNmYjIzYzQzZjI3MmUzYzJlZDVhZjhhYmFmMzYzZDM1ZTA4NTM4Mzc2NzA3OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2M2ZTFmY2UzNGI0ZWZiNzUzMDg4NzVlZjM4NDVkMGJhZmQwOWNkNWI4ZTk3ZjAxOTNhZDgxOGM0MjhiYjQyMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODBmYjgyYmZlNTEwN2I5NDhlOWUwMDU3NmRjZjdmNjdjY2Y0Y2VhNWNlZDBhOGY3NGRlYjczMzhhNjZjOGEwNiJ9"
-        },
-        {
-          "resource": "repo://tests/test_plugin_manifests.py#L208-L237",
-          "version": "repo-lines-v1:sha256:e50d0cc678896930769ab66a90aac5e1e8cff8047b1a98244229a8d0ea5da3f6:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4NTkyYjlhMDYyNjU5MjYwY2U4NDU0NDE1NTY2MDNiYTRhZjUxMTAxMzMzOWQxNjJlNGNmMjYyYWRjMTdlNDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiZTkzYzBiYzU1YThiNWM1M2MyM2UyZmNhNTY4YzkzZDMwNDM3MjkzYjNiNDZiNzA5OTVlMzgwM2ZhMWJjMGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwZDQ2YzJkZjQzMTgzNGQ2NWQ1Mzg2NTYyMzk0Y2M5OGJkMDk2OGJhZDJjNjQwMTU0NGRkNTNjZDMxZmYxNzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU5NzIyN2JlODZlZmVhYmIxMGRkM2Y2MmVjNzk1YmQzODQ0NGM3Zjk1MmQ1OGYyN2U3ZDMzNWViODI2YTZhMzcifQ"
+          "resource": "repo://docs/adr/0023-keep-chinese-rule-and-skill-mirrors-with-their-sources.md#L3-L3",
+          "version": "repo-lines-v1:sha256:5e02cd03dff046f741b2a554b38e82e9bf1bf9f776ed97e9e159dc8ee1f02feb:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWUwMmNkMDNkZmYwNDZmNzQxYjJhNTU0YjM4ZTgyZTliZjFiZjlmNzc2ZWQ5N2U5ZTE1OWRjOGVlMWYwMmZlYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWUwMmNkMDNkZmYwNDZmNzQxYjJhNTU0YjM4ZTgyZTliZjFiZjlmNzc2ZWQ5N2U5ZTE1OWRjOGVlMWYwMmZlYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2M2ZTFmY2UzNGI0ZWZiNzUzMDg4NzVlZjM4NDVkMGJhZmQwOWNkNWI4ZTk3ZjAxOTNhZDgxOGM0MjhiYjQyMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGQ0ZWEwMmJlNjZiNTNlNTM3ZDkzY2VjODQ4MDgzMzI5YmZlNDVjNDNhOTE1NjY0ZDMzZDNhNjdmZmZiNTMxYyJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-04T15:31:21.906Z"
+    "at": "2026-12-04T16:00:34.973Z"
   }
 }

@@ -1,17 +1,23 @@
 ---
 name: write-rules-and-skills
-description: 编写、修订或重写一份英文 Rule 或 Agent Skill。在为 SmartKit 项目编写时，或请求、所有者政策有要求时，一并编写简体中文镜像。
+description: 编写或修订英文 Rule 或 Agent Skill 及其简体中文镜像，或单独维护已定稿英文 Rule 和 Skill 的镜像。
 ---
 
 # 编写 Rule 与 Skill
 
 编写能帮助 Agent 做好具体工作的指导。力求用最少的必要指导，让具备一般能力的读者在通常使用中极大概率形成预期的一致理解。理解对齐优先于简洁：保留已接受的结果、后果重要的边界，以及理解它们所需的解释。依靠实际判断把握这个度，而不是试图防止每一种可能的误读。
 
+## 维护已定稿英文源文件的镜像
+
+请求仅涉及简体中文镜像时，使用本 Skill 随附的完整[简体中文镜像](references/chinese-mirrors.zh-CN.md)参考文档。一个请求可涵盖单份或多份产物。写入前明确已授权的源文件与镜像映射，以及确切的创建、更新、移动或删除操作。拟写入的位置如有其他所有者的文件，保留该文件并报告缺少的权限。
+
+保留英文源文件原样。直接按参考文档操作，核对最终译文和链接，运行必要检查，并报告变更路径、结果及尚未解决的依赖。仅维护镜像的请求到此结束，无需创建编写 Candidate 或召集其 Reviewer。
+
 ## 确立一个 Candidate 及其设计
 
-每次调用产出一个 **Candidate**：一份 Rule 或 Skill 及其范围内的配套资源。当前 Agent 担任 Controller；阅读 [Controller 契约](references/controller.zh-CN.md)，确立请求、权限、证据和完成条件。一位常驻 [Author](references/author.zh-CN.md) 负责设计和编写，并持续承担后续修复。将写作任务交给 Author 前，核对你与用户是否已达到这项任务所需的对齐深度。
+每次编写、修订或重写英文指导的请求产出一个 **Candidate**：一份 Rule 或 Skill 及其范围内的配套资源。当前 Agent 担任 Controller；阅读 [Controller 契约](references/controller.zh-CN.md)，确立请求、权限、证据和完成条件。一位常驻 [Author](references/author.zh-CN.md) 负责设计和编写，并持续承担后续修复。将写作任务交给 Author 前，核对你与用户是否已达到这项任务所需的对齐深度。
 
-项目已接受 SmartKit 作为提供方时，编写项目自有 Rule 或 Skill 默认包含入口的简体中文镜像，修订只有英文版的产物时也一样。对于其他所有者，在请求或已接受的所有者政策要求时纳入镜像。在任务已有的所有权和写入权限内，对正在编写的产物应用这一约定。
+在任何项目中，默认给实际生效的英文入口以及范围内编写或修订的每份英文配套 Markdown 文档配上同目录的简体中文镜像。修订只有英文版的产物时补上缺少的镜像，已有镜像则随源文件同步更新。遵循用户在所有者权限内明确指定的例外，或所有者规定的其他要求。冻结 Candidate 前，确认每个路径的所有权和写入权限，包括拟写入镜像位置上已存在的文件。
 
 对于双语 Candidate，Controller 将完整的[简体中文镜像](references/chinese-mirrors.zh-CN.md)参考文档提供给 Author 和各位 Reviewer，并将源文件、镜像的确切路径及其操作一起冻结。Author 在英文文本稳定后翻译，并在检查前同步后续修复。
 

@@ -68,7 +68,9 @@ Check version agreement without changing files:
 python scripts/sync_plugin_version.py --check
 ```
 
-Run applicable owner checks from [CI](../../../.github/workflows/test.yml), including migration validation and tests when declarations or guides changed. Confirm that declarations resolve to matching guides, migration versions fit the release, and earlier necessary entries and files remain available. Follow project translation policy for changed first-party Skill references.
+Once new or changed first-party English Skill references in this release are final, or an unpublished guide has been retired, use the mirror-only route of `smartkit:write-rules-and-skills` for their Chinese companions. Supply the authorized source-to-mirror mappings, including any moves or deletions, and preserve published guide history.
+
+Run applicable owner checks from [CI](../../../.github/workflows/test.yml), including migration validation and tests when declarations or guides changed. Confirm that declarations resolve to matching guides, migration versions fit the release, and earlier necessary entries and files remain available.
 
 Review the complete diff against the published baseline and existing-work record. Run `git diff <comparison-point> --check`, covering new files too. Source changes, synchronized fields, and the migration decision must agree; a passing synchronizer does not close other required check failures.
 

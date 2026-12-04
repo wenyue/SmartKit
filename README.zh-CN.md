@@ -55,7 +55,7 @@ WenYue SmartKit 是适用于 Codex、Cursor、GitHub Copilot 和 Qoder 的插件
 | `ponytail-debt` | [ponytail](https://github.com/DietrichGebert/ponytail) | 将 `shortcut:` 和旧 `ponytail:` 注释汇总成包含限制、重审触发条件与升级路径的技术债清单；获得授权后才保存文件。 |
 | `pr` | [Matt Pocock](https://github.com/mattpocock/skills) | 撰写 PR 正文，说明变更、验证证据和合并风险。 |
 | `cleanup-worktree` | [SmartKit](https://github.com/wenyue/SmartKit) | 评估一个或全部关联工作树，清理已交付或目标已过期的工作，并将其余修改送入 PR 审查。 |
-| `write-rules-and-skills` | [SmartKit](https://github.com/wenyue/SmartKit) | 编写或修订一条 Agent Rule 或一个 Skill；创建或修改可复用的 Agent 指令时使用。 |
+| `write-rules-and-skills` | [SmartKit](https://github.com/wenyue/SmartKit) | 编写或修订 Rule、Skill 并同步中文镜像，也可单独同步已有指令的译文。 |
 | `wizard` | [Matt Pocock](https://github.com/mattpocock/skills) | 为只能由人完成的配置步骤生成交互式 Bash 向导，例如凭证、CI 密钥或迁移切换。 |
 
 ### 一般由 Agent 自动调用
@@ -163,7 +163,7 @@ Agent 通常会在工作过程中自行选用这些辅助 Skill。用户也可�
 
 ### `write-rules-and-skills`
 
-需要编写或修订一条可复用的 Agent Rule 或一个 Skill 时使用。用户可以明确指定调用，Agent 也可以在任务匹配时自行选用。说明预期任务、读者和约束。它会产出一份完整工件，经过必需检查以及质量、变更和正确性审查；发布和安装是另外的操作。
+编写或修订一条可复用的 Rule 或一个 Skill 时，说明预期任务、读者和约束。默认会在英文源文件旁创建或更新简体中文镜像，并一起检查和审查。英文已定稿时，也可以指定文件，只同步译文。
 
 例子：“用 `write-rules-and-skills` 编写一条项目 Rule，要求在替换已有导出文件前核对导出记录。”
 

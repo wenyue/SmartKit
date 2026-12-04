@@ -1,17 +1,23 @@
 ---
 name: write-rules-and-skills
-description: Author, revise, or rewrite one English Rule or Agent Skill. Include its Simplified-Chinese mirror for SmartKit project authoring or when requested or required by its owner.
+description: Author or revise an English Rule or Agent Skill with Simplified-Chinese mirrors, or maintain mirrors of final English Rules and Skills.
 ---
 
 # Write Rules and Skills
 
 Write guidance that helps an Agent do a particular job well. Aim for the minimum guidance that makes ordinary capable readers very likely to share the intended understanding in normal use. Alignment comes before brevity: preserve accepted outcomes, consequential boundaries, and the explanation needed to understand them. Use practical judgment rather than trying to prevent every possible misreading.
 
+## Maintain mirrors of final English sources
+
+When the request concerns only Simplified-Chinese mirrors, use the complete [Simplified-Chinese mirrors](references/chinese-mirrors.md) reference from this Skill. A request can cover one artifact or a batch. Establish the authorized source-to-mirror mappings and exact create, update, move or delete operations before writing. Preserve independently owned files at conflicting destinations and report the missing authority.
+
+Keep the English sources unchanged. Apply the reference directly, verify the resulting translations and links, run required checks and report changed paths, results and unresolved dependencies. The mirror-only request ends here without creating an authoring Candidate or convening its Reviewers.
+
 ## Establish one Candidate and its design
 
-Each invocation produces one **Candidate**: a Rule or Skill and its scoped supporting resources. The active Agent is the Controller; read the [Controller contract](references/controller.md) to establish the request, authority, evidence, and completion conditions. One resident [Author](references/author.md) owns the design and writing through repairs. Before assigning the writing to the Author, check that you and the user share the understanding this task requires.
+Each request to author, revise or rewrite English guidance produces one **Candidate**: a Rule or Skill and its scoped supporting resources. The active Agent is the Controller; read the [Controller contract](references/controller.md) to establish the request, authority, evidence, and completion conditions. One resident [Author](references/author.md) owns the design and writing through repairs. Before assigning the writing to the Author, check that you and the user share the understanding this task requires.
 
-When SmartKit is the project's accepted provider, author a project-owned Rule or Skill with its Simplified-Chinese entry mirror by default, including when revising an English-only artifact. For other owners, include mirrors when requested or required by accepted owner policy. Apply this convention to the artifact being authored within the job's existing ownership and write permissions.
+In every project, pair the operative English entry and each English supporting Markdown file written or revised in scope with a Simplified-Chinese sibling by default. Create missing mirrors when revising an English-only artifact and update existing ones with their sources. Honor an explicit user exception within the owner's permissions or a different requirement from the owner. Establish ownership and write authority for each path, including any existing file at a proposed mirror destination, before freezing the Candidate.
 
 For a bilingual Candidate, the Controller supplies the complete [Simplified-Chinese mirrors](references/chinese-mirrors.md) reference to the Author and Reviewers and freezes the exact source and mirror paths and operations together. The Author translates the stable English text and synchronizes any later repair before checks.
 

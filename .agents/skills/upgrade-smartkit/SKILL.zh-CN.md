@@ -68,7 +68,9 @@ python scripts/sync_plugin_version.py
 python scripts/sync_plugin_version.py --check
 ```
 
-运行 [CI](../../../.github/workflows/test.yml) 定义的适用所有者检查；声明或指南改变时，包括迁移验证和测试。确认声明指向匹配指南、迁移版本符合发布版本、早期必要条目和文件仍可用。修改第一方 Skill 参考资料时，遵循项目翻译策略。
+范围内新增或变更的第一方英文 Skill 参考文档定稿后，或移除未发布指南后，通过 `smartkit:write-rules-and-skills` 的镜像维护路径同步对应的中文文档。提供已授权的源文件与镜像映射，包括移动或删除操作；保留已发布的指南历史。
+
+运行 [CI](../../../.github/workflows/test.yml) 定义的适用所有者检查；声明或指南改变时，包括迁移验证和测试。确认声明指向匹配指南、迁移版本符合发布版本、早期必要条目和文件仍可用。
 
 对照已发布基线和已有工作记录，审查完整差异。运行 `git diff <comparison-point> --check`，也覆盖新文件。源修改、同步字段和迁移决定必须一致；同步器通过不能抵消其他必要检查失败。
 

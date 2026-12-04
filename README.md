@@ -55,7 +55,7 @@ Use these Skills for a specific task. Ask for them by name, or let the assistant
 | `ponytail-debt` | [ponytail](https://github.com/DietrichGebert/ponytail) | Collects `shortcut:` and older `ponytail:` comments into a debt ledger with limits, revisit triggers, and upgrade paths; saves a file only when authorized. |
 | `pr` | [Matt Pocock](https://github.com/mattpocock/skills) | Writes a concise PR body with a visual summary, verification evidence, and merge risks. |
 | `cleanup-worktree` | [SmartKit](https://github.com/wenyue/SmartKit) | Assesses one or all linked worktrees, removes delivered or obsolete work, and brings remaining changes to PR review. |
-| `write-rules-and-skills` | [SmartKit](https://github.com/wenyue/SmartKit) | Authors or revises one agent Rule or Skill; use when creating or changing reusable agent instructions. |
+| `write-rules-and-skills` | [SmartKit](https://github.com/wenyue/SmartKit) | Writes or revises a Rule or Skill with its Chinese mirror, or synchronizes translations of existing instructions. |
 | `wizard` | [Matt Pocock](https://github.com/mattpocock/skills) | Generates an interactive Bash guide for steps only a human can perform, such as credentials, CI secrets, or migration cutovers. |
 
 ### Generally invoked automatically by the Agent
@@ -163,7 +163,7 @@ Ask “Which worktrees can I delete?” for a read-only assessment. Ask “Clean
 
 ### `write-rules-and-skills`
 
-Use this Skill to author or revise one reusable Agent Rule or Skill. You can ask for it by name or let the Agent select it when the task fits. Describe the intended job, readers, and constraints. It produces one coherent artifact with required checks and quality, change, and correctness reviews; publication and installation are separate actions.
+Describe the job, readers, and constraints to write or revise one reusable Rule or Skill. By default the Skill creates or updates a Simplified Chinese file beside the English source and checks both during review. If the English text is final, ask it to synchronize just the translations of the files you name.
 
 Example: “Use `write-rules-and-skills` to write a project Rule requiring verification of exported records before replacing an existing export.”
 

@@ -7,7 +7,7 @@
 | 工件 | 职责 |
 | --- | --- |
 | [自托管源权威](self-hosting-authority.zh-CN.md) | 来源选择。 |
-| [项目策略](project-policy.zh-CN.md) | 规范所有权、契约与暴露、翻译和验证。 |
+| [项目策略](project-policy.zh-CN.md) | 规范所有权、契约与暴露，以及验证。 |
 
 ## 优先使用对应检出源
 

@@ -120,6 +120,8 @@ python scripts/update_external_skills.py --check --source <owner/repository>
 
 更新和检查都会解析上游来源，可能需要网络；`--check` 不是离线锁检查。将结果锁定提交与已审查目标比较。目标移动或出现新差异时重新评估。补丁规模提示维护负担，不证明正确。
 
-从当前所有者和 [CI](../../../.github/workflows/test.yml) 获取并运行适用的清单、Rule 交付、翻译和仓库检查。项目策略要求时同步镜像。对照已接受范围检查每个改变或删除路径、生成输出、许可和锁条目，包括选定来源外的意外变化。对已跟踪的变化运行 `git diff <comparison-point> --check`。另外用 `git ls-files --others --exclude-standard` 枚举未跟踪文件，审查属于本次变更的文件，并检查其文本中的空白错误；diff 命令不覆盖它们。不要仅为了让此检查覆盖文件而将其暂存。
+如果本次集成新建、修改或退役了第一方 Rule 或 Skill 的 Markdown 文档，在英文变更定稿后，通过 `smartkit:write-rules-and-skills` 的镜像维护路径执行已授权的对应镜像操作。上游管理的文件仍由注册表、补丁和更新工具维护。
+
+从当前所有者和 [CI](../../../.github/workflows/test.yml) 获取并运行适用的清单、Rule 交付、翻译和仓库检查。对照已接受范围检查每个改变或删除路径、生成输出、许可和锁条目，包括选定来源外的意外变化。对已跟踪的变化运行 `git diff <comparison-point> --check`。另外用 `git ls-files --others --exclude-standard` 枚举未跟踪文件，审查属于本次变更的文件，并检查其文本中的空白错误；diff 命令不覆盖它们。不要仅为了让此检查覆盖文件而将其暂存。
 
 完成要求：已审查选择和版本安装于仓库快照、已接受行为及消费者一致、必要检查通过、已有工作保留。报告来源和版本变化、接入或淘汰条目、重要补丁和迁移决定、证据及剩余限制。后续发布和安装各自保留授权要求。

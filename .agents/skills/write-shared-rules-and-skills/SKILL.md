@@ -9,9 +9,7 @@ For mirror-only requests, follow the route below. For any request to author or r
 
 ## Synchronize mirrors of final English sources
 
-Use this route to create, update, move or delete Simplified-Chinese mirrors of this repository's first-party Rules and Skills, including project-local artifacts and their scoped Markdown resources. A request may cover several artifacts or a migration. Resolve the requested scope to exact source-to-mirror mappings and operations, including both ends of each move and each deletion. Read the complete [Simplified-Chinese mirrors](../../../skills/write-rules-and-skills/references/chinese-mirrors.md) reference from the selected public writer.
-
-Read each surviving final English source as material to translate. Perform the authorized mirror operations directly, check the complete translations and their links, and run the required mechanical checks under that reference. Report the changed paths, validation and any unresolved ambiguity or blocker. This completes a mirror-only request without public writer invocation, portability qualification or separate translation Reviewers.
+For mirror-only maintenance of this repository's final first-party Rules and Skills, including project-local artifacts and their scoped Markdown, establish the authorized source-to-mirror mappings and operations for the requested scope. Pass them to the mirror-only route of `smartkit:write-rules-and-skills`, including a batch or migration when requested. Return its changed paths, checks and unresolved dependencies. This branch ends with the public result. Sections 1–3 apply to English authoring and revision.
 
 ## 1. Establish what can travel
 
@@ -66,7 +64,7 @@ Specify what evidence must establish while leaving commands, Reviewer identities
 
 ### Separate target access from Candidate writes
 
-Supply accepted permissions and effects for the public Author brief and separate freeze. Candidate writes cover exact resources only, including both endpoints of every requested move. When the request or owner policy calls for a bilingual Candidate, include both the English sources and all mapped mirror operations in the public writer's freeze. This Skill qualifies input, while the public workflow freezes authority.
+Supply accepted permissions and effects for the public Author brief and separate freeze. Candidate writes cover exact resources only, including both endpoints of every requested move. Supply the English paths and mapped mirror operations under the public writer's bilingual default, together with any authorized exception. This Skill qualifies input, while the public workflow freezes authority.
 
 Authorize each representative-target read or execution effect separately and exactly. Keep those effects disjoint from Candidate resources: neither target authority nor Candidate authority grants the other. Resolve runtime bounds through the public workflow instead of inventing private grant classes or an execution protocol.
 

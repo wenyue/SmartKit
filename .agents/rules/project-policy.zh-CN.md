@@ -44,10 +44,6 @@ SmartKit Skills 可以共享自身目录之外的文档、脚本和资产，前�
 
 内部工作方式、架构、Rule 交付、发现与优先级、实现细节，以及维护者或配置参考资料，都放在这些 README 之外。
 
-### 同步第一方镜像
-
-将本仓库维护的第一方英文 Rule、Skill 及其需要镜像的 Markdown 资源与各自的简体中文文档放在同一目录，按 `<stem>.md` 与 `<stem>.zh-CN.md` 配对。执行、发现和必需加载均以英文源文件为准。在双语编写 Candidate 内同步镜像。对于在此类任务之外已定稿的源文件，使用[编写共享 Rules 和 Skills](../skills/write-shared-rules-and-skills/SKILL.zh-CN.md) 中的镜像同步路径。该约定同时适用于公开和项目本地产物。
-
 ## 验证实际改动
 
 针对改变的表面和受影响集成，运行所有者要求的非修复模式检查。审查生成差异，并运行 `git diff <comparison-point> --check`。必要检查通过后，才能报告完成或成功。
