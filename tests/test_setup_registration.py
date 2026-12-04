@@ -50,6 +50,11 @@ class SetupRegistrationTest(unittest.TestCase):
         path.write_bytes(b'generated content\n')
         return path
 
+    def output_pair(self, relative):
+        primary = self.output(relative)
+        mirror = self.output(primary.with_suffix('.zh-CN.md'))
+        return primary, mirror
+
     def register(self, request_id, *paths):
         output, error = StringIO(), StringIO()
         arguments = ['register', '--session', str(self.session), '--request-id', request_id]
@@ -65,11 +70,10 @@ class SetupRegistrationTest(unittest.TestCase):
 
     def test_register_aggregates_exact_rule_and_skill_outputs(self):
         rule = '.agents/rules/constraints.md'
-        self.output(rule)
-        self.assertEqual(self.register('blueprint-constraints', rule)[0], 0)
-        skill = self.output('.agents/skills/change-set-verification/SKILL.md')
+        self.assertEqual(self.register('blueprint-constraints', *self.output_pair(rule))[0], 0)
+        skill, mirror = self.output_pair('.agents/skills/change-set-verification/SKILL.md')
         helper = self.output('.agents/skills/change-set-verification/references/checks.md')
-        status, output, _ = self.register('blueprint-change-set-verification', skill, helper)
+        status, output, _ = self.register('blueprint-change-set-verification', skill, mirror, helper)
         self.assertEqual(status, 0)
         result = json.loads(output)
         self.assertFalse(result['ready'])
@@ -80,9 +84,10 @@ class SetupRegistrationTest(unittest.TestCase):
             {'id': entry['id'], 'outputs': [item['path'] for item in entry['outputs']]}
             for entry in manifest['requests']
         ], [
-            {'id': 'blueprint-constraints', 'outputs': [rule]},
+            {'id': 'blueprint-constraints', 'outputs': [rule, '.agents/rules/constraints.zh-CN.md']},
             {'id': 'blueprint-change-set-verification', 'outputs': [
                 '.agents/skills/change-set-verification/SKILL.md',
+                '.agents/skills/change-set-verification/SKILL.zh-CN.md',
                 '.agents/skills/change-set-verification/references/checks.md',
             ]},
         ])
@@ -95,15 +100,18 @@ class SetupRegistrationTest(unittest.TestCase):
 
     def test_invalid_registration_preserves_manifest_target_and_retryable_session(self):
         rule = self.output('.agents/rules/constraints.md')
-        extra_rule = self.output('.agents/rules/extra.md')
+        rule_mirror = self.output(rule.with_suffix('.zh-CN.md'))
+        extra_rule = self.output('.agents/rules/extra.zh-CN.md')
         skill = self.output('.agents/skills/change-set-verification/SKILL.md')
         helper = self.output('.agents/skills/change-set-verification/checks.md')
         outside = Path(self.temp.name) / 'outside.md'
         outside.write_bytes(b'outside')
         cases = (
+            ('blueprint-constraints', (rule,)),
+            ('blueprint-change-set-verification', (skill, helper)),
             ('unknown-request', (rule,)),
             ('blueprint-constraints', (rule, rule)),
-            ('blueprint-constraints', (rule, extra_rule)),
+            ('blueprint-constraints', (rule, rule_mirror, extra_rule)),
             ('blueprint-change-set-verification', (helper,)),
             ('blueprint-change-set-verification', (skill, extra_rule)),
             ('blueprint-constraints', (outside,)),
@@ -119,25 +127,24 @@ class SetupRegistrationTest(unittest.TestCase):
                 self.assertEqual(list(self.target.iterdir()), [])
                 self.assertTrue(self.session.exists())
                 self.assertFalse((self.session / workflow._SESSION_CLAIM).exists())
-        self.assertEqual(self.register('blueprint-constraints', rule)[0], 0)
+        self.assertEqual(self.register('blueprint-constraints', *self.output_pair(rule))[0], 0)
 
     def test_duplicate_request_is_rejected_without_replacing_registration(self):
         rule = self.output('.agents/rules/constraints.md')
-        self.assertEqual(self.register('blueprint-constraints', rule)[0], 0)
+        self.assertEqual(self.register('blueprint-constraints', *self.output_pair(rule))[0], 0)
         original = self.manifest.read_bytes()
         self.assertEqual(self.register('blueprint-constraints', rule)[0], 2)
         self.assertEqual(self.manifest.read_bytes(), original)
 
     def test_incomplete_registration_cannot_mutate_target(self):
         rule = self.output('.agents/rules/constraints.md')
-        self.assertEqual(self.register('blueprint-constraints', rule)[0], 0)
+        self.assertEqual(self.register('blueprint-constraints', *self.output_pair(rule))[0], 0)
         self.assertEqual(self.finish(), 2)
         self.assertEqual(list(self.target.iterdir()), [])
 
     def test_registered_finish_then_full_regeneration_requires_new_complete_registration(self):
         for item in self.request['generation_requests']:
-            path = self.output(item['target'])
-            status, output, _ = self.register(item['id'], path)
+            status, output, _ = self.register(item['id'], *self.output_pair(item['target']))
             self.assertEqual(status, 0)
         self.assertTrue(json.loads(output)['ready'])
         self.assertEqual(self.finish(), 0)
@@ -149,9 +156,20 @@ class SetupRegistrationTest(unittest.TestCase):
         self.assertEqual(rule.read_bytes(), b'project edit\n')
         for item in self.request['generation_requests']:
             path = self.output(item['target'])
-            self.assertEqual(self.register(item['id'], path)[0], 0)
+            mirror = self.output(path.with_suffix('.zh-CN.md'))
+            mirror.write_bytes(b'---\nloading: on-demand\n---\nHuman documentation.\n')
+            self.assertEqual(self.register(item['id'], path, mirror)[0], 0)
         self.assertEqual(self.finish(), 0)
         self.assertNotEqual(rule.read_bytes(), b'project edit\n')
+        lock = json.loads((self.target / '.agents/smartkit.lock.json').read_bytes())
+        for contract in lock['contracts']:
+            entry = Path(contract['target'])
+            mirror = entry.with_suffix('.zh-CN.md')
+            self.assertEqual(set(contract['outputs']), {entry.as_posix(), mirror.as_posix()})
+            self.assertIn(b'Human documentation.', (self.target / mirror).read_bytes())
+        index = (self.target / 'AGENTS.md').read_text(encoding='utf-8')
+        self.assertIn('.agents/rules/constraints.md', index)
+        self.assertNotIn('.zh-CN.md', index)
 
     def test_target_drift_rejects_registration(self):
         rule = self.output('.agents/rules/constraints.md')
@@ -167,7 +185,7 @@ class SetupRegistrationTest(unittest.TestCase):
 
     def test_changed_or_missing_registered_bytes_cannot_reach_source_or_target(self):
         for item in self.request['generation_requests']:
-            self.assertEqual(self.register(item['id'], self.output(item['target']))[0], 0)
+            self.assertEqual(self.register(item['id'], *self.output_pair(item['target']))[0], 0)
         path = self.generated / self.request['generation_requests'][0]['target']
         original = path.read_bytes()
         for content in (b'changed after registration', None):
@@ -186,14 +204,16 @@ class SetupRegistrationTest(unittest.TestCase):
 
     def test_private_manifest_requires_valid_sealed_output_records(self):
         for item in self.request['generation_requests']:
-            self.assertEqual(self.register(item['id'], self.output(item['target']))[0], 0)
+            self.assertEqual(self.register(item['id'], *self.output_pair(item['target']))[0], 0)
         original = self.manifest.read_bytes()
-        for mutation in ('old-version', 'bare-path', 'invalid-hash', 'missing-hash'):
+        for mutation in ('old-version', 'bare-path', 'invalid-hash', 'missing-hash', 'missing-mirror'):
             with self.subTest(mutation=mutation):
                 manifest = json.loads(original)
                 output = manifest['requests'][0]['outputs'][0]
                 if mutation == 'old-version':
                     manifest['version'] = 1
+                elif mutation == 'missing-mirror':
+                    manifest['requests'][0]['outputs'].pop()
                 elif mutation == 'bare-path':
                     manifest['requests'][0]['outputs'][0] = output['path']
                 elif mutation == 'invalid-hash':
@@ -208,7 +228,7 @@ class SetupRegistrationTest(unittest.TestCase):
 
     def test_rendered_generated_bytes_must_match_registration_before_save(self):
         for item in self.request['generation_requests']:
-            self.assertEqual(self.register(item['id'], self.output(item['target']))[0], 0)
+            self.assertEqual(self.register(item['id'], *self.output_pair(item['target']))[0], 0)
         selected = self.request['generation_requests'][0]['target']
         render = setup.render_desired_state
 
@@ -229,7 +249,7 @@ class SetupRegistrationTest(unittest.TestCase):
 
     def test_source_save_receives_verified_rendered_bytes_without_staging_reread(self):
         for item in self.request['generation_requests']:
-            self.assertEqual(self.register(item['id'], self.output(item['target']))[0], 0)
+            self.assertEqual(self.register(item['id'], *self.output_pair(item['target']))[0], 0)
         selected = self.request['generation_requests'][0]['target']
         original = (self.generated / selected).read_bytes()
         observe = setup._generated_outputs
@@ -265,10 +285,11 @@ class SetupRegistrationTest(unittest.TestCase):
         rule = self.output('.agents/rules/constraints.md')
         original = self.manifest.read_bytes()
         entries = set(self.session.iterdir())
+        mirror = self.output(rule.with_suffix('.zh-CN.md'))
         with mock.patch.object(setup.os, 'replace', side_effect=OSError('injected failure')), redirect_stderr(StringIO()):
             status = setup.main([
                 'register', *self.arguments, '--request-id', 'blueprint-constraints',
-                '--output', str(rule),
+                '--output', str(rule), '--output', str(mirror),
             ])
         self.assertEqual(status, 2)
         self.assertEqual(self.manifest.read_bytes(), original)

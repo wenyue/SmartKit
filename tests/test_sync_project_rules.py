@@ -52,6 +52,32 @@ class SyncProjectRulesTest(unittest.TestCase):
     def test_repository_rule_index_uses_supported_declarations(self):
         project_rules.validate_project_rule_index(REPO_ROOT)
 
+    def test_sync_drops_recorded_and_orphan_mirrors_from_the_index_only(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory)
+            primary = '.agents/rules/constraints.md'
+            mirror = '.agents/rules/constraints.zh-CN.md'
+            orphan = '.agents/rules/other.zh-CN.md'
+            for path in (primary, mirror, orphan):
+                (target / path).parent.mkdir(parents=True, exist_ok=True)
+                (target / path).write_bytes(b'Rule\n' if path == primary else b'loading: on-demand\n')
+            entry = target / 'AGENTS.md'
+            entry.write_text(f'## Project rules\n\n- `{mirror}`\n- `{orphan}`\n', encoding='utf-8')
+            (target / '.agents/smartkit.lock.json').write_text(json.dumps({
+                'sources': [], 'assets': [], 'contracts': [{
+                    'id': 'blueprint-constraints', 'source': 'setup-assets/blueprints/rules/constraints.md',
+                    'target': primary, 'fingerprint': 'a' * 64, 'outputs': [primary, mirror],
+                }],
+            }), encoding='utf-8')
+            self.assertEqual(project_rules.synchronize_project_rules(REPO_ROOT, target, check_only=False).changed_paths,
+                             ('AGENTS.md',))
+            self.assertIn(primary, entry.read_text(encoding='utf-8'))
+            self.assertNotIn('.zh-CN.md', entry.read_text(encoding='utf-8'))
+            for path in (mirror, orphan):
+                self.assertEqual((target / path).read_bytes(), b'loading: on-demand\n')
+            self.assertEqual(project_rules.synchronize_project_rules(REPO_ROOT, target, check_only=True).check,
+                             'clean')
+
     @staticmethod
     def write_rule(target: Path, name: str, *, body: str) -> None:
         rule = target / '.agents' / 'rules' / name

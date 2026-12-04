@@ -6,6 +6,8 @@ Use this during the full setup configuration session, before registration. Every
 
 Load every requested immutable authoring blueprint from the frozen `source_root`, including the complete directory for a Skill blueprint and the entry file for a Rule blueprint. Before planning dependencies, read [Artifact Relationships](../../write-rules-and-skills/references/artifact-relationships.md) from that same frozen source. In this plan, SmartKit is the accepted shared provider, and its ordinary Skill blueprints identify declared project extension targets by fixed name. Retain those qualified owner facts, blueprint provenance, and applicable target-owner constraints in the common plan and writer handoff; the public contract supplies common semantics without copies in individual blueprints or a dependency on repository-local maintainer Skills.
 
+For each generated Rule or Skill, plan an operative English entry and its Simplified-Chinese sibling. An English-only entry in an older handoff needs its companion even when the English bytes remain valid. For a generated Skill, also pair every English supporting Markdown file authored or updated within the authorized output scope. Preserve independently owned resources outside that scope. Project-owned artifacts outside the generation requests gain mirrors when separately authored or explicitly migrated.
+
 Use each blueprint's refresh preference and writing focus to assess complete existing content against qualified project evidence. Preserve valid intent, obligations, conditions, exceptions and additions; substantive changes need a blueprint requirement, project fact or demonstrated defect.
 
 Existing `openwiki/` pages may help locate relevant source and relationships. Verify consequential facts against current canonical sources, project policy and accepted decisions. Keep execution procedures with their Skills and retain required policy loading independently of Wiki retrieval. The Setup entry handles first Wiki generation after the configuration phase.
@@ -28,6 +30,8 @@ The bundle copies each blueprint's complete resource scope with its relative lay
 
 Invoke `smartkit:write-rules-and-skills` from `source_root/skills/write-rules-and-skills/SKILL.md` and load its required references from that same source, including `smartkit:writing-for-agents`. Use the business-project context, the immutable blueprint as accepted task/spec input, and `GENERATED` as the request root. Repository maintenance does not replace business-project evidence with the configuration repository's own layout or conventions. Resolve complete existing content from the selected authoring source and compare its applied target evidence before freezing; preserve any unadopted target changes. Supply the common plan, complete current content, qualified ownership/loading evidence and dependency state. Ambient or target-checkout writers cannot replace this pinned route.
 
+Read the bundled [Simplified-Chinese mirrors](../../write-rules-and-skills/references/chinese-mirrors.md) reference from that pinned writer. Use the frozen request's entry and `mirror` destinations for the required pair. Include both exact paths and all scoped Skill supporting files and their planned mirrors in the writer's freeze and handoff. A Rule request has only the entry and its mirror.
+
 For each handoff, supply the pinned writer's mapped-check inputs as follows:
 
 | Input | Required value |
@@ -43,13 +47,15 @@ Pass the copied blueprint and its resource root as accepted task inputs. When th
 
 Each request receives exactly one Candidate under the public writer's own scope, validation, review and result protocol. Run jobs in the common plan's generation order so every referrer's checks receive its already accepted generated dependencies as context. Consume only an individual `COMPLETE` whose exact Candidate paths lie beneath `GENERATED` and satisfy that blueprint, retaining required evidence in its handoff. Blueprint readiness terminology is not a substitute.
 
+Resolve mirror links using destinations reachable in this Candidate, accepted sibling context or the retained target. If a later sibling mirror or its anchor is still unavailable, link to the reachable canonical destination and record the temporary fallback for reconciliation. If neither destination resolves, revisit the generation order or the owning writer’s scope before accepting the Candidate.
+
 A writer may use a separately authorized test worktree for blueprint validation. Use that checkout only to gather validation evidence for the writer handoff. Keep the Candidate under `GENERATED` and make any corrections there through the writer's scoped review workflow.
 
 An unchanged artifact needs the same assessment and `COMPLETE`; the writer may return a verified exact copy with all supporting files that remain part of it. Matching bytes avoid target rewrites. Ownership governs retirement: omitting a recorded supporting output is not reuse.
 
 ## Reconcile before registration
 
-Compare all generated outputs together with retained Rules and relevant Skill/global policy against the common plan. Look for lost obligations, stale evidence, conflicting owners, duplication and broken loading routes. Confirm that generated Skill dependencies still follow the planned order. Resolve the combined result before registering anything.
+Compare all generated outputs together with retained Rules and relevant Skill/global policy against the common plan. Look for lost obligations, stale evidence, conflicting owners, duplication and broken loading routes. Verify the required entry pairs and every newly authored or updated English Skill support document against its Chinese mirror. Confirm discovery and required Rule loading select the English entries. Revisit temporary link fallbacks against all accepted outputs. Where a planned Chinese destination and fragment are now reachable, obtain a fresh scoped writer handoff for the referring Candidate before registration. Confirm that generated Skill dependencies still follow the planned order. Resolve the combined result before registering anything.
 
 As the final reconciliation gate before registration, run the pinned writer's check entry once over every surviving generated Markdown file. Supply `GENERATED`, the business target, and the union of every request's exact frozen Candidate paths, including deleted endpoints, so mapped links are checked against the complete proposed final set.
 
@@ -59,7 +65,7 @@ If reconciliation changes the plan, prepare a fresh input bundle and provide rel
 
 In repository mode, accepted writer outputs remain staged under `GENERATED` through review and registration. Writers author only canonical project sources within their frozen scope, leaving direct target writes, rendered adapters, delivered assets and the generated `Project rules` section to their existing owners. Finish saves accepted sources before the ordinary target apply; it also persists selected configuration results under [Maintain Project Config](../../maintain-project-config/SKILL.md). Full-file backup selection does not enlarge writer scope or rendering ownership. This persistence belongs to setup's accepted application, not a writer's downstream permission.
 
-Before registration, confirm each staged output still matches its accepted writer handoff. Register each final request once using its ID and every output from that handoff; `register --help` supplies path syntax. Registration seals the complete output list and byte digests in the private session; it does not certify semantic coherence. Finish checks the exact set and digests and carries verified bytes through source saving and target application. Once all requests are registered, proceed to `finish`.
+Before registration, confirm each staged output still matches its accepted writer handoff. Register each final request once using its ID and every output from that handoff, including the English entry and its Chinese mirror as a supporting output; `register --help` supplies path syntax. Registration seals the complete output list and byte digests in the private session; it does not certify semantic coherence. Finish checks the exact set and digests and carries verified bytes through source saving and target application. Once all requests are registered, proceed to `finish`.
 
 ## Handle corrections and unavailable inputs
 

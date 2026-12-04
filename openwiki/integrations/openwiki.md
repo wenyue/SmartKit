@@ -5,7 +5,7 @@ description: How SmartKit packages OpenWiki, retrieves sections without generati
 tags: [openwiki, mcp, retrieval, claims, maintenance]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-12T04:39:35.516Z
+    at: 2026-12-04T15:31:21.906Z
 sources:
   - id: openwiki-source-d28827b9695726ae0a7d5a96
     resource: repo://mcp/registry.json
@@ -17,7 +17,7 @@ sources:
     resource: repo://skills/setup-project-agents/SKILL.md
   - id: openwiki-source-13d428f8e2b1c17d150cb36b
     resource: repo://tests/test_sync_mcp_adapters.py
-generated: { by: "smartkit", at: "2026-11-12T04:39:35.516Z" }
+generated: { by: "smartkit", at: "2026-12-04T15:31:21.906Z" }
 ---
 
 # OpenWiki retrieval and generation
@@ -30,7 +30,7 @@ Search takes the absolute Git root and returns section references. Optional sour
 
 ## Setup handoff
 
-Full Setup checks for a completed Wiki at the Git top-level after its configuration work. It checks the actual pages and completion evidence, including the previous update recorded by an active refresh, to decide whether the Wiki can be reused. If the first generation is missing or incomplete, Setup delegates it to the bundled OpenWiki Skill and uses the Git root's maintenance binding. The Setup-owned recovery note in the worktree's Git directory records the scope and progress of first generation and its maintenance handoff. An interrupted first generation still needs reconciliation after its queue closes. [Setup handoff](../../skills/setup-project-agents/SKILL.md#9-complete-openwiki-and-hand-off) · [Project setup](../configuration/project-setup.md)
+Full Setup checks for a completed Wiki at the Git top-level after its configuration work. It checks the actual pages and completion evidence, including the previous update recorded by an active refresh, to decide whether the Wiki can be reused. If the first generation is missing or incomplete, Setup delegates it to the bundled OpenWiki Skill and uses the Git root's maintenance binding. The Setup-owned recovery note records the scope and progress of first generation and its maintenance handoff. It lives in the worktree's Git directory, with a private temporary fallback when Git metadata is protected. An interrupted first generation still needs reconciliation after its queue closes. [Setup handoff](../../skills/setup-project-agents/SKILL.md#9-complete-openwiki-and-hand-off) · [Project setup](../configuration/project-setup.md)
 
 ## Durable generation
 

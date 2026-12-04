@@ -5,7 +5,7 @@ description: A maintainer's map of SmartKit's native plugin delivery, project co
 tags: [quickstart, smartkit, architecture, maintenance]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-12T04:28:05.666Z
+    at: 2026-12-04T15:31:21.906Z
 sources:
   - id: openwiki-source-927d2fc110b7f44c655a6628
     resource: repo://.agents/rules/self-hosting-authority.md
@@ -13,7 +13,7 @@ sources:
     resource: repo://.github/workflows/test.yml
   - id: openwiki-source-3cb9558874c8cd84b2519171
     resource: repo://GLOSSARY-MAP.md
-generated: { by: "smartkit", at: "2026-11-12T04:28:05.666Z" }
+generated: { by: "smartkit", at: "2026-12-04T15:31:21.906Z" }
 ---
 
 # SmartKit repository quickstart
@@ -33,7 +33,7 @@ For a SmartKit Rule or Skill referenced without a specific copy, this checkout's
 | Trace startup checks, CodeGraph readiness, or session evidence | [Session readiness and diagnosis](operations/session-readiness.md) |
 | Inspect local diff hosting, artifact previews, or login startup | [Local web service](operations/local-web.md) |
 | Understand linked checkout preparation, delivery, and cleanup | [Worktree lifecycle](workflows/worktree-lifecycle.md) |
-| Trace a Rule or Skill from design through acceptance | [Artifact authoring](workflows/artifact-authoring.md) |
+| Author a Rule or Skill, or maintain its Chinese mirror | [Artifact authoring](workflows/artifact-authoring.md) |
 | Inspect pinned review evidence, PR delivery, and Viewed state | [Human review](workflows/human-review.md) |
 | Retrieve repository context or refresh the Wiki | [OpenWiki integration](integrations/openwiki.md) |
 

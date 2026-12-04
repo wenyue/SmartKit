@@ -28,7 +28,7 @@ class MarkdownRenderingTests(unittest.TestCase):
             setup + 'confirm-configuration-changes.md': ('Reviewed changes by path',),
             setup + 'confirm-project-context.md': ('Effect in this project',),
             setup + 'confirm-setup-effects.md': ('specific action', 'immediate effect'),
-            'docs/zh-CN/' + setup + 'confirm-custom-agent-changes.md': ('第一种可行选项', '对该 Agent 的影响'),
+            setup + 'confirm-custom-agent-changes.zh-CN.md': ('第一种可行选项', '对该 Agent 的影响'),
         }
         for path, labels in examples.items():
             html = self.markdown.render((REPO_ROOT / path).read_text(encoding='utf-8'))
@@ -39,7 +39,10 @@ class MarkdownRenderingTests(unittest.TestCase):
     def test_chinese_links_and_emphasis_do_not_split_han_words(self) -> None:
         checker = REPO_ROOT / 'skills/rule-markdown-writing/scripts/check_chinese_markdown.py'
         han_space = run_path(str(checker))['HAN_SPACE']
-        for path in sorted((REPO_ROOT / 'docs/zh-CN').rglob('*.md')):
+        paths = list((REPO_ROOT / 'docs/zh-CN').rglob('*.md'))
+        for directory in ('rules', 'skills', '.agents/rules', '.agents/skills'):
+            paths.extend((REPO_ROOT / directory).rglob('*.zh-CN.md'))
+        for path in sorted(paths):
             for block in self.markdown.parse(path.read_text(encoding='utf-8')):
                 if block.type != 'inline':
                     continue

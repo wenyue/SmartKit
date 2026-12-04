@@ -717,7 +717,7 @@ def build_parser() -> argparse.ArgumentParser:
             'paths resolve from bundle; request.source retains pinned-source provenance. '
             'A Skill blueprint includes its complete source directory; a Rule includes only its entry. '
             'Resource contents are opaque to Setup; the writer owns their interpretation and checks. '
-            'Copies include recorded outputs and all files in current/previous Skill directories; '
+            'Copies include recorded outputs, current/previous Rule mirrors and all files in current/previous Skill directories; '
             'enumeration/read failures refuse preparation. Exit 0: complete bundle. Exit 2: refusal/failure. '
             'Requires an unregistered session; leaves target, request and registration unchanged.'
         ),
@@ -733,7 +733,8 @@ def build_parser() -> argparse.ArgumentParser:
     register.add_argument('--session', type=Path, required=True)
     register.add_argument('--request-id', required=True)
     register.add_argument('--output', action='append', required=True,
-                          help='Repeat for supporting files; absolute beneath GENERATED or target-relative beneath .agents/')
+                          help='Supply the requested target, mirror and any Skill resources. '
+                               'Use absolute paths beneath GENERATED or target-relative paths beneath .agents/.')
     finish = phases.add_parser('finish', allow_abbrev=False)
     finish.add_argument('--session', type=Path, required=True)
     cancel = phases.add_parser('cancel', allow_abbrev=False)

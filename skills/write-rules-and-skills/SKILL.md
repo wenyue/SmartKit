@@ -1,6 +1,6 @@
 ---
 name: write-rules-and-skills
-description: Author, revise, or rewrite one English Rule or Agent Skill.
+description: Author, revise, or rewrite one English Rule or Agent Skill. Include its Simplified-Chinese mirror for SmartKit project authoring or when requested or required by its owner.
 ---
 
 # Write Rules and Skills
@@ -10,6 +10,10 @@ Write guidance that helps an Agent do a particular job well. Aim for the minimum
 ## Establish one Candidate and its design
 
 Each invocation produces one **Candidate**: a Rule or Skill and its scoped supporting resources. The active Agent is the Controller; read the [Controller contract](references/controller.md) to establish the request, authority, evidence, and completion conditions. One resident [Author](references/author.md) owns the design and writing through repairs. Before assigning the writing to the Author, check that you and the user share the understanding this task requires.
+
+When SmartKit is the project's accepted provider, author a project-owned Rule or Skill with its Simplified-Chinese entry mirror by default, including when revising an English-only artifact. For other owners, include mirrors when requested or required by accepted owner policy. Apply this convention to the artifact being authored within the job's existing ownership and write permissions.
+
+For a bilingual Candidate, the Controller supplies the complete [Simplified-Chinese mirrors](references/chinese-mirrors.md) reference to the Author and Reviewers and freezes the exact source and mirror paths and operations together. The Author translates the stable English text and synchronizes any later repair before checks.
 
 For a rewrite, reconsider content, structure, and mechanisms from the artifact's current goals and necessary constraints, including file layout and Skill metadata. Retain sound choices when justified; polishing existing sentences alone does not complete a rewrite.
 
@@ -31,4 +35,4 @@ Reviewers apply the [common conduct](references/reviewer.md) and their professio
 
 Repeat writing, checks, and review within the agreed iteration budget. Keep acceptance standards fixed; optional improvements need not delay an accepted result. Return `COMPLETE` only when all required checks and all three reviews pass on the same final Candidate. Otherwise return `NEEDS_INPUT` or `BLOCKED`, identify the unresolved dependency, and preserve evidence.
 
-This workflow grants no downstream publishing, installation, translation, commit, or other authority. When rewriting this Skill, its complete pre-write instructions govern the current invocation.
+This workflow grants no downstream publishing, installation, out-of-scope translation, commit, or other authority. When rewriting this Skill, its complete pre-write instructions govern the current invocation.

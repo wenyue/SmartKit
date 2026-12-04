@@ -30,7 +30,7 @@ from project_config.models import ChangeKind, NativeAgentConfig, Plan, ProjectCo
 from project_state.ownership import OWNERSHIP_PATH, OwnershipError
 from project_config.ownership import load_ownership, verify_ownership
 from project_config.planner import PlanningError, build_plan
-from project_state.paths import ProjectError, confined_target
+from project_state.paths import CHINESE_MIRROR_SUFFIX, ProjectError, confined_target, is_contract_output
 from project_config.project import inspect_project
 from agents_setup.renderer import RenderError, render_desired_state
 from project_config.project_rules import validate_project_rule_index
@@ -310,6 +310,7 @@ def _request_config(
                 'id': asset.id,
                 'source': asset.source.as_posix(),
                 'target': asset.target.as_posix(),
+                'mirror': asset.target.with_suffix(CHINESE_MIRROR_SUFFIX).as_posix(),
             }
             for asset in catalog.assets
             if asset.kind == 'blueprint' and asset.target is not None
@@ -389,10 +390,12 @@ def _manifest_outputs(
             digests[path] = output['sha256']
         if len(paths) != len(set(paths)) or primary not in paths:
             raise SetupError('generation manifest must declare each primary target exactly once')
-        if primary.parts[:2] == ('.agents', 'rules'):
-            if set(paths) != {primary}:
-                raise SetupError('generated Rule request cannot declare supporting outputs')
-        elif any(path != primary and primary.parent not in path.parents for path in paths):
+        mirror = primary.with_suffix(CHINESE_MIRROR_SUFFIX)
+        if mirror not in paths:
+            raise SetupError(f'generation manifest must declare the requested mirror: {mirror}')
+        if any(not is_contract_output(primary, path) for path in paths):
+            if primary.parts[:2] == ('.agents', 'rules'):
+                raise SetupError('generated Rule request can only add its matching .zh-CN.md mirror')
             raise SetupError('generated Skill supporting output is outside its Skill directory')
         if set(declared).intersection(paths):
             raise SetupError('generation manifest declares one output more than once')
@@ -1082,7 +1085,9 @@ def _writer_inputs(args: argparse.Namespace, session: Path, source_commit: str |
         if old is not None:
             paths.update({path: True for path in old.outputs})
         for entry in (primary, old.target if old else primary):
-            if entry.name == 'SKILL.md':
+            if entry.parent == PurePosixPath('.agents/rules') and entry.suffix == '.md':
+                paths[entry.with_suffix(CHINESE_MIRROR_SUFFIX)] = True
+            elif entry.name == 'SKILL.md':
                 _add_target_tree(project.root, entry.parent, paths)
         existing: list[dict[str, object]] = []
         for relative in sorted(paths):

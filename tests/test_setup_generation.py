@@ -81,7 +81,7 @@ class SetupGenerationTest(unittest.TestCase):
         sibling.write_bytes(b'not part of a declared Rule blueprint')
         self.assertEqual(current_contracts(self.source, self.catalog), baseline)
 
-    def sync(self, *, helper=False):
+    def sync(self, *, helper=False, mirrors=False):
         requests = self.requests()
         shutil.rmtree(self.generated)
         self.generated.mkdir()
@@ -92,6 +92,10 @@ class SetupGenerationTest(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(b'generated content\n')
             outputs.append(relative)
+            if mirrors:
+                mirror = relative.with_suffix('.zh-CN.md')
+                (self.generated / mirror).write_bytes(b'project translation\n')
+                outputs.append(mirror)
             if helper and relative == PurePosixPath('.agents/skills/change-set-verification/SKILL.md'):
                 resource = relative.parent / 'references/checks.md'
                 (self.generated / resource).parent.mkdir(parents=True)
@@ -120,23 +124,26 @@ class SetupGenerationTest(unittest.TestCase):
             path.write_bytes(b'project edit\n')
         self.assertEqual(self.requests(), first)
         self.assertEqual(helper.read_bytes(), b'project edit\n')
-        requests, _ = self.sync()
+        requests, _ = self.sync(mirrors=True)
         self.assertEqual(requests, first)
         self.assertEqual(rule.read_bytes(), b'generated content\n')
         self.assertEqual(skill.read_bytes(), b'generated content\n')
+        for entry in (rule, skill):
+            self.assertEqual(entry.with_suffix('.zh-CN.md').read_bytes(), b'project translation\n')
         self.assertFalse(helper.exists())
         contract = self.source / 'setup-assets/blueprints/rules/constraints.md'
         contract.write_bytes(contract.read_bytes() + b'\nChanged contract.\n')
         self.assertEqual(self.requests(), first)
 
     def test_removed_contract_deletes_edited_outputs_but_preserves_unrecorded_files(self):
-        self.sync(helper=True)
+        self.sync(helper=True, mirrors=True)
         rule = self.target / '.agents/rules/constraints.md'
         skill = self.target / '.agents/skills/change-set-verification/SKILL.md'
         helper = skill.parent / 'references/checks.md'
         local = skill.parent / 'notes.md'
         local.write_bytes(b'project notes\n')
-        for path in (rule, skill, helper):
+        recorded = (rule, skill, helper, rule.with_suffix('.zh-CN.md'), skill.with_suffix('.zh-CN.md'))
+        for path in recorded:
             path.write_bytes(b'project edit\n')
         retired = {'blueprint-constraints', 'blueprint-change-set-verification'}
         self.catalog = replace(self.catalog, assets=tuple(
@@ -144,7 +151,7 @@ class SetupGenerationTest(unittest.TestCase):
         ))
         requests, rendered = self.sync()
         self.assertTrue(retired.isdisjoint(item['id'] for item in requests))
-        for path in (rule, skill, helper):
+        for path in recorded:
             self.assertFalse(path.exists())
         self.assertEqual(local.read_bytes(), b'project notes\n')
         self.assertNotIn(b'.agents/rules/constraints.md', rendered.files_by_path['AGENTS.md'])
@@ -159,6 +166,17 @@ class SetupGenerationTest(unittest.TestCase):
         requests, _ = self.sync(helper=True)
         self.assertIn('blueprint-change-set-verification', [item['id'] for item in requests])
         self.assertTrue(helper.is_file())
+
+    def test_existing_conflicting_mirrors_remain_project_owned(self):
+        self.sync()
+        for primary in ('.agents/rules/constraints.md', '.agents/skills/change-set-verification/SKILL.md'):
+            mirror = (self.target / primary).with_suffix('.zh-CN.md')
+            for content in (b'independently maintained\n', b'project translation\n'):
+                mirror.write_bytes(content)
+                with self.subTest(primary=primary, content=content), self.assertRaisesRegex(RenderError, 'conflicting project mirror'):
+                    self.sync(mirrors=True)
+                self.assertEqual(mirror.read_bytes(), content)
+            mirror.unlink()
 
     def test_changed_skill_contract_retires_omitted_supporting_output(self):
         self.sync(helper=True)
@@ -256,9 +274,11 @@ class SetupGenerationTest(unittest.TestCase):
     def test_contract_records_reject_paths_outside_the_declared_output(self):
         self.sync()
         path = self.target / '.agents/smartkit.lock.json'
-        lock = json.loads(path.read_bytes())
-        contract = next(item for item in lock['contracts'] if item['target'].endswith('SKILL.md'))
-        contract['outputs'].append('.git/config')
-        path.write_text(json.dumps(lock), encoding='utf-8')
-        with self.assertRaisesRegex(OwnershipError, 'outside'):
-            load_ownership(self.target)
+        original = path.read_bytes()
+        for entry, extra in (('SKILL.md', '.git/config'), ('constraints.md', '.agents/rules/other.zh-CN.md')):
+            lock = json.loads(original)
+            contract = next(item for item in lock['contracts'] if item['target'].endswith(entry))
+            contract['outputs'].append(extra)
+            path.write_text(json.dumps(lock), encoding='utf-8')
+            with self.subTest(extra=extra), self.assertRaisesRegex(OwnershipError, 'outside'):
+                load_ownership(self.target)

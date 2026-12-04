@@ -14,7 +14,7 @@ from io import StringIO
 from pathlib import Path, PurePosixPath
 from unittest import mock
 
-from setup_test_support import make_origin
+from setup_test_support import make_origin, write_generated_outputs
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -42,21 +42,7 @@ class SetupWorkflowTest(unittest.TestCase):
         self.addCleanup(readiness.stop)
 
 
-    @staticmethod
-    def write_generated_outputs(session: Path) -> None:
-        request = json.loads((session / 'request.json').read_text(encoding='utf-8'))
-        declarations = []
-        for item in request['generation_requests']:
-            relative = item['target']
-            path = session / 'generated' / PurePosixPath(relative)
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(f'# generated {path.name}\n', encoding='utf-8')
-            declarations.append({'id': item['id'], 'outputs': [
-                {'path': relative, 'sha256': hashlib.sha256(path.read_bytes()).hexdigest()},
-            ]})
-        (session / 'generated/.setup-generation.json').write_text(
-            json.dumps({'version': 2, 'requests': declarations}), encoding='utf-8'
-        )
+    write_generated_outputs = staticmethod(write_generated_outputs)
 
     @staticmethod
     def write_matt_context(target: Path, entry_name: str = 'AGENTS.md') -> None:
@@ -261,6 +247,9 @@ class SetupWorkflowTest(unittest.TestCase):
             support = target / '.agents/skills/change-set-verification/references/custom.bin'
             support.parent.mkdir(parents=True)
             support.write_bytes(b'\x00\xffexact bytes\r\n')
+            mirror = target / '.agents/rules/constraints.zh-CN.md'
+            mirror.parent.mkdir(parents=True, exist_ok=True)
+            mirror.write_bytes(b'Existing project translation.\r\n')
             plan = Path(directory) / 'plan.md'
             plan.write_bytes(b'Preserve valid project obligations; assess every blueprint.\n')
             output = StringIO()
@@ -285,6 +274,7 @@ class SetupWorkflowTest(unittest.TestCase):
             self.assertEqual(inputs['writer'], str(REPO_ROOT / 'skills/write-rules-and-skills/SKILL.md'))
             self.assertEqual((bundle / 'common-plan.md').read_bytes(), plan.read_bytes())
             self.assertEqual((bundle / 'existing' / support.relative_to(target)).read_bytes(), support.read_bytes())
+            self.assertEqual((bundle / 'existing' / mirror.relative_to(target)).read_bytes(), mirror.read_bytes())
             for item in inputs['inputs']:
                 original = REPO_ROOT / item['request']['source']
                 expected = ({path.relative_to(original.parent).as_posix(): path.read_bytes()
@@ -327,7 +317,7 @@ class SetupWorkflowTest(unittest.TestCase):
 
     def test_public_start_refuses_incomplete_generation_from_pinned_implementation(self):
         import setup_project_agents as setup
-        for count in (0, 1):
+        for count in (0, 1, None):
             with self.subTest(count=count), tempfile.TemporaryDirectory() as directory:
                 target = Path(directory) / 'target'
                 self.write_matt_context(target)
@@ -343,7 +333,11 @@ class SetupWorkflowTest(unittest.TestCase):
                     self.assertEqual(status, 0)
                     path = session / 'request.json'
                     request = json.loads(path.read_bytes())
-                    request['generation_requests'] = request['generation_requests'][:count]
+                    if count is None:
+                        for item in request['generation_requests']:
+                            del item['mirror']
+                    else:
+                        request['generation_requests'] = request['generation_requests'][:count]
                     path.write_text(json.dumps(request), encoding='utf-8')
                     return 0
 
@@ -553,10 +547,12 @@ class SetupWorkflowTest(unittest.TestCase):
                 path = session / 'generated' / item['target']
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(b'generated content\n')
+                mirror = session / 'generated' / item['mirror']
+                mirror.write_bytes(b'project translation\n')
                 with redirect_stdout(StringIO()):
                     self.assertEqual(workflow.main([
                         'register', '--session', str(session), '--request-id', item['id'],
-                        '--output', str(path),
+                        '--output', str(path), '--output', str(mirror),
                     ]), 0)
             finish_output = StringIO()
             with redirect_stdout(finish_output):
@@ -630,9 +626,11 @@ class SetupWorkflowTest(unittest.TestCase):
                 generated = session / 'generated' / item['target']
                 generated.parent.mkdir(parents=True, exist_ok=True)
                 generated.write_text(f"# Generated {item['id']}\n", encoding='utf-8')
+                mirror = session / 'generated' / item['mirror']
+                mirror.write_bytes(b'project translation\n')
                 with redirect_stdout(StringIO()):
                     self.assertEqual(workflow.main(['register', '--session', str(session),
-                        '--request-id', item['id'], '--output', str(generated)]), 0)
+                        '--request-id', item['id'], '--output', str(generated), '--output', str(mirror)]), 0)
             output, error = StringIO(), StringIO()
             with redirect_stdout(output), redirect_stderr(error):
                 self.assertEqual(workflow.main(['finish', '--session', str(session)]), 0, error.getvalue())

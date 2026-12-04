@@ -1,4 +1,4 @@
-"""Reject redirected project paths before reading configuration state."""
+"""Classify project artifact paths and confine filesystem access."""
 from __future__ import annotations
 
 import stat
@@ -8,6 +8,28 @@ from pathlib import Path, PurePosixPath
 _FILE_ATTRIBUTE_REPARSE_POINT = getattr(
     stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0x400,
 )
+
+CHINESE_MIRROR_SUFFIX = '.zh-CN.md'
+
+
+def is_project_mirror(path: PurePosixPath) -> bool:
+    """The suffix reserves a translation even if its English entry is missing."""
+    return path.name.endswith(CHINESE_MIRROR_SUFFIX) and (
+        path.parent == PurePosixPath('.agents/rules')
+        or (path.parts[:2] == ('.agents', 'skills') and len(path.parts) >= 4)
+    )
+
+
+def is_contract_output(primary: PurePosixPath, path: PurePosixPath) -> bool:
+    if primary.parent == PurePosixPath('.agents/rules'):
+        return path == primary or (
+            primary.suffix == '.md' and not is_project_mirror(primary)
+            and path == primary.with_suffix(CHINESE_MIRROR_SUFFIX)
+        )
+    return (
+        primary.parts[:2] == ('.agents', 'skills') and len(primary.parts) == 4
+        and primary.name == 'SKILL.md' and primary.parent in path.parents
+    )
 
 
 def is_link_like(path: Path) -> bool:

@@ -1,0 +1,38 @@
+---
+name: write-rules-and-skills
+description: 编写、修订或重写一份英文 Rule 或 Agent Skill。在为 SmartKit 项目编写时，或请求、所有者政策有要求时，一并编写简体中文镜像。
+---
+
+# 编写 Rule 与 Skill
+
+编写能帮助 Agent 做好具体工作的指导。力求用最少的必要指导，让具备一般能力的读者在通常使用中极大概率形成预期的一致理解。理解对齐优先于简洁：保留已接受的结果、后果重要的边界，以及理解它们所需的解释。依靠实际判断把握这个度，而不是试图防止每一种可能的误读。
+
+## 确立一个 Candidate 及其设计
+
+每次调用产出一个 **Candidate**：一份 Rule 或 Skill 及其范围内的配套资源。当前 Agent 担任 Controller；阅读 [Controller 契约](references/controller.zh-CN.md)，确立请求、权限、证据和完成条件。一位常驻 [Author](references/author.zh-CN.md) 负责设计和编写，并持续承担后续修复。将写作任务交给 Author 前，核对你与用户是否已达到这项任务所需的对齐深度。
+
+项目已接受 SmartKit 作为提供方时，编写项目自有 Rule 或 Skill 默认包含入口的简体中文镜像，修订只有英文版的产物时也一样。对于其他所有者，在请求或已接受的所有者政策要求时纳入镜像。在任务已有的所有权和写入权限内，对正在编写的产物应用这一约定。
+
+对于双语 Candidate，Controller 将完整的[简体中文镜像](references/chinese-mirrors.zh-CN.md)参考文档提供给 Author 和各位 Reviewer，并将源文件、镜像的确切路径及其操作一起冻结。Author 在英文文本稳定后翻译，并在检查前同步后续修复。
+
+重写时，从工件当前的目标和必要约束出发，重新考虑内容、结构和机制，包括文件布局和 Skill 元数据。有依据时保留合理的选择；仅润色现有句子不算完成重写。
+
+目标 Skill 有 `AUTHORING.md` 时先阅读它。只有当某个有意的取舍很可能被后来的编写者撤销、且误撤代价高昂时，才创建或更新这份记录。显而易见或容易撤回的选择不必记录。记录决定及其理由；只有值得记住时才补充备选方案或后果。正常使用目标 Skill 时不加载这份记录。
+
+## 审查完整且通过检查的版本
+
+完整初稿通过必要检查后，取得三项判断：
+
+| 视角 | 问题 |
+| --- | --- |
+| [Quality](references/quality-reviewer.zh-CN.md) | 预期读者能否顺利理解和使用它？ |
+| [Change](references/change-reviewer.zh-CN.md) | 变更是否保留了应保留的含义，或有意修改了应修改的含义？ |
+| [Correctness](references/correctness-reviewer.zh-CN.md) | 它是否满足真实请求，规定的行为能否奏效？ |
+
+Reviewer 遵循[公共行为要求](references/reviewer.zh-CN.md)及各自的专业契约。他们指出有证据支持的缺陷；Author 选择修复方式。Controller 选择所需的独立身份，让所有判断对应同一版本，并将属于用户决定的问题交给用户。需要观察行为时，Correctness 可以委派一个任务有界的 [Runner](references/runner.zh-CN.md)。
+
+## 以证据完成交接
+
+在约定的迭代预算内重复编写、检查和审查。验收标准保持不变；可选改进不必延迟交付已经通过验收的结果。只有同一份最终 Candidate 通过全部必要检查和全部三项审查，才能返回 `COMPLETE`。否则返回 `NEEDS_INPUT` 或 `BLOCKED`，指出未解决的依赖，并保留证据。
+
+本工作流不授予任何下游发布、安装、范围外翻译、提交或其他权限。重写本 Skill 时，本次调用由其完整的写入前指令治理。

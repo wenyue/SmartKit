@@ -9,7 +9,7 @@ from pathlib import Path, PurePosixPath
 
 from project_state.models import AssetSpec, Catalog, ContractError
 from project_state.ownership import GeneratedContract, OwnershipState
-from project_state.paths import confined_target, is_link_like
+from project_state.paths import CHINESE_MIRROR_SUFFIX, confined_target, is_contract_output, is_link_like
 
 
 def blueprint_root(asset: AssetSpec) -> PurePosixPath:
@@ -77,6 +77,7 @@ def generation_requests(
             'id': contract.id,
             'source': contract.source.as_posix(),
             'target': contract.target.as_posix(),
+            'mirror': contract.target.with_suffix(CHINESE_MIRROR_SUFFIX).as_posix(),
         })
     return requests
 
@@ -95,9 +96,7 @@ def reconcile_contracts(
         if contract.target in outputs:
             paths = tuple(sorted(
                 path for path in outputs
-                if path == contract.target or (
-                    contract.target.name == 'SKILL.md' and contract.target.parent in path.parents
-                )
+                if is_contract_output(contract.target, path)
             ))
             contracts.append(GeneratedContract(
                 contract.id, contract.source, contract.target, contract.fingerprint, paths,

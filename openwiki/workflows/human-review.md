@@ -5,7 +5,7 @@ description: How grouped human review pins its comparison and how the PR complet
 tags: [review, github, git, diffs, viewed, delivery]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-12T04:28:05.666Z
+    at: 2026-12-04T15:31:21.906Z
 sources:
   - id: openwiki-source-06c529150bf650bb6b122ad2
     resource: repo://skills/review-for-humans/scripts/complete_review.py
