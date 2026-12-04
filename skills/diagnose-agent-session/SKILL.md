@@ -119,7 +119,7 @@ Whole-session usage alone cannot establish behavior health. Missing behavior evi
 
 ## 5. Give the conclusion, its basis and the figures
 
-Lead with one plain-language conclusion from §4, scoped to the question. Follow with two or three short sentences explaining which observations support it, what they suggest about the work and which material gap limits the finding. For example, a failed session-ID match can leave the price unknown while readable records still establish partial token counts. Describe the matching failure actually observed. A missing row alone cannot locate the defect.
+Lead with one plain-language conclusion from §4. By default, judge whether token use and estimated cost were proportionate to the work performed. Follow an explicitly narrower question when given. In two or three short sentences, relate the work to observed usage drivers, such as cache reads or repeated tool calls, and distinguish measured facts from inferred causes. Valid totals establish how much was used. If the task or execution evidence is insufficient to judge proportionality, report that judgment as inconclusive and name the missing evidence. For example, a failed session-ID match can leave the price unknown while readable records still establish partial token counts. Describe the matching failure actually observed. A missing row alone cannot locate the defect.
 
 Close with one compact table comparing the final turn and whole session. Use plain labels in the user's language and omit emoji throughout the report, including the conclusion and explanation. Keep model evidence for pricing and show model names only when the user asks about them.
 
