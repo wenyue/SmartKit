@@ -444,6 +444,7 @@ def save_generated(target: Path, outputs: Mapping[str, bytes], retired: Sequence
                     if path in files or path in backup.DEFAULT_FILES
                     or any(PurePosixPath(directory) in PurePosixPath(path).parents
                            for directory in (*manifest['directories'], *backup.DEFAULT_DIRECTORIES))})
+    newly_selected = {PurePosixPath('files') / value for value in updates.keys() - files.keys()}
     for value, content in updates.items():
         _source_path(value)
         files[value] = content
@@ -459,5 +460,10 @@ def save_generated(target: Path, outputs: Mapping[str, bytes], retired: Sequence
     deletes = [PurePosixPath('files') / path for path in backup.read_backup(entry)[1] if path not in files]
     if _observe(target)[3]['fingerprint'] != report['fingerprint']:
         raise ValueError('configuration changed before generated handoff')
-    apply_plan(entry, build_plan(entry, desired, delete_paths=deletes), postcondition=lambda: backup.read_backup(entry))
+    plan = build_plan(entry, desired, delete_paths=deletes)
+    # An unselected file can hold independent edits even when the declared backup is in sync.
+    for change in plan.changes:
+        if change.path in newly_selected and change.kind is ChangeKind.UPDATE:
+            raise ValueError(f'unselected backup file differs from the generated output: {change.path}')
+    apply_plan(entry, plan, postcondition=lambda: backup.read_backup(entry))
     return _state_file(target, entry, manifest, files, automatic=state['automatic'])

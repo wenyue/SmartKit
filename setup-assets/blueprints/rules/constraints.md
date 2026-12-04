@@ -31,7 +31,7 @@ A new accepted decision or a demonstrated duplication can justify revision; a ne
 
 ## Authoring boundary and acceptance
 
-The Author may inspect target evidence, run owner-supported read-only or non-fixing checks, and create or replace `.agents/rules/constraints.md` beneath the Candidate root authorized for this request. Settle that root, exact path, and operation through the public writer. Source retirement, other-file changes, live-target writes, and downstream effects remain with their separately authorized owners. Read-only access to earlier Rules supplies evidence, not permission to delete them.
+The Author may inspect target evidence, run owner-supported read-only or non-fixing checks, and create or replace `.agents/rules/constraints.md` beneath the Candidate root authorized for this request. Settle that root, exact path, and operation through the public writer. For an authorized in-place upgrade, the selected project or backup file is the Candidate. Source retirement, changes outside that file, and downstream effects remain with their respective owners. Read-only access to earlier Rules supplies evidence, not permission to delete them.
 
 The public writer owns authoring, review, and terminal results. Acceptance requires every consequential project obligation to have a supported disposition and reachable owner; each included condition must lead to a usable decision with its exceptions intact. Check representative behavior, placement, tool execution, verification, and insufficient-evidence cases, as applicable to the project. Confirm the Rule remains sufficient without a Wiki and does not duplicate the two execution Skills. Required checks must pass; an omitted check needs evidence that it is inapplicable.
 

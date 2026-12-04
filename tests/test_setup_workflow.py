@@ -138,7 +138,7 @@ class SetupWorkflowTest(unittest.TestCase):
             self.assertTrue(result['generation_requests'])
             self.assertEqual(before, {p: p.read_bytes() for p in target.rglob('*') if p.is_file()})
 
-    def test_previous_release_starts_full_verifier_migration(self):
+    def test_previous_release_starts_in_place_verifier_migration(self):
         with tempfile.TemporaryDirectory() as directory:
             target = Path(directory)
             self.write_matt_context(target)
@@ -150,13 +150,12 @@ class SetupWorkflowTest(unittest.TestCase):
                 '{"setupVersion":"1.2.32","maintenance":{"mode":"local"}}', encoding='utf-8',
             )
             output = StringIO()
-            with mock.patch.object(bootstrap, 'fetch_canonical', side_effect=bootstrap.SourceUnavailable('offline')), \
+            with mock.patch.object(bootstrap, 'fetch_canonical', side_effect=AssertionError('unexpected canonical fetch')), \
                  redirect_stdout(output), redirect_stderr(StringIO()):
                 self.assertEqual(workflow.main(['start', '--target', str(target)]), 0)
             result = json.loads(output.getvalue())
-            session = Path(result['session'])
-            self.addCleanup(lambda: workflow._remove_session(session) if session.exists() else None)
-            self.assertTrue(session.is_dir())
+            self.assertNotIn('session', result)
+            self.assertTrue(result['fingerprint'])
             self.assertIn({
                 'version': '1.2.33', 'guide': 'references/migrations/1.2.33.md',
             }, result['migrations'])
@@ -226,7 +225,8 @@ class SetupWorkflowTest(unittest.TestCase):
                 result = json.loads(output.getvalue())
                 self.assertEqual(result['phase'], 'inspect')
                 self.assertEqual(result['ownership']['initialized'], initialized)
-                self.assertTrue(result['migrations']['provisional'])
+                self.assertEqual(result['migrations']['provisional'], not initialized)
+                self.assertEqual(result['next_command'], 'upgrade' if initialized else 'start')
                 self.assertTrue(result['migrations']['setup_required'])
                 self.assertIn('.agents/rules/constraints.md', [item['target'] for item in result['project_discovery']['generation_requests']])
                 self.assertIn('additional_rules', result['project_discovery'])
@@ -1180,7 +1180,7 @@ class SetupVersionCommitTest(unittest.TestCase):
         status, _, error = self.run_finish(pinned=pinned)
         self.assertEqual(status, 2)
         self.assertEqual(self.config.read_bytes(), self.before + b' ')
-        self.assertIn('changed after pinned finish', error)
+        self.assertIn('changed after verification', error)
 
     def test_version_plan_refuses_a_new_config_preimage(self):
         build = workflow.project_configuration.build_plan
