@@ -8,7 +8,7 @@ M2 restores access to a category's saved list when its translated name changes. 
 
 📄 **[src/catalog/category_index.ts](http://127.0.0.1:47821/diff?example=repair-index)** · `+2 / −2`
 
-**M2** · Fix | Users should still be able to open a category's saved items after renaming the category.
+**M2** · Fix | After a category rename, the name-based lookup could return an empty list even when the saved items were still there. The lookup now uses the category ID, so those items stay accessible.
 
 > ⏪ The lookup compares names. After a rename, the caller sends the new name while the saved list still carries the old one, so the lookup returns an empty list even though the saved items are still there.
 >
@@ -30,7 +30,7 @@ M2 restores access to a category's saved list when its translated name changes. 
 
 📄 **[src/catalog/editor_controller.ts](http://127.0.0.1:47821/diff?example=repair-editor)** · `+1 / −1`
 
-**M11** · Fix | Users can rename the category whose list is selected in the editor.
+**M11** · Fix | The editor now passes the category ID to the lookup, so renaming a category keeps its list selected.
 
 > ⏪ The editor passes the displayed category name to the lookup, so a rename loses the selection.
 >
@@ -40,7 +40,7 @@ M2 restores access to a category's saved list when its translated name changes. 
 
 📄 **[src/catalog/gallery_controller.ts](http://127.0.0.1:47821/diff?example=repair-gallery)** · `+2 / −2`
 
-**M12** · Modify | Opening or refreshing the gallery shows the saved items for the displayed category.
+**M12** · Modify | Opening or refreshing the gallery now uses a shared lookup by category ID, so a rename still shows the same saved items.
 
 > ⏪ Both actions search the saved lists by category ID in the gallery controller. They show the same items after a category rename.
 >
