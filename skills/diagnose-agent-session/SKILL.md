@@ -35,15 +35,19 @@ Stop before acquisition for a missing, partial or unsupported identity, an inval
 
 ## 2. Establish authority for this acquisition
 
-Every Codex scope reads the exact local session log. Confirm that this read is authorized. For the other clients, turn evidence comes from the saved counters. Only `session` and `both` invoke the installed Tokscale provider for whole-session usage, model activity and estimated cost.
+When the resolved target is the current Codex session identified by `CODEX_THREAD_ID`, the user's explicit Skill invocation authorizes reading that exact local log and making one Tokscale query for the session's usage and estimated cost. On a bare invocation run the wrapper once with `both`, without asking for confirmation, and present the results in the report format in §6. Honor narrower requests: use `session` for session totals alone and `turn` for a turn-only request. If the query fails or pricing is unavailable, finish the report with the available figures and gaps.
 
-Confirm authority for each whole-session provider attempt. The provider may:
+For other targets, confirm authority for the exact Codex log read when applicable and for each whole-session provider attempt. Other clients supply turn evidence from saved counters. Only `session` and `both` invoke Tokscale.
+
+For any target, when the user excludes Tokscale, run the wrapper with `turn` only if turn evidence is within the requested scope. For session-only usage or cost, leave the wrapper uncalled. Report the whole-session figures as unavailable in the prescribed format.
+
+The provider may:
 
 - Scan the selected client's records in the requested date window, or its available local history when reliable bounds are unavailable, to select the exact session and read existing Tokscale identity state.
 - Access the pricing or provider endpoints used by the installed build.
 - Read or write only the Tokscale-owned config and cache directories that build resolves on this host.
 
-If only a Codex local-log read is authorized and the current turn matters, acquire `turn` before asking for provider permission so a reply cannot displace that turn. If the user later authorizes session evidence for the same pair, make a separate `session` acquisition. Retain both cutoffs since the later total can include intervening activity.
+For another Codex session with authority only for a local-log read, acquire `turn` first when the turn matters. Ask for provider permission only if whole-session evidence is also requested and the user permits that route. If the user later authorizes session evidence for the same pair, make a separate `session` acquisition. Retain both cutoffs since the later total can include intervening activity.
 
 A previous manual diagnosis grant is not continuing authority. The wrapper performs no login, sync, credential change, installation, telemetry configuration or remediation. Missing authentication or prior telemetry is a separate prerequisite; obtain separate authorization before an affected manual rerun or any work to supply it.
 
