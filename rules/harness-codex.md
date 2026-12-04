@@ -17,12 +17,10 @@ Adjust from the selected model's starting effort within the levels the spawn too
 
 ## Wait for delegated results
 
-Apply the following waiting and timeout guidance when `wait_agent` provides event-driven mailbox updates.
+Apply this section only when `wait_agent` provides event-driven updates to the parent's mailbox.
 
-Continue useful parent work while it is available. When genuinely idle with child results outstanding, use `wait_agent` as an event wait. Mailbox activity can wake it early, so a longer bound need not delay receiving a result.
+Rely on child notifications for progress. Act on a completion, blocker, or request for a decision as soon as it arrives. Continue useful parent work while results are outstanding.
 
-Choose a bound supported by the current tool and compatible with applicable waiting limits and progress-reporting requirements. Within those limits, prefer a duration that avoids busy polling. A timeout alone is no reason to shorten the next wait.
+Use one ten-minute silence clock for all outstanding children. Measure from the most recent dispatch of work to any child, notification from any child, or proactive status check. After ten minutes of silence, if status would affect the next decision, make at most one inquiry across the group. That inquiry starts a new ten-minute window for every child. Otherwise, continue working or waiting for notifications.
 
-### Interpret mailbox timeouts
-
-A mailbox wait timeout establishes only that no mailbox update arrived during the interval. It does not establish child failure or blockage and does not justify interruption. Base intervention on actual child messages or status evidence.
+When idle, use `wait_agent` as an event wait. While the silence window is open, wait for its remaining time, subject to the host's timeout bounds and progress-reporting requirements. If a shorter wait expires first, resume event waiting under the same clock. A wait timeout leaves the clock unchanged and gives no independent reason to ask for status, interrupt a child, or infer a failure. Base intervention on actual messages or status evidence.
