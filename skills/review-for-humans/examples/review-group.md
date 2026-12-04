@@ -127,7 +127,7 @@ Choosing B authorizes work on the two named observations. After their checks and
 
 **User** · I used the shortcut to resend all my files. If I tab to Retry and press Enter, will it send the whole batch?
 
-**M5** · Delete | Pressing Enter on Retry skips successful uploads.
+**M5** · Delete | The whole-batch shortcut was removed. Pressing Enter on Retry skips successful uploads.
 
 > If `cover.jpg` uploaded and `map.png` failed, pressing Enter sends only `map.png`. If several files failed, the M3 defect limits that attempt to the first failure.
 
@@ -135,7 +135,7 @@ Choosing B authorizes work on the two named observations. After their checks and
 
 This item comes from a separate fictional review of the upload application.
 
-**M1** · Add | Users can select several files for one upload. The new size check runs after selection and before sending the files. It is meant to catch files above the server's limit of 10 MB per file.
+**M1** · Add | The upload screen adds a size check before sending files. It compares the combined size with the server's 10 MB limit for one file, so selecting several valid files can block the upload.
 
 > ❌ ⚖️ **Unreasonable** · **P2**: Selecting an 8 MB file and a 5 MB file blocks the upload. The check adds the sizes and compares the 13 MB total with the limit for one file, so the user gets a size error even though both files meet the limit.
 >
