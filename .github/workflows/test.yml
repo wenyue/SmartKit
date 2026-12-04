@@ -1,32 +1,87 @@
 name: Test
 
 on:
-  push:
   pull_request:
+  push:
+    branches: [master]
+    tags: ['**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  plan:
+    name: Documentation and test selection
+    runs-on: ubuntu-24.04
+    outputs:
+      suite: ${{ steps.plan.outputs.suite }}
+      key: ${{ steps.plan.outputs.key }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.8'
+      - run: python -m pip install -r tests/requirements.txt
+      - run: python scripts/sync_plugin_version.py --check
+      - id: plan
+        env:
+          # PR checkout is the test merge commit. Compare the merged tree to its base.
+          DIFF_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          FORCE_FULL: ${{ github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' }}
+        run: python .github/ci_tests.py plan
+
   test:
-    name: ${{ matrix.os }} / Python ${{ matrix.python }}
+    name: ${{ matrix.os }} / Python 3.8
+    needs: plan
+    if: needs.plan.outputs.suite != ''
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        # Python 3.8 is not available on every ubuntu-latest image.
         os: [ubuntu-24.04, windows-latest]
-        python: ['3.8']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
+        id: python
         with:
-          python-version: ${{ matrix.python }}
-      - name: 统一测试临时目录的路径形式
+          python-version: '3.8'
+      - name: Identify runner image
+        id: image
+        shell: bash
+        run: echo "version=$ImageVersion" >> "$GITHUB_OUTPUT"
+      - name: Look up a successful run of these runtime inputs
+        id: previous
+        if: github.event_name == 'pull_request' && github.run_attempt == 1
+        uses: actions/cache/restore@v4
+        with:
+          path: .ci-test-passed
+          key: smartkit-test-${{ matrix.os }}-${{ steps.image.outputs.version }}-${{ steps.python.outputs.python-version }}-${{ needs.plan.outputs.key }}
+          lookup-only: true
+      - if: steps.previous.outputs.cache-hit != 'true'
+        run: python -m pip install -r tests/requirements.txt
+      - name: Run runtime tests
+        if: steps.previous.outputs.cache-hit != 'true'
+        env:
+          TEST_SUITE: ${{ needs.plan.outputs.suite }}
         shell: python
         run: |
           import os
+          import subprocess
+          import sys
           from pathlib import Path
-          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as environment:
-              environment.write(f"TMPDIR={Path(os.environ['RUNNER_TEMP']).resolve()}\n")
-      - run: python scripts/sync_plugin_version.py --check
-      - run: python -m pip install -r tests/requirements.txt
-      - run: python -m unittest discover -s tests -p 'test_*.py'
-      - run: git diff --check
+          os.environ["TMPDIR"] = str(Path(os.environ["RUNNER_TEMP"]).resolve())
+          subprocess.run([sys.executable, ".github/ci_tests.py", "run"], check=True)
+          Path(".ci-test-passed").touch()
+      - name: Record the successful run
+        if: success() && github.event_name == 'pull_request' && steps.previous.outputs.cache-hit != 'true' && github.run_attempt == 1
+        uses: actions/cache/save@v4
+        with:
+          path: .ci-test-passed
+          key: ${{ steps.previous.outputs.cache-primary-key }}
