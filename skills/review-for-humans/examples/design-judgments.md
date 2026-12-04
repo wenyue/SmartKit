@@ -22,7 +22,7 @@ In a variant, all supported inputs already use the current schema and the adapte
 
 ## When a structural requirement blocks delivery
 
-**M7** · Modify | The project's settings rule requires users who upgrade to get the timeout from the same [published settings defaults](https://example.test/repo/blob/0123456/src/settings/defaults.ts) as new installations.
+**M7** · Modify | The upgrade now uses a hard-coded timeout. If the [published settings defaults](https://example.test/repo/blob/0123456/src/settings/defaults.ts) change, upgraded installations can get a different timeout from new ones, violating the project's shared-default requirement.
 
 > ⏪ The migration reads the timeout from those defaults.
 >
@@ -42,7 +42,7 @@ A parser starts rejecting a value the old version accepted. The new test proves 
 
 In a separate review, Pass is pending and all other delivery prerequisites are satisfied.
 
-**M12** · Modify | Callers supply the context their callbacks need to run.
+**M12** · Modify | Callbacks now read their context from one shared location. Callers no longer pass it to each callback, which removes repeated work but makes it harder to trace who supplied the context.
 
 > ⏪ Callers pass context directly to each callback. New callbacks need to wire the same context again.
 >

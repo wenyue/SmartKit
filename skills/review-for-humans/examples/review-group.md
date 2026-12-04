@@ -14,7 +14,7 @@ This PR aims to show which files succeeded and which failed, then let you retry 
 
 📄 **[src/uploads/batch_upload.ts](http://127.0.0.1:47821/diff?example=upload-results)** · `+9 / −1`
 
-**M1** · Modify | The [upload screen](http://127.0.0.1:47821/diff?example=upload-controller) sends the files the user selects and needs to tell them which uploads to retry.
+**M1** · Modify | The [upload screen](http://127.0.0.1:47821/diff?example=upload-controller) now receives a result for each file, so it can tell which uploads need a retry even when others in the batch succeeded.
 
 > ⏪ `uploadFiles` reports whether the whole batch succeeded.
 >
@@ -24,13 +24,13 @@ This PR aims to show which files succeeded and which failed, then let you retry 
 
 📄 **[src/uploads/upload_controller.ts](http://127.0.0.1:47821/diff?example=upload-controller)** · `+16 / −6`
 
-**M2** · Modify | Users look at the upload screen to find out what happened after sending several files.
+**M2** · Modify | When part of a batch fails, users now see which files uploaded and which failed, and successful uploads stay visible during a retry.
 
 > ⏪ The screen shows one failure message for the entire batch.
 >
 > ⏩ The screen uses the [per-file outcomes](http://127.0.0.1:47821/diff?example=upload-results) to update individual rows and keep earlier successes visible during a retry.
 
-**M3** · Modify | Users choose Retry on the upload screen after a batch fails. One retry is meant to send every failed file while keeping earlier successes visible.
+**M3** · Modify | Retry used to resend the whole batch. It now skips successful uploads but sends only the first failed file, leaving any other failures unattempted.
 
 > ⏪ Retry resends the entire original selection, including files that already uploaded.
 >
@@ -88,7 +88,7 @@ Choosing B authorizes work on the two named observations. After their checks and
 
 **User** · Walk me through M3. What would Retry send before and after this change, and what would the fix look like?
 
-**M3** · Modify | Suppose you select `cover.jpg`, `map.png`, and `notes.txt` on the upload screen. Only `cover.jpg` uploads successfully. Retry is meant to send both failed files in one attempt.
+**M3** · Modify | If `cover.jpg` uploads but `map.png` and `notes.txt` fail, Retry used to send all three again. Now it sends only `map.png`, leaving `notes.txt` without a second attempt.
 
 > ⏪ Choosing Retry sends all three files again because the old handler uses the original selection.
 >
@@ -102,7 +102,7 @@ Choosing B authorizes work on the two named observations. After their checks and
 >
 > ❌ ⚖️ **Unreasonable** · **P2**: Retry skips all but the first failed file
 >
-> Choosing Retry sends only `map.png`, so `notes.txt` stays failed without another attempt. The call to `find` stops at the first failed result, so `notes.txt` never reaches `runUploads`.
+> The call to `find` stops when it reaches `map.png`, so `notes.txt` never reaches `runUploads`.
 >
 > ```typescript
 > async function retryUploads() {
