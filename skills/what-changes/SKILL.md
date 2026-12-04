@@ -24,48 +24,62 @@ State gaps in accessible history or evidence rather than inventing a decision or
 
 ## Present goals and file changes together
 
-Use four semantic sections in this order, with these emoji-prefixed bold labels. Omit empty sections:
+Use these sections in order and omit empty sections. Use Markdown dash bullets for body lists, including goals.
 
-1. ❓ **Pending confirmation** — Unsettled status, material details, or coverage gaps. Keep any possible file scope for an unresolved item here, rather than presenting it as a decided change.
-2. 🎯 **Goals** — The active outcomes under review, including still-active Agent suggestions.
-3. 🚫 **Excluded ideas** — Relevant rejected or superseded suggestions and the decisions that displaced them.
-4. 📝 **Planned file changes** — Only changes that serve the listed goals.
+- ⏳ **Pending confirmation** (⏳ **待确定** in Chinese) — Briefly state each unresolved item or coverage gap and how it affects scope. Keep possible file changes for pending items here.
+- 🎯 **Goals** — Give each active outcome a descriptive name, including still-active Agent suggestions.
+- 🚫 **Excluded ideas** — Identify relevant rejected or superseded suggestions and the decisions that displaced them.
+- 📝 **Planned file changes** — Include only changes that serve the listed goals.
 
 Keep relevant verification plans and evidence limits beside the items they qualify.
 
-For each planned file or module, explain the change and its reason together, linking it to the applicable goals. Name exact paths when evidence supports a modest affected set. At roughly 30 or more files, group by module where useful for readability and still name consequential individual files. Grouping should expose the reach of the work, not conceal it.
+In the planned-file table, refer to each applicable goal by its descriptive name. For each file or module, explain the change and its reason together. Name exact paths when evidence supports a modest affected set. At roughly 30 or more files, group by module where useful for readability and still name consequential individual files. Grouping should expose the reach of the work, not conceal it.
 
 ## Resolve open items, then confirm implementation
 
-Use the Q format from SmartKit’s communication rules for both scope decisions and the question about starting implementation. When items are pending, ask for the decisions needed to settle their scope. After each answer, update and recheck the report. When the scope is settled, end by asking whether to begin implementation.
+Place all questions and choices at the end of the report. Use the full Q format from SmartKit’s communication rules, with the question header and the appropriate **Decision needed** or **Authorization requested** field. Offer options for real trade-offs and a recommendation when the evidence supports one. Follow the Q numbering rules for the conversation. Number multiple questions in a round or a question that needs a later reference. Leave an ordinary single question unnumbered.
+
+While scope is open, ask only for the decisions needed to settle it. Group independent questions and defer any that depend on an answer. After each answer, update and recheck the report. Once scope is settled, end the updated report by asking whether to begin implementation of that scope.
 
 Implement only on an affirmative answer to that question. An earlier execution request does not count as the answer. Resolving a pending item alone is not implementation confirmation.
 
 ## Example report
 
-These placeholders stand for conversation-supported goals, decisions, and paths. The example shows all four sections and an unresolved goal; omit empty sections in an actual report.
+In this example, a team wants to download sales data for analysis. Two independent decisions are still open.
 
-❓ **Pending confirmation**
+⏳ **Pending confirmation**
 
-- Whether an older Goal C remains active is unclear. `<possible-file>` is only potential scope.
+- **Export format** determines which file writer and format tests the plan needs.
+- **Scheduled delivery** would add a background job alongside the requested download.
 
 🎯 **Goals**
 
-- **G1**: Deliver outcome A.
-- **G2** (still-active Agent suggestion): Keep outcome B consistent with outcome A.
+- **Download filtered sales**. Export the rows that match the current filters.
+- **Match the table’s column order** (still-active Agent suggestion). Keep downloaded columns in the order users see on screen.
 
 🚫 **Excluded ideas**
 
-- Approach X was superseded by the later decision for G1.
+- A full database export was superseded by the decision to download filtered sales.
 
 📝 **Planned file changes**
 
 | File or module | Goal | Planned change and reason |
 | --- | --- | --- |
-| `<file-a>` | G1 | Adjust the relevant behavior so outcome A is available. |
-| `<module-b>/` (about 30 files, including consequential `<file-b>`) | G1, G2 | Update the shared behavior so outcome A works consistently with outcome B. |
+| `sales/toolbar.ts` | Download filtered sales | Add a download action that passes the current filters. |
+| `sales/selection.ts` | Download filtered sales, Match the table’s column order | Supply the matching rows and ordered columns to the export. |
 
-❓ **Should this change still include Goal C?**
+> ❓ **Q1 | Sales download | Export format**
+>
+> **Decision needed**: Which format should the download produce?
+>
+> - A. CSV for spreadsheet analysis.
+> - B. PDF for a fixed print layout.
+>
+> ➡️ **Recommendation**: Choose A because the team needs to analyze the data.
 
-- A. Include Goal C and add any file changes it requires to the plan.
-- B. Leave Goal C and its file changes out of this plan.
+> ❓ **Q2 | Sales download | Scheduled delivery**
+>
+> **Decision needed**: Should this change include the earlier request for scheduled delivery?
+>
+> - A. Include the delivery job and its tests.
+> - B. Limit this change to downloads on demand.
