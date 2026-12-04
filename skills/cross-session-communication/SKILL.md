@@ -1,6 +1,6 @@
 ---
 name: cross-session-communication
-description: Send or interpret messages between independent agent sessions and read replies from the receiving session. Use for handoffs, user decisions or permissions, alignment, advice, updates, and questions. Excludes subagent communication within a task.
+description: Send or interpret messages between independent agent sessions and read replies from the receiving session. Use for handoffs (including the first prompt of a new session when it carries forward decisions, constraints, or prior work), user decisions or permissions, alignment, advice, updates, and questions. Excludes subagent communication within a task.
 ---
 
 # Cross-Session Communication
