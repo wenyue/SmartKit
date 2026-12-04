@@ -26,7 +26,7 @@ Use one file block per assessed file, with a single horizontal rule before the f
 
 Place each cross-file link on the words that identify the other file, its symbol, or its behavior. Link to the verified diff or source. A file-level link is enough when discussing the file as a whole or a flow across files. Use link syntax the current viewer supports. For a Windows Markdown link to a local source file by path, start the destination immediately with the drive letter, as in `[label](D:/project/src/task.dart)`. Verify the file at the absolute path used in the link. Keep SmartKit diff targets exactly as generated.
 
-Fill the placeholders in the report language. Use a visible pipe for `<SEPARATOR>` between the change kind and its explanation. For `<JUDGMENT_SEPARATOR>`, use a colon after the verdict or its severity, with the report language's spacing. Use a colon followed by a space in English and `：` without spaces in Simplified Chinese. Keep ` · ` between the verdict and severity. The [worked review group](../examples/review-group.md) shows the first group's opening, change items, verdicts, and progress.
+Fill the placeholders in the report language. Use a visible pipe for `<SEPARATOR>` between the change kind and its explanation. The [worked review group](../examples/review-group.md) shows the first group's opening, change items, verdicts, and progress.
 
 ````markdown
 <REPORT_INTRODUCTION>
@@ -47,7 +47,7 @@ Fill the placeholders in the report language. Use a visible pipe for `<SEPARATOR
 >
 > ⏩ <CORRESPONDING_NEW_BEHAVIOR>
 >
-> ❌ ⚖️ **<VERDICT>** · **P2**<JUDGMENT_SEPARATOR><CONCRETE_TRIGGER_OBSERVABLE_IMPACT_AND_CAUSE>
+> <JUDGMENT>
 >
 > 💡 <SOLUTION_CONFIDENCE> · <ESTIMATED_CHANGE_SIZE> · <REMEDY>
 
@@ -146,6 +146,6 @@ Use the same rendering for workspace menus. Use Continue for read-only advanceme
 
 ## Check the report before sending
 
-Confirm the first group places the standalone Change Overview section after verified scope and workspace context and before the horizontal rule that introduces the first file block. Check that the overview explains why the change is needed. Read each item on its own from the perspective of a reader new to the project. Check that every change item begins its explanation after the localized pipe on the same line and that the opening gives the relevant context and supported purpose. For Modify, read the opening on its own and check that it identifies the concrete change. For Modify and Fix, verify a concrete, matched before/after pair. Check the colon in each judgment and make sure the judgment explains the issue and why it matters. In a behavior finding, describe the situation and observable result in everyday words before introducing exact technical conditions or unfamiliar terms. Verify that quoted UI text matches the displayed wording. Check that each concrete remedy uses the 💡 format in the report language.
+Confirm the first group places the standalone Change Overview section after verified scope and workspace context and before the horizontal rule that introduces the first file block. Check that the overview explains why the change is needed. Read each item on its own from the perspective of a reader new to the project. Check that every change item begins its explanation after the localized pipe on the same line and that the opening gives the relevant context and supported purpose. For Modify, read the opening on its own and check that it identifies the concrete change. For Modify and Fix, verify a concrete, matched before/after pair. Check that the judgment itself explains the issue and why it matters. In a behavior finding, describe the situation and observable result in everyday words before introducing exact technical conditions or unfamiliar terms. Verify that quoted UI text matches the displayed wording. Check that each concrete remedy uses the 💡 format in the report language.
 
 Check that file counts and link destinations match the assessed versions. Check that every required file has a usable link and that each screen, caller, or owner named from another file is linked at its mention. Check each item's ID and kind against the assessed change. Read additions and deletions for purpose and caller impact. Check that each item appears once in the body. Check each incidental O observation for correct placement and Issue detail in the body and for its own closing sentence with its O ID and core issue. Check accurate repair status and checks, unchanged main progress for additional coverage, visible uncertainty warnings, and the menu's punctuation, scope, recommendation, and effects.
