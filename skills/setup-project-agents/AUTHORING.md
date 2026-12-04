@@ -14,10 +14,14 @@ Every blueprint request receives its own public-writer Candidate and complete re
 
 Pass a Skill blueprint's whole resource directory and let the writer interpret accepted fixed-content inputs. Setup seals registered output bytes through application instead of reimplementing metadata checks. This keeps blueprint authoring independently usable and prevents Setup from becoming a second source of content requirements; the temporary seal does not restrict later project-owned edits.
 
-## Freeze setup inputs while allowing runtime-only refresh
+## Upgrade the working configuration directly
+
+An initialized project already has an owner, a recorded baseline and inspectable configuration. Use the installed SmartKit release for that upgrade, leave accepted partial edits visible for repair, and keep the previous version until verification succeeds. The initialization session still establishes the first successful baseline.
+
+## Freeze initialization inputs while allowing runtime-only refresh
 
 Setup-relevant source or target drift requires cancellation and a new session, even when a separate task authorized the edit. CodeGraph runtime state remains outside that freeze so an idle-exited daemon can be refreshed before the first finish attempt. The boundary avoids both silently changing the accepted input and needlessly restarting for transient runtime state.
 
 ## Record success only after terminal cleanup
 
-The final setup-version update follows successful private-session cleanup and uses guarded writes. Retain separate source-save, target-apply, cleanup, version-update, and publication outcomes: they can fail independently across filesystems, and recovery must neither erase saved source work nor claim an atomic rollback that did not occur.
+For initialization, the final setup-version update follows successful private-session cleanup and uses guarded writes. Retain separate source-save, target-apply, cleanup, version-update, and publication outcomes: they can fail independently across filesystems, and recovery must neither erase saved source work nor claim an atomic rollback that did not occur.

@@ -127,7 +127,7 @@ def render_desired_state(
     target_root: Path,
     catalog: Catalog,
     config: ProjectConfig,
-    generated_root: Path,
+    generated_root: Path | None,
     external_root: Path | None = None,
     operating_system: OperatingSystem | None = None,
     generated_outputs: tuple[PurePosixPath, ...] | None = None,
@@ -304,22 +304,37 @@ def render_desired_state(
         and not asset.control_plane
         and asset.target is not None
     }
-    written_generated_targets: set[PurePosixPath] = set()
-    for path in sorted(
-        (
-            item
-            for item in generated_root.rglob('*')
-            if item.is_file()
-            and (generated_outputs is not None or not _is_transient(item))
-            and item.relative_to(generated_root).as_posix() != '.setup-generation.json'
-        ),
-        key=lambda item: item.as_posix(),
-    ):
-        relative = PurePosixPath(path.relative_to(generated_root).as_posix())
-        if relative not in generated_targets:
-            raise RenderError(f'undeclared generated path: {relative.as_posix()}')
-        files[relative] = path.read_bytes()
-        written_generated_targets.add(relative)
+    if generated_root is None:
+        if generated_outputs is None:
+            raise RenderError('in-place rendering requires explicit output paths')
+        # Read only the declared output files. Their neighbours belong to the project.
+        written_generated_targets = set(generated_outputs)
+        entries = {asset.target for asset in catalog.assets if asset.kind == 'blueprint' and not asset.control_plane}
+        for relative in generated_outputs:
+            path = confined_target(target_root, relative)
+            if not path.is_file():
+                raise RenderError(f'missing in-place upgrade output: {relative}')
+            content = path.read_bytes()
+            if relative in entries and not content.decode('utf-8').strip():
+                raise RenderError(f'empty blueprint entry: {relative}')
+            files[relative] = content
+    else:
+        written_generated_targets: set[PurePosixPath] = set()
+        for path in sorted(
+            (
+                item
+                for item in generated_root.rglob('*')
+                if item.is_file()
+                and (generated_outputs is not None or not _is_transient(item))
+                and item.relative_to(generated_root).as_posix() != '.setup-generation.json'
+            ),
+            key=lambda item: item.as_posix(),
+        ):
+            relative = PurePosixPath(path.relative_to(generated_root).as_posix())
+            if relative not in generated_targets:
+                raise RenderError(f'undeclared generated path: {relative.as_posix()}')
+            files[relative] = path.read_bytes()
+            written_generated_targets.add(relative)
 
     contracts, retired_outputs, retained_outputs = reconcile_contracts(
         source_root, catalog, previous_ownership, tuple(written_generated_targets),

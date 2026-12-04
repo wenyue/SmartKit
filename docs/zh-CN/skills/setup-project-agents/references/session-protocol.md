@@ -1,6 +1,6 @@
 # 完整会话协议
 
-完整 Setup 的配置阶段从来源选择到登记使用一个不可变的私有会话，以一次终态 `finish` 或 `cancel` 结束。配置结果确定后，OpenWiki 步骤由 Setup 入口负责。
+首次设置和缺少成功基线的项目从来源选择到登记使用一个不可变的私有会话，以一次终态 `finish` 或 `cancel` 结束。配置结果确定后，OpenWiki 步骤由 Setup 入口负责。
 
 ## 预检 <a id="preflight"></a>
 

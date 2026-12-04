@@ -1,6 +1,6 @@
 # Full Session Protocol
 
-The configuration phase of full setup owns one immutable private session from source selection through registration, ending with one terminal `finish` or `cancel`. The Setup entry owns the OpenWiki step after the configuration result.
+First setup and projects without a successful baseline use one immutable private session from source selection through registration, ending with one terminal `finish` or `cancel`. The Setup entry owns the OpenWiki step after the configuration result.
 
 ## Preflight
 

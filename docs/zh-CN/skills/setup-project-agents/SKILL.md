@@ -24,7 +24,7 @@ disable-model-invocation: true
 
 | 请求的工作 | 执行路径 | 应确立的结果 |
 | --- | --- | --- |
-| 初始化、升级或迁移项目配置 | 从[第 2 步](#2-establish-project-state-and-its-maintenance-mode)开始，再完成[第 9 步](#9-complete-openwiki-and-hand-off)。 | 初始化、缺少成功基线或适用迁移要求配置工作时，完成配置会话；满足适用发布要求并完成 OpenWiki 交接。第 9 步也处理仅续跑 Wiki 的情况。 |
+| 初始化、升级或迁移项目配置 | 从[第 2 步](#2-establish-project-state-and-its-maintenance-mode)开始，再完成[第 9 步](#9-complete-openwiki-and-hand-off)。 | 缺少成功基线时建立基线，已有基线且需要迁移时原地升级；满足适用发布要求并完成 OpenWiki 交接。第 9 步也处理仅续跑 Wiki 的情况。 |
 | 从配置仓库更新或恢复本地配置 | 阅读并遵循[恢复](references/restoration.md)。 | 应用已接受的备份并核验本地同步记录，或明确保留本地文件。单独报告本机前置条件；恢复不执行完整 setup。 |
 | 仅同步本地 Rule/Skill 发现及已声明的 Agent/MCP 映射 | 遵循[本地同步](#local-synchronization)。 | 根据已确立的本地输入渲染并核验收敛，不推进 `setupVersion`。 |
 | 仅更新 `AGENTS.md` Rule 索引 | 使用[本地同步](#local-synchronization)下的 Rule 索引分支。 | 只更新生成的 Rule 列表，不推进 `setupVersion`。 |
@@ -54,7 +54,7 @@ python "<maintain>" inspect --target "<target-root>"
 
 ## 2. 确定项目状态及其维护模式 <a id="2-establish-project-state-and-its-maintenance-mode"></a>
 
-选定的初始化、升级或迁移路径，从这里的只读迁移检查开始。阅读[完整会话协议](references/session-protocol.md)，了解效果权限、Matt 上下文、SmartKit 来源选择和恢复。阅读[项目迁移](references/migrations.md)，了解基线和发布义务。在 Setup 已接受的范围和顺序内，调用 `smartkit:maintain-project-config` 执行选定的配置操作。该 Skill 涵盖配置来源绑定、私有仓库访问、应用、发布和 Wiki 维护。
+选定的初始化、升级或迁移路径，从这里的只读迁移检查开始。阅读[项目迁移](references/migrations.md)，区分原地升级与建立基线。初始化或缺少成功基线时，阅读[完整会话协议](references/session-protocol.md)，了解会话涉及的操作、来源选择和恢复方式。在 Setup 已接受的范围和顺序内，调用 `smartkit:maintain-project-config` 执行选定的配置操作。该 Skill 涵盖配置来源绑定、私有仓库访问、应用、发布和 Wiki 维护。
 
 先运行 setup 检查。复用操作选择阶段仍然有效的结果，并在输入改变后刷新受影响的检查结果。命令帮助说明报告的检查和退出码：
 
@@ -94,7 +94,7 @@ python "<maintain>" reconcile --target "<target-root>" --adopt-local
 python "<maintain>" reconcile --target "<target-root>" --adopt-local --accept-plan "<plan-fingerprint>"
 ```
 
-遇到 `needs-choice` 或要应用有差异的配置时，依照维护契约，按[确认配置改动](references/confirm-configuration-changes.md)处理。选择保留本地且备份仍有差异时，依赖同步结果的完整 Setup 保持待处理。仓库模式下，在所选来源条目中修正配置，编辑后重新检查。在冻结会话前应用已接受的结果。有差异的恢复使用当前检查指纹。
+遇到 `needs-choice` 或要应用有差异的配置时，依照维护契约，按[确认配置改动](references/confirm-configuration-changes.md)处理。选择保留本地且备份仍有差异时，依赖同步结果的完整 Setup 保持待处理。仓库模式下，在所选来源条目中修正配置，编辑后重新检查。在编写前应用已接受的结果。有差异的恢复使用当前检查指纹。
 
 ### 单独选择启动自动同步
 
@@ -109,16 +109,16 @@ python "<maintain>" reconcile --target "<target-root>" --adopt-local --accept-pl
 | 检查结果 | 行动 | 原因 |
 | --- | --- | --- |
 | 上下文已存在 | 保留并继续。 | 已满足这项前置条件。 |
-| 上下文不完整 | 阅读[补齐项目上下文](references/confirm-project-context.md)，补充已核实文档的链接，或在编写内容前询问尚未确定的决定。 | 完整 Setup 需要先具备该项目上下文，才能冻结请求。 |
+| 上下文不完整 | 阅读[补齐项目上下文](references/confirm-project-context.md)，补充已核实文档的链接，或在编写内容前询问尚未确定的决定。 | 编写者需要先取得该项目上下文才能开始编写。 |
 | 必需资源不可用、重大选择未解决，或必需写入被拒绝或失败 | 报告缺口，将依赖它的完整 Setup 保留为未完成。 | 尚未满足前置条件。 |
 
 应用后重新检查；`matt.present` 为真后，在同一次调用中继续。其他检查结果保留各自的就绪要求。恢复、本地同步和仅更新 Rule 索引的操作不进入这项前置流程。
 
 ### 为完整运行准备最终输入
 
-按照“所有权”指明的 schema 协调配置，保留无关工作。编辑选定的权威输入，并在 `start` 前应用已接受的仓库源改动。将已接受的初始导入、准备阶段的源改动及其来源证据带入最终发布。尚无首次提交的分支应包含已接受的完整导入，而不只是后续生成的差异。
+按照“所有权”指明的 schema 协调配置，保留无关工作。编辑选定的权威输入，并在编写前应用已接受的仓库源改动。将已接受的初始导入、准备阶段的源改动及其来源证据带入最终发布。尚无首次提交的分支应包含已接受的完整导入，而不只是后续生成的差异。
 
-上述项目配置来源与 SmartKit 实现来源是两回事。预检迁移来自已加载插件；第 4 步确认会话选定的 SmartKit 来源。项目状态、来源选择、输入决策、迁移要求和前置条件缺口均已明确后，继续执行。
+上述项目配置来源与 SmartKit 实现来源是两回事。项目已有成功基线时，由当前加载的插件提供迁移指南、蓝图和执行代码。初次设置在第 4 步选择来源。项目状态、来源选择、输入决策、迁移要求和前置条件缺口均已明确后，继续执行。
 
 ## 3. 发现并协调每个项目自定义 Agent
 
@@ -149,18 +149,25 @@ python "<skill-root>/scripts/adopt_project_agents.py" apply --target "<target-ro
 
 原生源文件注册后，其内容即为权威依据，包括项目尚未同步的修改。需要按授权修改已纳管的 Agent 时，编辑对应的原生源文件或结构化声明。转换结构化声明前，确认提示词和设置各自由谁维护。完整 Setup 在既有摘要保护下渲染适配文件。
 
-来源冲突或位置调整需要用户决定时，按[确认自定义 Agent 的来源](references/confirm-custom-agent-changes.md)处理。解决期间保留冲突输入。每个自定义 Agent 的情况均已核实，且报告的来源和所有权问题均已解决后，进入冻结阶段。
+来源冲突或位置调整需要用户决定时，按[确认自定义 Agent 的来源](references/confirm-custom-agent-changes.md)处理。解决期间保留冲突输入。每个自定义 Agent 的情况均已核实，且报告的来源和所有权问题均已解决后，继续第 4 步。
 
-## 4. 准备 CodeGraph 并启动一个冻结会话
+## 4. 准备 CodeGraph 并选择配置流程
 
-目标、当前宿主和输入决策均已确定后，按协议确认 CodeGraph 效果已获授权。权限仍缺失时，按[确认 Setup 操作权限](references/confirm-setup-effects.md)处理。在冻结前准备运行时。
+目标、当前宿主和输入决策均已确定后，确认已获准在必要时安装 CodeGraph、准备本地索引并启动服务。权限仍缺失时，按[确认 Setup 操作权限](references/confirm-setup-effects.md)处理。准备并验证运行时。
 
 ```text
 python "<skill-root>/scripts/workflow.py" setup-codegraph --target "<target-root>" --harness "<active-harness>" --approved
+```
+
+确认退出码为 0，并且返回 `phase: setup-codegraph` 和 `ready: true`。如果项目已有所有权记录和成功的 `setupVersion`，并且存在适用迁移，请按[原地升级](references/migrations.md#upgrade-in-place)操作。本地验证成功后继续第 8 步。
+
+首次设置或缺少成功基线时，启动初始化会话，继续执行第 5 至 7 步。
+
+```text
 python "<skill-root>/scripts/workflow.py" start --target "<target-root>"
 ```
 
-只有准备操作返回退出码 0、`phase: setup-codegraph` 和 `ready: true` 后，才运行 `start`。保留 `start` 返回的会话、请求及来源、版本和迁移信息。从该来源读取选定的迁移指南；对照已接受的项目与 Agent 决策，验证完整蓝图请求。新发现的输入修正需求遵循协议的取消并重启规则。
+保留 `start` 返回的会话、请求及来源、版本和迁移信息。从该来源读取选定的迁移指南；对照已接受的项目与 Agent 决策，验证完整蓝图请求。新发现的输入修正需求遵循协议的取消并重启规则。
 
 只有运行时就绪经过验证、完整请求有效，且该来源要求的前置条件均已解决，才能继续。
 

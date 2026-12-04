@@ -1,6 +1,6 @@
 # Generated Authoring
 
-Use this during the full setup configuration session, before registration. Every current catalog blueprint receives a complete assessment, including artifacts whose fingerprints and outputs are unchanged. Setup owns coherence across the resulting project set; individual writer results cannot establish it.
+Use this session procedure when establishing a baseline. For an existing baseline, follow [Upgrade in place](migrations.md#upgrade-in-place). Every current catalog blueprint receives a complete assessment, including artifacts whose fingerprints and outputs are unchanged. Setup owns coherence across the resulting project set; individual writer results cannot establish it.
 
 ## Plan coverage and loading
 

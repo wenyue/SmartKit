@@ -62,7 +62,7 @@ description: 在已选定的 linked Git worktree 创建后首次使用、有证�
 
 ## Author 边界
 
-Author 可以查看合格目标证据，运行所有者支持的只读或非修复检查，并在本次请求授权的 Candidate 根目录下创建或替换 Skill 入口、目标元数据与图标，以及必要的 Skill 所属脚本。目标目录为 `.agents/skills/prepare-worktree-environment/`，包含 `SKILL.md`、`agents/openai.yaml`、`assets/icon.svg` 和任何必要的 `scripts/` 文件。不要求固定的暂存目录。Candidate 删除或移动、实际目标写入、无关变更和外部效果需要区别于 Candidate 写入的已接受授权。
+Author 可以查看合格目标证据，运行所有者支持的只读或非修复检查，并在本次请求授权的 Candidate 根目录下创建或替换 Skill 入口、目标元数据与图标，以及必要的 Skill 所属脚本。目标目录为 `.agents/skills/prepare-worktree-environment/`，包含 `SKILL.md`、`agents/openai.yaml`、`assets/icon.svg` 和任何必要的 `scripts/` 文件。不要求固定的暂存目录。执行已授权的原地升级时，使用选定的项目文件或备份文件作为 Candidate。删除或移动文件、修改选定路径以外的内容以及产生外部效果，均需另行授权。
 
 复用可靠的仓库所属准备脚本。合格证据表明稳定、可重复的确定性准备缺少可靠入口时，编写能完成该准备的最小脚本。根据已接受任务和项目证据，确定其确切路径、目标支持的运行时、接口、效果范围、验证，以及保留、更新和移除所有者。写入前，通过公共 writer 的布局过程冻结确切 Candidate 路径和创建或替换操作。Author 可以在已有权限内作出这些工程选择；调用方无需提供每个字段。调查可发现的事实，并通过 writer 报告尚未解决的访问、证据或授权缺口。
 

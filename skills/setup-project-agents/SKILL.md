@@ -24,7 +24,7 @@ When the user has named an operation, follow it directly:
 
 | Requested work | Follow this route | Result to establish |
 | --- | --- | --- |
-| Initialize, upgrade or migrate project configuration | Start at [step 2](#2-establish-project-state-and-its-maintenance-mode), then complete [step 9](#9-complete-openwiki-and-hand-off). | Complete the configuration session when initialization, a missing successful baseline or applicable migrations require it; satisfy applicable publication and the OpenWiki handoff. Step 9 also handles Wiki-only continuation. |
+| Initialize, upgrade or migrate project configuration | Start at [step 2](#2-establish-project-state-and-its-maintenance-mode), then complete [step 9](#9-complete-openwiki-and-hand-off). | Establish a missing baseline or upgrade an initialized project in place when migrations are due; satisfy applicable publication and the OpenWiki handoff. Step 9 also handles Wiki-only continuation. |
 | Update or restore local configuration from a configuration repository | Read and follow [Restoration](references/restoration.md). | Apply the accepted backup and verify its local receipt, or explicitly preserve local files. Report this machine's prerequisites separately; restoration does not perform full setup. |
 | Synchronize local Rule/Skill discovery and declared Agent/MCP mappings only | Follow [Local synchronization](#local-synchronization). | Render established local inputs and verify convergence without advancing `setupVersion`. |
 | Update only the `AGENTS.md` Rule index | Use the Rule-index branch under [Local synchronization](#local-synchronization). | Update only the generated Rule list without advancing `setupVersion`. |
@@ -54,7 +54,7 @@ Inspection failures block only decisions that need the missing evidence. Report 
 
 ## 2. Establish project state and its maintenance mode
 
-The selected initialization, upgrade or migration route starts here with a read-only migration gate. Read [Full Session Protocol](references/session-protocol.md) for effect authority, Matt context, SmartKit source selection and recovery and [Project Migrations](references/migrations.md) for baseline and release obligations. Apply `smartkit:maintain-project-config` to the selected configuration operation within Setup's accepted scope and order. It covers configuration-source binding, private repository access, application, publication and Wiki maintenance.
+The selected initialization, upgrade or migration route starts here with a read-only migration gate. Read [Project Migrations](references/migrations.md) to distinguish an upgrade from baseline establishment. For initialization or a missing successful baseline, read [Full Session Protocol](references/session-protocol.md) for session effects, source selection and recovery. Apply `smartkit:maintain-project-config` to the selected configuration operation within Setup's accepted scope and order. It covers configuration-source binding, private repository access, application, publication and Wiki maintenance.
 
 Run setup inspection first. Reuse still-current results from operation selection, and refresh affected findings after inputs change. Command help explains the reported checks and exits:
 
@@ -94,7 +94,7 @@ python "<maintain>" reconcile --target "<target-root>" --adopt-local
 python "<maintain>" reconcile --target "<target-root>" --adopt-local --accept-plan "<plan-fingerprint>"
 ```
 
-For `needs-choice` or a differing application, use [Confirm configuration changes](references/confirm-configuration-changes.md) under the maintenance contract. Keeping local without reconciling the backup leaves dependent full setup pending. Make repository-mode configuration corrections in the selected source entry and reinspect after edits. Apply the accepted result before freezing a session, using the current fingerprint for a differing restore.
+For `needs-choice` or a differing application, use [Confirm configuration changes](references/confirm-configuration-changes.md) under the maintenance contract. Keeping local without reconciling the backup leaves dependent full setup pending. Make repository-mode configuration corrections in the selected source entry and reinspect after edits. Apply the accepted result before authoring, using the current fingerprint for a differing restore.
 
 ### Choose automatic startup synchronization separately
 
@@ -109,16 +109,16 @@ Once the maintenance choice, source and initial collisions are settled and accep
 | Finding | Action | Reason |
 | --- | --- | --- |
 | Context is present | Preserve it and continue. | This prerequisite is already met. |
-| Context is incomplete | Read [Complete project context](references/confirm-project-context.md) to link verified existing documents or ask about a missing decision before authoring. | Full setup needs that project context before it can freeze the request. |
+| Context is incomplete | Read [Complete project context](references/confirm-project-context.md) to link verified existing documents or ask about a missing decision before authoring. | Writers need that project context before authoring. |
 | A required resource is unavailable, a material choice is unresolved, or a required write is declined or fails | Report the gap and leave dependent full setup incomplete. | The prerequisite has not been met. |
 
 Reinspect after application and continue this same invocation once `matt.present` is true. Other findings keep their own readiness requirements. Restoration, local synchronization and Rule-index-only operations do not enter this prerequisite.
 
 ### Prepare the final inputs for the full run
 
-Reconcile configuration under the schema identified in Ownership and preserve unrelated work. Edit the selected canonical inputs and apply accepted repository-source changes before `start`. Carry accepted initial imports and preparatory source changes, with their provenance, into final publication. On an unborn branch this includes the full accepted import, not only the later generated delta.
+Reconcile configuration under the schema identified in Ownership and preserve unrelated work. Edit the selected canonical inputs and apply accepted repository-source changes before authoring. Carry accepted initial imports and preparatory source changes, with their provenance, into final publication. On an unborn branch this includes the full accepted import, not only the later generated delta.
 
-The project configuration source above is separate from the SmartKit implementation source. Preflight migrations come from the loaded plugin; step 4 confirms the SmartKit source selected for the session. Continue when project state, source choice, input decisions, migration requirements and prerequisite gaps are accounted for.
+The project configuration source above is separate from the SmartKit implementation source. For a project with a successful baseline, the loaded plugin supplies the migration guides, blueprints and execution code. Initial setup selects its source in step 4. Continue when project state, source choice, input decisions, migration requirements and prerequisite gaps are accounted for.
 
 ## 3. Discover and reconcile every project custom Agent
 
@@ -149,18 +149,25 @@ In repository mode, the guarded import first saves accepted source and configura
 
 Once a native source is registered, its contents, including pending project edits, are authoritative. For authorized changes to a managed Agent, edit the owning native source or structured declaration. Establish ownership of both the prompt and settings before converting a structured declaration. Full setup renders the managed adapter under existing digest protection.
 
-Use [Confirm custom Agent sources](references/confirm-custom-agent-changes.md) if a source conflict or relocation needs a user decision. Preserve conflicting inputs while resolving them. Continue to freezing when every custom Agent is accounted for and the reported source and ownership issues are resolved.
+Use [Confirm custom Agent sources](references/confirm-custom-agent-changes.md) if a source conflict or relocation needs a user decision. Preserve conflicting inputs while resolving them. Continue to step 4 when every custom Agent is accounted for and the reported source and ownership issues are resolved.
 
-## 4. Prepare CodeGraph and start one frozen session
+## 4. Prepare CodeGraph and select the configuration workflow
 
-After target, active harness and input decisions are settled, establish the protocol's CodeGraph effect authority. Use [Confirm setup effects](references/confirm-setup-effects.md) if authority is still missing. Prepare the runtime before freezing:
+After target, active harness and input decisions are settled, establish authority to install CodeGraph if missing, prepare its local index and start its service. Use [Confirm setup effects](references/confirm-setup-effects.md) if authority is still missing. Prepare and verify the runtime:
 
 ```text
 python "<skill-root>/scripts/workflow.py" setup-codegraph --target "<target-root>" --harness "<active-harness>" --approved
+```
+
+Require exit 0, `phase: setup-codegraph` and `ready: true`. If the project has an ownership record and a successful `setupVersion` with applicable migrations, follow [Upgrade in place](references/migrations.md#upgrade-in-place). After local verification, continue at step 8.
+
+For first setup or a missing successful baseline, start an initialization session and continue through steps 5–7:
+
+```text
 python "<skill-root>/scripts/workflow.py" start --target "<target-root>"
 ```
 
-Run `start` only after preparation returns exit 0, `phase: setup-codegraph` and `ready: true`. Retain the session, request and source/version/migration provenance returned by `start`. Read selected migration guides from that source; verify the complete blueprint request against accepted project and Agent decisions. A newly required input correction follows the protocol's cancel-and-restart rule.
+Retain the session, request and source/version/migration provenance returned by `start`. Read selected migration guides from that source; verify the complete blueprint request against accepted project and Agent decisions. A newly required input correction follows the protocol's cancel-and-restart rule.
 
 Continue only with verified runtime readiness, a valid full request and source-specific prerequisites settled.
 
