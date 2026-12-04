@@ -289,9 +289,15 @@ class PluginManifestTest(unittest.TestCase):
         root = REPO_ROOT / 'docs/zh-CN/skills/review-for-humans'
         paths = [root / 'references/report-format.md', *sorted((root / 'examples').rglob('*.md'))]
         for path in paths:
-            for number, message in check_chinese_markdown(path.read_text(encoding='utf-8'), action_menu=True):
+            report = path.read_text(encoding='utf-8')
+            for number, message in check_chinese_markdown(report, action_menu=True):
                 with self.subTest(path=path.relative_to(REPO_ROOT).as_posix(), line=number):
                     self.fail(message)
+            for line in without_fenced_code(report).splitlines():
+                if line.startswith(('> ❌ ⚖️ ', '> ❌ 🎨 ')):
+                    self.assertRegex(line, r'^> ❌ (?:⚖️|🎨) \*\*[^*]+\*\* · \*\*P[0-3]\*\*：\S', path)
+                elif line.startswith(('> ⚠️ ⚖️ ', '> ⚠️ 🎨 ', '> 🎨 ')):
+                    self.assertRegex(line, r'^> (?:⚠️ ⚖️|⚠️ 🎨|🎨) \*\*[^*]+\*\*：\S', path)
 
     def test_installed_report_format_exposes_fixed_chinese_labels(self):
         references = REPO_ROOT / 'skills/review-for-humans/references'
@@ -311,6 +317,7 @@ class PluginManifestTest(unittest.TestCase):
                 path = REPO_ROOT / prefix / 'review-for-humans/references/report-format.md'
                 text = path.read_text(encoding='utf-8')
                 template = '\n'.join(fenced_code_blocks(text))
+                self.assertIn('**<VERDICT>** · **P2**<TITLE_SEPARATOR><FINDING_TITLE>', template)
                 headings = re.findall(
                     r'^\*\*(M\d+)\*\* · <([A-Z]+)_LABEL><SEPARATOR><[A-Z_]+>$',
                     template, re.MULTILINE,
