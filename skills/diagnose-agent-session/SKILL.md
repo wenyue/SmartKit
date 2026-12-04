@@ -16,7 +16,9 @@ Resolve the client and session together. Supported clients are `codex`, `cursor`
 
 ### Choose the scope the question needs
 
-Choose `turn`, `session` or `both`. Use `both` when the question spans turn and session, their comparison can resolve material causal uncertainty, or the request gives no basis for a narrower choice.
+Use `both` by default to collect turn evidence and query Tokscale once for the whole session's usage and estimated cost. Use `session` for whole-session figures alone and `turn` for turn evidence alone. Return the report in §5.
+
+If the user excludes Tokscale, use `turn` only when turn evidence is within scope. For a session-only request that excludes Tokscale, skip acquisition and report the whole-session figures as unavailable.
 
 Use the source for the requested client and scope. For Codex, `turn` begins at the latest user message in the local rollout and ends at the last event captured. A request typed into the session being diagnosed can itself become that latest message. Check the boundary before attributing figures to the work the user asked about.
 
@@ -31,25 +33,9 @@ For Cursor, GitHub Copilot CLI and Qoder, `turn` reads the completed-turn counte
 
 For each client, whole-session Tokscale rows can supply separately attributed usage and estimated cost. Use local turn figures only when the source identifies the session and turn. Whole-session totals cannot replace missing turn counters.
 
-Stop before acquisition for a missing, partial or unsupported identity, an invalid session ID, or a request for an earlier turn. State the exact prerequisite. A separately authorized whole-session request can still supply session context.
+Stop before acquisition for a missing, partial or unsupported identity, an invalid session ID, or a request for an earlier turn. State the exact prerequisite. A request that also covers the whole session can still return session context for a valid identity.
 
-## 2. Establish authority for this acquisition
-
-Every Codex scope reads the exact local session log. Confirm that this read is authorized. For the other clients, turn evidence comes from the saved counters. Only `session` and `both` invoke the installed Tokscale provider for whole-session usage, model activity and estimated cost.
-
-Confirm authority for each whole-session provider attempt. The provider may:
-
-- Scan the selected client's records in the requested date window, or its available local history when reliable bounds are unavailable, to select the exact session and read existing Tokscale identity state.
-- Access the pricing or provider endpoints used by the installed build.
-- Read or write only the Tokscale-owned config and cache directories that build resolves on this host.
-
-If only a Codex local-log read is authorized and the current turn matters, acquire `turn` before asking for provider permission so a reply cannot displace that turn. If the user later authorizes session evidence for the same pair, make a separate `session` acquisition. Retain both cutoffs since the later total can include intervening activity.
-
-A previous manual diagnosis grant is not continuing authority. The wrapper performs no login, sync, credential change, installation, telemetry configuration or remediation. Missing authentication or prior telemetry is a separate prerequisite; obtain separate authorization before an affected manual rerun or any work to supply it.
-
-Cursor may depend on an existing valid Tokscale Cursor identity and a previously completed, separately authorized sync. Copilot CLI may depend on OTEL file export configured before the activity; telemetry that was never recorded cannot be reconstructed. These are possible source prerequisites, not diagnoses to infer from an empty result. A missing matching row alone establishes neither a missing sync nor missing OTEL history.
-
-## 3. Acquire once and keep source boundaries distinct
+## 2. Acquire once and keep source boundaries distinct
 
 Resolve the directory of the loaded `SKILL.md` as `<skill-root>`. The CLI can be inspected without acquiring session evidence:
 
@@ -57,7 +43,7 @@ Resolve the directory of the loaded `SKILL.md` as `<skill-root>`. The CLI can be
 python "<skill-root>/scripts/timing.py" diagnose --help
 ```
 
-Generate 32 fresh random bytes for each authorized attempt and encode them as exactly 64 lowercase hexadecimal characters. Pass this acquisition ID to the owned wrapper once, with the selected scope and identity:
+Generate 32 fresh random bytes for the acquisition and encode them as exactly 64 lowercase hexadecimal characters. Pass this acquisition ID to the owned wrapper once, with the selected scope and identity:
 
 ```text
 python "<skill-root>/scripts/timing.py" diagnose --scope both --client "<client>" --session-id "<id>" --acquisition-id "<64-lowercase-hex>"
@@ -71,11 +57,13 @@ The profile reads the log into memory and records its cutoff before analyzing th
 
 ### Tokscale observations
 
+Cursor data may require a valid Tokscale Cursor identity and a previously completed sync. Copilot CLI data may require OpenTelemetry file export configured before the activity. An empty result alone cannot identify which prerequisite was missing.
+
 Use the executable identity, acquisition times, effects and schema status that the wrapper reports for this attempt. Accept grouped client/session/model rows for the exact pair. For Codex, match the requested ID or a complete rollout filename stem, either `rollout-{session-id}` or `rollout-YYYY-MM-DDTHH-MM-SS-{session-id}`. Multiple models may share one ID form. If distinct ID forms match the same request, attribution fails as ambiguous. An incompatible schema is a provider failure, not a reason to guess a version. Provider stdout and stderr remain withheld.
 
 The Codex and Tokscale acquisitions do not form an atomic snapshot. Keep their immutable observations, intervals, effects and failures distinct even when the wrapper presents them in one report. If a source is unavailable or fails, retain supported partial evidence instead of trying another telemetry command. If the wrapper itself cannot run, report that failed step and the exact missing capability; do not invent an equivalent acquisition route.
 
-## 4. Determine what the evidence can answer
+## 3. Determine what the evidence can answer
 
 When the wrapper returns capability states, preserve each reported state and its source-specific reason. When it returns a compact table from a saved turn, use the counters, cutoffs and gaps shown there.
 
@@ -83,7 +71,7 @@ When the wrapper returns capability states, preserve each reported state and its
 | --- | --- |
 | `available` | The named source and schema supply usable evidence. |
 | `unavailable` | This attempt has no supported source or compatible evidence. |
-| `failed` | Authorized acquisition or validation was attempted and failed. |
+| `failed` | The acquisition or validation attempt failed. |
 
 Analyze the evidence that bears on the question. Keep each observation tied to its turn or session. A saved tool-call count can answer how many calls completed. Diagnosing retries or waits requires evidence of the individual events.
 
@@ -117,7 +105,7 @@ Name a model only when evidence identifies it for the reported scope. A client n
 
 Multiply each non-overlapping token bucket by its matching rate and divide by the rate's token unit. When reasoning is billed at the output rate, price visible output plus reasoning once. Apply any distinct cache-write rate to writes. Carry partial coverage into the quote. If a nonzero bucket lacks a matching rate or a mixed tariff lacks a token breakdown, mark that price unavailable and retain the specific gap. A quote never changes the provider result or establishes an actual charge.
 
-## 5. Reach one conclusion within the evidence boundary
+## 4. Reach one conclusion within the evidence boundary
 
 Choose exactly one conclusion at the narrowest scope supported by the evidence:
 
@@ -129,9 +117,9 @@ Choose exactly one conclusion at the narrowest scope supported by the evidence:
 
 Whole-session usage alone cannot establish behavior health. Missing behavior evidence cannot support a healthy-behavior conclusion. Likewise, an acquisition timeout is evidence about acquisition until task-relevant observations support a claim about the session itself.
 
-## 6. Give the conclusion, its basis and the figures
+## 5. Give the conclusion, its basis and the figures
 
-Lead with one plain-language conclusion from §5, scoped to the question. Follow with two or three short sentences explaining which observations support it, what they suggest about the work and which material gap limits the finding. For example, a failed session-ID match can leave the price unknown while readable records still establish partial token counts. Describe the matching failure actually observed. A missing row alone cannot locate the defect.
+Lead with one plain-language conclusion from §4. By default, judge whether token use and estimated cost were proportionate to the work performed. Follow an explicitly narrower question when given. In two or three short sentences, relate the work to observed usage drivers, such as cache reads or repeated tool calls, and distinguish measured facts from inferred causes. Valid totals establish how much was used. If the task or execution evidence is insufficient to judge proportionality, report that judgment as inconclusive and name the missing evidence. For example, a failed session-ID match can leave the price unknown while readable records still establish partial token counts. Describe the matching failure actually observed. A missing row alone cannot locate the defect.
 
 Close with one compact table comparing the final turn and whole session. Use plain labels in the user's language and omit emoji throughout the report, including the conclusion and explanation. Keep model evidence for pricing and show model names only when the user asks about them.
 
