@@ -22,7 +22,7 @@ from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'runtime'))
-from local_web import service as web, artifacts, storage, http_server
+from local_web import service as web, artifacts, storage, http_server, config
 from local_web.installation import INSTALL_RECORD
 from local_web.apps import status as apps
 from local_web.apps import diff
@@ -57,6 +57,18 @@ class WebServiceTests(unittest.TestCase):
         with response:
             return response.status, response.headers, response.read()
 
+    def test_browser_default_http_port_uses_the_same_loopback_authority(self):
+        handler = object.__new__(http_server.WebHandler)
+        handler.server = SimpleNamespace(server_port=80)
+        self.assertEqual(handler.origin, 'http://127.0.0.1')
+        for authority in ('127.0.0.1', '127.0.0.1:80'):
+            handler.headers = {'Host': authority, 'Origin': 'http://127.0.0.1'}
+            self.assertTrue(handler.allowed_host())
+        handler.headers['Origin'] = 'http://127.0.0.1:81'
+        self.assertFalse(handler.allowed_host())
+        handler.headers = {'Host': 'localhost', 'Origin': 'http://127.0.0.1'}
+        self.assertFalse(handler.allowed_host())
+
     def set_plugin_version(self, version):
         web.PLUGIN_MANIFEST.write_text(json.dumps({'version': version}), encoding='utf-8')
 
@@ -68,7 +80,7 @@ class WebServiceTests(unittest.TestCase):
         storage.prepare_state()
         storage.prepare_cache()
         storage.write_json(storage.state_dir() / 'service.json', {
-            'schema': web.SERVICE_SCHEMA, 'port': web.PORT, 'key': 'a' * 64,
+            'schema': web.SERVICE_SCHEMA, 'port': config.load().port, 'key': 'a' * 64,
             'mode': 'applications', 'pid': 0,
         })
         original = self.entry.read_text(encoding='utf-8')
@@ -100,7 +112,7 @@ class WebServiceTests(unittest.TestCase):
                 if process.poll() is not None:
                     self.fail(process.stderr.read().decode())
                 try:
-                    code, _, _ = self.request(web.ORIGIN + '/api/service/health', {'Authorization': 'Bearer ' + 'a' * 64})
+                    code, _, _ = self.request(config.load().origin + '/api/service/health', {'Authorization': 'Bearer ' + 'a' * 64})
                     if code == 200:
                         return process
                 except OSError:
@@ -181,7 +193,7 @@ class WebServiceTests(unittest.TestCase):
         with patch.object(web.subprocess, 'Popen', side_effect=OSError('launch denied')):
             with self.assertRaisesRegex(OSError, 'launch denied'):
                 web.ensure_service(session_start=True)
-        self.assertTrue(web.port_available())
+        self.assertTrue(web.port_available(config.load().port))
 
         after = web.ensure_service(session_start=True)
         self.assertEqual(after['apps'], before['apps'])
@@ -333,7 +345,7 @@ class WebServiceTests(unittest.TestCase):
         with patch.object(web.subprocess, 'Popen', side_effect=OSError('launch denied')):
             with self.assertRaisesRegex(OSError, 'launch denied'):
                 web.ensure_service()
-        self.assertTrue(web.port_available())
+        self.assertTrue(web.port_available(config.load().port))
 
     def test_replacement_with_wrong_startup_version_never_becomes_ready(self):
         for reported in ('1.2.20', 'invalid'):
@@ -349,7 +361,7 @@ class WebServiceTests(unittest.TestCase):
                     with patch.object(web, 'START_TIMEOUT', 0.6):
                         with self.assertRaises((TimeoutError, ValueError)):
                             web.ensure_service()
-                    self.assertTrue(web.port_available())
+                    self.assertTrue(web.port_available(config.load().port))
                 finally:
                     self.entry.write_text(original, encoding='utf-8')
                     web.stop_service()
@@ -620,26 +632,30 @@ class WebServiceTests(unittest.TestCase):
 
     def test_fixed_port_conflict_preserves_state_and_unknown_process(self):
         web.ensure_service()
-        web.stop_service()
         state_file = storage.state_dir() / 'service.json'
         original = state_file.read_bytes()
+        web.stop_service()
+        # A crashed or older host may have left its last state on disk.
+        state_file.write_bytes(original)
         with socket.socket() as other:
             if os.name != 'nt':
                 other.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            other.bind((web.HOST, web.PORT))
+            other.bind((web.HOST, config.load().port))
             other.listen()
             with self.assertRaisesRegex(OSError, 'unverified'):
                 web.ensure_service()
             with self.assertRaisesRegex(OSError, 'unverified'):
                 web.stop_service()
-            self.assertEqual(other.getsockname()[1], web.PORT)
+            self.assertEqual(other.getsockname()[1], config.load().port)
             self.assertEqual(state_file.read_bytes(), original)
 
     def test_invalid_state_is_preserved_instead_of_replaced(self):
         web.ensure_service()
-        web.stop_service()
         state_file = storage.state_dir() / 'service.json'
         original = state_file.read_bytes()
+        web.stop_service()
+        # A crashed or older host may have left its last state on disk.
+        state_file.write_bytes(original)
         state_file.write_bytes(b'{invalid state')
         try:
             with self.assertRaises(ValueError):

@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Dict, List, Mapping, NamedTuple, Optional, Sequence
 from urllib.parse import quote, urlsplit, urlunsplit
 
-from .. import artifacts
+from .. import artifacts, config
 from ..storage import prepare_state, redirected
 from .presentation import icon, page
 from .comparisons import (Comparison, Target, git, github_pr_repository, github_pr_url, inspect_worktrees,
@@ -30,8 +30,8 @@ class DiffPage(NamedTuple):
     redirect: Optional[str] = None
 
 
-def render_choices(target: Target, choices: Sequence[Target], *, html_only: bool = False) -> bytes:
-    entries = ''.join('<li><a href="' + html.escape(choice.url(html_only=html_only), quote=True)
+def render_choices(target: Target, choices: Sequence[Target], *, html_only: bool = False, origin: Optional[str] = None) -> bytes:
+    entries = ''.join('<li><a href="' + html.escape(choice.url(html_only=html_only, origin=origin), quote=True)
                       + '">' + html.escape(str(choice.repo)) + '</a><p>'
                       + html.escape(target_description(choice)) + '</p></li>' for choice in choices)
     github = ('<li><a href="' + html.escape(target.github, quote=True) + '">查看 GitHub PR diff</a></li>') if target.github else ''
@@ -42,17 +42,17 @@ def render_choices(target: Target, choices: Sequence[Target], *, html_only: bool
 
 
 def render_page(target: Target, *, html_only: bool = False, automatic: bool = True,
-                redirect_published: bool = False) -> DiffPage:
+                redirect_published: bool = False, origin: Optional[str] = None) -> DiffPage:
     try:
         if (target.head and target.view == "auto") or target.base.startswith("commit:"):
             resolution = resolve_targets(target)
             if not resolution.targets:
                 return unavailable_page(target.fields(), resolution.message, redirect_published=redirect_published)
             if len(resolution.targets) > 1:
-                return DiffPage(render_choices(target, resolution.targets, html_only=html_only))
+                return DiffPage(render_choices(target, resolution.targets, html_only=html_only, origin=origin))
             target = resolution.targets[0]
         comparison = read_comparison(target)
-        content = render_diff(comparison) if html_only else render_open_page(target, automatic=automatic)
+        content = render_diff(comparison) if html_only else render_open_page(target, automatic=automatic, origin=origin)
     except (OSError, ValueError) as error:
         if not target.github:
             raise
@@ -159,6 +159,7 @@ def links(batch: object) -> List[Dict[str, str]]:
     if view not in ("auto", "snapshot", "worktree") or ("view" in batch and pr is None):
         raise ValueError("batch view is auto, snapshot, or worktree and requires PR context")
     results = []  # type: List[Dict[str, str]]
+    settings = config.load()
     identities = set()
     for entry in entries:
         if (not isinstance(entry, dict) or not {"id", "path"} <= set(entry)
@@ -192,11 +193,12 @@ def links(batch: object) -> List[Dict[str, str]]:
             if target.view == "worktree" and matches_published_comparison(target):
                 target = replace(target, published=True)
         label = re.sub(r"([\\`*\[\]])", r"\\\1", html.escape(title, quote=False)).replace("_", "&#95;")
-        result = {"id": identity, "title": title, "url": target.url(),
-                  "markdown": "[" + label + "](" + target.url() + ")"}
+        url = target.url(origin=settings.origin)
+        result = {"id": identity, "title": title, "url": url,
+                  "markdown": "[" + label + "](" + url + ")"}
         results.append(result)
     from ..service import ensure_service
-    ensure_service()
+    ensure_service(port=settings.port)
     return results
 
 
@@ -246,7 +248,7 @@ def target_description(target: Target) -> str:
     return description
 
 
-def render_open_page(target: Target, *, automatic: bool = True) -> bytes:
+def render_open_page(target: Target, *, automatic: bool = True, origin: Optional[str] = None) -> bytes:
     github = ('<a class="github-link" href="' + html.escape(target.github, quote=True) + '">'
               + icon("external") + '查看 GitHub PR diff</a>') if target.github else ""
     query = json.dumps(target.query()).replace("<", "\\u003c")
@@ -260,7 +262,7 @@ def render_open_page(target: Target, *, automatic: bool = True) -> bytes:
             + html.escape(target.path) + '</p><p class="project-name">' + html.escape(target.repo.name)
             + '</p></div></div><p>' + html.escape(target_description(target)) + '</p><div class="actions"><button id="open" class="button primary" type="button">'
             '<span class="spinner" aria-hidden="true" hidden></span><span id="open-label">打开 VS Code</span></button>'
-            '<a class="button" href="' + html.escape(target.url(html_only=True), quote=True) + '">'
+            '<a class="button" href="' + html.escape(target.url(html_only=True, origin=origin), quote=True) + '">'
             + icon("browser") + '在网页中查看</a></div>' + github
             + '<footer class="closing-note">' + icon("info") + '<div><p>请求发出后将尝试自动关闭本页。</p>'
             '<p>若页面未关闭，可使用上方网页入口查看。</p></div></footer></div>'
@@ -424,21 +426,23 @@ def _editor_environment() -> Dict[str, str]:
     return environment
 
 
-def open_editor(target: Target) -> Dict[str, str]:
+def open_editor(target: Target, *, origin: Optional[str] = None) -> Dict[str, str]:
     """Send a VS Code CLI request or return a web destination."""
     if (target.head and target.view == "auto") or target.base.startswith("commit:"):
         resolution = resolve_targets(target)
         if not resolution.targets:
-            return {"viewer": "web", "url": target.url(), "message": resolution.message}
+            return {"viewer": "web", "url": target.url(origin=origin), "message": resolution.message}
         if len(resolution.targets) > 1:
-            return {"viewer": "web", "url": target.url(), "message": "请选择要查看的工作区。"}
+            return {"viewer": "web", "url": target.url(origin=origin), "message": "请选择要查看的工作区。"}
         target = resolution.targets[0]
-    fallback = target.url(html_only=True) if target.view == "snapshot" else target.github or target.url(html_only=True)
+    fallback = target.url(html_only=True, origin=origin)
+    if target.github and target.view != "snapshot":
+        fallback = target.github
     try:
         comparison = read_comparison(target)
     except (OSError, ValueError) as error:
         if target.github:
-            return {"viewer": "web", "url": target.url(), "message": "本地比较不可用：" + str(error)}
+            return {"viewer": "web", "url": target.url(origin=origin), "message": "本地比较不可用：" + str(error)}
         raise
     launcher = find_vscode()
     if launcher is None:

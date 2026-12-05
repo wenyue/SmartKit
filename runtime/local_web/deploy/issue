@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+cd /opt/smartkit-shared-diff/runtime
+export SMARTKIT_DIFF_SHARES=/var/lib/smartkit-shared-diff
+exec /usr/bin/python3 -B -m local_web.shared_diff "$@"

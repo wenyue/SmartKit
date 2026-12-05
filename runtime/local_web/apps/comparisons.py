@@ -10,7 +10,7 @@ import subprocess
 from typing import Dict, List, Literal, Mapping, Optional, Sequence, Tuple
 from urllib.parse import parse_qs, urlencode, urlsplit
 
-from .. import ORIGIN
+from .. import config
 from ..storage import redirected
 
 
@@ -53,8 +53,8 @@ class Target:
     def query(self) -> str:
         return urlencode(self.fields())
 
-    def url(self, *, html_only: bool = False) -> str:
-        return ORIGIN + ("/diff/html?" if html_only else "/diff?") + self.query()
+    def url(self, *, html_only: bool = False, origin: Optional[str] = None) -> str:
+        return (config.load().origin if origin is None else origin) + ("/diff/html?" if html_only else "/diff?") + self.query()
 
 
 @dataclass(frozen=True)
