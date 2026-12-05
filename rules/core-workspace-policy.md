@@ -18,7 +18,7 @@ A later Agent may continue making Checkpoint Commits only if the accepted workfl
 
 Changing remote Git state requires an explicit user request for the remote outcome. Read-only remote queries follow ordinary tool and network permissions.
 
-When the user asks to revise a specific open PR, push the verified task changes to that PR's existing head branch without asking again, unless the user requests local-only work or asks not to push. This authorization covers only the commits needed to deliver those changes and a push without force. Every commit introduced to the PR head by the push must be part of the verified task changes, whether newly created or already present locally. A branch having an open PR does not by itself authorize a push.
+When the user asks to revise a specific open PR, make only the necessary task commits and push to its existing head branch without force or reconfirmation, unless they request local-only work or no push. The push may introduce only verified task commits. An open PR alone does not authorize a push.
 
 ## Hand off the source worktree
 
