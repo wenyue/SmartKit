@@ -44,10 +44,6 @@ Give each SmartKit Skill in the first two groups its own section, following over
 
 Place internal workings, architecture, Rule delivery, discovery and precedence, implementation details, and maintainer or configuration reference material outside these READMEs.
 
-### Synchronize first-party mirrors
-
-After changing a repository-maintained first-party English Rule or Skill, whether public or project-local, synchronize its Simplified-Chinese documentation mirror with `smartkit:translate-agent-artifacts`.
-
 ## Verify the actual change
 
 Run required owner checks in non-fixing mode for the changed surfaces and affected integrations. Review generated diffs and run `git diff <comparison-point> --check`. Required checks must pass before reporting completion or success.

@@ -1,13 +1,15 @@
 ---
 name: write-shared-rules-and-skills
-description: Author or revise one portable cross-project SmartKit Rule or Skill.
+description: Author or revise one portable SmartKit Rule or Skill, or synchronize Simplified-Chinese mirrors of this repository's final first-party Rules and Skills.
 ---
 
 # Write Shared Rules and Skills
 
-Qualify one artifact for use across its supported projects, delegate writing and review to `smartkit:write-rules-and-skills`, and verify that the returned evidence closes its portability obligations.
+For mirror-only requests, follow the route below. For any request to author or revise a shared Rule or Skill, including wording, layout or metadata, use sections 1–3 to qualify one portable artifact, delegate writing and review to `smartkit:write-rules-and-skills`, and verify the returned portability evidence.
 
-The central judgment is which meaning belongs to the shared artifact and which facts belong to a target project. The public workflow owns authoring and review mechanics.
+## Synchronize mirrors of final English sources
+
+For mirror-only maintenance of this repository's final first-party Rules and Skills, including project-local artifacts and their scoped Markdown, establish the authorized source-to-mirror mappings and operations for the requested scope. Pass them to the mirror-only route of `smartkit:write-rules-and-skills`, including a batch or migration when requested. Return its changed paths, checks and unresolved dependencies. This branch ends with the public result. Sections 1–3 apply to English authoring and revision.
 
 ## 1. Establish what can travel
 
@@ -62,7 +64,7 @@ Specify what evidence must establish while leaving commands, Reviewer identities
 
 ### Separate target access from Candidate writes
 
-Supply accepted permissions and effects for the public Author brief and separate freeze. Candidate writes cover exact resources only; include both endpoints of requested moves. This Skill qualifies input, while the public workflow freezes authority.
+Supply accepted permissions and effects for the public Author brief and separate freeze. Candidate writes cover exact resources only, including both endpoints of every requested move. Supply the English paths and mapped mirror operations under the public writer's bilingual default, together with any authorized exception. This Skill qualifies input, while the public workflow freezes authority.
 
 Authorize each representative-target read or execution effect separately and exactly. Keep those effects disjoint from Candidate resources: neither target authority nor Candidate authority grants the other. Resolve runtime bounds through the public workflow instead of inventing private grant classes or an execution protocol.
 

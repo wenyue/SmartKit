@@ -50,7 +50,7 @@ Run `python "<skill-root>/scripts/workflow.py" <next_command> --target "<target-
 
 | Route | Handoff from preparation to authoring and finish |
 | --- | --- |
-| Upgrade | Retain the preview's `fingerprint`, `authoring_root`, `generation_requests`, `outputs` and `retired_outputs`. Settle owner corrections before the final preview. The default retains current entries and recorded supporting outputs. For a different selection, pass every final path with repeated `--output` at preview and finish. Writers edit the authorized files in place. Apply backed-up source edits to the target through maintenance before final checks. |
+| Upgrade | Retain the preview's `fingerprint`, `authoring_root`, `generation_requests`, `outputs` and `retired_outputs`. Settle owner corrections before the final preview. The default includes each current English entry, its required Simplified-Chinese mirror, and recorded supporting outputs belonging to the current blueprints. For a different selection, pass every final path with repeated `--output` at preview and finish. Writers edit the authorized files in place. Apply backed-up source edits to the target through maintenance before final checks. |
 | Initialization | Retain the selected source, request, private session and generated directory. The session protocol owns preparation of writer inputs, registration of accepted outputs and terminal finish or cancellation. |
 
 Use [Generated Authoring](references/generated-authoring.md) for both routes. Proceed when every requested blueprint has a final writer handoff and Setup has verified the complete resulting set in its project context.

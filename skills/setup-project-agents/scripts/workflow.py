@@ -741,7 +741,7 @@ def build_parser() -> argparse.ArgumentParser:
     upgrade = phases.add_parser('upgrade', help='Preview or finish an in-place migration using the installed SmartKit release', allow_abbrev=False)
     upgrade.add_argument('--target', type=Path, required=True)
     upgrade.add_argument('--output', action='append', default=[], metavar='PATH',
-                         help='Repeat to declare the complete set of target-relative blueprint outputs')
+                         help='Repeat for every blueprint entry, its .zh-CN.md mirror, and any Skill resources')
     upgrade.add_argument('--finish', metavar='FINGERPRINT',
                          help='Verify the authored files against the preview and record the installed version')
     start = phases.add_parser('start', help='Start initial setup, or preview a required in-place upgrade', allow_abbrev=False)
@@ -758,7 +758,7 @@ def build_parser() -> argparse.ArgumentParser:
             'paths resolve from bundle; request.source retains pinned-source provenance. '
             'A Skill blueprint includes its complete source directory; a Rule includes only its entry. '
             'Resource contents are opaque to Setup; the writer owns their interpretation and checks. '
-            'Copies include recorded outputs and all files in current/previous Skill directories; '
+            'Copies include recorded outputs, current/previous Rule mirrors and all files in current/previous Skill directories; '
             'enumeration/read failures refuse preparation. Exit 0: complete bundle. Exit 2: refusal/failure. '
             'Requires an unregistered session; leaves target, request and registration unchanged.'
         ),
@@ -774,7 +774,8 @@ def build_parser() -> argparse.ArgumentParser:
     register.add_argument('--session', type=Path, required=True)
     register.add_argument('--request-id', required=True)
     register.add_argument('--output', action='append', required=True,
-                          help='Repeat for supporting files; absolute beneath GENERATED or target-relative beneath .agents/')
+                          help='Supply the requested target, mirror and any Skill resources. '
+                               'Use absolute paths beneath GENERATED or target-relative paths beneath .agents/.')
     finish = phases.add_parser('finish', allow_abbrev=False)
     finish.add_argument('--session', type=Path, required=True)
     cancel = phases.add_parser('cancel', allow_abbrev=False)

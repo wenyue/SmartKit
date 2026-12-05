@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from .catalog import safe_field_key, safe_relative
 from .models import ContractError
-from .paths import ProjectError, confined_target, is_link_like as _is_link_like
+from .paths import ProjectError, confined_target, is_contract_output, is_link_like as _is_link_like
 from .sources import ExternalContractError, LICENSE_MARKERS, validate_ref, validate_source_identity
 
 
@@ -239,16 +239,9 @@ def _parse_contract(raw: object) -> GeneratedContract:
         outputs = tuple(safe_relative(item, 'contract output') for item in raw['outputs'])
     except ContractError as error:
         raise OwnershipError(str(error)) from error
-    is_rule = target.parts[:2] == ('.agents', 'rules') and len(target.parts) == 3
-    is_skill = (
-        target.parts[:2] == ('.agents', 'skills')
-        and len(target.parts) == 4 and target.name == 'SKILL.md'
-    )
     if (
-        not (is_rule or is_skill)
-        or target not in outputs or len(outputs) != len(set(outputs))
-        or (is_rule and outputs != (target,))
-        or (is_skill and any(target.parent not in output.parents for output in outputs))
+        target not in outputs or len(outputs) != len(set(outputs))
+        or any(not is_contract_output(target, output) for output in outputs)
     ):
         raise OwnershipError('SmartKit contract outputs are outside their declared source')
     return GeneratedContract(raw['id'], source, target, raw['fingerprint'], outputs)

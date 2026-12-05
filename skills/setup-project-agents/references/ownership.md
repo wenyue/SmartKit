@@ -36,15 +36,17 @@ Project custom Agents discovered in native host directories must be reconciled d
 
 ## Preserve the policy's loading meaning
 
-Every direct `.agents/rules/*.md` file is an unconditional required Rule. Numeric filename prefixes carry no category or precedence. The owned section in the selected Rule entry lists all discovered paths in one required list.
+Each canonical English Markdown file directly under `.agents/rules/` is an unconditional required Rule. The owned section in the selected Rule entry lists these paths in one required list. A sibling `<stem>.zh-CN.md` is documentation and stays out of that list. Numeric filename prefixes carry no category or precedence.
 
-Conditional policy belongs in a native `.agents/skills/rule-<domain>/SKILL.md`. Its frontmatter name matches its folder, and its nonempty model-facing description supports discovery. Ordinary project Skills keep their existing discovery behavior. Harness-native plugin Rules retain their own loading policy.
+Conditional policy belongs in a native `.agents/skills/rule-<domain>/SKILL.md`. Its frontmatter name matches its folder, and its nonempty model-facing description supports discovery. Skill discovery uses the English `SKILL.md` entry. Its `SKILL.zh-CN.md` sibling is documentation. Ordinary project Skills keep their existing discovery behavior. Harness-native plugin Rules retain their own loading policy.
 
 Changes to when a Rule loads require separate authorization. Fenced examples are not operative index rows.
 
 ## Distinguish reauthoring from recorded retirement
 
 For each generated Rule or Skill, `.agents/smartkit.lock.json` records its blueprint fingerprint and exact output paths, including supporting files. It stores no persistent digests of their contents. Every full session requests the complete current blueprint set; use existing content and current project evidence to preserve qualified intent during assessment and any necessary revision. An unchanged complete handoff preserves exact bytes.
+
+New full-setup handoffs record the English entry and its exact Chinese sibling together, including the sibling of a Rule as a supporting output. Older ownership records containing only the English entry remain readable and retain their recorded scope. Independent files at proposed mirror destinations receive the same collision protection as other proposed outputs.
 
 A Skill blueprint's fingerprint covers its complete source directory; a Rule blueprint's covers its entry file. Private-session registration separately seals output bytes until finish. This temporary seal protects the accepted handoff during application without preventing project-owned edits between sessions.
 

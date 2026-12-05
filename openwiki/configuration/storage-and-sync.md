@@ -5,20 +5,22 @@ description: How SmartKit binds project storage, restores complete snapshots, de
 tags: [configuration, backup, synchronization, git, maintenance]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-12T04:28:05.666Z
+    at: 2026-12-04T15:31:21.906Z
 sources:
   - id: openwiki-source-9b7c101203d315daa391eb6b
     resource: repo://runtime/project_state/config_backup.py
   - id: openwiki-source-1650105e4952360eabb26d78
     resource: repo://skills/maintain-project-config/scripts/project_config/project_configuration.py
+  - id: openwiki-source-e399cf65b413a4a19864ad0a
+    resource: repo://skills/maintain-project-config/scripts/project_config/project_rules.py
   - id: openwiki-source-d66b47e6968c43da117b24ff
     resource: repo://skills/maintain-project-config/scripts/project_config/repository.py
-generated: { by: "smartkit", at: "2026-11-12T04:28:05.666Z" }
+generated: { by: "smartkit", at: "2026-12-04T15:31:21.906Z" }
 ---
 
 # Project configuration storage and synchronization
 
-The binding in `.agents/config.json` identifies which copies are canonical. The [maintenance reference](../../skills/maintain-project-config/references/maintenance.md) owns the commands and the lifecycle.
+The binding in `.agents/config.json` identifies which copies are canonical. The [maintenance Skill](../../skills/maintain-project-config/SKILL.md) owns the commands and the lifecycle.
 
 | Mode | Canonical files and Git behavior |
 | --- | --- |
@@ -26,7 +28,7 @@ The binding in `.agents/config.json` identifies which copies are canonical. The 
 | `local-only` | Files live in the business project. SmartKit maintains local Git exclusions for personal configuration. |
 | `repository` | Selected complete files live in a persistent checkout of a private GitHub repository, in `projects/<entry>/`. The target copies have local Git exclusions. |
 
-The exclusion manager uses the target's Git `info/exclude` and reports already tracked paths. Local exclusions affect only untracked files. The maintenance engine is also the owner of deliberate local rendering and Rule-index synchronization. Those routes use project declaration and ownership records. Backup restores the selected bytes and records agreement. [Maintenance CLI](../../skills/maintain-project-config/scripts/project_config/project_configuration_cli.py) · [Project setup](project-setup.md)
+The exclusion manager uses the target's Git `info/exclude` and reports already tracked paths. Local exclusions affect only untracked files. The maintenance engine is also the owner of deliberate local rendering and Rule-index synchronization. Those routes use project declaration and ownership records. Rule-index synchronization keeps `.zh-CN.md` documentation out of the managed required list, including previously indexed mirrors. Backup restores the selected bytes and records agreement; a recursive selection of a Rule or Skill directory includes its neighboring documentation. [Maintenance CLI](../../skills/maintain-project-config/scripts/project_config/project_configuration_cli.py) · [Project setup](project-setup.md)
 
 ## Snapshot and application
 

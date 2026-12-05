@@ -430,7 +430,8 @@ def adopt(target: Path, paths: Sequence[str], *,
 
 
 def save_generated(target: Path, outputs: Mapping[str, bytes], retired: Sequence[str], *,
-                   target_outputs: Mapping[str, bytes] | None = None) -> DesiredFile | None:
+                   target_outputs: Mapping[str, bytes] | None = None,
+                   protect_unselected: Sequence[PurePosixPath] = ()) -> DesiredFile | None:
     """Save accepted setup outputs before their guarded target transaction."""
     selected = binding(target)
     if selected is None or selected.mode != 'repository':
@@ -445,6 +446,7 @@ def save_generated(target: Path, outputs: Mapping[str, bytes], retired: Sequence
                     or any(PurePosixPath(directory) in PurePosixPath(path).parents
                            for directory in (*manifest['directories'], *backup.DEFAULT_DIRECTORIES))})
     newly_selected = {PurePosixPath('files') / value for value in updates.keys() - files.keys()}
+    protected = newly_selected.intersection(PurePosixPath('files') / path for path in protect_unselected)
     for value, content in updates.items():
         _source_path(value)
         files[value] = content
@@ -463,6 +465,8 @@ def save_generated(target: Path, outputs: Mapping[str, bytes], retired: Sequence
     plan = build_plan(entry, desired, delete_paths=deletes)
     # An unselected file can hold independent edits even when the declared backup is in sync.
     for change in plan.changes:
+        if change.path in protected and change.expected is not None:
+            raise ValueError(f'generated output collides with an unselected backup file: {change.path}')
         if change.path in newly_selected and change.kind is ChangeKind.UPDATE:
             raise ValueError(f'unselected backup file differs from the generated output: {change.path}')
     apply_plan(entry, plan, postcondition=lambda: backup.read_backup(entry))

@@ -7,7 +7,7 @@ Select the authoritative copy separately for every applicable SmartKit or projec
 | Artifact | Responsibility |
 | --- | --- |
 | [Self-Hosting Source Authority](self-hosting-authority.md) | Source selection. |
-| [Project Policy](project-policy.md) | Canonical ownership, contracts and exposure, translation, and verification. |
+| [Project Policy](project-policy.md) | Canonical ownership, contracts and exposure, and verification. |
 
 ## Prefer the corresponding checkout source
 

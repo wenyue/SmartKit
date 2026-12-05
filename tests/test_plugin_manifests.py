@@ -14,6 +14,9 @@ from urllib.parse import unquote
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+CHINESE_DOCS = REPO_ROOT / 'docs/zh-CN'
+ADJACENT_MIRROR_ROOTS = ('rules', 'skills', '.agents/rules', '.agents/skills')
+MIRROR_SUFFIX = '.zh-CN.md'
 CHECKER_SPEC = importlib.util.spec_from_file_location(
     'check_candidate', REPO_ROOT / 'skills/write-rules-and-skills/scripts/check_candidate.py'
 )
@@ -116,6 +119,15 @@ def inline_code_literals(text: str) -> Counter[str]:
     return Counter(literal.replace('\n', ' ') for literal in literals)
 
 
+def chinese_documentation_mirrors() -> Iterator[tuple[Path, Path]]:
+    for translation in CHINESE_DOCS.rglob('*.md'):
+        yield REPO_ROOT / translation.relative_to(CHINESE_DOCS), translation
+    for directory in ADJACENT_MIRROR_ROOTS:
+        for translation in (REPO_ROOT / directory).rglob('*' + MIRROR_SUFFIX):
+            source = translation.with_name(translation.name[:-len(MIRROR_SUFFIX)] + '.md')
+            yield source, translation
+
+
 def markdown_link_targets(
     text: str, document_path: Path, mirrors: Mapping[Path, Path]
 ) -> Counter[tuple[Path | str, str]]:
@@ -130,7 +142,12 @@ def markdown_link_targets(
                 targets[(target, '')] += 1
                 continue
             destination = (document_path.parent / unquote(path)).resolve()
-            destination = mirrors.get(destination, destination)
+            mirror = mirrors.get(destination)
+            fragment = unquote(target.partition('#')[2])
+            if mirror is not None and (
+                not fragment or fragment in CHECKER.heading_anchors(mirror.read_text(encoding='utf-8'))
+            ):
+                destination = mirror
             if not destination.exists():
                 raise AssertionError(f'{document_path}: link target does not exist: {target}')
             targets[(destination, target[len(path):])] += 1
@@ -167,6 +184,7 @@ class PluginManifestTest(unittest.TestCase):
             {
                 path.name
                 for path in (REPO_ROOT / '.agents/rules').glob('*.md')
+                if not path.name.endswith(MIRROR_SUFFIX)
             },
             {
                 'self-hosting-authority.md',
@@ -178,10 +196,9 @@ class PluginManifestTest(unittest.TestCase):
     def test_documentation_and_local_runtime_boundaries(self):
         self.assertFalse((REPO_ROOT / 'agents-zh').exists())
 
-        chinese_docs = REPO_ROOT / 'docs' / 'zh-CN'
-        self.assertTrue(chinese_docs.is_dir())
-        self.assertTrue(any(chinese_docs.rglob('*.md')))
-        self.assertFalse(any(path.suffix != '.md' for path in chinese_docs.rglob('*') if path.is_file()))
+        self.assertTrue(CHINESE_DOCS.is_dir())
+        self.assertTrue(any(CHINESE_DOCS.rglob('*.md')))
+        self.assertFalse(any(path.suffix != '.md' for path in CHINESE_DOCS.rglob('*') if path.is_file()))
 
         self.assertEqual(
             {path.name for path in (REPO_ROOT / '.agents').iterdir()},
@@ -189,51 +206,40 @@ class PluginManifestTest(unittest.TestCase):
         )
 
     def test_chinese_documentation_has_one_to_one_english_mirrors(self):
-        chinese_root = REPO_ROOT / 'docs' / 'zh-CN'
-        source_paths = set()
-        for root_name in (
-            '.agents',
-            'agents/source',
-            'rules',
-            'setup-assets/blueprints',
-            'skills/setup-project-agents',
-        ):
-            source_paths.update(
-                path.relative_to(REPO_ROOT)
-                for path in (REPO_ROOT / root_name).rglob('*.md')
-            )
-        for name in (
-            'maintain-project-config', 'create-worktree', 'implement', 'refactor-code', 'rename-code', 'diagnose-agent-session',
+        first_party_skills = (
+            'setup-project-agents', 'maintain-project-config', 'create-worktree', 'implement',
+            'refactor-code', 'rename-code', 'diagnose-agent-session',
             'what-changes', 'review-for-humans', 'collect-todos', 'judge',
             'finish-worktree', 'cleanup-worktree',
-            'write-rules-and-skills', 'write-agent',
+            'write-rules-and-skills',
             'cross-session-communication',
             'rule-code', 'rule-error-handling', 'rule-code-comment',
             'rule-chinese-writing', 'rule-markdown-writing', 'rule-cpp', 'rule-dart', 'rule-flutter', 'rule-go', 'rule-python',
-        ):
-            source_paths.update(
-                path.relative_to(REPO_ROOT)
-                for path in (REPO_ROOT / 'skills' / name).rglob('*.md')
-            )
-        source_paths.update(
-            path.relative_to(REPO_ROOT)
-            for path in (REPO_ROOT / 'runtime').glob('*/prompts/**/*.md')
         )
-
-        translated_paths = {
-            path.relative_to(chinese_root)
-            for path in chinese_root.rglob('*.md')
+        source_roots = (
+            '.agents/rules', '.agents/skills', 'rules',
+            *(f'skills/{name}' for name in first_party_skills),
+        )
+        expected_mirrors = {
+            (path, path.with_suffix(MIRROR_SUFFIX))
+            for directory in source_roots
+            for path in (REPO_ROOT / directory).rglob('*.md')
+            if not path.name.endswith(MIRROR_SUFFIX)
         }
-        self.assertEqual(translated_paths, source_paths)
-
-        translation_pairs = [(Path('README.md'), REPO_ROOT / 'README.zh-CN.md')]
-        translation_pairs.extend(
-            (source_path, chinese_root / source_path)
-            for source_path in sorted(source_paths)
+        expected_mirrors.update(
+            (path, CHINESE_DOCS / path.relative_to(REPO_ROOT))
+            for path in (
+                *(REPO_ROOT / 'agents/source').rglob('*.md'),
+                *(REPO_ROOT / 'setup-assets/blueprints').rglob('*.md'),
+                *(REPO_ROOT / 'runtime').glob('*/prompts/**/*.md'),
+            )
         )
-        for source_path, translation_path in translation_pairs:
-            with self.subTest(path=source_path.as_posix()):
-                source = (REPO_ROOT / source_path).read_text(encoding='utf-8')
+        self.assertEqual(set(chinese_documentation_mirrors()), expected_mirrors)
+
+        expected_mirrors.add((REPO_ROOT / 'README.md', REPO_ROOT / 'README.zh-CN.md'))
+        for source_path, translation_path in sorted(expected_mirrors):
+            with self.subTest(path=source_path.relative_to(REPO_ROOT).as_posix()):
+                source = source_path.read_text(encoding='utf-8')
                 translation = translation_path.read_text(encoding='utf-8')
                 self.assertEqual(
                     markdown_structure(translation),
@@ -241,13 +247,11 @@ class PluginManifestTest(unittest.TestCase):
                 )
 
     def test_chinese_documentation_preserves_literal_markdown_surfaces(self):
-        chinese_root = REPO_ROOT / 'docs' / 'zh-CN'
         mirrors = {
-            (REPO_ROOT / path.relative_to(chinese_root)).resolve(): path.resolve()
-            for path in chinese_root.rglob('*.md')
+            source.resolve(): translation.resolve()
+            for source, translation in chinese_documentation_mirrors()
         }
-        for translation_path in sorted(chinese_root.rglob('*.md')):
-            source_path = REPO_ROOT / translation_path.relative_to(chinese_root)
+        for source_path, translation_path in sorted(mirrors.items()):
             source = source_path.read_text(encoding='utf-8')
             translation = translation_path.read_text(encoding='utf-8')
             with self.subTest(path=source_path.relative_to(REPO_ROOT).as_posix()):
@@ -281,13 +285,16 @@ class PluginManifestTest(unittest.TestCase):
                         self.assertEqual(list(check_chinese_markdown(translation_frontmatter)), [])
 
     def test_chinese_markdown_mirrors_follow_writing_rules(self):
-        for path in sorted((REPO_ROOT / 'docs/zh-CN').rglob('*.md')):
+        for _, path in sorted(chinese_documentation_mirrors()):
             with self.subTest(path=path.relative_to(REPO_ROOT).as_posix()):
                 self.assertEqual(list(check_chinese_markdown(path.read_text(encoding='utf-8'))), [])
 
     def test_chinese_review_report_formats(self):
-        root = REPO_ROOT / 'docs/zh-CN/skills/review-for-humans'
-        paths = [root / 'references/report-format.md', *sorted((root / 'examples').rglob('*.md'))]
+        root = REPO_ROOT / 'skills/review-for-humans'
+        paths = [
+            root / 'references/report-format.zh-CN.md',
+            *sorted((root / 'examples').rglob('*.zh-CN.md')),
+        ]
         for path in paths:
             for number, message in check_chinese_markdown(path.read_text(encoding='utf-8'), action_menu=True):
                 with self.subTest(path=path.relative_to(REPO_ROOT).as_posix(), line=number):
@@ -303,13 +310,13 @@ class PluginManifestTest(unittest.TestCase):
         })
 
     def test_report_change_template_and_worked_example_separators(self):
-        for prefix, kind, separator in (
-            ('skills', r'(?:Add|Modify|Delete|Fix)', ' | '),
-            ('docs/zh-CN/skills', r'(?:新增|修改|删除|修复)', '｜'),
+        reports = REPO_ROOT / 'skills/review-for-humans/references'
+        for name, kind, separator in (
+            ('report-format.md', r'(?:Add|Modify|Delete|Fix)', ' | '),
+            ('report-format.zh-CN.md', r'(?:新增|修改|删除|修复)', '｜'),
         ):
-            with self.subTest(prefix=prefix):
-                path = REPO_ROOT / prefix / 'review-for-humans/references/report-format.md'
-                text = path.read_text(encoding='utf-8')
+            with self.subTest(name=name):
+                text = (reports / name).read_text(encoding='utf-8')
                 template = '\n'.join(fenced_code_blocks(text))
                 headings = re.findall(
                     r'^\*\*(M\d+)\*\* · <([A-Z]+)_LABEL><SEPARATOR><[A-Z_]+>$',
@@ -320,16 +327,16 @@ class PluginManifestTest(unittest.TestCase):
                 self.assertRegex(without_fenced_code(text), worked)
 
     def test_report_samples_use_their_language_label_format(self):
-        for prefix, colon, period, recommendation in (
-            ('skills', ': ', '.', ' (recommended)'),
-            ('docs/zh-CN/skills', '：', '．', '（推荐）'),
+        root = REPO_ROOT / 'skills'
+        for suffix, colon, period, recommendation in (
+            ('.md', ': ', '.', ' (recommended)'),
+            ('.zh-CN.md', '：', '．', '（推荐）'),
         ):
-            with self.subTest(prefix=prefix):
-                root = REPO_ROOT / prefix
+            with self.subTest(suffix=suffix):
                 label = r'\*\*[^*\n]+(?<![.:。：])\*\*'
                 field = '^' + label + colon + r'\S'
                 review = without_fenced_code(
-                    (root / 'review-for-humans/references/report-format.md').read_text(encoding='utf-8')
+                    (root / ('review-for-humans/references/report-format' + suffix)).read_text(encoding='utf-8')
                 )
                 for list_start, marker in (('- **', '- '), ('1. **', r'\d+\. ')):
                     blocks = [block for block in review.split('\n\n') if block.startswith(list_start)]
@@ -339,11 +346,11 @@ class PluginManifestTest(unittest.TestCase):
                     for item in items:
                         self.assertRegex(item, '^' + marker + label + colon + r'\S')
 
-                for letter, suffix in (('A', recommendation), ('B', '')):
-                    menu = re.escape('- ' + letter + period + ' ') + label + re.escape(suffix + colon)
+                for letter, marker in (('A', recommendation), ('B', '')):
+                    menu = re.escape('- ' + letter + period + ' ') + label + re.escape(marker + colon)
                     self.assertRegex(review, '(?m)^' + menu + r'\S')
 
-                judge = (root / 'judge/SKILL.md').read_text(encoding='utf-8')
+                judge = (root / ('judge/SKILL' + suffix)).read_text(encoding='utf-8')
                 rows = re.findall(r'^\| (\*\*[^|\n]+) \| (\*\*[^|\n]+) \|$', judge, re.MULTILINE)
                 self.assertEqual(len(rows), 3)
                 for independent, comparative in rows:
@@ -383,8 +390,14 @@ class PluginManifestTest(unittest.TestCase):
     def test_translation_link_targets_resolve_mirrors_and_preserve_literals(self):
         source_path = REPO_ROOT / '.agents/skills/upgrade-smartkit/SKILL.md'
         canonical = REPO_ROOT / 'skills/setup-project-agents/references/ownership.md'
-        mirror = REPO_ROOT / 'docs/zh-CN/skills/setup-project-agents/references/ownership.md'
-        text = '''[Mirror](../../../skills/setup-project-agents/references/ownership.md?view=plain#owner)
+        mirror = canonical.with_suffix(MIRROR_SUFFIX)
+        session = canonical.with_name('session-protocol.md')
+        session_mirror = session.with_suffix(MIRROR_SUFFIX)
+        blueprint = REPO_ROOT / 'setup-assets/blueprints/rules/constraints.md'
+        blueprint_mirror = CHINESE_DOCS / blueprint.relative_to(REPO_ROOT)
+        text = '''[Mirror](../../../skills/setup-project-agents/references/session-protocol.md?view=plain#preflight)
+[Source section](../../../skills/setup-project-agents/references/ownership.md?view=plain#establish-project-inputs)
+[Blueprint](../../../setup-assets/blueprints/rules/constraints.md)
 [Source](../../../VERSION?raw=1#release)
 [Reference]: ../../../skills/setup-project-agents/references/ownership.md
 [Web](https://example.com/path?q=1#section) [Root](/docs/page.md#section)
@@ -395,10 +408,14 @@ class PluginManifestTest(unittest.TestCase):
 ```
 '''
         self.assertEqual(
-            markdown_link_targets(text, source_path, {canonical: mirror}),
+            markdown_link_targets(text, source_path, {
+                canonical: mirror, session: session_mirror, blueprint: blueprint_mirror,
+            }),
             Counter({
-                (mirror, '?view=plain#owner'): 1,
+                (session_mirror, '?view=plain#preflight'): 1,
+                (canonical, '?view=plain#establish-project-inputs'): 1,
                 (mirror, ''): 1,
+                (blueprint_mirror, ''): 1,
                 (REPO_ROOT / 'VERSION', '?raw=1#release'): 1,
                 ('https://example.com/path?q=1#section', ''): 1,
                 ('/docs/page.md#section', ''): 1,
@@ -419,7 +436,6 @@ class PluginManifestTest(unittest.TestCase):
     def test_project_private_skill_inventory_is_not_public(self):
         private_root = REPO_ROOT / '.agents' / 'skills'
         private_names = {
-            'translate-agent-artifacts',
             'upgrade-smartkit',
             'maintain-third-party-skills',
             'write-setup-authoring-blueprints',
@@ -448,7 +464,6 @@ class PluginManifestTest(unittest.TestCase):
 
         private_root = REPO_ROOT / '.agents' / 'skills'
         private_names = (
-            'translate-agent-artifacts',
             'write-setup-authoring-blueprints',
             'write-shared-rules-and-skills',
         )
@@ -458,6 +473,7 @@ class PluginManifestTest(unittest.TestCase):
                 'artifact-relationships.md',
                 'author.md',
                 'change-reviewer.md',
+                'chinese-mirrors.md',
                 'controller.md',
                 'correctness-reviewer.md',
                 'openai-metadata.md',
@@ -468,7 +484,6 @@ class PluginManifestTest(unittest.TestCase):
             },
             'write-shared-rules-and-skills': {'dependency-policy.md'},
             'write-setup-authoring-blueprints': set(),
-            'translate-agent-artifacts': set(),
         }
         for skill_root in authoring_roots:
             with self.subTest(authoring_skill=skill_root.name):
@@ -485,6 +500,7 @@ class PluginManifestTest(unittest.TestCase):
                     {
                         path.name
                         for path in (skill_root / 'references').glob('*.md')
+                        if not path.name.endswith(MIRROR_SUFFIX)
                     },
                     expected_references[skill_root.name],
                 )
@@ -571,7 +587,7 @@ class PluginManifestTest(unittest.TestCase):
                 'Impact', 'Pros and cons by option', 'Confidence or key uncertainty',
                 'What would change the verdict', 'Next step',
             },
-            'docs/zh-CN/skills/judge/SKILL.md': {
+            'skills/judge/SKILL.zh-CN.md': {
                 '同意', '不同意', '部分同意', '证据不足', '可行', '有条件可行', '不可行',
                 '结论', '结论或推荐', '正反理由', '影响', '各方案的优缺点',
                 '把握或关键不确定性', '什么会改变结论', '下一步',
@@ -752,7 +768,7 @@ class PluginManifestTest(unittest.TestCase):
             'setup-project-agents', 'maintain-project-config', 'create-worktree', 'implement', 'refactor-code', 'rename-code',
             'diagnose-agent-session', 'what-changes', 'review-for-humans', 'collect-todos',
             'judge', 'finish-worktree', 'cleanup-worktree',
-            'write-rules-and-skills', 'write-agent',
+            'write-rules-and-skills',
             'cross-session-communication',
             'rule-code', 'rule-error-handling', 'rule-code-comment',
             'rule-chinese-writing', 'rule-markdown-writing', 'rule-cpp', 'rule-dart', 'rule-flutter', 'rule-go', 'rule-python',

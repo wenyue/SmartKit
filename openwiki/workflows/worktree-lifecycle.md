@@ -5,16 +5,16 @@ description: How SmartKit preserves inherited changes, prepares a linked checkou
 tags: [worktrees, git, carry, delivery, recovery]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-12T04:28:05.666Z
+    at: 2026-12-04T15:31:21.906Z
 sources:
+  - id: openwiki-source-2e56e51b06410d26334d04b4
+    resource: repo://skills/cleanup-worktree/SKILL.md
   - id: openwiki-source-40233148014fc0db31f0eed6
     resource: repo://skills/create-worktree/scripts/prepare_configuration.py
   - id: openwiki-source-0d8b813831372d5ef0b6d05a
     resource: repo://skills/create-worktree/SKILL.md
   - id: openwiki-source-dbf8b736ac3ff33674b2c56e
     resource: repo://skills/finish-worktree/references/history.md
-  - id: openwiki-source-ee4e69a52eb2685dcce4fb99
-    resource: repo://skills/finish-worktree/SKILL.md
 generated: { by: "smartkit", at: "2026-11-12T04:28:05.666Z" }
 ---
 

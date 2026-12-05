@@ -8,12 +8,12 @@ from .external import ExternalSkillError, validated_snapshot_metadata
 from project_config.discovery import (
     DiscoveryError,
     discover_generated_skill_resources,
-    discover_project_rules,
+    discover_project_rule_files,
     discover_project_skills,
 )
 from project_state.models import Catalog
 from project_config.models import DesiredField, DesiredFile, OperatingSystem, ProjectConfig
-from project_state.paths import ProjectError, confined_target
+from project_state.paths import CHINESE_MIRROR_SUFFIX, ProjectError, confined_target, is_project_mirror
 from project_config.project_rendering import (
     RenderError, _MCP_NATIVE, _safe_leaves, _load_structured, _copy_file,
     _render_project_agents, _remove_dotted_field, _render_project_mcp, _render_project_settings,
@@ -193,7 +193,7 @@ def render_desired_state(
         return native_documents[path]
 
     try:
-        project_rules = discover_project_rules(
+        project_rule_files = discover_project_rule_files(
             target_root, catalog, previous_managed=previous_rule_paths,
         )
         project_skills = discover_project_skills(
@@ -268,7 +268,7 @@ def render_desired_state(
                 try:
                     content = _render_text(content.decode(), {
                         'project_rule_index': render_project_rule_index(
-                            source_root, target_root, catalog, config, project_rules,
+                            source_root, target_root, catalog, config, project_rule_files.rules,
                         ),
                     })
                     content = render_entry_agents(target_root, content, config.rule_entry)
@@ -309,14 +309,18 @@ def render_desired_state(
             raise RenderError('in-place rendering requires explicit output paths')
         # Read only the declared output files. Their neighbours belong to the project.
         written_generated_targets = set(generated_outputs)
-        entries = {asset.target for asset in catalog.assets if asset.kind == 'blueprint' and not asset.control_plane}
+        entries = {asset.target for asset in catalog.assets
+                   if asset.kind == 'blueprint' and not asset.control_plane and asset.target is not None}
+        required_documents = entries | {entry.with_suffix(CHINESE_MIRROR_SUFFIX) for entry in entries}
         for relative in generated_outputs:
             path = confined_target(target_root, relative)
             if not path.is_file():
                 raise RenderError(f'missing in-place upgrade output: {relative}')
             content = path.read_bytes()
-            if relative in entries and not content.decode('utf-8').strip():
-                raise RenderError(f'empty blueprint entry: {relative}')
+            if relative in required_documents and not content.decode('utf-8').strip():
+                raise RenderError(f'empty blueprint document: {relative}')
+            if is_project_mirror(relative) and relative in files:
+                raise RenderError(f'duplicate rendered path: {relative}')
             files[relative] = content
     else:
         written_generated_targets: set[PurePosixPath] = set()
@@ -333,6 +337,12 @@ def render_desired_state(
             relative = PurePosixPath(path.relative_to(generated_root).as_posix())
             if relative not in generated_targets:
                 raise RenderError(f'undeclared generated path: {relative.as_posix()}')
+            if is_project_mirror(relative):
+                if relative in files:
+                    raise RenderError(f'duplicate rendered path: {relative}')
+                # Unlike an in-place upgrade, staged authoring has no prior preview of mirror collisions.
+                if relative not in recorded_outputs and confined_target(target_root, relative).exists():
+                    raise RenderError(f'conflicting project mirror: {relative}')
             files[relative] = path.read_bytes()
             written_generated_targets.add(relative)
 
@@ -403,7 +413,7 @@ def render_desired_state(
             if relative.parts[:2] == ('.agents', 'skills') and relative.name == 'SKILL.md':
                 if relative.parent.name.startswith('rule-'):
                     validate_rule_skill(content.decode('utf-8'), relative.parent.name, str(relative))
-            elif relative.parts[:2] == ('.agents', 'rules') and relative.suffix == '.md':
+            elif relative.parts[:2] == ('.agents', 'rules') and relative.suffix == '.md' and not is_project_mirror(relative):
                 reject_conditional_rule(content.decode('utf-8'), str(relative))
     except (RuleMetadataError, UnicodeDecodeError) as error:
         raise RenderError(str(error)) from error
@@ -463,7 +473,8 @@ def render_desired_state(
         tuple(
             sorted(
                 {
-                    *(item.path for item in project_rules),
+                    *(item.path for item in project_rule_files.rules),
+                    *(path for path in project_rule_files.mirrors if path not in written_generated_targets),
                     *(item.path / 'SKILL.md' for item in project_skills),
                     *project_agents.sources,
                     *generated_skill_resources,

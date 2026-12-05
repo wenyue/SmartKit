@@ -1,7 +1,7 @@
 {
-  "updatedAt": "2026-11-12T04:41:15.096Z",
+  "updatedAt": "2026-12-05T01:39:14.615Z",
   "command": "update",
-  "gitHead": "81eae298d18cf7decb363df70ba0bb1ec3e0437e",
+  "gitHead": "22bacede44a2c61534050a4ee2a577628da92963",
   "model": "host-agent/smartkit",
   "status": "complete",
   "language": "en"

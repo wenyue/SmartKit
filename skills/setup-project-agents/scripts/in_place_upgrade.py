@@ -11,7 +11,7 @@ from pathlib import Path, PurePosixPath
 
 from agents_setup.agent_discovery import discover_native_agents
 from agents_setup.external import snapshot_external_skills
-from agents_setup.generation import current_contracts
+from agents_setup.generation import generation_requests
 from agents_setup.renderer import RenderedState, render_desired_state
 from agents_setup.validation import validate_rendered_state
 from project_config import project_configuration, project_configuration_cli
@@ -26,7 +26,7 @@ from project_state.catalog import load_catalog, safe_relative
 from project_state.migrations import SetupVersion, applicable_migrations, project_setup_version
 from project_state.models import Catalog, Harness
 from project_state.ownership import OWNERSHIP_PATH
-from project_state.paths import confined_target
+from project_state.paths import confined_target, is_contract_output, is_project_mirror
 from setup_project_agents import _source_fingerprint, _target_fingerprint
 
 
@@ -76,24 +76,22 @@ def _observe(target: Path, source: Path, requested: Sequence[str], *, preview: b
     discovery = discover_native_agents(target)
     if discovery.issues:
         raise ValueError('; '.join(discovery.issues))
-    contracts = current_contracts(source, catalog)
-    primary = {item.target for item in contracts}
+    requests = generation_requests(source, target, catalog, previous)
+    primary = {PurePosixPath(item['target']) for item in requests}
+    required = primary | {PurePosixPath(item['mirror']) for item in requests}
     old_outputs = {path for item in previous.contracts for path in item.outputs}
 
     def owner(path: PurePosixPath) -> bool:
-        return any(
-            path == entry or (entry.name == 'SKILL.md' and entry.parent in path.parents)
-            for entry in primary
-        )
+        return any(is_contract_output(entry, path) for entry in primary)
 
     outputs = {safe_relative(path, 'upgrade output') for path in requested}
     if requested:
         if set(requested) != {path.as_posix() for path in outputs}:
             raise ValueError('upgrade outputs must use normalized project-relative paths')
-        if len(outputs) != len(requested) or not primary.issubset(outputs) or not all(owner(path) for path in outputs):
-            raise ValueError('upgrade outputs must list every blueprint entry and only its own resources, once each')
+        if len(outputs) != len(requested) or not required.issubset(outputs) or not all(owner(path) for path in outputs):
+            raise ValueError('upgrade outputs must list every blueprint entry and mirror, with only their own resources, once each')
     else:
-        outputs = primary | {path for path in old_outputs if owner(path)}
+        outputs = required | {path for path in old_outputs if owner(path)}
     for path in outputs:
         if any(parent in outputs for parent in path.parents):
             raise ValueError(f'upgrade output cannot also be a directory: {path}')
@@ -126,7 +124,9 @@ def _observe(target: Path, source: Path, requested: Sequence[str], *, preview: b
         }
         for path in outputs:
             candidate = confined_target(authoring_root, path)
-            if preview and path not in old_outputs and candidate.exists():
+            # The target lock does not grant authoring authority over an unselected backup mirror.
+            unselected_mirror = is_project_mirror(path) and path.as_posix() not in contents
+            if preview and (path not in old_outputs or unselected_mirror) and candidate.exists():
                 raise ValueError(f'upgrade output collides with an unowned backup file: {path}')
     paths = tuple(sorted(outputs))
     report = {
@@ -135,7 +135,7 @@ def _observe(target: Path, source: Path, requested: Sequence[str], *, preview: b
         'previous_setup_version': version.version, 'target_setup_version': catalog.plugin_version,
         'outputs': [str(path) for path in paths],
         'retired_outputs': sorted(str(path) for path in old_outputs - outputs),
-        'generation_requests': [{'id': c.id, 'source': str(c.source), 'target': str(c.target)} for c in contracts],
+        'generation_requests': requests,
         'migrations': [{'version': m.version, 'guide': m.guide} for m in migrations],
         'harnesses': [item.value for item in Harness],
     }

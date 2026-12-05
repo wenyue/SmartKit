@@ -21,7 +21,6 @@ Ask for these skills by name; the assistant does not select them automatically.
 | `to-tickets` | [Matt Pocock](https://github.com/mattpocock/skills) | Breaks a plan or spec into incrementally deliverable tickets with declared dependencies. |
 | `review-for-humans` | [SmartKit](https://github.com/wenyue/SmartKit) | Explains supplied changes by file with simple examples and reasoned judgments, displaying groups for a human reviewer to read and continue. |
 | `collect-todos` | [SmartKit](https://github.com/wenyue/SmartKit) | Saves deferred tasks in the project's configured tracker and reports what was collected; use to record side tasks and continue the current main task. |
-| `write-agent` | [SmartKit](https://github.com/wenyue/SmartKit) | Creates or revises a named agent, including when to delegate to it and what it should return. |
 | `handoff` | [Matt Pocock](https://github.com/mattpocock/skills) | Compacts the conversation into a handoff document for another agent or a later session. |
 | `retro` | [Matt Pocock](https://github.com/mattpocock/skills) | Reviews a coding session and suggests improvements to the agent’s working environment. |
 | `ask-matt` | [Matt Pocock](https://github.com/mattpocock/skills) | Recommends a skill or flow for your situation; use when unsure which one to choose. |
@@ -55,7 +54,7 @@ Use these Skills for a specific task. Ask for them by name, or let the assistant
 | `ponytail-debt` | [ponytail](https://github.com/DietrichGebert/ponytail) | Collects `shortcut:` and older `ponytail:` comments into a debt ledger with limits, revisit triggers, and upgrade paths; saves a file only when authorized. |
 | `pr` | [Matt Pocock](https://github.com/mattpocock/skills) | Writes a concise PR body with a visual summary, verification evidence, and merge risks. |
 | `cleanup-worktree` | [SmartKit](https://github.com/wenyue/SmartKit) | Assesses one or all linked worktrees, removes delivered or obsolete work, and brings remaining changes to PR review. |
-| `write-rules-and-skills` | [SmartKit](https://github.com/wenyue/SmartKit) | Authors or revises one agent Rule or Skill; use when creating or changing reusable agent instructions. |
+| `write-rules-and-skills` | [SmartKit](https://github.com/wenyue/SmartKit) | Writes and maintains Agent Rules and Skills. |
 | `wizard` | [Matt Pocock](https://github.com/mattpocock/skills) | Generates an interactive Bash guide for steps only a human can perform, such as credentials, CI secrets, or migration cutovers. |
 
 ### Generally invoked automatically by the Agent
@@ -105,12 +104,6 @@ Example: “Use `review-for-humans` to explain my unstaged changes.” Then: “
 Manually invoke this Skill to save selected deferred tasks in the project's declared tracker, then return to the main task. It checks for existing records and reports verified links. Configure the project's tracker first; the Skill does not choose a replacement destination when one is missing.
 
 Example: “Use `collect-todos` to record the cache cleanup we discussed for later, then continue the login fix.”
-
-### `write-agent`
-
-Name the role and the task you want to delegate. If a Skill already defines the workflow, name it so the agent can use it.
-
-“Use `write-agent` to create a verifier that runs our verification Skill on a completed change and reports the verdict and any failing checks.”
 
 ### `setup-project-agents`
 
@@ -163,7 +156,7 @@ Ask “Which worktrees can I delete?” for a read-only assessment. Ask “Clean
 
 ### `write-rules-and-skills`
 
-Use this Skill to author or revise one reusable Agent Rule or Skill. You can ask for it by name or let the Agent select it when the task fits. Describe the intended job, readers, and constraints. It produces one coherent artifact with required checks and quality, change, and correctness reviews; publication and installation are separate actions.
+Describe the job, readers, and constraints to write or revise one reusable Rule or Skill. By default the Skill creates or updates a Simplified Chinese file beside the English source and checks both during review. If the English text is final, ask it to synchronize just the translations of the files you name.
 
 Example: “Use `write-rules-and-skills` to write a project Rule requiring verification of exported records before replacing an existing export.”
 

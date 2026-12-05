@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from project_state.models import Catalog
-from project_state.paths import is_link_like as _is_link_like, ProjectError, confined_target
+from project_state.paths import is_link_like as _is_link_like, ProjectError, confined_target, is_project_mirror
 from project_state.skill_metadata import RuleMetadataError, read_policy, validate_rule_skill
 
 from .models import ProjectRuleSpec, ProjectSkillSpec
@@ -29,29 +30,40 @@ def _managed_targets(catalog: Catalog, kind: str) -> set[PurePosixPath]:
     }
 
 
-def discover_project_rules(
+@dataclass(frozen=True)
+class ProjectRuleFiles:
+    rules: tuple[ProjectRuleSpec, ...]
+    mirrors: tuple[PurePosixPath, ...]
+
+
+def discover_project_rule_files(
     target_root: Path,
     catalog: Catalog,
     *,
     previous_managed: frozenset[PurePosixPath] = frozenset(),
-) -> tuple[ProjectRuleSpec, ...]:
+) -> ProjectRuleFiles:
     root_relative = PurePosixPath('.agents/rules')
     try:
         root = confined_target(target_root, root_relative)
     except ProjectError as error:
         raise DiscoveryError(str(error)) from error
     if not root.exists():
-        return ()
+        return ProjectRuleFiles((), ())
     if not root.is_dir():
         raise DiscoveryError('project Rule root is not a directory')
     managed = _managed_targets(catalog, 'rule')
     result: list[ProjectRuleSpec] = []
+    mirrors: list[PurePosixPath] = []
     for path in sorted(root.iterdir(), key=lambda item: item.name):
         if _is_link_like(path):
             raise DiscoveryError(f'project Rule path is a symlink: {path.name}')
         if not path.is_file() or path.suffix != '.md':
             continue
         relative = root_relative / path.name
+        if is_project_mirror(relative):
+            if relative not in managed and relative not in previous_managed:
+                mirrors.append(relative)
+            continue
         try:
             text = read_policy(path)
             reject_conditional_rule(text, relative.as_posix())
@@ -60,7 +72,13 @@ def discover_project_rules(
         if relative in managed or relative in previous_managed:
             continue
         result.append(ProjectRuleSpec(relative))
-    return tuple(result)
+    return ProjectRuleFiles(tuple(result), tuple(mirrors))
+
+
+def discover_project_rules(
+    target_root: Path, catalog: Catalog, *, previous_managed: frozenset[PurePosixPath] = frozenset(),
+) -> tuple[ProjectRuleSpec, ...]:
+    return discover_project_rule_files(target_root, catalog, previous_managed=previous_managed).rules
 
 
 def discover_project_skills(

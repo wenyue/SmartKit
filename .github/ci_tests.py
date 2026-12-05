@@ -38,10 +38,17 @@ def is_document(path: str, custom_skills: set) -> bool:
         return False
     if path.startswith(('docs/', 'openwiki/', 'contexts/', '.agents/')) or '/' not in path:
         return True
+    mirror = path.endswith('.zh-CN.md')
+    if mirror and path.startswith('rules/'):
+        return True
     parts = path.split('/')
-    return (len(parts) >= 3 and parts[0] == 'skills' and parts[1] in custom_skills
-            and (parts[2:] in (['SKILL.md'], ['AUTHORING.md']) or parts[2] == 'references')
-            and not path.startswith('skills/setup-project-agents/references/migrations/'))
+    if len(parts) < 3 or parts[0] != 'skills' or parts[1] not in custom_skills:
+        return False
+    if path.startswith('skills/setup-project-agents/references/migrations/'):
+        return False
+    if len(parts) == 3:
+        return parts[2] in ('SKILL.md', 'SKILL.zh-CN.md', 'AUTHORING.md', 'AUTHORING.zh-CN.md')
+    return parts[2] == 'references' or (mirror and parts[2] == 'examples')
 
 
 def select(paths: list, custom_skills: set) -> str:

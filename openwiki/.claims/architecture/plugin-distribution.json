@@ -1,29 +1,25 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4c5dbb4421bb76cb3e9d5f7f35dee0e3836c89bca5d514349f05cc14f00fca94",
+  "pageVersion": "sha256:36e4d510182d4eff3b37286a2ff1302631425402c03cd1a3052571df7d8741ec",
   "claims": [
     {
       "id": "claim_c0f4b5c5364b47d0a4032b716919550d",
       "statement": "The Codex manifest exposes shared Skills, Codex lifecycle hooks, and a harness-specific MCP adapter from the repository plugin root.",
       "evidence": [
         {
-          "resource": "repo://.codex-plugin/plugin.json#L12-L18",
-          "version": "repo-lines-v1:sha256:be50fd8a533ff17602b60124a10ef89bed8cfa9ce210eaaaf93ba8087fb4140b:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmY5MDkyMDIwYjYzZGJmOWQ5ZmFkMjMwNjJkNWI2ZWQ2NzdiN2QyMjY5MmNmYzYyNGNjZTI3MGU5YzFjZTcwMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODZlMDg4MGJhYjExNWExNGJhMmI0YmQzZTdjMDkzZDFkNjVjMTZiOWU4MzJlYTI0YmZiOTJhZDFhZDkxOWQ2MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTdmYjU0ZGEzYzY1MzM4NTVkYzAyMmI4MGYzMDAxODUyZDQwZWU5YmM4YzJlYjc2MDEyZGU5Zjg3N2M5MmI1YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWM4NTExODc2MGRjNjU4MGRiYWY4NWE5MzNlZDM3ZjZjZGZkNmRkYmE0NzBiODUwYjFjNjUyYWQzZTRmNDIzNCJ9"
+          "resource": "repo://.codex-plugin/plugin.json#L16-L18",
+          "version": "repo-lines-v1:sha256:fd0d905630a25f84e65a99a948bf87e7eb25299e8488dd9608fbafb2e1f97ab9:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWUwY2E3MGM5NmQwMTY1NDY2MWYzMmE2YjhlZTQ2YTVkM2E1MjBlM2YyMDEzOGJlODEwMzI3OGFhZWY3MmUwYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODZlMDg4MGJhYjExNWExNGJhMmI0YmQzZTdjMDkzZDFkNjVjMTZiOWU4MzJlYTI0YmZiOTJhZDFhZDkxOWQ2MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWZkNTg3OGM3ODIwZDNiMDQ2MGE5OWE3NTZlMTUyYTM0MzE3MzBjZWE1MjczZmQ3ZGExMGI0NTRhOGQwMDBkNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWM4NTExODc2MGRjNjU4MGRiYWY4NWE5MzNlZDM3ZjZjZGZkNmRkYmE0NzBiODUwYjFjNjUyYWQzZTRmNDIzNCJ9"
         },
         {
-          "resource": "repo://tests/test_plugin_manifests.py#L534-L570",
-          "version": "repo-lines-v1:sha256:733e0a5e9f4be474b7c6864b406e05a7856ddc771c5cb7b34423cb4742190b70:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZjNhOTM5MWViZDkxZjIzNmM3ZDZkMDhhNThlZDUxNzJlNjkyOGIwMGZjMGY3MWZiNDMxZTllMWNlMDc3ZDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlkOTVkN2U4MDQ2MTYxYjIwMWFmMThmMzU0ZDUxNmYzNjcwYTRhZGM0N2RjM2UxOWM1NTY1MThjMGE4Yzk1NTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQwODdkOWQxMWY3ZTYxOGYzMmFhZjA4NmE5NWNlM2YxNzgwODY5MzFmZjMzYTNhODQ1NGU3YWY2MGE3NGZiZmMifQ"
+          "resource": "repo://tests/test_plugin_manifests.py#L732-L757",
+          "version": "repo-lines-v1:sha256:d568af3bee8f641f087204a7a06a0a65e0e8be62150e7a5e25e0409501e76ac9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI2Y2M0MjAyNTdjYzY0MzhlNjY3YmY4ZDk0Yzg3NjVjY2IyOGZjYjk4YmY2NjMzYzc3NDM1ZWZkZTk4YjJjY2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhYTM1MDlhMDFjMmQwOWUxMzg3NzE1YTU0YWVlMzFlOTYyNDg5YmFlYmY4MzA5ZTQwODhhYTY5NzQ4OTE5NDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZlNDcwMjEyNmQ3NjJiNjhjMzJlODkxNGE2ZDBlMDgwYTcwMmMzM2UyMzAxMjQwYmYwODY1NWNhYmRjYzU0NTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIxMjAwZmY1NTExMGEwMjNkZDVkMzVjOGE2NTkwNzM2N2NkMTk4NjZjYzBkZTg0NDg0YmZmZTBlMzhlMGRkNzMifQ"
         }
       ]
     },
     {
       "id": "claim_13053ec48f964fd598eb368bd03683f1",
-      "statement": "The Agent and MCP synchronizers derive native harness adapters from their registries, and check mode detects adapter drift without writing the outputs.",
+      "statement": "The MCP synchronizer derives native harness adapters from the registry, and check mode detects adapter drift without writing the outputs.",
       "evidence": [
-        {
-          "resource": "repo://scripts/sync_agent_adapters.py#L199-L251",
-          "version": "repo-lines-v1:sha256:11e1d2f8bab2c4276f39b6a1c402567a8737addce8aefd1c657bdcb4abf9a8bd:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZhYmU0OWY3MDFjMGJiZTU4YWYxNTFmODkyYmQ0ZmI5ZjE4ZjlmMDcwNGJhY2FlMDc2M2I4M2UwYzIxMTUxZWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzMDg2NmUxYmNjNWFiNzZlM2VmNTkwMTJkMGFkMzlhNjg3YWJlMDAyM2I0MzhhY2IxMTMwYTE4ODI1ZTgxOTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdjZGZkZjljMTMyZjM5YTFhZWYyMGNlMjc1ZDA4NzMyOWQ5MTVkMDA3OTI4NTc2ZDU2ZTFiNjI2MmFmMzg1NWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVjNDUwNmMwNDRjOTk4YzFkYWRhZDQwZmY0ZTIwMzU3MGNiZDNiMGVmZmI5ZDFjMzRiOWE3ZDI1ZDZmMjc0NjQifQ"
-        },
         {
           "resource": "repo://scripts/sync_mcp_adapters.py#L207-L270",
           "version": "repo-lines-v1:sha256:0808f242e4463b6626f309b1dccded74895bbe6e5926505f6b4f3574b02c5a4f:eyJzZWxlY3RlZExpbmVDb3VudCI6NjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmZWEzZDZlNjEwYWFkMWRlYTcyZTI5YTRmZGYyOThjNjM5ZWJhNTcwZDlkZGU4NWIwZDQzM2I0ZGRhZDM3MTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzMDg2NmUxYmNjNWFiNzZlM2VmNTkwMTJkMGFkMzlhNjg3YWJlMDAyM2I0MzhhY2IxMTMwYTE4ODI1ZTgxOTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQxNGQ2NTBjMTVlNTZjMDZkNTU5ZGExMmNlNDM1MGFhYWQ4MjFhOTNiN2M2ZTUyNjAyYjU5MTg5Mzc1NzI1MmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc3MDMxNTc5MjJkNDM4ZjMxOTNhZDY5YWUyYTkxMjk1YTIzMzdjOTI2NzJlZWQ5Yzk3ODE2NmIzNmVjYTBmZGMifQ"
@@ -46,17 +42,31 @@
     },
     {
       "id": "claim_3c4debac40fd49afa63b55b9de5af508",
-      "statement": "The repository test workflow runs version synchronization in check mode, Python unittests, and a whitespace check on Linux and Windows with Python 3.8.",
+      "statement": "CI checks synchronized versions, documentation and whitespace, then selects runtime tests for Linux and Windows with reuse of successful matching inputs.",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/test.yml#L7-L31",
-          "version": "repo-lines-v1:sha256:be275ebceb73e2e6112b85a4b32323a75ad098cb56c266d2022fb5432b0dc81a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5ZDgwMTU0ZWQ0MmZjNWM3NzliMTMzMTU3OGI1OGI4OWM4MDFlYWNlNzRmMjRjZDQ4ZWI0YTIzNTc5NDBhOTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM3NzEyYzdhNjQ0MDlkYmEyZjE1ZmYwMmU5OGMyMWRhMzIzYTU4M2ExMjlmZjYzMzdiMjk0NDg0M2UzNjQwYWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY2N2FjMTE2NjQ3MzFmMjdkYjkxZjMwNzg4MDFlNjk3YTVmMzUwNTEzYjZkNzZmYmM3ZjBiNzUwZTRmNmFmNWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://.github/ci_tests.py#L95-L135",
+          "version": "repo-lines-v1:sha256:e67d4008ef658912169241c6b3727fbeb6709449e95c8a39de24e6b0f5a30f8e:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4ODc0YzRkNzdmM2NkNTk4ZTE5YTY0MGQ5YjIwMjYwMmM2YTEwYWU5YTBlY2U1ZmQ0YTA5MTg0NTZkYTY1MjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5ZjQ2YWMzN2YxZTE3MzFiNDFkZmRiMWU4OTQxZTQyNDMwMzZjMjdiNWMxZDExMjkwM2NmMGMwY2E5MjVmY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ5MTNmMDdhOWZlMzQ4NGZmY2VmYjgyNzJlYjE2Mzk2OTkzMWZmMTU4ZWQxYjgwNGE5NDRmMzM2YTY0ZTk4M2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIwMjY5NzZiOTI4ZmJjYjU3NjJhZDBiZWYyYzM4MTViNDMyNDRiZDlkMDYwZGRkMjhiM2U5NWNjZmIyNTQxYzEifQ"
+        },
+        {
+          "resource": "repo://.github/workflows/test.yml#L14-L69",
+          "version": "repo-lines-v1:sha256:ad9de6eed144b234510ca79ae3fba41d5393a5aecf3c3b9dc7ec2d0c4ff1a079:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjYTZiMGIyMjlkZTMxYmU0YjA5YzllNGU4ZGE1M2YyZTBmNzZjN2M0MmU5NDUyZjZkNjE2MWZhOTQyMTMxNjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0NmMxMzM1ZjJlNTMyNDFlM2VmMTQ1Yzc2ZWFmNmJlNGY1NzE4OGZiNjQxNjBmOTA1Njg2YTY1NWFiOGMwZDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5YTgxNGVlODFhOTNiMTk3MWYzMWM1YTg5YjNhOTlhMWY2OWQyY2E5ZTQ1N2RmOTUwNDBmODc3MzE0NmZkNDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA0NzYxNzgxMzhmYTkyYTNkM2Q3NGYzYWQzNGM4MDhhMDdkYTgyMGU0MGZjOTEwNTUzYzMzNmUwMDM0Yjg0M2MifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_fcc0a51d74564ba294cb5e57b6e75106",
+      "statement": "First-party Rule and Skill Chinese mirrors sit beside their English Markdown as <stem>.zh-CN.md, while the English entries retain their loading and discovery paths.",
+      "evidence": [
+        {
+          "resource": "repo://docs/adr/0023-keep-chinese-rule-and-skill-mirrors-with-their-sources.md#L3-L3",
+          "version": "repo-lines-v1:sha256:5e02cd03dff046f741b2a554b38e82e9bf1bf9f776ed97e9e159dc8ee1f02feb:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWUwMmNkMDNkZmYwNDZmNzQxYjJhNTU0YjM4ZTgyZTliZjFiZjlmNzc2ZWQ5N2U5ZTE1OWRjOGVlMWYwMmZlYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWUwMmNkMDNkZmYwNDZmNzQxYjJhNTU0YjM4ZTgyZTliZjFiZjlmNzc2ZWQ5N2U5ZTE1OWRjOGVlMWYwMmZlYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2M2ZTFmY2UzNGI0ZWZiNzUzMDg4NzVlZjM4NDVkMGJhZmQwOWNkNWI4ZTk3ZjAxOTNhZDgxOGM0MjhiYjQyMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGQ0ZWEwMmJlNjZiNTNlNTM3ZDkzY2VjODQ4MDgzMzI5YmZlNDVjNDNhOTE1NjY0ZDMzZDNhNjdmZmZiNTMxYyJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-12T04:28:05.666Z"
+    "at": "2026-12-05T01:35:32.249Z"
   }
 }

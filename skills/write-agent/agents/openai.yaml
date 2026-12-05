@@ -1,9 +1,0 @@
-interface:
-  display_name: "Write Agent"
-  short_description: "为项目创建或修订具名 Agent，写清何时委派、如何执行和交回什么结果。"
-  icon_small: "./assets/icon.svg"
-  icon_large: "./assets/icon.svg"
-  brand_color: "#15803D"
-  default_prompt: "使用 $write-agent，为项目中一个重复委派的任务编写 Agent 定义。"
-policy:
-  allow_implicit_invocation: false

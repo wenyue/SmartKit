@@ -42,7 +42,7 @@ class InPlaceUpgradeTest(unittest.TestCase):
         catalog = workflow.load_catalog(ROOT)
         self.version = catalog.plugin_version
         self.contracts = tuple(
-            replace(item, outputs=(item.target,))
+            replace(item, outputs=(item.target, item.target.with_suffix('.zh-CN.md')))
             for item in current_contracts(ROOT, catalog)
         )
         self.lock = self.target / '.agents/smartkit.lock.json'
@@ -51,6 +51,7 @@ class InPlaceUpgradeTest(unittest.TestCase):
             path = self.target / contract.target
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes((ROOT / contract.source).read_bytes())
+            path.with_suffix('.zh-CN.md').write_text('# 项目文档\n', encoding='utf-8')
         self.rule = self.target / '.agents/rules/constraints.md'
 
         # A public upgrade of an existing project must never launch first-time setup.
@@ -82,19 +83,33 @@ class InPlaceUpgradeTest(unittest.TestCase):
         }
 
     def test_preview_is_read_only_and_finish_preserves_authored_and_unrelated_files(self):
+        self.write_lock(tuple(replace(item, outputs=(item.target,)) for item in self.contracts))
+        mirrors = [self.target / item.target.with_suffix('.zh-CN.md') for item in self.contracts]
+        for path in mirrors:
+            path.unlink()
         unrelated = self.target / 'work-in-progress.txt'
         unrelated.write_bytes(b'independent local edits\n')
         before = self.snapshot()
         preview = self.upgrade()
         self.assertEqual(self.snapshot(), before)
         self.assertNotIn('session', preview)
+        expected = {path.relative_to(self.target).as_posix() for path in mirrors}
+        self.assertEqual({request['mirror'] for request in preview['generation_requests']}, expected)
+        self.assertTrue(expected.issubset(preview['outputs']))
+        self.assertIn('missing in-place upgrade output', self.upgrade('--finish', preview['fingerprint'], expected=2))
         self.rule.write_bytes(b'# Migrated project policy\n')
+        for path in mirrors:
+            path.write_text('# 更新后的项目文档\n', encoding='utf-8')
         finish = self.upgrade('--finish', preview['fingerprint'])
         self.assertEqual(finish['check'], 'clean')
         self.assertEqual(json.loads(self.config.read_bytes())['setupVersion'], self.version)
         self.assertEqual(self.rule.read_bytes(), b'# Migrated project policy\n')
         self.assertEqual(unrelated.read_bytes(), b'independent local edits\n')
         self.assertIn('.agents/rules/constraints.md', (self.target / 'AGENTS.md').read_text())
+        self.assertNotIn('.zh-CN.md', (self.target / 'AGENTS.md').read_text())
+        self.assertTrue(expected.isdisjoint(finish['preserved_paths']))
+        for contract in json.loads(self.lock.read_bytes())['contracts']:
+            self.assertIn(Path(contract['target']).with_suffix('.zh-CN.md').as_posix(), contract['outputs'])
         self.assertTrue((self.target / '.codex/config.toml').is_file())
 
     def test_failed_verification_leaves_edits_and_prior_version_for_retry(self):
@@ -140,7 +155,7 @@ class InPlaceUpgradeTest(unittest.TestCase):
         skill = next(item for item in self.contracts if item.target.name == 'SKILL.md')
         support = skill.target.parent / 'references/upgrade.md'
         options = []
-        for relative in [*(item.target for item in self.contracts), support]:
+        for relative in [*(path for item in self.contracts for path in item.outputs), support]:
             options.extend(['--output', str(relative)])
         preview = self.upgrade(*options)
         path = self.target / support
@@ -151,6 +166,14 @@ class InPlaceUpgradeTest(unittest.TestCase):
         outputs = next(item['outputs'] for item in recorded if item['id'] == skill.id)
         self.assertIn(str(support), outputs)
         self.assertEqual(path.read_bytes(), b'# Project-specific checks\n')
+
+    def test_explicit_outputs_require_mirrors_and_preview_rejects_unowned_mirrors(self):
+        options = [value for item in self.contracts for value in ('--output', str(item.target))]
+        self.assertIn('entry and mirror', self.upgrade(*options, expected=2))
+        self.write_lock(tuple(replace(item, outputs=(item.target,)) for item in self.contracts))
+        before = self.snapshot()
+        self.assertIn('unowned project file', self.upgrade(expected=2))
+        self.assertEqual(self.snapshot(), before)
 
     def test_upgrade_refreshes_declared_external_skill_and_records_its_provenance(self):
         from agents_setup import external
@@ -246,7 +269,8 @@ class InPlaceUpgradeTest(unittest.TestCase):
     def test_blank_primary_entries_leave_previous_version_for_retry(self):
         preview = self.upgrade()
         skill = next(item.target for item in self.contracts if item.target.name == 'SKILL.md')
-        for primary, content in ((self.rule, b''), (self.target / skill, b'  \n\t')):
+        for primary, content in ((self.rule, b''), (self.target / skill, b'  \n\t'),
+                                 (self.rule.with_suffix('.zh-CN.md'), b'\t\n')):
             with self.subTest(primary=primary.name):
                 original = primary.read_bytes()
                 primary.write_bytes(content)

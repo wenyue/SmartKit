@@ -5,7 +5,7 @@ description: How startup combines daily tool checks with per-session project obs
 tags: [readiness, hooks, codegraph, mcp, diagnostics]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-12T04:28:05.666Z
+    at: 2026-12-05T01:35:32.249Z
 sources:
   - id: openwiki-source-bc8d4997fab16b9f2486e768
     resource: repo://runtime/recommended-tools/check_recommended_tools.py

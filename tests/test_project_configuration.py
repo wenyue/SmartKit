@@ -708,6 +708,10 @@ class ProjectConfigurationTest(unittest.TestCase):
                 '--session', str(session), *helper.source_args()]), 0)
         self.assertEqual((self.entry / 'files/.agents/rules/constraints.md').read_bytes(),
                          (self.target / '.agents/rules/constraints.md').read_bytes())
+        for item in request['generation_requests']:
+            mirror = item['mirror']
+            self.assertEqual((self.entry / 'files' / mirror).read_bytes(),
+                             (self.target / mirror).read_bytes())
         self.assertEqual(self.module.inspect(self.target)['changes'], [])
         session = helper.private_session(self.root)
         with redirect_stdout(StringIO()):

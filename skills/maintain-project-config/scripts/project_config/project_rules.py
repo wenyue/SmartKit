@@ -8,7 +8,7 @@ from pathlib import Path, PurePosixPath
 from project_state.catalog import load_catalog
 from project_state.models import ContractError, Catalog
 from project_state.ownership import OwnershipError
-from project_state.paths import is_link_like as _is_link_like, ProjectError, confined_target
+from project_state.paths import is_link_like as _is_link_like, ProjectError, confined_target, is_project_mirror
 from project_state.skill_metadata import RuleMetadataError
 
 from .catalog import parse_rule_entry
@@ -39,6 +39,8 @@ class ProjectRuleSyncResult:
 
 def render_rule_index(source_root: Path, required: list[str]) -> str:
     """Render the unconditional Rule path list when it has entries."""
+    required = [reference for reference in required
+                if (path := _row_path(reference)) is None or not is_project_mirror(path)]
     if not required:
         return ''
     template = (

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:feec170ce7ff87ecd531e97a83c836df7469eba38f73ae158fb9be18ad07501b",
+  "pageVersion": "sha256:4769fb10fe12c2745d478ad74c396de1ebd0be91555b493d13350ca9d6b4a4bf",
   "claims": [
     {
       "id": "claim_38288f4b96294be2a123f3eb9861a263",
@@ -31,8 +31,8 @@
       "statement": "History preparation preserves commits by default and requires authorized unpublished consolidation to preserve the accepted tree through normal hooks.",
       "evidence": [
         {
-          "resource": "repo://skills/finish-worktree/references/history.md#L7-L35",
-          "version": "repo-lines-v1:sha256:efcb317d050f7b076e136bd41ca0232c223042b184d6fc5863043c35b832bf1c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkyZmRiZmQwZWM0ZjNiMDY1MGE2NDAyMGE1ZmI2OGJkMzg4MWZhOWYxMTUwNDlhOTU0ZWFhNzUwNjliOTI3ODYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmMTM4Mzk4NGEyOGZmNzdhNGI4MmRiZDljNTE1OTVmZjZkNmNmM2U5NmNhOWJjNmQ0YjFjNWQwY2FmMzQyMDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA0ZjIyYzNiNTlhMjA5MjI2Yzc4ZWZjMzk3ZWJlNzMyYjk2NTU5MGQxMzc4Y2NiYzIzOGFiNTExOTkwMTUwNTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://skills/finish-worktree/references/history.md#L5-L29",
+          "version": "repo-lines-v1:sha256:28d9bf0bc8e85e72a45f1ce298838649666ef472cf6d7e03de72343dbd35e247:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJhNTk2YTQxMjM1OGNiZTgxNzMyOWU3MDc0YjFjY2JmMjcwNThmOThjZDBkZmRiYWEwYjQ0YThiYjQ3Nzc5MWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0MmQ2YzVhNDllNDRkMDI4N2I0ZjEwYjhkMDVmM2I3ZmZiYjhjMjU4MzdlMDlkMGQyZmIxNjAyY2EyZDhmOGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM2OTZiZDVlZTVlZTc1OWViYWUwZTBhYWUzYzE0Mzc3ZjE5YWEzZjNmZGY5YTRjODVmNmFlZmFjNWIzNTliZGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY5MDFmNjdiMTVkZTY3OGRjNDNmMzE1ZDc0ZDY0NThkNjdmNThlZTMyZmU3NzdjMThjMmNlYWE4MDhjODZkOWMifQ"
         }
       ]
     },
@@ -41,14 +41,14 @@
       "statement": "Worktree cleanup inventories staged, unstaged, untracked and ignored contents before removal, retaining the workspace if protected work or evidence would be lost.",
       "evidence": [
         {
-          "resource": "repo://skills/finish-worktree/SKILL.md#L34-L44",
-          "version": "repo-lines-v1:sha256:d3291cb81a5a0ba6fe3651e4b1757422e6b58d8e45a6217de9d6b40cc41d6e36:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmOGE2OGE1Y2E5Y2I5MzViY2RjNzkzOGYwZDQ0NzcyNGRjNTNmNDE1MjI5Nzk0YmExOTZjNmY2ZWY1NWJmMzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmMjYxYzJmMzE0NjcyYWRmOWU4OTk1NTM5YzdlMmU5NTFhZDRmN2U0MGU3M2EwMTE1OWZjZmRjNjM1ZWFlNDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk4YzE3M2FjMzNhOGIyYjIwNDdhMjEyODAyMzY1OWVlMzdmODE0N2RjZmM4YTc5NDA0ZjAwZjRmMzdmZWMxN2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://skills/cleanup-worktree/SKILL.md#L16-L34",
+          "version": "repo-lines-v1:sha256:a4050532246ed5e2c7c1e458d9968c37590faa2448c41f05f6db294338e2a0e0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzNDdjOWRiMjQ5M2JjYzNmZDMwOGEwZjJjYTEzMjczMzg2YmIxOWVjOGU0ZmE3ZDA2ZTlhYWJkMDY2ZGNmN2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyNThhODRlN2UwODJlNzE1ZTUxM2NmN2RhZTVjNWQyZWZlNTE1YjVmMzEyMjFkM2RlMzRmZTMzM2UxMmEyZTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM1MWM4ODE5ZTQwYmQ2NWI3MTVjY2Y1NjE3MjliNzA5OGZiMjYwNWQ4MzA3NDJlZmQyNzcwZjc4OGYyZTM3ZjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMzZjFmY2JmYjRkZTUyODQxNGRmNTVjYWFlNzA4NDYwMzIyZThiOWFhZTFlZTIyY2NmYjc3NjdmZjRlODdkNjMifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-12T04:28:05.666Z"
+    "at": "2026-12-04T15:31:21.906Z"
   }
 }
