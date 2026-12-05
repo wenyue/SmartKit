@@ -38,9 +38,7 @@ This PR aims to show which files succeeded and which failed, then let you retry 
 >
 > ❌ ⚖️ **Unreasonable** · **P2**: Suppose `cover.jpg` uploads and both `map.png` and `notes.txt` fail. Choosing Retry sends only `map.png`, so `notes.txt` stays failed without another attempt. The call to `find` stops at the first failed result.
 >
-> 💡 Low complexity · about 4–8 lines: Update the retry handler. Pass all failed files to `runUploads` together.
->
-> Add a regression test that retries a batch with two failures.
+> 💡 Low complexity · about 4–8 lines: Update the retry handler. Pass all failed files to `runUploads` together and add a regression test for retrying two failed files.
 
 **M4** · Add | The file picker now has a label so screen-reader users can identify it.
 
@@ -109,7 +107,7 @@ Choosing B authorizes work on the two named observations. After their checks and
 > }
 > ```
 >
-> 💡 Low complexity · about 4–8 lines: Update the retry handler. Collect every failed file and send them together when the list has entries.
+> 💡 Low complexity · about 4–8 lines: Update the retry handler. Collect every failed file, send them together when the list has entries, and test a retry with two failures.
 >
 > ```typescript
 > async function retryUploads() {
@@ -123,7 +121,7 @@ Choosing B authorizes work on the two named observations. After their checks and
 > }
 > ```
 >
-> Add a regression test for this batch. Expect one upload call containing `map.png` and `notes.txt`, with `cover.jpg` still shown as uploaded.
+> For this batch, a regression check should expect one upload call containing `map.png` and `notes.txt`, with `cover.jpg` still shown as uploaded.
 
 ## When the user asks about the removed shortcut
 
@@ -141,6 +139,4 @@ This item comes from a separate fictional review of the upload application.
 
 > ❌ ⚖️ **Unreasonable** · **P2**: Selecting an 8 MB file and a 5 MB file blocks the upload. The check adds the sizes and compares the 13 MB total with the limit for one file, so the user gets a size error even though both files meet the limit.
 >
-> 💡 Low complexity · about 2–5 lines: Update the upload screen's size check. Compare each file's size with the limit.
->
-> Add a regression test with two valid files whose combined size exceeds that limit.
+> 💡 Low complexity · about 2–5 lines: Update the upload screen's size check. Check the limit per file and add a regression test for two valid files whose combined size exceeds it.
