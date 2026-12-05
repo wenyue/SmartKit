@@ -132,4 +132,4 @@ class LocalWebConfigTests(unittest.TestCase):
         self.path.mkdir(parents=True)
         with self.assertRaises(OSError) as error:
             config.load()
-        self.assertIn(str(self.path), str(error.exception))
+        self.assertEqual(error.exception.filename, str(self.path))
