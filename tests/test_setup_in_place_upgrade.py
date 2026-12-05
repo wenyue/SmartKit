@@ -93,7 +93,7 @@ class InPlaceUpgradeTest(unittest.TestCase):
         preview = self.upgrade()
         self.assertEqual(self.snapshot(), before)
         self.assertNotIn('session', preview)
-        expected = {str(path.relative_to(self.target)) for path in mirrors}
+        expected = {path.relative_to(self.target).as_posix() for path in mirrors}
         self.assertEqual({request['mirror'] for request in preview['generation_requests']}, expected)
         self.assertTrue(expected.issubset(preview['outputs']))
         self.assertIn('missing in-place upgrade output', self.upgrade('--finish', preview['fingerprint'], expected=2))
