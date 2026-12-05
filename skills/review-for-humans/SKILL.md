@@ -1,6 +1,6 @@
 ---
 name: review-for-humans
-description: 按文件解释 PR、分支和本地改动，判断合理性与优雅性，协助用户选择后续行动。
+description: Explain PRs, branches, and local changes file by file, assess their reasonableness and elegance, and help the user decide what to do next.
 disable-model-invocation: true
 ---
 
