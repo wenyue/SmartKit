@@ -1,6 +1,6 @@
 # Full Session Protocol
 
-The configuration phase of full setup owns one immutable private session from source selection through registration, ending with one terminal `finish` or `cancel`. The Setup entry owns the OpenWiki step after the configuration result.
+First setup and projects without a successful baseline use one immutable private session from source selection through registration, ending with one terminal `finish` or `cancel`. The Setup entry owns the OpenWiki step after the configuration result.
 
 ## Preflight
 
@@ -28,7 +28,7 @@ python "<skill-root>/scripts/workflow.py" start --target "<target-root>"
 
 Stop on nonzero status. Retain `session` as `SESSION`, `generated` as `GENERATED`, and the returned request, `source_root`, `source_commit`, `source_fingerprint`, setup versions and selected migrations. Confirm the complete blueprint request against accepted intent; read selected guides from that source before authoring.
 
-The canonical source is pinned by commit and fingerprint; an installed fallback by root, null commit and fingerprint. Keep source and request immutable. The session commands are `writer-inputs`, `register`, `finish` and `cancel`; [Generated Authoring](generated-authoring.md) owns writer and registration order. Inspect each command's `--help` when needed. `inspect`, `setup-codegraph` and local synchronization are separate operations.
+The canonical source is pinned by commit and fingerprint; an installed fallback by root, null commit and fingerprint. Keep source and request immutable. The session commands are `writer-inputs`, `register`, `finish` and `cancel`; [Generated Authoring](generated-authoring.md) owns the writer handoffs and the checks preceding registration. Inspect each command's `--help` when needed. `inspect`, `setup-codegraph` and local synchronization are separate operations.
 
 ### Distinguish frozen setup evidence from unrelated work
 
@@ -37,6 +37,24 @@ The request freezes setup inputs, external snapshots, generation requests and so
 Git history/index state, CodeGraph index/runtime state, caches, logs and unconsumed project work remain outside that boundary. Preserve unrelated changes. Any frozen-surface change after `start` ends the session, even if separately authorized: cancel and restart from accepted inputs. Setup-relevant changes made during runtime preparation therefore belong before `start`.
 
 Keep the returned private session until its terminal operation. If another operation holds its claim, preserve it and stop rather than competing for the attempt.
+
+## Prepare session inputs and register accepted outputs
+
+Save the common plan inside the session outside `GENERATED`, then prepare the writer inputs:
+
+```text
+python "<skill-root>/scripts/workflow.py" writer-inputs --session "<SESSION>" --plan "<SESSION>/common-plan.md"
+```
+
+Read the command's `--help` for bundle fields, path resolution and mechanical checks. Use a successful bundle's original source provenance, complete blueprint directory with relative paths and byte digests, and complete existing content including project-owned support. Copied evidence does not expand writer scope. If the pinned source lacks this command, retain the diagnostic, cancel and select an updated source through a fresh invocation.
+
+Once Generated Authoring's combined checks pass, compare the staged bytes with their accepted handoffs. Register each request once with its ID and every final output, using `register --help` for the path syntax:
+
+```text
+python "<skill-root>/scripts/workflow.py" register --session "<SESSION>" --request-id "<ID>" --output "<PATH>"
+```
+
+Registration seals the complete path list and digests for finish, including in repository mode. The private bundles remain in the session until cleanup. Correct a plan-input error before registration while frozen evidence is intact. Retry a registration-input error only for an unregistered request after its claim was released and any reported cleanup residue inspected. If semantic correction is needed after registration begins, cancel and restart from accepted inputs.
 
 ## Finish once
 

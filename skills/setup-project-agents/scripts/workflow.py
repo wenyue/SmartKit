@@ -256,11 +256,35 @@ def _require_matt_context(target: Path) -> None:
     )
 
 
-def _start(args: argparse.Namespace) -> int:
-    target = Path(args.target).absolute()
+def _upgrade(
+    target: Path, source: Path, outputs: Sequence[str], finish: str | None = None,
+) -> int:
+    import in_place_upgrade
+
     try:
         _require_matt_context(target)
-    except (OSError, WorkflowError) as error:
+        if finish is None:
+            result = in_place_upgrade.preview_upgrade(target, source, outputs)
+        else:
+            result = in_place_upgrade.finish_upgrade(
+                target, source, outputs, finish, _verify_codegraph, _prepare_setup_version,
+            )
+    except (OSError, ValueError, TransactionError, subprocess.TimeoutExpired) as error:
+        print(f'ERROR: {error}', file=sys.stderr)
+        return 2
+    _emit(result)
+    return 0
+
+
+def _start(args: argparse.Namespace) -> int:
+    target = Path(args.target).absolute()
+    source = Path(__file__).resolve().parents[3]
+    try:
+        setup = project_setup_version(target, source)
+        if isinstance(setup, SetupVersion) and applicable_migrations(source, setup.version):
+            return _upgrade(target, source, ())
+        _require_matt_context(target)
+    except (OSError, ValueError) as error:
         print(f'ERROR: {error}', file=sys.stderr)
         return 2
     session = _create_session()
@@ -349,7 +373,7 @@ def _inspect(args: argparse.Namespace) -> int:
         version = setup.version if isinstance(setup, SetupVersion) else None
         selected = () if setup is SetupStatus.UNINITIALIZED else applicable_migrations(source, version)
         return {
-            'provisional': True, 'setup_version': version,
+            'provisional': not isinstance(setup, SetupVersion), 'setup_version': version,
             'status': 'initialized' if isinstance(setup, SetupVersion) else setup.value,
             'loaded_source_version': catalog.plugin_version,
             'setup_required': not isinstance(setup, SetupVersion) or bool(selected),
@@ -365,6 +389,8 @@ def _inspect(args: argparse.Namespace) -> int:
         })
         _emit(result)
         return 0
+    in_place = isinstance(migration_state, dict) and migration_state.get('status') == 'initialized'
+    result['next_command'] = 'upgrade' if in_place else 'start'
     check('matt', matt)
 
     def configuration() -> dict[str, object]:
@@ -404,7 +430,8 @@ def _inspect(args: argparse.Namespace) -> int:
     check('codegraph', lambda: _verify_codegraph(target))
     result['pending_assessment'] = [
         'Resolve custom Agent identities, sources and any required relocation.',
-        'Confirm project intent, effect authority and source-specific migrations after start.',
+        ('Assess the installed migration guides and preview the paths for in-place authoring.'
+         if in_place else 'Confirm project intent, effect authority and source-specific migrations after start.'),
         'Plan and reconcile the complete Rule/Skill set; final rendering checks remaining ownership collisions.',
     ]
     result['errors'] = errors
@@ -581,6 +608,30 @@ def _writer_inputs(args: argparse.Namespace) -> int:
     return status
 
 
+def _prepare_setup_version(
+    target: Path, setup_version: str, config_sha256: str,
+) -> project_configuration.ConfigurationUpdate:
+    """Bind the version update to the configuration that passed verification."""
+    config_relative = PurePosixPath('.agents/config.json')
+    config_path = confined_target(target, config_relative)
+    config_content = config_path.read_bytes()
+    if hashlib.sha256(config_content).hexdigest() != config_sha256:
+        raise WorkflowError('project config changed after verification')
+    config = json.loads(config_content)
+    if not isinstance(config, dict):
+        raise WorkflowError('project config must be a JSON object')
+    if config.get('setupVersion') == setup_version:
+        version_content = config_content
+    else:
+        config['setupVersion'] = setup_version
+        version_content = (json.dumps(config, ensure_ascii=False, indent=2) + '\n').encode('utf-8')
+    version_update = project_configuration.prepare_config_update(target, version_content)
+    config_preimage = next(change.expected for change in version_update.plan.changes if change.path == config_relative)
+    if config_preimage is None or config_preimage.content != config_content:
+        raise WorkflowError('project config changed during setup version planning')
+    return version_update
+
+
 def _finish(args: argparse.Namespace) -> int:
     try:
         session = _claim_session(args.session)
@@ -595,23 +646,7 @@ def _finish(args: argparse.Namespace) -> int:
             'finish', session=session, target=target, source=source, commit=commit
         )
         personal_tracked = project_configuration_cli.sync_git_exclusions(target, load_catalog(source))
-        config_relative = PurePosixPath('.agents/config.json')
-        config_path = confined_target(target, config_relative)
-        config_content = config_path.read_bytes()
-        if hashlib.sha256(config_content).hexdigest() != finish_result.get('setup_config_sha256'):
-            raise WorkflowError('project config changed after pinned finish')
-        config = json.loads(config_content)
-        if not isinstance(config, dict):
-            raise WorkflowError('project config must be a JSON object')
-        if config.get('setupVersion') == setup_version:
-            version_content = config_content
-        else:
-            config['setupVersion'] = setup_version
-            version_content = (json.dumps(config, ensure_ascii=False, indent=2) + '\n').encode('utf-8')
-        version_update = project_configuration.prepare_config_update(target, version_content)
-        config_preimage = next(change.expected for change in version_update.plan.changes if change.path == config_relative)
-        if config_preimage is None or config_preimage.content != config_content:
-            raise WorkflowError('project config changed during setup version planning')
+        version_update = _prepare_setup_version(target, setup_version, finish_result['setup_config_sha256'])
         result = {
             'phase': 'finish',
             'source_commit': request.get('source_commit'),
@@ -680,7 +715,7 @@ def _sync_project(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description='Inspect prerequisites, run the configuration session (start/writer-inputs/register/finish/cancel), or synchronize local configuration.',
+        description='Inspect setup, upgrade an initialized project in place, initialize a project, or synchronize its configuration.',
         allow_abbrev=False,
     )
     phases = parser.add_subparsers(dest='phase', required=True)
@@ -695,7 +730,7 @@ def build_parser() -> argparse.ArgumentParser:
             'Initialized targets without required migrations return skipped=true before configuration preflight. '
             'Exit 0: no configuration migration required or mechanical checks passed. The Setup Skill handles OpenWiki after configuration. '
             'Exit 2: prerequisite errors; '
-            'independent findings remain available. Migrations use the loaded source until start selects one.'
+            'independent findings remain available. Upgrades use the installed source. Initial setup selects its source at start.'
         ),
     )
     inspect.add_argument('--target', type=Path, required=True)
@@ -703,7 +738,13 @@ def build_parser() -> argparse.ArgumentParser:
     codegraph.add_argument('--target', type=Path, required=True)
     codegraph.add_argument('--harness', required=True, choices=('codex', 'cursor', 'copilot', 'qoder'))
     codegraph.add_argument('--approved', action='store_true', help='Record existing authorization for installation, indexing and startup')
-    start = phases.add_parser('start', help='Start the configuration session and request every current generated contract', allow_abbrev=False)
+    upgrade = phases.add_parser('upgrade', help='Preview or finish an in-place migration using the installed SmartKit release', allow_abbrev=False)
+    upgrade.add_argument('--target', type=Path, required=True)
+    upgrade.add_argument('--output', action='append', default=[], metavar='PATH',
+                         help='Repeat for every blueprint entry, its .zh-CN.md mirror, and any Skill resources')
+    upgrade.add_argument('--finish', metavar='FINGERPRINT',
+                         help='Verify the authored files against the preview and record the installed version')
+    start = phases.add_parser('start', help='Start initial setup, or preview a required in-place upgrade', allow_abbrev=False)
     start.add_argument('--target', type=Path, required=True)
     writer_inputs = phases.add_parser(
         'writer-inputs', help='Prepare inputs for the pinned writer; no authoring or registration', allow_abbrev=False,
@@ -759,6 +800,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _setup_codegraph(args)
     if args.phase == 'inspect':
         return _inspect(args)
+    if args.phase == 'upgrade':
+        return _upgrade(args.target.absolute(), Path(__file__).resolve().parents[3], args.output, args.finish)
     if args.phase == 'start':
         return _start(args)
     if args.phase == 'register':

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0f732e3dfe1d85cc7592ea5f794f662d065ec6c2debce279e4781d459e1d9723",
+  "pageVersion": "sha256:0c86344e142e40ffb1ff7d454b2d356acd104b54554bf92264141d1303684a26",
   "claims": [
     {
       "id": "claim_5b41451e3991456ab64f7a6cddb78e53",
@@ -41,14 +41,14 @@
       "statement": "Diagnosis treats the immutable Codex log and whole-session Tokscale capture as separate observations and retains usable local evidence if the provider fails.",
       "evidence": [
         {
-          "resource": "repo://skills/diagnose-agent-session/SKILL.md#L65-L78",
-          "version": "repo-lines-v1:sha256:0d4624b2cdded5193593740f1e3472fff5ceb06acc19a8ae062ead45b79e1593:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljNjJkYjIzZGRlMTMzMjg4NzBhYjA0OTE2MjE3ZGY3NGIyNWIxYzE0MjM4YjI1ODRlMDg4YmViMTgyM2RjNTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI2ZWIzYTBlZmE5ODIwNDgzMTc4OGNjYmM4YmFhZTBiNzIwNjZhY2ZiN2RkNjFmZjc5YzJmNDFmMjliM2U2NzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImExNWRiYmM2YzU4NTQ5YWJmZmUyNGVhMGI1YWQxM2NjYTZhNmY5NDEwNGI0NDdlMjhjMWNkMjRhOTI0MDExYTQifQ"
+          "resource": "repo://skills/diagnose-agent-session/SKILL.md#L54-L64",
+          "version": "repo-lines-v1:sha256:c9b4f81d2dc2e698f46e74b097c852d0142b41114577550606e334d7fcd8665d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiMjVmYTkxODY4ZGRkNTYwZjFiMmM0MzNjNjhjMjQwODhmYjZlYTJjOTk0MzAyMDZiMzEyZWMxOTdjZDYyZjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM2N2YwZGRkMjQzYzYxMzVkYjliZWZmZjkzNWMxMTJhNmVkNDY1NjkyODQ2NDBjN2I5YmQ1NDEwODVjYThiYWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIxZTQzZjMzYTU2NmVlMTNiMTQyYTBlMWIwZTVkYTY2YzQ0MDg5YmMxZmJjNzdiN2MxZmU1NjU2MWQyZjAzMmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNjMmNiMGNhNDMyYjVmNWJlMDg4ZmY2NGMwMjIwMjkxOTY1N2NhMWU3ZDg0MTUzYzYzZTczMDQ3M2EzY2RlMjEifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-04T15:31:21.906Z"
+    "at": "2026-12-05T01:35:32.249Z"
   }
 }

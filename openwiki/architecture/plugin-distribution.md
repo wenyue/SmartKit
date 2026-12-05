@@ -5,10 +5,12 @@ description: How SmartKit turns canonical sources into native harness payloads, 
 tags: [distribution, manifests, adapters, vendoring, testing]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T16:00:34.973Z
+    at: 2026-12-05T01:35:32.249Z
 sources:
   - id: openwiki-source-e3d4d4361f2dca61da7e1822
     resource: repo://.codex-plugin/plugin.json
+  - id: openwiki-source-1bd8d333c371c90774c3f689
+    resource: repo://.github/ci_tests.py
   - id: openwiki-source-4f2678f93d3fd3835f9f2909
     resource: repo://.github/workflows/test.yml
   - id: openwiki-source-6cb648d116e8d17d39829604
@@ -19,7 +21,7 @@ sources:
     resource: repo://scripts/update_external_skills.py
   - id: openwiki-source-72fcb1c478a27b5803dfdf61
     resource: repo://tests/test_plugin_manifests.py
-generated: { by: "smartkit", at: "2026-12-04T15:31:21.906Z" }
+generated: { by: "smartkit", at: "2026-12-05T01:35:32.249Z" }
 ---
 
 # Plugin distribution and source ownership
@@ -42,4 +44,4 @@ First-party Rule and Skill Markdown keeps Simplified-Chinese documentation besid
 
 ## Distribution checks
 
-The MCP synchronizer provides a read-only `--check` mode that detects missing or different adapters. The CI workflow checks the version, runs the Python unittest suite on Linux and Windows with Python 3.8, and checks the Git diff for whitespace errors. The manifest tests exercise the root layout and the wiring exposed to each harness. Qoder CN's separately derived conventional installation layout is documented in its ADR. [CI workflow](../../.github/workflows/test.yml) · [Qoder CN layout decision](../../docs/adr/0014-derive-qoder-cn-conventional-plugin-layout.md)
+The MCP synchronizer provides a read-only `--check` mode that detects missing or different adapters. The CI plan checks synchronized versions, documentation and whitespace. It selects runtime suites from the changed paths. When runtime tests are needed, Linux and Windows jobs use Python 3.8 and can reuse a successful run for matching runtime inputs. The manifest tests exercise the root layout and the wiring exposed to each harness. Qoder CN's separately derived conventional installation layout is documented in its ADR. [CI workflow](../../.github/workflows/test.yml) · [Qoder CN layout decision](../../docs/adr/0014-derive-qoder-cn-conventional-plugin-layout.md)

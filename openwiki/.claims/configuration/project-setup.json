@@ -1,18 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c8712728ddb207849d72e53eb1e044959ba75b2b1229141dc8cf4af0a32ed4c1",
+  "pageVersion": "sha256:623bef59af8f204d4beaaf62040a1eeeb22502f682605c922ec76c05d5a5aa4d",
   "claims": [
     {
       "id": "claim_ffd976f6896f4da3a06d9c8732b87653",
       "statement": "Full Setup, snapshot restoration, and limited synchronization are distinct routes with different prerequisites and effects.",
       "evidence": [
         {
-          "resource": "repo://skills/setup-project-agents/SKILL.md#L19-L52",
-          "version": "repo-lines-v1:sha256:cecdb279277db38c3e970825a532501d6ff7265e1a692361f2aed737af0a5146:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2YmIwMDAyYThjODFmOGY1ZmViODA2NDQxNWExMzA2NTkyZmYwMThjYzVkOTBhMmIwYWJkNjkxZWI4ZGU4NzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU4OTc5NDE3MDUyZTY3ODBkMDE2YjliODljYjVjMGFhMWI2NDNhNzI0OTg0Y2QxYWNlNjMwMWRkYjNmOWZiMmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRkZWVkN2YzNjFlNDM1MjAzYzNhNTEzNWFhNDFkNjNkMTFhMTMyNmQ5YmIwOTNmMGY5YjIzYjI1MWNmOWI5ZDQifQ"
-        },
-        {
-          "resource": "repo://skills/setup-project-agents/SKILL.md#L257-L277",
-          "version": "repo-lines-v1:sha256:a918e0f0f47034c3cbe3276ea459eb58c3d4f5c1c9c26ac6e2aeb5a12362463b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkZDczMTUxZTUwMmYzZDhkOWQxYTNlNjFhZTNlYWIyOGRkYWE2NmJiYmI5YTUxODU1NDE2MmE1YTdkOTdkZGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkyMDk5YTM0MjU3ZWRkMzlhOWFiOGNjMjdhM2Y2ZWRjNWNiYjE2Y2FlNmM2Zjg5ZmJkYTVjMjBhZTZjN2MxZTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYzMjE2ZTUwODY3Njg4ZmQ0NGQzMDM2YWQ5YzFhNTFjZDJmNDdjMThmZTgyYzQ1YzU3NjlhMWE4MTRjZWNkYTAifQ"
+          "resource": "repo://skills/setup-project-agents/SKILL.md#L11-L30",
+          "version": "repo-lines-v1:sha256:b09f363ba95eead70fbe1f3528065fde6e0730907cc07bf4bdb117c60724a918:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4ZjE1YmE5OGEwN2U1NTBkY2M5MDc0Y2E3OWZkMzA2MTc5MmMxZjFkYjdiYTY1YTdlNDhhYTFiYjUxZmE2MjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBhMGViZDQ0OTY0NmZhMTZiM2NiNTlhMjM2MWMxNGVmYjlmNzg0NGI5YzRlNzEzOGJlZmEwNTViZGRlN2RkYmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBmYjk0MWY4OGY3ZmI1MmMwM2I3ODAyMzMxZGMwYmFhZjJkOGZkNmFhMzkwMTJjNDBmMzU2Njg2ZDhlOGEwZjcifQ"
         }
       ]
     },
@@ -31,8 +27,12 @@
       "statement": "Setup and local synchronization render only the selected entry's Project rules section and preserve bytes outside the owned section.",
       "evidence": [
         {
-          "resource": "repo://skills/setup-project-agents/references/ownership.md#L59-L65",
-          "version": "repo-lines-v1:sha256:4322cc7534c84551415d5ed5b7ba195e89329223c4343db91e14399ba7d54064:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjNhMmNlY2I4NmE4NTYwNjYxYTk2NTc4ZTVkMDIxNjZhMGQ1MzQyZThjNTRkMDM5MWYzOTU0OGE0YThkYTlmZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGEwMTllNDgwM2U4MjhjYjFjZTc3MTBmNzY4Mzg3Mjc1MWQ5NGQwMDZlZjUyYTVkNmZkMmE4NDEwZDc2MmZkZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTYxMzMzMjE2ZDE5NzhmMDI3NTUzMWJmNjBjMWIzMDlkMWZiYjVmZmExNDljNDc5YzQ1NmRkZmU0ZWE0MjEyZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGNjMjRmZDQ2MWMyN2EwOWVmNjcwMzQ3MDFmZTEyNGNlNDliODJkODdmZTVjOGE1N2FlYWRiMDJkMTQ1NjlhZCJ9"
+          "resource": "repo://skills/maintain-project-config/scripts/project_config/project_rules.py#L320-L351",
+          "version": "repo-lines-v1:sha256:5d7135a0ad99b9fe2c2e07164bef92a12e3d7a51a2ef62277de2d3adba905edc:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRiNzQ0ODViNTdlZjRlNzE5OTVhODU3YjAwNzY4MjNiYzlmMzk3MDMwYTZjMzBkMDJmNDJhNzY2MmIzYTZjMWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0MDU3YzhmZDNhNGRlNDQ1NzkwYTE3OTA1ZmNiMTg4NzBiYmY5NTQ1NDMwZDIwMjI4YTRkZjg4MzFlMDRmOWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgyZTdjYjc3ZTY3Yjg3MmIzNWM2MTAzMDYyOGY1NjUxOWI0NjIwMWMzZDljNGQwZjRjZGJhZTBlZmU3ZmUyYjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYzMTFlMmUxN2QyZDhlZWQyMjI2MDk1NjJkZDkyZWYxOWIwZmVmYWYwYmM0MDYwNTIwNzIyYzFhMGJjMDhmMjQifQ"
+        },
+        {
+          "resource": "repo://skills/setup-project-agents/references/ownership.md#L59-L63",
+          "version": "repo-lines-v1:sha256:00dcb3b94e73717c3b8fd0eb733632ca0131aade94af1bf08929210cd9d4edc3:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjNhMmNlY2I4NmE4NTYwNjYxYTk2NTc4ZTVkMDIxNjZhMGQ1MzQyZThjNTRkMDM5MWYzOTU0OGE0YThkYTlmZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTVmOGU4MzdkZDgxYjBhODE3YmE3NGM2ZWU2YWRiYmZlN2E5MjEzZWFjODVhMzk2YTE1OTljM2UwY2JiYzUyZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTYxMzMzMjE2ZDE5NzhmMDI3NTUzMWJmNjBjMWIzMDlkMWZiYjVmZmExNDljNDc5YzQ1NmRkZmU0ZWE0MjEyZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDA2NjI2OTcwNWRiOThmNTIyNzVlZGI0MzZjZDQ1ZjRkZDc4ODk4MmQ4ZDgyMTQxNTQ5YmJiZjYwNjMxYzJiOSJ9"
         }
       ]
     },
@@ -41,12 +41,12 @@
       "statement": "The pinned setup finish applies a plan with a postcondition, and the public workflow updates setupVersion after CodeGraph verification, configuration completion, and session cleanup.",
       "evidence": [
         {
-          "resource": "repo://skills/setup-project-agents/scripts/setup_project_agents.py#L1317-L1339",
-          "version": "repo-lines-v1:sha256:11f505917b476aec3af2539e9fcb0d3a58152144ec29004c62cd493b0f8e9be0:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmNTNmZjRmYmU0NjNjMTVjOTQ5ODEzOTNmMzgzMmYwNDM1YjU1MjIxMDA2ZmQ5M2MxNTQ0N2EyMGUwZGJkMWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhMTY4MDljMDc1ZGIzMDllMDliYmM5YWI3ZWZlZTY5ZWZiNWY0MTliZDRkODkzMGQwMzgwNjYwMmRkMDJmZDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY1YTA1YzdiMDIyNGRlNDAxNzc4OGFiMTNhNzI1ZDVjZGNlM2QxZmRjMWEwYmYxODA4MjM1YzI2MjI5YTNkNDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBmMjZiYzgwZDViNWYyOTNjZThiOWE2Y2ZmMTI3YTViODliZTE4Y2NhMGQyNGJjYTdhZDI5NmVhM2NmYTJlNjAifQ"
+          "resource": "repo://skills/setup-project-agents/SKILL.md#L53-L60",
+          "version": "repo-lines-v1:sha256:ae8e334278ebc03b8e9ef67d50cf7986b7853bfd64b4c3aced60f73a8187bb15:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDZhZTIzZjNjNjkyYjg3YzBjODRlOWYzOGFjM2U0YmVjZjEwYTIwN2E3MmE4ODY4YWYxNTFhMTgwMzYwZDE0NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjk3NTlmNDBiNjkzY2U5OGYzOWM1NjYzMDY1ZWYzZWI2MTQ3MGI2MWE4ZTk4YTI1M2E4ODJlN2Q5NDNkYTVmZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTkzYjY0ZjEzNjE5ZjE3NDFmOTczYzljNTNmNDg3Y2M0YzU0MGJhMDQ2M2QyMDlkNzA4ZGI0NGYwYWQ4ZGVhNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDg4NmQ1Mjc2MTc4ZTg4N2UzYmEzN2MyNDYzNjYxYTE4MDVjNzM0MzQzY2FkMzFlYjQzYmQ2ZDVjYzI1YjM2NyJ9"
         },
         {
-          "resource": "repo://skills/setup-project-agents/scripts/workflow.py#L584-L642",
-          "version": "repo-lines-v1:sha256:a680dc07b8807a148550e547fa0bfc7b1de08c84855710a3eb59605a9edb8ded:eyJzZWxlY3RlZExpbmVDb3VudCI6NTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhMGEwNDEwNDU2Yzc3NDgwNTE1Y2RmNjA0YWFjNjg3MWI2Nzc0NzdmNzNlZjFjODY4NzQzNTJiZjE1ZjU5YjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM0YmQyMGYzZTBlMWYwZTdjZDYzMWJiNDU2ZDg1MzZjNDQ0N2QyYzU4NjFkMjQ5NDFhOWFlOWY1Nzc0ZDJiM2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5MzE2MmM4MjA1NTU4ODVmYWJlZWJhNjFiZTUyZTcyNjUzYjNkYmIyM2UyMjZmNjc3ZTE1YTQyODUwN2QwNDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk5YmJlZmZkYzFhMTlhOGE0ZjRlNGU0MmFkODllZDA0NGIxNzhjN2U1YzJhMWJkMzQ2YmY1NjQ2MGQ5Y2Y0ZTQifQ"
+          "resource": "repo://skills/setup-project-agents/scripts/workflow.py#L635-L697",
+          "version": "repo-lines-v1:sha256:53518d9968eb98d831ef3f3ad4ad3167f10b60ea0677cc1b6096a7658d4140d4:eyJzZWxlY3RlZExpbmVDb3VudCI6NjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhMGEwNDEwNDU2Yzc3NDgwNTE1Y2RmNjA0YWFjNjg3MWI2Nzc0NzdmNzNlZjFjODY4NzQzNTJiZjE1ZjU5YjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmMTFjNWFhNDgxNDhiOTk3Nzk3OTRkZjJiMGJmZWU4MTQ2NmQ4M2I3N2MzNTAwYTk5MTE0ZmRkZmFmMzMxOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJlMTMwNzc5NTJlZTY5NjgzN2E4NjkwNjAyZDE4ODUyM2Y2ZDY1Y2UzNGZjYTQ0ZjUwM2Q4MmM3MWI5MjAwOWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYyZGU0ZjllZTFlZTgzYzIzNzhhOTk1OTM2MDFhYzY2Yzg1YzgxNTM3MzgwY2RhMGNkZjU2NjU2ZDNmN2U4MmQifQ"
         }
       ]
     },
@@ -55,46 +55,46 @@
       "statement": "Full Setup includes an initial OpenWiki handoff even when the migration gate skips the configuration session, and setupVersion records the local configuration finish.",
       "evidence": [
         {
-          "resource": "repo://skills/setup-project-agents/SKILL.md#L209-L229",
-          "version": "repo-lines-v1:sha256:7715f64f3e393fdd32ba42202922b21251c103f6c274bc98bb5a0305f854d878:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3OGM4YTQ4YTc0Y2Q2NmJmYjg0NGIzNGJmNGVlMmJmNmM0MzI5ZDkxMzBkOTFkYTM3ZjM5NTBlM2UzYzU2NjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM2YmY0ZDQxMzA3YzBiNzBmMzY4ODFjYjgxYWUwOGJjOWNlMDI2ZDNmYTI4ZjJiN2M3OTUwMGY2ZmQzMzEwYzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc1ZGE1ZTRhMjAxMTQxMDUzZDM2YmNiZjQ1NTZkZDNmNmJkYjI1ZGYwNjBkZmM0NWZmYTk3ZjBjYWNjZTJiZTgifQ"
-        },
-        {
-          "resource": "repo://skills/setup-project-agents/references/ownership.md#L19-L25",
-          "version": "repo-lines-v1:sha256:98e0959e007b3bd86e6e75290fb2216859a5779981ec7139a660658cc76660d9:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzdiOTNmMDAwM2NiYzZhZDRiYzcwM2U0ZWIzZDMyY2RiNWNkOGE4ODM0MmU2YjU3ZGU5MjljNTQzODY5MGM1NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzEyN2ZjMjIwZGU5MmI4MmNkOWRiOGZmZmM2NDIwNzA5MDM3YjBjNTlhODM3ZDMxMjQ0NTJjMzFiZjI4ZTFmNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDA4ZGFlZmM2ZjVmZGFmMmRlNmUxNjNjMjkyMGQ5M2EzMjQ5YjAwMzFmNmVlYjYxZmRmZDM4YjYyOTM0YWJkZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGNkZWEwYmIwZTM0YjQ5NTEwNTM1NGI0Mzg3NjExMDJjZWE3ZGQ4Mzk1MmQwZGI1OTYzMzM3NjczNTJlY2JkYSJ9"
+          "resource": "repo://skills/setup-project-agents/SKILL.md#L58-L71",
+          "version": "repo-lines-v1:sha256:4f6b2c597cc3f7a4808b9b20ad903f5351d252467880c157fd941380cf7bace9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlYzE0MTAyNTFmNGIzNTFkYjVhZWRmZDA5YjYwNDg5OGQ4NDc4ODU0NzZhMDFlNjkxZWQ4NjkzZjI3M2Y0YmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiNTgyYzU1OTE2MTQ1ZTVjMWY0M2NiNzg5OTViODJmOWMzMzJlMGVmYzJjNzI3OWVlYzNiZWZlNzQ3Zjc3ODUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY5YTIwOWJlNzQ2YjdiMjQ4ZDFiZjZjMmQ3MDg2MzM0YzI5NjQ3MTk4MjBmYWJkZmRjNDA3MDkzYWM3MzgxMzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI2YTI0ZmExYWRkYzU5Yjc1MDdjZTRkZWYzOWM0ZDYyY2Y1MTRkMjBiMWVhNjNkZTZlMzBjYjI1NDNlMjA5MzIifQ"
         }
       ]
     },
     {
       "id": "claim_257ed4730ba842aa85da5e68c25971f8",
-      "statement": "New full Setup generation requests seal the English entry and its exact Chinese sibling; English-only legacy ownership records remain readable.",
+      "statement": "Initialization seals both blueprint entries while in-place upgrade previews the English entry and its exact Chinese sibling before authoring, including for existing English-only ownership records.",
       "evidence": [
         {
-          "resource": "repo://skills/setup-project-agents/references/ownership.md#L45-L53",
-          "version": "repo-lines-v1:sha256:0f73d6c0e7b6876947a0e4050dd1eeb925219dfd2e101f76e352db42eac1b256:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzI0Y2E5MDBiMDZmNGMwNzIwNTJkY2Y0YTM4NTQyYmYyNTYzOGQxNzU4Yzk2MzZiNDIyY2I3NDNkYjBkNmE3ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGIxM2M5YzNhMmZhMWViYzc5MjhiNmZmNTdhMGViMTRiMmJkMGY5YmU5Y2ZhZjk3Nzc0NjVjYTIwOGQ1Zjc4NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDIzMzQ0N2UxMGU4NmRlODg3ZjgxODI3OTc1MWZlY2MxYTgzYjRjZDRlNDJkZmE5NTRhZmUwYzg2MWZiY2E2NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjZjZmJkZmI4ZDFhZjkyNGUzNTE3YzViYTdlMTAyNjUxYjlkOWRkNWNiMWI5Nzk2Mjc0NDBlMGVlYjljZTI3MiJ9"
+          "resource": "repo://skills/setup-project-agents/references/generated-authoring.md#L30-L38",
+          "version": "repo-lines-v1:sha256:d681bdda5eb31614d341989801cda3e2f8839fbd06af45bdb026e0b516d933af:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTJlZWRmYjIwMzAyMGQ3N2IzYTZlY2Y2ZGFiNTlhZWRmODVmOGY3NmU0Y2VjZTY0MDU4OGZmOGI3OTgxZjFhNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTI3MTRhMjc0ZGE1NjdkMmU4YjNhZTEwZGY3ZjQwZGYyMmYxN2ViYmJjYjVkNGVkMzE1ZDVhYWU4YTI5OGM5NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzNlMmM0MDgyMjdkYWEzNzVjNjk3YWMxY2IxZTYwODQ5NzQ0MDBkOTg0NGJkMDA4N2YxZmNjY2U1Nzg4NjUwMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         },
         {
-          "resource": "repo://skills/setup-project-agents/scripts/setup_project_agents.py#L389-L401",
-          "version": "repo-lines-v1:sha256:2a9c65722ebec3cfee6de4b91d0a3fa227efb04e16a5f1ca19d61d64ae1bf0bb:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE4NDE1YmMzZWZlNmFmZDQ1OTAyN2Y1YWIyYTkwZjRhODJkZGRjYjdmNWZlNDI4NmYyN2VkNmVjYTI5MWQ1MGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0OWNiZmI0ODhiNzQwNzgzZTJkNDQzZjZhMjEyMjAxOTA5ZGY2MDZmMzQyOGI0YzYwN2EzOWZkNzBhNjE4MWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdhZDBkODY3YzI3ZTRiMDNmZmEyNjdiZjFhNDUxNTc3ZTJhMGM1MzlhNzIyYzE4MTM2Y2Y2YzJlZDRhZGMxZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzZWM4ODExOGExYWM1MTk1Njk4OTkwYjY3ZGIwM2QyYzI1MDBkYjU5NjE0NzM4ZmU1OWYxMDJkNGY2NmExNGQifQ"
+          "resource": "repo://skills/setup-project-agents/references/ownership.md#L46-L52",
+          "version": "repo-lines-v1:sha256:241f38203e8bd5d466d1fda4c45cac7a3d8412b5b79f60e6735602615bcdcf4b:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDJjYzE2MjIzMjI5YmEzNTNlYzU0MTU4ZWI3YTI3Y2IzNmQ1YTUwNDAwOWE3YjY3MzE1ZTliZDQzYzA3NDVhMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTRhYWQ2YWY5OWExYmUwZGQ1OTJkZGIwMmY2YWY2NmQyMzcwMGNmOGI4OTY2OTA5ODE3YTAwN2Q3OWM1ZGE4ZSJ9"
+        },
+        {
+          "resource": "repo://skills/setup-project-agents/scripts/in_place_upgrade.py#L79-L103",
+          "version": "repo-lines-v1:sha256:6039be38884e93171816f153d76d3a5dc46f813887b79b50222bf47ab8af076f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5YWJlMmRmOGI5NjQzNGRhYTJiMDk1ZmNhZTUyOTc5MmJhMTUzYTczMmU2ZTkzYWU1YzY0NmFiYjZlMjkxNDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwZmFlNjdhYmMwOTk4N2Q3MWI1YTUwZjVmMGEzNTU4NmFlZTU1M2MyZDk2MjdkYjU4MjVlNmE0ZjNiYTk1OWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFlYzBhMzdjYTMxMjlmYTQ2MGVlYTIxMDJkOGE2MGMzYjQxMzI1ZmQ1NTUyZWZkMjI1ZDAwNzJmM2YwZTAyOWUifQ"
         }
       ]
     },
     {
       "id": "claim_e0ffd3e910334ecb8452c3f25dd1c636",
-      "statement": "Setup mirrors newly authored or updated English supporting Markdown in generated Skills within the authorized scope and reconciles temporary English link fallbacks before registration.",
+      "statement": "Setup pairs new or revised supporting English Markdown with Chinese documentation and reconciles cross-artifact links before accepting the generated set.",
       "evidence": [
         {
-          "resource": "repo://skills/setup-project-agents/references/generated-authoring.md#L48-L62",
-          "version": "repo-lines-v1:sha256:d861e291ac8f4b80ae242e5c348d9d22e4038ab4167272b350124613c21c61a2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1OGI5NDMyYzA4MjQ0MzNhMDA1ZmZkYzFjODdkM2Q2ODIyMzFiZTMyYzZmOTVmMjc0NDAwYzI3NzEzYmRhNTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkyZjQ4YTdiMzg2ZDc4Y2E1OTc0ZjVmZDE4OTY3ZTVhMDQzMWE4YzQxMzgzMjEyMTlmMDEzMGE5ZjBmYjZlYmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNiYmQ0NGYzNmRhYmI3NjIzNzM0MTU4YTUwZmRhNDVkZThmNWZmMGM3NjJiM2RiZjM4Y2YyMWU1YzMyYzQ3OGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRiMTc3YTUzNjgxYjA4M2YyY2IxYmRkMjAxMThjYjg4MmFhYmNlMmIzNzE4NmM1MTNlMDE4MjUxNDg2N2VkODAifQ"
+          "resource": "repo://skills/setup-project-agents/references/generated-authoring.md#L17-L24",
+          "version": "repo-lines-v1:sha256:854a511bc097a6afafc93246a5a4a3d982ada62b08180378aa6eda020e59b160:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWJiMjUyNzQzMjZmNmFiOTcwMmJkMTM1YWZiOTYyODAyOTFlYTc0Y2M2YjVhYTVlMTg1YmUyYjJiOTUzODk0YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTEyNzczMWVhNWUyOWI5MTk4M2IxOGI2YjJjZDg0NDAwY2E5ZWE5NmQwYzJkOGE3YzVlNzZhMGUyM2YwYzU3NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzM3ZDhiNDY2N2I2M2I1NGNiZjJlYzhlNjAxNDI3YzM3NGViN2I4NzM4ODE1MDU4MmU1ZmIxNWQ4MjcwMjg0YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjJkNTQ2YjcwZTViOGE1NjA1YTA5NmRlNjBjNzEzZWJkNmRkMGY1MTU1MTI5YTM4MDUxYzc3ZGU1MTdiMTk0MCJ9"
         },
         {
-          "resource": "repo://skills/setup-project-agents/references/generated-authoring.md#L5-L10",
-          "version": "repo-lines-v1:sha256:a77e4033edf3394b0ca61bd133ccab1282e46bf0f2c940dc3f99daf374cc9e27:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2RlMDkyMzVmNmEyOWRiYTAyNDIyNWMwYmRkMjlkY2UxMGY4MzBmZDRhYTUzMzQ4MTBjNzU3Yjc3ZGIxMWIwOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGFlYzI5MGNjNGJhYWJjYmM4ZWE0ZTViNGZjMjk3YWYyNTA4YzBjZWFiMzc2OGEyMDE2Y2JiNjNiMzc3NzYxZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDNiZGU0NWQxMjNhMWNkY2I5NTYzOWYzYWJiYTExMTM4ZTMzY2UyMjg2OTE2NDgzNTA5YTMyOWRmY2NhNjc2OSJ9"
+          "resource": "repo://skills/setup-project-agents/references/generated-authoring.md#L30-L38",
+          "version": "repo-lines-v1:sha256:d681bdda5eb31614d341989801cda3e2f8839fbd06af45bdb026e0b516d933af:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTJlZWRmYjIwMzAyMGQ3N2IzYTZlY2Y2ZGFiNTlhZWRmODVmOGY3NmU0Y2VjZTY0MDU4OGZmOGI3OTgxZjFhNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTI3MTRhMjc0ZGE1NjdkMmU4YjNhZTEwZGY3ZjQwZGYyMmYxN2ViYmJjYjVkNGVkMzE1ZDVhYWU4YTI5OGM5NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzNlMmM0MDgyMjdkYWEzNzVjNjk3YWMxY2IxZTYwODQ5NzQ0MDBkOTg0NGJkMDA4N2YxZmNjY2U1Nzg4NjUwMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-04T15:31:21.906Z"
+    "at": "2026-12-05T01:35:32.249Z"
   }
 }

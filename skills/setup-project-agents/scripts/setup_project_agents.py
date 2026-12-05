@@ -30,7 +30,7 @@ from project_config.models import ChangeKind, NativeAgentConfig, Plan, ProjectCo
 from project_state.ownership import OWNERSHIP_PATH, OwnershipError
 from project_config.ownership import load_ownership, verify_ownership
 from project_config.planner import PlanningError, build_plan
-from project_state.paths import CHINESE_MIRROR_SUFFIX, ProjectError, confined_target, is_contract_output
+from project_state.paths import CHINESE_MIRROR_SUFFIX, ProjectError, confined_target, is_contract_output, is_project_mirror
 from project_config.project import inspect_project
 from agents_setup.renderer import RenderError, render_desired_state
 from project_config.project_rules import validate_project_rule_index
@@ -1321,6 +1321,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             target,
             {str(path): rendered_files[str(path)] for path in generated_outputs},
             [str(path) for path in rendered.delete_paths],
+            protect_unselected=tuple(path for path in generated_outputs if is_project_mirror(path)),
             target_outputs={str(change.path): change.content for change in plan.changes
                             if change.content is not None},
         )

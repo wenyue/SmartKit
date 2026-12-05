@@ -1,6 +1,6 @@
 # 完整会话协议
 
-完整 Setup 的配置阶段从来源选择到登记使用一个不可变的私有会话，以一次终态 `finish` 或 `cancel` 结束。配置结果确定后，OpenWiki 步骤由 Setup 入口负责。
+首次设置和缺少成功基线的项目从来源选择到登记使用一个不可变的私有会话，以一次终态 `finish` 或 `cancel` 结束。配置结果确定后，OpenWiki 步骤由 Setup 入口负责。
 
 ## 预检 <a id="preflight"></a>
 
@@ -28,7 +28,7 @@ python "<skill-root>/scripts/workflow.py" start --target "<target-root>"
 
 非零状态时停止。将 `session` 保留为 `SESSION`，将 `generated` 保留为 `GENERATED`，并保留返回的请求、`source_root`、`source_commit`、`source_fingerprint`、setup 版本和选定迁移。对照已接受意图确认完整蓝图请求；编写前从该来源读取选定指南。
 
-权威来源由提交和指纹固定；已安装回退来源由根目录、空提交和指纹固定。保持来源和请求不可变。会话命令为 `writer-inputs`、`register`、`finish` 和 `cancel`；[生成编写](generated-authoring.zh-CN.md)负责 writer 和登记顺序。按需查看各命令的 `--help`。`inspect`、`setup-codegraph` 和本地同步是独立操作。
+权威来源按提交和指纹固定，回退到已安装版本时按根目录、空提交和指纹固定。来源和请求保持不可变。会话命令有 `writer-inputs`、`register`、`finish` 和 `cancel`。[生成编写](generated-authoring.zh-CN.md)负责 writer 交接及登记前的检查。需要时查阅相应命令的 `--help`。`inspect`、`setup-codegraph` 和本地同步是独立操作。
 
 ### 区分冻结设置证据和无关工作
 
@@ -37,6 +37,24 @@ python "<skill-root>/scripts/workflow.py" start --target "<target-root>"
 Git 历史和暂存区状态、CodeGraph 索引和运行时状态、缓存、日志及未使用的项目工作仍在此边界之外。保留无关改动。`start` 后，冻结范围内的任何变化都会终止会话，即使另有授权：取消后从已接受输入重启。因此，运行时准备中涉及 setup 的变更必须先于 `start`。
 
 保留返回的私有会话，直到执行终止操作。如果另一操作占用该会话，保留现场并停止，不争用同一次尝试。
+
+## 准备会话输入并登记已接受的输出
+
+将共同计划保存在会话内、`GENERATED` 之外，然后准备 writer 输入。
+
+```text
+python "<skill-root>/scripts/workflow.py" writer-inputs --session "<SESSION>" --plan "<SESSION>/common-plan.md"
+```
+
+阅读该命令的 `--help`，了解输入包字段、路径解析和机械检查。使用成功生成的包中的原始来源信息、带有相对路径和字节摘要的完整蓝图目录，以及包含项目自有配套文件的完整现有内容。复制证据不会扩大 writer 的范围。如果固定的来源缺少此命令，保留诊断信息，取消会话，在新调用中选择更新后的来源。
+
+《生成编写》规定的整组检查通过后，对照已接受的交接结果核对暂存字节。按请求 ID 将每个请求及其全部最终输出登记一次，路径语法见 `register --help`。
+
+```text
+python "<skill-root>/scripts/workflow.py" register --session "<SESSION>" --request-id "<ID>" --output "<PATH>"
+```
+
+登记会封存完整路径清单及摘要，供完成命令使用，仓库模式也一样。私有输入包保留在会话中直至清理。若计划输入有误，在冻结证据完好时于登记前修正。登记输入错误仅可在请求尚未登记、占用已释放并已检查报告的清理残留后重试。若登记开始后需要修正内容含义，请取消会话并基于已接受的输入重新开始。
 
 ## 结束一次
 

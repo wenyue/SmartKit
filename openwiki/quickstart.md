@@ -5,15 +5,17 @@ description: A maintainer's map of SmartKit's native plugin delivery, project co
 tags: [quickstart, smartkit, architecture, maintenance]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T15:31:21.906Z
+    at: 2026-12-05T01:35:32.249Z
 sources:
   - id: openwiki-source-927d2fc110b7f44c655a6628
     resource: repo://.agents/rules/self-hosting-authority.md
+  - id: openwiki-source-1bd8d333c371c90774c3f689
+    resource: repo://.github/ci_tests.py
   - id: openwiki-source-4f2678f93d3fd3835f9f2909
     resource: repo://.github/workflows/test.yml
   - id: openwiki-source-3cb9558874c8cd84b2519171
     resource: repo://GLOSSARY-MAP.md
-generated: { by: "smartkit", at: "2026-12-04T15:31:21.906Z" }
+generated: { by: "smartkit", at: "2026-12-05T01:35:32.249Z" }
 ---
 
 # SmartKit repository quickstart
@@ -39,4 +41,4 @@ For a SmartKit Rule or Skill referenced without a specific copy, this checkout's
 
 ## Verify against the owning surface
 
-The repository CI verifies synchronized versions, runs the Python unittest suite on Linux and Windows, and checks whitespace. Focused suites identify failures at individual boundaries, such as plugin manifest wiring, setup transactions, and web service ownership. The generated Wiki links those contracts and tests. [CI workflow](../.github/workflows/test.yml) · [Tests](../tests/)
+The repository CI verifies synchronized versions, documentation and whitespace, then selects runtime tests for the changed paths. Selected runtime suites run on Linux and Windows or reuse a matching successful run. Focused suites identify failures at individual boundaries, such as plugin manifest wiring, setup transactions, and web service ownership. The generated Wiki links those contracts and tests. [CI workflow](../.github/workflows/test.yml) · [Tests](../tests/)

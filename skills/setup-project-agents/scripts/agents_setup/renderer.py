@@ -13,7 +13,7 @@ from project_config.discovery import (
 )
 from project_state.models import Catalog
 from project_config.models import DesiredField, DesiredFile, OperatingSystem, ProjectConfig
-from project_state.paths import ProjectError, confined_target, is_project_mirror
+from project_state.paths import CHINESE_MIRROR_SUFFIX, ProjectError, confined_target, is_project_mirror
 from project_config.project_rendering import (
     RenderError, _MCP_NATIVE, _safe_leaves, _load_structured, _copy_file,
     _render_project_agents, _remove_dotted_field, _render_project_mcp, _render_project_settings,
@@ -127,7 +127,7 @@ def render_desired_state(
     target_root: Path,
     catalog: Catalog,
     config: ProjectConfig,
-    generated_root: Path,
+    generated_root: Path | None,
     external_root: Path | None = None,
     operating_system: OperatingSystem | None = None,
     generated_outputs: tuple[PurePosixPath, ...] | None = None,
@@ -304,28 +304,47 @@ def render_desired_state(
         and not asset.control_plane
         and asset.target is not None
     }
-    written_generated_targets: set[PurePosixPath] = set()
-    for path in sorted(
-        (
-            item
-            for item in generated_root.rglob('*')
-            if item.is_file()
-            and (generated_outputs is not None or not _is_transient(item))
-            and item.relative_to(generated_root).as_posix() != '.setup-generation.json'
-        ),
-        key=lambda item: item.as_posix(),
-    ):
-        relative = PurePosixPath(path.relative_to(generated_root).as_posix())
-        if relative not in generated_targets:
-            raise RenderError(f'undeclared generated path: {relative.as_posix()}')
-        if is_project_mirror(relative):
-            if relative in files:
+    if generated_root is None:
+        if generated_outputs is None:
+            raise RenderError('in-place rendering requires explicit output paths')
+        # Read only the declared output files. Their neighbours belong to the project.
+        written_generated_targets = set(generated_outputs)
+        entries = {asset.target for asset in catalog.assets
+                   if asset.kind == 'blueprint' and not asset.control_plane and asset.target is not None}
+        required_documents = entries | {entry.with_suffix(CHINESE_MIRROR_SUFFIX) for entry in entries}
+        for relative in generated_outputs:
+            path = confined_target(target_root, relative)
+            if not path.is_file():
+                raise RenderError(f'missing in-place upgrade output: {relative}')
+            content = path.read_bytes()
+            if relative in required_documents and not content.decode('utf-8').strip():
+                raise RenderError(f'empty blueprint document: {relative}')
+            if is_project_mirror(relative) and relative in files:
                 raise RenderError(f'duplicate rendered path: {relative}')
-            # Recording even identical unowned bytes would grant a later session retirement authority.
-            if relative not in recorded_outputs and confined_target(target_root, relative).exists():
-                raise RenderError(f'conflicting project mirror: {relative}')
-        files[relative] = path.read_bytes()
-        written_generated_targets.add(relative)
+            files[relative] = content
+    else:
+        written_generated_targets: set[PurePosixPath] = set()
+        for path in sorted(
+            (
+                item
+                for item in generated_root.rglob('*')
+                if item.is_file()
+                and (generated_outputs is not None or not _is_transient(item))
+                and item.relative_to(generated_root).as_posix() != '.setup-generation.json'
+            ),
+            key=lambda item: item.as_posix(),
+        ):
+            relative = PurePosixPath(path.relative_to(generated_root).as_posix())
+            if relative not in generated_targets:
+                raise RenderError(f'undeclared generated path: {relative.as_posix()}')
+            if is_project_mirror(relative):
+                if relative in files:
+                    raise RenderError(f'duplicate rendered path: {relative}')
+                # Unlike an in-place upgrade, staged authoring has no prior preview of mirror collisions.
+                if relative not in recorded_outputs and confined_target(target_root, relative).exists():
+                    raise RenderError(f'conflicting project mirror: {relative}')
+            files[relative] = path.read_bytes()
+            written_generated_targets.add(relative)
 
     contracts, retired_outputs, retained_outputs = reconcile_contracts(
         source_root, catalog, previous_ownership, tuple(written_generated_targets),
@@ -455,7 +474,7 @@ def render_desired_state(
             sorted(
                 {
                     *(item.path for item in project_rule_files.rules),
-                    *project_rule_files.mirrors,
+                    *(path for path in project_rule_files.mirrors if path not in written_generated_targets),
                     *(item.path / 'SKILL.md' for item in project_skills),
                     *project_agents.sources,
                     *generated_skill_resources,

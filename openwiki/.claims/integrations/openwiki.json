@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1f8c750e75ba15b70cb86cd5ff036f457f87c0e28b2d2f7b9048b7ab69f4b12d",
+  "pageVersion": "sha256:ecc37f82ed890b67c9b9645fb4145746aadac5f9b10233eefc8b5249a1249172",
   "claims": [
     {
       "id": "claim_5e1f888c25d640a7bd23dc2f2208d111",
@@ -69,12 +69,12 @@
       "statement": "Full Setup verifies repository-root Wiki completion using its pages and update metadata and hands missing or attributable incomplete first generation to the bundled OpenWiki Skill under the root maintenance binding.",
       "evidence": [
         {
-          "resource": "repo://skills/setup-project-agents/SKILL.md#L209-L226",
-          "version": "repo-lines-v1:sha256:281af4fefcbe2da07333effc94b1022f0b3af601b0ef183ece3fbea7dffb0132:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3OGM4YTQ4YTc0Y2Q2NmJmYjg0NGIzNGJmNGVlMmJmNmM0MzI5ZDkxMzBkOTFkYTM3ZjM5NTBlM2UzYzU2NjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxMGZjZmUzNTBiMDI0YWUxMTc0OTk2ZWI0MTRlOTQyZmVhZjIzNTczNWYwNTdjZDBkNDZjNDFiOTc5M2ZlNmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM2YmY0ZDQxMzA3YzBiNzBmMzY4ODFjYjgxYWUwOGJjOWNlMDI2ZDNmYTI4ZjJiN2M3OTUwMGY2ZmQzMzEwYzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNjNzQwMDc0ZmI5MjdmYTAyMzE3NDQ2MjQ1NDU5ZDZmNzRhNmNjNzM2MWJhZTkwZDRlOTQ5NjZjMmNhYWU0MDUifQ"
+          "resource": "repo://skills/setup-project-agents/SKILL.md#L62-L66",
+          "version": "repo-lines-v1:sha256:313da3e026ab5d739a1218a49a843e9b9596ab4f5e8e9b5a4cfacf7de021f715:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmE2NjVlNGFjMTJkZjRhZTcyYmYwNTkyOTBjYTcyM2FhYmViMTNhZDQ4ZmVmMjhkYzc0ZGMyMjc2NjQ2ODMzZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDM2M2VlN2RhN2ExNWNkOTZjNDU1NmJiNTE3YjI4ZDM2ZTA5ZThlOTVhNWMwNDMwNzJkNDA5NGI1NjQ3NDQ0ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjI0ZWJlNWUwYWMyYjZlYjRhNzU3MTMwMzA4MTAyMDI0ZTYyMjBkYWY1OTk0ZjY4OGYzYzUwZWIzZDFhODU0ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmZlODY1NGI1MjEyZmQwOGY0OGI5ZTMzZTcyMGM3ZmNiZmFiOTMyZjQwMDJhNzRlMWE3ZjhlMjhjZTc2M2I0YyJ9"
         },
         {
-          "resource": "repo://skills/setup-project-agents/SKILL.md#L232-L240",
-          "version": "repo-lines-v1:sha256:829252b1fb2250154d2d79ec68c5c8fa5e045a04c128150c213e77a8ab682f06:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMThhOGViOGQ5Y2JlMzBkMTEwZjVlYmQ0NTZlOTg0ZmJmMmRmMjUwMmJjODc3ZTU4NGZmNjY4MDEzNjRjZTc5MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTk0ZWIxYTkyMzY0ODBmYzRkNmVlM2U0ZWY5MTE1YmI2NTRmZTNmYWQ4OWVjODA4ZWI4ZDY0ODAwMTIwMjA2NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTA4YmNjYTQzMjRlNmNhNzcwYTQ5MTk5ZDEzOTc2MzMyOGJjY2QzOTliN2Q1NGM4NjFhMzEzNTA4ODZlMGY2NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDhjZDRjMTk1ZmNkNDMxMjRhNWQzY2Y3NTE0NTM1YjgxODQ3NTEyZDY3NzllNDgxNmRiNDFlMzVkZTY2ZGIyZSJ9"
+          "resource": "repo://skills/setup-project-agents/references/openwiki-handoff.md#L5-L11",
+          "version": "repo-lines-v1:sha256:87ceff3e0199f92fd5b346f1927a7a53e6d1cec5cb21539f1c6fa0edc55be400:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmZlMjI1NjBkZmJjOTgyNjQ2ZTY5MjBlMzc1OTRiNjVkZmQ5NmI3NTNlMDNkYWNkODNlN2RkZmY2NTJlODExOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTQzNTg1NzRkNjMzNDZlMDM5YmEyZWQ1NTdmNGQ2ZTY2Y2M1OGY0MDI1ZjVjMTc2OTU0NzE5ODFiMGYzOWUzOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzY2MzAwM2VmMTg2NDJiMjgzOTgyMDc1OGI4OWZlMjZmNTIwOGM4ZjNmNmE1ZGZjMWZmYmQwYTk5MzY1MDE4YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjM5NGY5YjU5OTM4YzQ5MzY1NDZjNmY3ZTcyNDYwZWIzOWViZTdiYTQyZWIwOTE4ODI1MGI4NWFmYmQ1YmNlMiJ9"
         }
       ]
     },
@@ -83,18 +83,14 @@
       "statement": "Full Setup retains a worktree-scoped recovery note for first OpenWiki generation and any pending maintenance handoff until completion is verified.",
       "evidence": [
         {
-          "resource": "repo://skills/setup-project-agents/SKILL.md#L209-L222",
-          "version": "repo-lines-v1:sha256:552d98853c07f8f8da99af7faf1c1ad32d7bcd27ea0f62081006604a75e52f48:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3OGM4YTQ4YTc0Y2Q2NmJmYjg0NGIzNGJmNGVlMmJmNmM0MzI5ZDkxMzBkOTFkYTM3ZjM5NTBlM2UzYzU2NjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2NDE2ZDAzMDcxZGRlNjkxMTE3MzE0ZWVmZTY1M2YxNzk4MmU5NTM2N2IyODNkODM4YmFjZGJiMjMwZDZhMDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM2YmY0ZDQxMzA3YzBiNzBmMzY4ODFjYjgxYWUwOGJjOWNlMDI2ZDNmYTI4ZjJiN2M3OTUwMGY2ZmQzMzEwYzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNjZTZiZDUyY2UzZDkxZjkxNTEwNDNjYzFhYzg3N2EyMzVlNjVkNzMwNjdiN2I3N2M5YTU1NjU0ZjRhMTA4ZDIifQ"
-        },
-        {
-          "resource": "repo://skills/setup-project-agents/SKILL.md#L236-L242",
-          "version": "repo-lines-v1:sha256:b56ac694575ee0c1e46573b105815750751166a5c1cc5c732af4d8777cbb574f:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2VkN2NlNjM0ZmQ1NDRjYzM3MWZiOWE2YzBjMjc1YjVjZGQ2MWI4Mjk5MzE5NGYxODNhY2E3NTMwMTM2NGNjYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDUzODEwMzA2NjNlZjY2ZjM5MGM1YzJjZTEzNTUzM2E4MWYyNDE2YzE0MzgxM2RjMTY1NmNmZDljMGZiNTc4MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmQxNTRjMjhjODVhNTc2MmM3MmFhNjNlZjJlYWE5ZGE5YjEzNmI4MjVhMGE2N2U5ZjY3YWMyMjM4NzI0Y2YxNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWM0Y2FmMTcyZTQ2NzAyY2I3NzA5MWM1ZTFiOGM0ODI4YzRmODAyMzQwMGUzYTJkOGU2MjQwMWVhMmVkN2JiZSJ9"
+          "resource": "repo://skills/setup-project-agents/references/openwiki-handoff.md#L9-L19",
+          "version": "repo-lines-v1:sha256:020dc26680b8af3dc65b17a1d29c93362bd5a0eb96c10e776df231c64889c093:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyZDExMGU1NjU0NjYyOGY4MWFmNWYyMDA5NGUxMGI4ZWVmYTRmNDExN2U0ZjM2ZmUyNmM3MGIzNjZhNDI3NzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYwMmZkYzM5YWIwY2I2ZDY2YWViM2YyODJjZGFhZDgyOTBlOGQ2NDg4YTFlYzYwNzNmNmI4M2YyYjk3NGYwM2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRkMjk1OTRlMWNjM2E2MzQ5MmNlYzE5MTVmNWUyMTVjMGM2YjQwMDY2NDVmZjk3MzM5MzM4NDVhMGE5MjE3NDgifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-04T15:31:21.906Z"
+    "at": "2026-12-05T01:35:32.249Z"
   }
 }

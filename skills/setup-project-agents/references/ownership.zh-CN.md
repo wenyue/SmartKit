@@ -6,9 +6,9 @@
 
 随附目录启用 Codex、Cursor、Copilot 和 Qoder。它安装声明的共享 Rule 和 Skill，以及每个目录声明的项目蓝图。可选项目配置添加外部 Skill、项目 Agent、MCP 服务器和受支持的项目级宿主设置。
 
-当 `.agents/config.json` 存在，或已接受意图需要非默认输入时，在 `start` 前使用已加载插件的 schema 协调或创建该项目自有文件：`<skill-root>/../../setup-assets/catalog/project-config.schema.json`。缺失意味着使用随附默认值；缺少 `maintenance` 选择时仍可读取，并在明确调用的完整 setup 中解决。同一 schema 约束本地同步，并定义外部 Skill 来源、项目 Agent 映射、MCP 声明和受支持的宿主设置。设置目前针对 `.codex/config.toml` 和 `.cursor/cli.json` 中的结构化字段；其渲染器保留未声明字段。
+当 `.agents/config.json` 存在，或已接受意图需要非默认输入时，在编写前使用已加载插件的 schema 协调或创建该项目自有文件：`<skill-root>/../../setup-assets/catalog/project-config.schema.json`。缺失意味着使用随附默认值；缺少 `maintenance` 选择时仍可读取，并在明确调用的完整 setup 中解决。同一 schema 约束本地同步，并定义外部 Skill 来源、项目 Agent 映射、MCP 声明和受支持的宿主设置。设置目前针对 `.codex/config.toml` 和 `.cursor/cli.json` 中的结构化字段；其渲染器保留未声明字段。
 
-schema 的可选字段 `ruleEntry` 选择包含生成 `Project rules` 章节的文件。省略时仍使用 `AGENTS.md`；项目策略要求本地入口时，选择 `AGENTS.local.md`。在 `start` 前，与其他权威输入一起确定此选择。
+schema 的可选字段 `ruleEntry` 选择包含生成 `Project rules` 章节的文件。省略时仍使用 `AGENTS.md`；项目策略要求本地入口时，选择 `AGENTS.local.md`。在编写前，与其他权威输入一起确定此选择。
 
 ### 配置来源与恢复
 
@@ -20,9 +20,9 @@ schema 的可选字段 `ruleEntry` 选择包含生成 `Project rules` 章节的�
 
 ### Setup 完成与来源验证
 
-`setupVersion` 记录上次成功完成本地配置时使用的 SmartKit 发布版本。由公开工作流在 CodeGraph 就绪、配置收敛和私有会话清理完成后写入，并保留其他项目配置值。[Setup 入口](../SKILL.zh-CN.md#9-complete-openwiki-and-hand-off)规定整体完成条件，包括 OpenWiki 结果和适用的发布。会话 hook 根据该持久项目记录要求重新检查本地 CodeGraph。
+`setupVersion` 记录上次成功完成本地配置时使用的 SmartKit 发布版本。由公开工作流在确认 CodeGraph 就绪、配置收敛后写入（建立基线时还须完成会话清理），并保留其他项目配置值。[Setup 入口](../SKILL.zh-CN.md#9-complete-openwiki-and-hand-off)规定整体完成条件，包括 OpenWiki 结果和适用的发布。会话 hook 根据该持久项目记录要求重新检查本地 CodeGraph。
 
-完整设置中，`start` 在冻结请求前，根据选定规范来源或已安装回退来源验证输入。如果该来源拒绝按已加载 schema 准备的输入，遵循[预检](session-protocol.zh-CN.md#preflight)：在已接受权限内修正报告的原因，并启动新调用。返回来源和请求保持不可变。
+建立基线时，`start` 在冻结请求前，根据选定规范来源或已安装回退来源验证输入。如果该来源拒绝按已加载 schema 准备的输入，遵循[预检](session-protocol.zh-CN.md#preflight)：在已接受权限内修正报告的原因，并启动新调用。返回来源和请求保持不可变。
 
 ### 项目工件与原生 Agent 纳管
 
@@ -58,7 +58,7 @@ Setup 渲染和有意执行的本地同步保留托管渲染、共享及外部�
 
 ## 保留非自有字节和结构化字段
 
-在 setup 渲染和有意执行的本地同步期间，Setup 只拥有 `.agents/smartkit.lock.json` 中记录的文件和结构化字段，以及 `ruleEntry` 选中文件中的一个 `## Project rules` 章节。完整设置、宽本地同步和仅 Rule 索引同步使用同一选择；完整设置将该选择和所选入口冻结为会话证据。备份选择不授予额外的渲染所有权。渲染替换该章节到下一个一级或二级标题之前，或文件末尾；缺失时追加。如果下一个标题之前紧邻独立一行的托管块起始标记，例如 `<!-- OPENWIKI:START -->`，且两者之间只有空行，则该标记随下一章节保留。围栏内的标题和标记不定义章节边界。所选入口中的重复 Project rules 章节、所有权冲突或摘要冲突会在替换前停止设置。
+在 setup 渲染和有意执行的本地同步期间，Setup 只拥有 `.agents/smartkit.lock.json` 中记录的文件和结构化字段，以及 `ruleEntry` 选中文件中的一个 `## Project rules` 章节。完整设置、宽本地同步和仅 Rule 索引同步使用同一选择；建立基线时会将该选择及所选入口冻结为会话证据。备份选择不授予额外的渲染所有权。渲染替换该章节到下一个一级或二级标题之前，或文件末尾；缺失时追加。如果下一个标题之前紧邻独立一行的托管块起始标记，例如 `<!-- OPENWIKI:START -->`，且两者之间只有空行，则该标记随下一章节保留。围栏内的标题和标记不定义章节边界。所选入口中的重复 Project rules 章节、所有权冲突或摘要冲突会在替换前停止设置。
 
 保留未选择的入口、所选自有章节之外的每个字节，以及每个未声明文件、字段、目录和秘密值。修改 `ruleEntry` 会选择新的目的地，不会移动或删除现有章节，也不会删除原入口。MCP 环境字段命名环境变量；URL、命令、参数和覆盖字面量仍是项目输入。任意字符串不是秘密的证据。合格仓库证据识别出真实敏感字面量时，在渲染前停止，请其项目所有者替换为受支持的间接引用。
 

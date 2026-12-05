@@ -1,12 +1,12 @@
 # Project Migrations
 
-Version-specific migration guides live in `migrations/`, beside this file, with one `<version>.md` file per release that requires migration. Use the versions selected by `start` to find and read the corresponding files from the selected source before generating project content. The machine-readable declarations in `setup-assets/catalog/migrations.json` identify releases that require project changes; a newer SmartKit release alone does not require migration. Apply every entry after the project's successful `setupVersion` through the selected source release, in order, in one full setup. No intermediate plugin installation is needed.
+Version-specific migration guides live in `migrations/`, beside this file, with one `<version>.md` file per release that requires migration. Read the applicable guides from the implementation performing this configuration operation before authoring project content. The machine-readable declarations in `setup-assets/catalog/migrations.json` identify releases that require project changes; a newer SmartKit release alone does not require migration. Apply every entry after the project's successful `setupVersion` through the selected source release, in order, in one full setup. No intermediate plugin installation is needed.
 
 ## Gate setup by declared migrations
 
 If no migration guide is newer than the project's successful `setupVersion`, the project needs no migration.
 
-Inspection uses the loaded SmartKit source; a full run uses the source selected by `start`.
+Inspection and in-place upgrades use the loaded SmartKit release. Baseline establishment follows the initialization session protocol.
 
 ## Establish the baseline without inventing history
 
@@ -22,4 +22,4 @@ Full setup and both local operations reject legacy conditional Rule declarations
 
 Keep historical necessary declarations and their guide files. Each version file explains the change and required project action; shared Skill changes and wording-only edits do not belong here. Add new version guides to the directory without duplicating a release list in this entry.
 
-In repository mode, assess each applicable migration using the business project and its selected source entry. Revise portable inputs in the entry, apply them under existing ownership guards, and then perform the full setup that establishes the new local baseline. A user-requested source switch has its own comparison and preservation work; an ordinary migration retains the binding.
+In repository mode, assess each migration against the business project and its bound configuration entry. The entry owns the selected backup files. An ordinary migration retains that binding; a requested source switch requires a separate comparison of the two sources.
