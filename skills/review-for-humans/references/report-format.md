@@ -49,7 +49,7 @@ Fill the placeholders in the report language. Use a visible pipe for `<SEPARATOR
 >
 > <JUDGMENT>
 >
-> 💡 <Low/Medium/High> complexity · about <LINE_COUNT_OR_RANGE> lines: <WHERE_THE_CHANGE_BELONGS>. <HOW_TO_MAKE_THE_CHANGE>.
+> 💡 <Low/Medium/High> complexity · about <LINE_COUNT_OR_RANGE> lines changed in the implementation: <WHERE_THE_CHANGE_BELONGS>. <HOW_TO_MAKE_THE_CHANGE>.
 
 **M3** · <DELETE_LABEL><SEPARATOR><REMOVAL_AND_REASON>
 
@@ -108,9 +108,9 @@ Show only defects, worthwhile optional improvements, or material uncertainty as 
 
 ### Format remedies and evidence requests
 
-After any judgment, write each concrete remedy on a single line in the report language, without a heading or emphasis. Choose low, medium, or high complexity and give an estimated line count or range. After the colon, name the main parts that would change in one sentence and explain how to change them in the next. For Simplified Chinese, use `💡 复杂度〈低／中／高〉 · 约 〈行数或范围〉 行：〈主要改哪里〉。〈怎么改〉。` Use this format for defects, optional improvements, and concrete incidental O recommendations, including those followed by proposed code.
+After any judgment, write each concrete remedy on a single line in the report language, without a heading or emphasis. Choose low, medium, or high complexity and give an estimated implementation line count or range. After the colon, name the main parts that would change in one sentence and explain how to change them in the next. For Simplified Chinese, use `💡 复杂度〈低／中／高〉 · 约 〈行数或范围〉 行实现改动：〈主要改哪里〉。〈怎么改〉。` Use this format for defects, optional improvements, and concrete incidental O recommendations, including those followed by proposed code.
 
-Estimate the lines the remedy would add, edit, or remove, including necessary supporting changes such as tests. If only part of the work can be sized, give the estimate for that part and identify what still needs inspection.
+Count only handwritten, non-test lines the remedy would need to add, edit, or remove. Exclude tests, test fixtures, generated output, and verification work. Where useful, describe needed tests or checks separately. If only part of the implementation can be sized, say which part the estimate covers and which still needs inspection.
 
 For a note that only identifies evidence needed to resolve uncertainty, write `💡 <evidence needed>`. In the closing and action choices, refer to the items and state their effects without repeating the estimate.
 
