@@ -30,7 +30,7 @@ In a variant, all supported inputs already use the current schema and the adapte
 >
 > ❌ 🎨 **Needs improvement** · **P2**: The copy breaks the shared-default requirement. If the published timeout changes, new installations get the updated value while migrated installations can still get the copied value.
 >
-> 💡 Low complexity · about 1–3 lines: This estimate covers the migration, with any upgrade-test changes still to be sized. Read the timeout from the shared defaults again.
+> 💡 Low complexity · about 1–3 lines: Update the migration. Read the timeout from the shared defaults again and check whether the upgrade tests cover a change to that default.
 
 M7 remains an unreasonable finding. A selected Pass waits for repair or explicit acceptance of the consequence before delivery.
 

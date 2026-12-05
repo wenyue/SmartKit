@@ -1,8 +1,6 @@
 # Report Format
 
-The [Skill entry](../SKILL.md) owns assessment, findings, identities, progress, action labels, and decisions. This reference owns how to present them: scope, file blocks, explanation depth, closing, and menus. Ordinary, supplementary, repair, and selected-O reports share this layout. The entry's scenario examples illustrate its use; their fictional paths, source, checks, and results establish no execution evidence.
-
-For Simplified Chinese reports and action menus, read the [fixed Simplified Chinese labels](zh-CN.json). Use the listed change kinds, action labels, and recommendation marker exactly as written.
+The [Skill entry](../SKILL.md) owns assessment, findings, identities, progress, actions, and decisions. This reference owns how to present them: scope, file blocks, explanation depth, closing, and menus. Ordinary, supplementary, repair, and selected-O reports share this layout. The entry's scenario examples illustrate its use; their fictional paths, source, checks, and results establish no execution evidence.
 
 ## Establish the report's scope
 
@@ -49,7 +47,7 @@ Fill the placeholders in the report language. Use a visible pipe for `<SEPARATOR
 >
 > <JUDGMENT>
 >
-> 💡 <Low/Medium/High> complexity · about <LINE_COUNT_OR_RANGE> lines: <WHERE_THE_CHANGE_BELONGS>. <HOW_TO_MAKE_THE_CHANGE>.
+> <REMEDY>
 
 **M3** · <DELETE_LABEL><SEPARATOR><REMOVAL_AND_REASON>
 
@@ -76,7 +74,7 @@ The progress line shown here belongs to an ordinary main group. Supplementary an
 
 ## Explain each change in its own terms
 
-Index each change item with the stable ID in bold and one of the fixed kind labels from the table below, in the report language. Choose the kind by tracing what happened to the behavior, entry point, responsibility, or contract across the assessed versions, following callers to a counterpart at another path when needed. One file can contain several kinds. For a repair or optimization, compare the contents immediately before and after that work.
+Index each change item with its stable ID in bold and its change kind from the table below, expressed in the report language. Choose the kind by tracing what happened to the behavior, entry point, responsibility, or contract across the assessed versions, following callers to a counterpart at another path when needed. One file can contain several kinds. For a repair or optimization, compare the contents immediately before and after that work.
 
 Write the opening sentence or paragraph of the explanation on the index line, as in this addition.
 
@@ -108,11 +106,13 @@ Show only defects, worthwhile optional improvements, or material uncertainty as 
 
 ### Format remedies and evidence requests
 
-After any judgment, write each concrete remedy on a single line in the report language, without a heading or emphasis. Choose low, medium, or high complexity and give an estimated line count or range. After the colon, name the main parts that would change in one sentence and explain how to change them in the next. For Simplified Chinese, use `💡 复杂度〈低／中／高〉 · 约 〈行数或范围〉 行：〈主要改哪里〉。〈怎么改〉。` Use this format for defects, optional improvements, and concrete incidental O recommendations, including those followed by proposed code.
+After any judgment, write each concrete remedy on a single line in the report language, without a heading or emphasis. Choose low, medium, or high complexity and give an estimated implementation line count or range. After the colon, name the main parts that would change in one sentence and explain how to change them in the next. Use this format for defects, optional improvements, and concrete incidental O recommendations, including those followed by proposed code.
 
-Estimate the lines the remedy would add, edit, or remove, including necessary supporting changes such as tests. If only part of the work can be sized, give the estimate for that part and identify what still needs inspection.
+> 💡 Low complexity · about 1–3 lines: Update the migration. Read the timeout from the shared defaults.
 
-For a note that only identifies evidence needed to resolve uncertainty, write `💡 <evidence needed>`. In the closing and action choices, refer to the items and state their effects without repeating the estimate.
+Count only handwritten, non-test lines the remedy would need to add, edit, or remove. Exclude tests, test fixtures, generated output, and verification work. Where useful, mention needed tests or checks on the same remedy line. If only part of the implementation can be sized, say which part the estimate covers and which still needs inspection.
+
+For an evidence-only request, follow 💡 with the evidence that would resolve the uncertainty. In the closing and action choices, refer to the items and state their effects without repeating the estimate.
 
 ## Preserve identities and visible coverage
 
@@ -135,7 +135,7 @@ Keep these four parts in order and omit empty categories:
 
 ## Render choices consistently
 
-Selection, labels, recommendation, ordering, and scope come from the entry and its stage tables. Use a Markdown `-` list with one option per item and no blank lines between items. Give each option a consecutive uppercase letter and bold its short action label. Mark the recommended action with a parenthesized recommendation after its label. For every option, follow the header with a colon and its concrete effects. Use the entry's fixed labels for standard actions in the report language.
+Use the entry and its stage tables to determine which actions to offer, their scope and order, and which to recommend. Use a Markdown `-` list with one option per item and no blank lines between items. Give each option a consecutive uppercase letter and bold its short action label in the report language. Mark the recommended action with a parenthesized recommendation after its label. For every option, follow the header with a colon and its concrete effects.
 
 In this example, Pass is recommended and another group remains.
 
