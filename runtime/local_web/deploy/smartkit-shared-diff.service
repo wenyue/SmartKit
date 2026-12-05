@@ -1,0 +1,30 @@
+[Unit]
+Description=SmartKit read-only shared diffs
+After=network.target
+
+[Service]
+User=smartkit-diff
+Group=smartkit-diff
+WorkingDirectory=/opt/smartkit-shared-diff/runtime
+Environment=SMARTKIT_DIFF_SHARES=/var/lib/smartkit-shared-diff
+Environment=SMARTKIT_DIFF_WORKTREES=/opt/smartkit-shared-diff/worktrees
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/local/bin/uvicorn local_web.shared_diff:app --host 127.0.0.2 --port 47821 --lifespan off --no-access-log --no-proxy-headers --no-server-header --limit-concurrency 8 --timeout-keep-alive 3
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+TasksMax=48
+CPUQuota=100%
+MemoryMax=320M
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

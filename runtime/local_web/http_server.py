@@ -11,7 +11,7 @@ import socket
 import time
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import HOST, PORT, ORIGIN, SERVICE_SCHEMA
+from . import HOST, SERVICE_SCHEMA, config
 from . import artifacts
 from .apps import diff, status
 from .apps.comparisons import ForeignWorktree
@@ -45,9 +45,15 @@ class WebHandler(BaseHTTPRequestHandler):
     def json(self, code: int, value: object) -> None:
         self.respond(code, json.dumps(value, ensure_ascii=True).encode("utf-8"), "application/json; charset=utf-8")
 
+    @property
+    def origin(self) -> str:
+        return config.loopback_origin(self.server.server_port)
+
     def allowed_host(self) -> bool:
-        return (self.headers.get("Host") == HOST + ":" + str(PORT)
-                and self.headers.get("Origin") in (None, ORIGIN))
+        port = self.server.server_port
+        host = self.headers.get("Host")
+        return ((host == f"{HOST}:{port}" or (port == 80 and host == HOST))
+                and self.headers.get("Origin") in (None, self.origin))
 
     def private_access(self, query: str) -> bool:
         if self.headers.get("Sec-Fetch-Site") == "cross-site":
@@ -90,7 +96,7 @@ class WebHandler(BaseHTTPRequestHandler):
                     automatic = (self.headers.get("Sec-Fetch-User") == "?1"
                                  or self.headers.get("Sec-Fetch-Site") in ("none", "same-origin"))
                     try:
-                        page = diff.render_page(target, html_only=path.endswith("/html"), automatic=automatic,
+                        page = diff.render_page(target, origin=self.origin, html_only=path.endswith("/html"), automatic=automatic,
                                                 redirect_published=redirect_published)
                     except OSError as error:
                         code = 404 if isinstance(error, FileNotFoundError) else 409
@@ -166,7 +172,7 @@ class WebHandler(BaseHTTPRequestHandler):
             self.respond(409, ("无法读取比较或记录：" + str(error)).encode("utf-8"))
 
     def do_POST(self) -> None:
-        if (not self.allowed_host() or self.headers.get("Origin") != ORIGIN
+        if (not self.allowed_host() or self.headers.get("Origin") != self.origin
                 or self.headers.get("Sec-Fetch-Site") not in (None, "same-origin")):
             self.json(403, {"message": "Forbidden"})
             return
@@ -187,7 +193,7 @@ class WebHandler(BaseHTTPRequestHandler):
             self.json(400, {"message": str(error)})
             return
         try:
-            self.json(200, diff.open_editor(target))
+            self.json(200, diff.open_editor(target, origin=self.origin))
         except (OSError, ValueError) as error:
             self.json(409, {"message": "无法打开比较：" + str(error)})
 

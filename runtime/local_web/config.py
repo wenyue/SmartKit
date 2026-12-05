@@ -1,0 +1,101 @@
+"""Read the current user's SmartKit web settings without changing host access."""
+from dataclasses import dataclass
+from ipaddress import IPv4Address, IPv6Address
+import os
+from pathlib import Path
+import re
+import sys
+from typing import Optional
+from urllib.parse import urlsplit
+
+from project_state.structured import StructuredConfigError, parse_document
+
+from . import HOST, PORT as DEFAULT_PORT, storage
+
+
+@dataclass(frozen=True)
+class LocalWebConfig:
+    path: Path
+    port: int
+    origin: str
+    base_url: str
+
+
+def loopback_origin(port: int) -> str:
+    # Browsers omit the default HTTP port when serializing Origin.
+    return f"http://{HOST}" if port == 80 else f"http://{HOST}:{port}"
+
+
+def _normalize_base_url(value: object) -> Optional[str]:
+    # URL parsers may discard whitespace or reinterpret a backslash in a browser.
+    if not isinstance(value, str) or re.search(r"[^\x21-\x7e]|[\\?#]", value):
+        return None
+    try:
+        url = urlsplit(value)
+        port = url.port
+    except ValueError:
+        return None
+    authority = re.fullmatch(r"(\[[A-Fa-f0-9:.]+\]|[A-Za-z0-9.-]+)(?::[0-9]+)?", url.netloc)
+    if url.scheme not in ("http", "https") or not authority or port == 0:
+        return None
+    host = authority[1].lower()
+    if host.startswith("["):
+        try:
+            IPv6Address(host[1:-1])
+        except ValueError:
+            return None
+    else:
+        domain = host[:-1] if host.endswith(".") else host
+        labels = domain.split(".")
+        if len(domain) > 253 or not all(
+            re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label) for label in labels
+        ):
+            return None
+        # Browsers treat a numeric final label as IPv4 and accept noncanonical spellings.
+        if re.fullmatch(r"[0-9]+|0x[0-9a-f]*", labels[-1]):
+            try:
+                if str(IPv4Address(host)) != host:
+                    return None
+            except ValueError:
+                return None
+    # Keep a reverse proxy's prefix stable across browser and server decoding.
+    if not re.fullmatch(r"(?:/[A-Za-z0-9._~-]+)*/?", url.path) or any(
+        segment in (".", "..") for segment in url.path.split("/")
+    ):
+        return None
+    netloc = host if port is None else f"{host}:{port}"
+    return f"{url.scheme}://{netloc}{url.path.rstrip('/')}"
+
+
+def load() -> LocalWebConfig:
+    """Load one settings snapshot. Use defaults only for absent data."""
+    if sys.platform == "win32":
+        directory = storage._windows_local_appdata()
+    else:
+        configured = Path(os.environ.get("XDG_CONFIG_HOME", ""))
+        directory = configured if configured.is_absolute() else Path.home() / ".config"
+    path = directory / "smartkit" / "config.toml"
+    try:
+        content = path.read_bytes()
+    except FileNotFoundError:
+        content = b""
+    try:
+        document = parse_document(content, "toml")
+    except (StructuredConfigError, UnicodeDecodeError):
+        # Parser errors may contain values from the configuration file.
+        raise ValueError(f"Invalid TOML in {path}: check the UTF-8 configuration syntax") from None
+
+    web = document.get("local_web", {})
+    if not isinstance(web, dict):
+        raise ValueError(f"Expected a [local_web] table in {path}")
+    port = web.get("port", DEFAULT_PORT)
+    if type(port) is not int or not 1 <= port <= 65535:
+        raise ValueError(f"Expected local_web.port in {path} to be an integer from 1 to 65535")
+    origin = loopback_origin(port)
+    base_url = _normalize_base_url(web["base_url"]) if "base_url" in web else origin
+    if base_url is None:
+        raise ValueError(
+            f"Invalid local_web.base_url in {path}: use an absolute HTTP(S) URL with a valid host, "
+            "optional port and plain path prefix, and no credentials, query, or fragment"
+        )
+    return LocalWebConfig(path, port, origin, base_url)

@@ -10,6 +10,8 @@ Updated: 2026-11-06. VS Code diff dispatch uses the desktop CLI and the built-in
 
 Updated: 2026-11-30. A click on another machine keeps the same local service entry and may open a fixed published comparison when the local comparison is unavailable.
 
+Updated: 2026-12-05. The user can configure the loopback port and the address advertised for published previews.
+
 The recovery-only startup scope below is extended by [ADR 0022](0022-enable-explicit-current-user-login-startup-for-local-web.md), which adds explicitly authorized current-user login registration.
 
 Human reviews need convenient editor diffs while showing subsequent local edits, and the shared hosting code now mixes process, HTTP, storage, and feature responsibilities. Unify the local runtime and use self-contained diff URLs that compare a fixed Git baseline with the current worktree, preferring VS Code and retaining GitHub and HTML fallbacks.
@@ -20,13 +22,15 @@ This decision replaces [ADR 0018](0018-share-a-local-http-service-for-smartkit-p
 
 Merge `runtime/web` and `runtime/artifacts` under `runtime/local_web`, with one supported CLI and resource entry point. Keep process coordination, HTTP/security, storage, fixed Preview Artifacts, and concrete application features in focused internal modules. Add feature behavior through those modules; the existing status pages and new diff feature justify this organization without a general plugin framework. Diff interpretation and rendering remain owned by the human-review feature, independently of the generic storage and HTTP implementation.
 
-Use the fixed origin `http://127.0.0.1:47821` for simpler addressing and stable links. Reuse a compatible, authenticated SmartKit instance; refuse an unknown process occupying the port. Instance verification remains required before stopping a process. Existing Hooks and CLI operations start or restore the service; an ordinary HTTP click cannot start a stopped host, and this change adds no operating-system startup registration. A producer operation returns the complete usable URL without a separate Agent port query.
+Use `http://127.0.0.1:47821` by default. The generating machine’s SmartKit user configuration can select another loopback port for all local features. Reuse a compatible, authenticated SmartKit instance; refuse an unknown process occupying the port. Instance verification remains required before stopping a process. Existing Hooks and CLI operations start or restore the service; an ordinary HTTP click cannot start a stopped host, and this change adds no operating-system startup registration. A producer operation returns the complete usable URL without a separate Agent port query.
+
+The optional `[local_web].base_url` advertises an existing read-only route to explicitly published Preview Artifacts. The listener, private application links, editor links, and authenticated health probes use the loopback endpoint. A different machine needs its own authorized route to read a preview. A separately deployed read-only service can serve a live comparison through an explicitly issued 24-hour link. Each grant binds one file, a fixed baseline and the identity of an operator-mounted worktree. The public service receives no editor or administrative requests on the local host. The CLI’s `status` command reports the file path, desired addresses, and observed running service.
 
 Creating private temporary artifacts remains independent of starting HTTP or publishing files. Fixed Preview Artifacts retain declared public files, private-by-default contents, integrity checks, and owner-defined retention. Project observations and setup source state keep their separate ownership and lifetimes.
 
 ## Self-contained URLs
 
-Use these feature routes beneath the fixed origin:
+The local service provides these routes:
 
 | Route | Meaning |
 | --- | --- |

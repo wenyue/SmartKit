@@ -9,7 +9,7 @@ from pathlib import Path
 import sys
 from typing import Optional, Sequence
 
-from . import artifacts, service, autostart
+from . import artifacts, service, autostart, config
 from .apps import diff
 
 
@@ -43,10 +43,31 @@ def create(source: Path, seconds: float) -> dict:
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Manage SmartKit's local host at http://127.0.0.1:47821, diff links, and preview artifacts.",
+        description="Manage SmartKit's loopback web service, diff links, and preview artifacts.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog='''Python 3.8+ and the full plugin are required. Resolve this entry from the
 loaded plugin's local_web resource, independently of the caller's cwd.
+
+On the machine generating links, status shows the current user's config path,
+configured loopback origin, preview base URL, and the running service, if any.
+Linux: $XDG_CONFIG_HOME/smartkit/config.toml (default ~/.config/smartkit/config.toml).
+Windows: %LOCALAPPDATA%\\smartkit\\config.toml. Both settings are optional:
+
+  [local_web]
+  port = 47821
+  base_url = "https://preview.example.org/smartkit"
+
+The listener always binds 127.0.0.1. With only port set, all local URLs use that
+port. With base_url set, publish uses that URL for declared public preview
+files. Diff/editor links, private pages, and authenticated health checks always
+use loopback. A port is an integer from 1 to 65535. Use an absolute HTTP(S)
+base_url with an optional plain path prefix and no userinfo, query or fragment.
+Use a compatible plugin in each host sharing this service before selecting a
+custom port. Login startup reads the user's configuration in the login environment.
+To change a running listener's port, run stop, then ensure; regenerate local
+links for the new port.
+A remote preview needs a separately authorized, reachable read-only preview
+route. Setting a URL neither creates that route nor exposes working-tree files.
 
 diff input (one JSON object; --input - reads stdin):
   {"repo":"/absolute/worktree", "base":"index",
@@ -226,9 +247,12 @@ Examples (<entry> is the loaded local_web resource):
         if args.command == "ensure":
             value = service.ensure_service(args.mode)
         elif args.command == "status":
+            settings = config.load()
             state = service.load_state()
             running = service.health(state) if state else None
-            value = {"running": bool(running), "service": service.service_info(state, running) if running else None}
+            value = {"config": {"path": str(settings.path), "port": settings.port,
+                                "origin": settings.origin, "base_url": settings.base_url},
+                     "running": bool(running), "service": service.service_info(state, running) if running else None}
         elif args.command == "stop":
             value = {"stopped": service.stop_service()}
         elif args.command == "cleanup":

@@ -20,7 +20,7 @@ from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "runtime"))
-from local_web import ORIGIN, HOST, artifacts, cli, http_server, service, storage
+from local_web import ORIGIN, config, HOST, artifacts, cli, http_server, service, storage
 from local_web.apps import comparisons, diff
 from local_web_test_support import isolate_local_web
 
@@ -39,6 +39,7 @@ class DiffFixture:
         self.base = Path(self.temporary.name)
         self.environment = patch.dict(os.environ, {
             "HOME": str(self.base), "USERPROFILE": str(self.base), "LOCALAPPDATA": str(self.base / "local"),
+            "XDG_CONFIG_HOME": str(self.base / "config"),
             "XDG_CACHE_HOME": str(self.base / "cache"), "XDG_STATE_HOME": str(self.base / "state"),
             "DISPLAY": ":smartkit-test",
         })
@@ -162,7 +163,7 @@ with patch.object(comparisons.subprocess, "run", side_effect=probe_console):
         index_before = self.run_git("ls-files", "--stage")
         with patch.object(service, "ensure_service") as ensure:
             links = diff.links(self.batch())
-        ensure.assert_called_once_with()
+        ensure.assert_called_once_with(port=config.load().port)
         self.assertNotIn("sig=", links[0]["url"])
         self.assertNotIn("expires", links[0]["url"])
         self.assertIn("&#95;", links[0]["markdown"])
@@ -470,7 +471,7 @@ class BatchInputTests(DiffFixture, unittest.TestCase):
         batch = self.batch(self.entry(), self.entry(id="F2", path="added.py", base="absent", title="New file"))
         with patch.object(service, "ensure_service") as ensure:
             results = diff.links(batch)
-        ensure.assert_called_once_with()
+        ensure.assert_called_once_with(port=config.load().port)
         self.assertEqual([result["id"] for result in results], ["M1", "F2"])
         self.assertEqual([result["title"] for result in results], [self.name, "New file"])
         targets = [diff.target_from_query(result["url"].split("?", 1)[1]) for result in results]
@@ -1128,8 +1129,8 @@ class DiffHttpTests(DiffFixture, unittest.TestCase):
     def setUp(self):
         super().setUp()
         isolate_local_web(self, self.base)
-        self.origin = service.ORIGIN
-        self.server = http_server.WebServer((HOST, service.PORT), http_server.WebHandler)
+        self.origin = config.load().origin
+        self.server = http_server.WebServer((HOST, config.load().port), http_server.WebHandler)
         self.server.web_state = {"key": "a" * 64, "mode": "applications"}
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
@@ -1169,7 +1170,7 @@ class DiffHttpTests(DiffFixture, unittest.TestCase):
             result = self.request(endpoint, post=True, headers={"Origin": self.origin, "Sec-Fetch-Site": "same-origin"})
             self.assertEqual(result[0], 200)
             self.assertEqual(json.loads(result[2])["viewer"], "vscode")
-            launch.assert_called_once_with(self.target)
+            launch.assert_called_once_with(self.target, origin=self.origin)
 
     def test_html_refresh_reads_current_content_and_rejects_foreign_hosts(self):
         url = self.target.url(html_only=True)
@@ -1189,7 +1190,7 @@ class DiffHttpTests(DiffFixture, unittest.TestCase):
                                          post=True, headers={"Origin": self.origin})
         self.assertEqual(code, 200)
         self.assertEqual(json.loads(body)["viewer"], "vscode")
-        launch.assert_called_once_with(target)
+        launch.assert_called_once_with(target, origin=self.origin)
 
     def test_fixed_snapshot_get_and_editor_post_preserve_both_committed_sides(self):
         self.run_git("config", "user.name", "Diff Test")
