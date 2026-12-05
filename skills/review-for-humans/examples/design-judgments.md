@@ -8,7 +8,7 @@ A service's `stop()` must return the same future on repeat calls, including re-e
 
 > 🎨 **Optional improvement**: The completer adds separate completion bookkeeping to a result the mutex's future already provides.
 >
-> 💡 Low complexity · about 5–10 lines changed in the implementation: The change is local to the service's `stop()` implementation. Cache and return the mutex's future directly and remove the extra completer.
+> 💡 Low complexity · about 5–10 lines: The change is local to the service's `stop()` implementation. Cache and return the mutex's future directly and remove the extra completer.
 
 ## When an adapter earns its boundary
 
@@ -18,7 +18,7 @@ In a variant, all supported inputs already use the current schema and the adapte
 
 > 🎨 **Optional improvement**: The forwarding step gives maintainers another layer to trace when investigating a load.
 >
-> 💡 Low complexity · about 8–15 lines changed in the implementation: The change affects both configuration readers and their adapter. Call the loader directly from each reader and remove the forwarding adapter.
+> 💡 Low complexity · about 8–15 lines: The change affects both configuration readers and their adapter. Call the loader directly from each reader and remove the forwarding adapter.
 
 ## When a structural requirement blocks delivery
 
@@ -30,7 +30,7 @@ In a variant, all supported inputs already use the current schema and the adapte
 >
 > ❌ 🎨 **Needs improvement** · **P2**: The copy breaks the shared-default requirement. If the published timeout changes, new installations get the updated value while migrated installations can still get the copied value.
 >
-> 💡 Low complexity · about 1–3 lines changed in the implementation: Update the migration. Read the timeout from the shared defaults again.
+> 💡 Low complexity · about 1–3 lines: Update the migration. Read the timeout from the shared defaults again.
 >
 > Check whether the upgrade tests cover a change to the shared timeout.
 

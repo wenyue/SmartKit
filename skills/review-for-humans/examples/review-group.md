@@ -38,7 +38,7 @@ This PR aims to show which files succeeded and which failed, then let you retry 
 >
 > ❌ ⚖️ **Unreasonable** · **P2**: Suppose `cover.jpg` uploads and both `map.png` and `notes.txt` fail. Choosing Retry sends only `map.png`, so `notes.txt` stays failed without another attempt. The call to `find` stops at the first failed result.
 >
-> 💡 Low complexity · about 4–8 lines changed in the implementation: Update the retry handler. Pass all failed files to `runUploads` together.
+> 💡 Low complexity · about 4–8 lines: Update the retry handler. Pass all failed files to `runUploads` together.
 >
 > Add a regression test that retries a batch with two failures.
 
@@ -54,7 +54,7 @@ This PR aims to show which files succeeded and which failed, then let you retry 
 >
 > 🎨 **Optional improvement**: Each getter implements the ordering independently, so a change to the ordering has to be made in several places.
 >
-> 💡 Low complexity · about 4–8 lines changed in the implementation: The change affects how recent and pinned uploads are sorted. Use the existing comparator for both lists.
+> 💡 Low complexity · about 4–8 lines: The change affects how recent and pinned uploads are sorted. Use the existing comparator for both lists.
 
 ---
 
@@ -66,7 +66,7 @@ This PR aims to show which files succeeded and which failed, then let you retry 
 >
 > 🎨 **Optional improvement**: The history functions implement those rules separately, so the labels can diverge when the rules change at only one site.
 >
-> 💡 Low complexity · about 4–8 lines changed in the implementation: The change affects the two size labels in upload history. Use the existing file-size formatter for both.
+> 💡 Low complexity · about 4–8 lines: The change affects the two size labels in upload history. Use the existing file-size formatter for both.
 
 ---
 
@@ -109,7 +109,7 @@ Choosing B authorizes work on the two named observations. After their checks and
 > }
 > ```
 >
-> 💡 Low complexity · about 4–8 lines changed in the implementation: Update the retry handler. Collect every failed file and send them together when the list has entries.
+> 💡 Low complexity · about 4–8 lines: Update the retry handler. Collect every failed file and send them together when the list has entries.
 >
 > ```typescript
 > async function retryUploads() {
@@ -141,6 +141,6 @@ This item comes from a separate fictional review of the upload application.
 
 > ❌ ⚖️ **Unreasonable** · **P2**: Selecting an 8 MB file and a 5 MB file blocks the upload. The check adds the sizes and compares the 13 MB total with the limit for one file, so the user gets a size error even though both files meet the limit.
 >
-> 💡 Low complexity · about 2–5 lines changed in the implementation: Update the upload screen's size check. Compare each file's size with the limit.
+> 💡 Low complexity · about 2–5 lines: Update the upload screen's size check. Compare each file's size with the limit.
 >
 > Add a regression test with two valid files whose combined size exceeds that limit.
