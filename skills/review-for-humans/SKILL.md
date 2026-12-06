@@ -46,6 +46,8 @@ Use the verified display mode from Preparation for PR reviews. Bind branch-only 
 
 Read the whole scoped change and the context needed to judge it, including callers, comparable implementations, contracts, owners, and lifetimes. Assess every eligible change on both reasonableness and elegance, including documentation, translations, and minor edits that need no separate explanation. Apply project rules and accepted user decisions. Retain material task and standards findings, distinguishing evidence you verified from author-reported results. A passing test demonstrates behavior under the conditions and assumptions it exercised.
 
+Treat the PR title and description only as clues to intent. They can point to evidence you can verify independently. Base defect findings and any expansion of repair scope on confirmed requirements, applicable project rules, and actual caller contracts.
+
 Establish the purpose before evaluating the design. What does the caller need, what did the original provide, and what does the proposed change add or remove? Compare a simpler implementation under the same requirements. To endorse extra complexity, show what that alternative would lose and why it matters. A proposal to change supported behavior needs a scope decision.
 
 Spend more effort on elegance than reasonableness. Trace the purpose of each added file and each new or changed function, type, member, or piece of state, including private members. For a changed boundary or contract, establish who held the responsibility before, who depends on it now and for how long, and whether direct calls or an existing owner could serve those callers. Explain the consequential trade-off.
