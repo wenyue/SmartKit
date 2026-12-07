@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from http.client import HTTPConnection
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -139,14 +140,34 @@ class LocalWebConfigCliTests(unittest.TestCase):
         self.assertEqual(self.request(port, preview_path, headers={'Host': f'{HOST}:47821'})[0], 403)
         self.assertEqual(self.request(port, preview_path, headers={'Origin': loopback_origin(47821)})[0], 403)
 
-    def test_external_base_only_changes_public_preview_links(self) -> None:
+    def test_external_base_changes_review_and_preview_links_but_keeps_control_local(self) -> None:
+        self.env["SMARTKIT_DIFF_SHARES"] = str(self.home / "shares")
+        (self.home / "shares").mkdir()
         port = self.free_port()
         info = self.start_configured(port, base_url=BASE_URL)
         origin = loopback_origin(port)
         identity = self.capture()
         preview_path = f'/preview/{identity}/report.html'
         self.assertEqual(self.output('publish', '--id', identity), {'report.html': BASE_URL + preview_path})
-        self.assertTrue(self.diff_link()['url'].startswith(origin + '/diff?'))
+        url = self.diff_link()['url']
+        self.assertTrue(url.startswith(BASE_URL + '/diff?'))
+        token = urlsplit(url).fragment
+        self.assertRegex(token, r"^[A-Za-z0-9_-]{43}$")
+        digest = hashlib.sha256(token.encode("ascii")).hexdigest()
+        probe = "/review-owner/" + digest
+        public = {"Origin": "https://preview.example.invalid"}
+        code, reply = self.request(port, probe, headers=public)
+        self.assertEqual(code, 200)
+        handoff = json.loads(reply)
+        self.assertRegex(handoff["proof"], r"^[a-f0-9]{64}$")
+        self.assertEqual(self.request(port, probe, headers={"Origin": "https://unrelated.invalid"})[0], 403)
+        self.assertEqual(self.request(port, "/review-owner/" + "b" * 64, headers=public)[0], 404)
+        handoff_path = "/review-local/" + digest + "/"
+        self.assertEqual(self.request(port, handoff_path + "0" * 64)[0], 404)
+        code, opened = self.request(port, handoff_path + handoff["handoff"],
+                                    headers={"Sec-Fetch-Mode":"navigate", "Sec-Fetch-Dest":"document"})
+        self.assertEqual(code, 200)
+        self.assertIn(b"const automatic=true", opened)
         self.assertEqual(self.request(port, preview_path)[0], 200)
         self.assertEqual(self.request(port, f'/preview/{identity}/private.txt')[0], 404)
 

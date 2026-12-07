@@ -412,7 +412,7 @@ with patch.object(comparisons.subprocess, "run", side_effect=probe_console):
             self.assertEqual(diff.open_editor(self.target)["url"], self.target.url(html_only=True))
         remote = diff.Target(self.repo, self.name, self.target.base, "https://github.com/o/r/pull/1/files#diff-real")
         with patch.object(diff, "find_vscode", return_value=None):
-            self.assertEqual(diff.open_editor(remote)["url"], remote.github)
+            self.assertEqual(diff.open_editor(remote)["url"], remote.url(html_only=True))
         comparison = diff.read_comparison(self.target)
         with patch.object(diff, "read_comparison", return_value=comparison), patch.object(diff, "find_vscode", return_value=self.launcher), patch.object(diff.subprocess, "Popen", side_effect=OSError("launcher failed")):
             self.assertEqual(diff.open_editor(self.target)["url"], self.target.url(html_only=True))
@@ -677,7 +677,7 @@ class PrDiffTests(DiffFixture, unittest.TestCase):
         with self.editor_dispatch() as launch, patch.object(artifacts, "create_artifact") as capture:
             launch.side_effect = OSError("launcher failed")
             result = diff.open_editor(target)
-        self.assertEqual(result["url"], target.github)
+        self.assertEqual(result["url"], diff.published_destination(target.fields()))
         capture.assert_not_called()
         launch.assert_called_once()
 
@@ -739,6 +739,13 @@ class PrDiffTests(DiffFixture, unittest.TestCase):
         context = replace(self.context, view="worktree")
         self.assertFalse(self.prepare(context).published)
 
+    def test_editor_fallback_rechecks_the_live_file_after_link_creation(self):
+        target = self.prepare()
+        self.assertTrue(target.published)
+        self.file.write_text("a new unpushed edit")
+        with patch.object(diff, "find_vscode", return_value=None):
+            self.assertEqual(diff.open_editor(target)["url"], target.url(html_only=True))
+
     def test_pr_without_checkout_compares_fixed_sides_without_reading_current_file(self):
         self.run_git("checkout", "--detach", self.before)
         self.assertEqual(self.run_git("cat-file", "-t", self.head).strip(), b"commit")
@@ -758,7 +765,7 @@ class PrDiffTests(DiffFixture, unittest.TestCase):
         self.assertNotEqual(file_uri_path(command[-1]), self.file)
         self.assertEqual(command[-6:-4], ["--reuse-window", "--diff"])
         with patch.object(diff, "find_vscode", return_value=None):
-            self.assertEqual(diff.open_editor(target)["url"], target.url(html_only=True))
+            self.assertEqual(diff.open_editor(target)["url"], diff.published_destination(target.fields()))
 
     def test_linked_detached_checkout_is_found_and_binding_survives_later_commits(self):
         self.run_git("checkout", "--detach", self.before)

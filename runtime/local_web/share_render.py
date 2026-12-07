@@ -2,9 +2,7 @@
 from __future__ import annotations
 
 import base64
-import difflib
 import hashlib
-import html
 import json
 import os
 from pathlib import Path
@@ -15,14 +13,14 @@ import stat
 import sys
 from typing import Optional
 
-from .apps.comparisons import target_from_query
-from .apps.diff import describe
+from .apps.comparisons import ForeignWorktree, target_from_fields, target_from_query
+from .apps.diff_html import render
 
 
 _MAX_FILE = 256 * 1024
 _MAX_BASE64 = 4 * ((_MAX_FILE + 2) // 3)
 _MAX_QUERY = 32768 - len("/diff/html?")
-_MAX_REQUEST = 2 * _MAX_QUERY + _MAX_BASE64 + 128
+_MAX_REQUEST = 2 * _MAX_QUERY + 2 * _MAX_BASE64 + 128
 _MAX_LINES = 2000
 _MAX_LINE = 2048
 _MAX_HTML = 8 * 1024 * 1024
@@ -82,10 +80,10 @@ def _render(request: bytes) -> bytes:
     if len(request) > _MAX_REQUEST:
         raise ValueError("Oversize renderer request")
     pairs = json.loads(request, object_pairs_hook=tuple)
-    if not isinstance(pairs, tuple) or len(pairs) != 4:
+    if not isinstance(pairs, tuple) or len(pairs) not in (4, 5):
         raise ValueError("Invalid renderer request")
     fields = dict(pairs)
-    if set(fields) != {"query", "dev", "ino", "before"}:
+    if set(fields) - {"after"} != {"query", "dev", "ino", "before"}:
         raise ValueError("Invalid renderer request")
     query, device, inode = fields["query"], fields["dev"], fields["ino"]
     if (not isinstance(query, str) or len(query) > _MAX_QUERY
@@ -93,25 +91,37 @@ def _render(request: bytes) -> bytes:
             or type(device) is not int or not 0 <= device < 2**64
             or type(inode) is not int or not 0 < inode < 2**64):
         raise ValueError("Invalid renderer grant")
-    target = target_from_query(query)
-    if (target.view == "snapshot" or (target.head and target.view != "worktree")
+    try:
+        target = target_from_query(query)
+    except ForeignWorktree as error:
+        # The reader uses a mounted identity or captured snapshot, never the issuer's native path.
+        target = target_from_fields(dict(error.fields, repo="/"))
+    if ((target.view == "snapshot") != ("after" in fields) or (target.head and target.view == "auto")
             or (target.base != "absent" and not target.base.startswith("blob:"))):
         raise ValueError("Expected one bound live file")
     before = _baseline(target.base, fields["before"])
 
-    mounts = Path(os.environ.get("SMARTKIT_DIFF_WORKTREES", ""))
-    if not mounts.is_absolute():
-        raise ValueError("Missing operator worktree mount directory")
-    repo = mounts / f"{device}-{inode}"
-    # The original repo path is not opened in the renderer's mount namespace.
-    root = os.open(repo, _DIRECTORY)
-    try:
-        info = os.fstat(root)
-        if (info.st_dev, info.st_ino) != (device, inode):
-            raise ValueError("Worktree binding has changed")
-        after = _current_file(root, target.path)
-    finally:
-        os.close(root)
+    if target.view == "snapshot":
+        encoded = fields["after"]
+        if encoded is not None and (not isinstance(encoded, str) or len(encoded) > _MAX_BASE64):
+            raise ValueError("Invalid fixed file")
+        after = None if encoded is None else base64.b64decode(encoded, validate=True)
+        if after is not None and len(after) > _MAX_FILE:
+            raise ValueError("Fixed file exceeds size limit")
+    else:
+        mounts = Path(os.environ.get("SMARTKIT_DIFF_WORKTREES", ""))
+        if not mounts.is_absolute():
+            raise ValueError("Missing operator worktree mount directory")
+        repo = mounts / f"{device}-{inode}"
+        # The original repo path is not opened in the renderer's mount namespace.
+        root = os.open(repo, _DIRECTORY)
+        try:
+            info = os.fstat(root)
+            if (info.st_dev, info.st_ino) != (device, inode):
+                raise ValueError("Worktree binding has changed")
+            after = _current_file(root, target.path)
+        finally:
+            os.close(root)
     if before is None and after is None:
         raise ValueError("Neither comparison side exists")
 
@@ -120,13 +130,7 @@ def _render(request: bytes) -> bytes:
     for lines in (old_lines, new_lines):
         if len(lines) > _MAX_LINES or any(len(line) > _MAX_LINE for line in lines):
             raise ValueError("Comparison exceeds line limits")
-    newline_note = ("<br />仅换行符或文件末尾换行发生变化。"
-                    if old != new and old_lines == new_lines else "")
-    title = html.escape(target.path)
-    page = difflib.HtmlDiff(tabsize=4, wrapcolumn=120).make_file(
-        old_lines, new_lines, fromdesc=title + "<br />评审基线：" + describe(before),
-        todesc=title + "<br />当前工作区：" + describe(after) + newline_note,
-        context=False, charset="utf-8").strip().encode("utf-8")
+    page = render(target.path, before, after, "固定 PR head" if target.view == "snapshot" else "当前工作区")
     if len(page) > _MAX_HTML:
         raise ValueError("Rendered comparison exceeds output limit")
     return page

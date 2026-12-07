@@ -15,3 +15,11 @@ Run the installed issuer as the user who can read the checkout and write grant r
 ```
 
 The issuer prints one URL after validating the local comparison. The grant record is named `<sha256-of-token>.json`. Removing that record revokes the link. Source files, credentials, and editor commands are outside the public request interface.
+
+## Generated review links
+
+With `local_web.base_url` configured, the `diff` CLI advertises the same `/diff` route and comparison parameters under that address. Its fragment carries an expiring file grant. Only a valid grant can advertise the issuing loopback service. Use HTTPS and disable request logging and caching at every proxy. Share each complete URL only with its intended reviewers. Give the issuer write access to the grant directory (default `/var/lib/smartkit-shared-diff`, overridable via `SMARTKIT_DIFF_SHARES` on issuer and reader). For a base URL with a path prefix, forward both the dispatcher and grant routes relative to that prefix, stripping it before the ASGI service.
+
+When visible, the dispatcher checks the issuing loopback port for up to 800 milliseconds. A different device, a stopped listener, or a browser that blocks local-network access uses the web viewer. Only a matching local proof and the configured browser origin permit a handoff to the editor page. Keep editor, owner checks, readiness, setup, and health off the public proxy.
+
+Fixed PR snapshots retain both file sides. Live comparisons use the authorized read-only worktree mount and recheck the current contents before sending the browser to GitHub. Returning from GitHub, or choosing the web view explicitly, displays the HTML comparison. Shared renderer file and lifetime limits still apply.
