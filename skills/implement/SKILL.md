@@ -11,11 +11,7 @@ Use this Skill when the user wants work carried out. “Which release is running
 
 Start with the latest agreement and any referenced specification or tickets. For a full specification, look for an accepted breakdown, including linked child issues if the project uses a tracker. Carry forward completion status, dependencies, and acceptance criteria. If there is no breakdown, work from the specification itself.
 
-Before acting or assigning work, establish what the user expects and how to tell when it is delivered. For a focused change, settle the behavior users or callers can rely on at the public interface and how to verify it, even if the work spans many files. For a broad change across a project, settle the overall goal, scope, shared constraints, and acceptance criteria. At that scale, resolve an individual interface up front only when it affects the overall approach or acceptance. Leave internal implementation choices within those bounds to the implementer.
-
-Use existing agreements and check available evidence for missing facts. If user decisions remain open at the required depth, load and apply `smartkit:grilling` to those decisions and wait for the user to confirm shared understanding before starting the affected work. Once the agreement is sufficient, proceed when the work is ready and authorized.
-
-For changes, identify compatibility and migration commitments before implementation or delegation, and follow any agreed test-first approach. For a defect, establish its cause before choosing a fix when the cause could affect what is safe to change or how to verify it.
+Before making or assigning a change, compare the plan with the agreed requirements to identify any observable behavior or acceptance condition you have assumed on the user's behalf. Identify compatibility and migration commitments at this point and follow any agreed test-first approach. For a defect, establish its cause before choosing a fix when the cause could affect what is safe to change or how to verify it.
 
 ## Choose who does the work
 
