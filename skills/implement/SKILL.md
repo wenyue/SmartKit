@@ -9,9 +9,9 @@ Use this Skill when the user wants work carried out. “Which release is running
 
 ## Establish the outcome
 
-Start with the latest agreement and any referenced specification or tickets. For a full specification, look for an accepted breakdown, including linked child issues if the project uses a tracker. Carry forward completion status, dependencies, and acceptance criteria. If there is no breakdown, work from the specification itself. Before acting or assigning work, make sure you and the user share the understanding the task requires.
+Start with the latest agreement and any referenced specification or tickets. For a full specification, look for an accepted breakdown, including linked child issues if the project uses a tracker. Carry forward completion status, dependencies, and acceptance criteria. If there is no breakdown, work from the specification itself.
 
-For changes, identify compatibility and migration commitments before implementation or delegation, and follow any agreed test-first approach. For a defect, establish its cause before choosing a fix when the cause could affect what is safe to change or how to verify it.
+Before making or assigning a change, compare the plan with the agreed requirements to identify any observable behavior or acceptance condition you have assumed on the user's behalf. Identify compatibility and migration commitments at this point and follow any agreed test-first approach. For a defect, establish its cause before choosing a fix when the cause could affect what is safe to change or how to verify it.
 
 ## Choose who does the work
 
