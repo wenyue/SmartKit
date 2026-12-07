@@ -341,23 +341,25 @@ def _store(directory: Path, fields: dict, owner_key: Optional[str] = None) -> st
     content = json.dumps(fields).encode("ascii")
     if len(content) > _MAX_RECORD:
         raise ValueError("Review grant exceeds size limit")
-    with tempfile.NamedTemporaryFile(dir=directory, prefix=".share-", delete=False) as stream:
-        temporary = Path(stream.name)
-        try:
+    descriptor, temporary = tempfile.mkstemp(dir=directory, prefix=".share-")
+    try:
+        with os.fdopen(descriptor, "wb") as stream:
             stream.write(content)
             stream.flush()
             if os.name == "posix":
                 os.fchmod(stream.fileno(), 0o640)
             os.fsync(stream.fileno())
-            # The deployment owns directory access. Link the flushed file without replacing any grant.
-            os.link(temporary, record)
-        finally:
-            temporary.unlink()
-    descriptor = os.open(directory, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
-    try:
-        os.fsync(descriptor)
+        # Windows needs the writer closed before the temporary name can be removed.
+        # Linking the complete file publishes it without replacing an existing grant.
+        os.link(temporary, record)
     finally:
-        os.close(descriptor)
+        os.unlink(temporary)
+    if os.name == "posix":
+        descriptor = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(descriptor)
+        finally:
+            os.close(descriptor)
     return token
 
 
