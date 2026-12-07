@@ -48,7 +48,7 @@ Use readability, directness, and structural simplicity to guide method choices. 
 
 Preserve required compatibility and omit explicitly waived measures. Breaking a relied-on contract or removing its compatibility measures requires explicit authorization. Before adding compatibility handling, identify the support commitment or explicit user decision covering the interface, version, or format. If neither covers it, ask whether to add that support and wait for approval, even for a small fallback.
 
-For a change to a public contract, existing callers and documentation establish who may be affected. A request to consider those users calls for that impact assessment. Check separately whether a support commitment or user decision settles what must keep working after the change and, when it matters, for how long. If the transition remains open and the user has not explicitly delegated the choice, ask them which option to take. Explain what existing users could still do under each viable option, recommend one, and wait for the user's answer before making the affected change.
+For a change to a public contract, existing callers and documentation establish who may be affected. A request to consider those users calls for that impact assessment. Check separately whether a support commitment or user decision settles what must keep working after the change and, when it matters, for how long. If the transition remains open and the user has not explicitly delegated the choice, ask them which option to take. Explain what existing users could still do under each viable option.
 
 Code that once wrote a format proves only that it existed. Formats unique to intermediate commits in the same PR may be skipped without asking unless already covered.
 
