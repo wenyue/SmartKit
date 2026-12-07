@@ -90,7 +90,7 @@ Report the cumulative displayed main files out of eligible files, counting each 
 
 ### Report a genuinely independent observation
 
-When necessary reading reveals a pre-existing issue, establish evidence that the change neither introduced, triggered, nor aggravated it. Give it a separate continuous O ID, title, source link or location, evidence, impact, independence, and recommendation or benefit. Place it with its source file where attributable under Report Format. Keep the search within the task's necessary context.
+When necessary reading reveals a pre-existing issue, establish evidence that the change neither introduced, triggered, nor aggravated it. Give it a separate continuous O ID, source link or location, evidence, impact, independence, and recommendation or benefit. Present the observation under Report Format. Keep the search within the task's necessary context.
 
 An O item adds no main file, change item, progress, or automatic Viewed eligibility. Bulk Fix, Optimize, Ignore, or acceptance excludes O items unless explicitly selected or brought into scope. Unselected O advice creates no review or delivery gate. Once selected, an O repair needs its own evidence, checks, and two-axis re-review of the change and affected context. Keep O identities and main progress. The changes enter delivery coverage, where new findings or failed checks can block delivery.
 

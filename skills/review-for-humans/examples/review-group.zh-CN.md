@@ -46,11 +46,11 @@ PR #42 的审阅版本为 `0123456` → `89abcde`。排除测试和已标为 Vie
 
 > 使用键盘时，可以用 Tab 键移到重试按钮，再按回车重发失败的文件。多份文件同时失败时的限制见 M3。
 
-**O1** · 上传历史的排序
+**O1** · 附带观察｜最近上传和置顶上传各自实现了相同的排序规则。
 
-> `recentUploads` 和 `pinnedUploads` 分别给最近上传列表和置顶列表排序。两个列表应沿用[上传历史](https://example.test/repo/blob/0123456/src/uploads/upload_history.ts)的排序规则。两个 getter 及其调用方在固定的 base 和 head 版本中都一样。显示结果和重试时都用不到这两个 getter。
+> `recentUploads` 和 `pinnedUploads` 分别按[上传历史](https://example.test/repo/blob/0123456/src/uploads/upload_history.ts)的规则给两个列表排序。两个 getter 及其调用方在固定的 base 和 head 版本中都一样。显示结果和重试时都用不到这两个 getter。
 >
-> 🎨 **可选改进**：两个 getter 各自实现这套排序规则，今后调整排序时需要改多处。
+> 🎨 **可选改进**：今后调整排序时需要改多处。
 >
 > 💡 复杂度低 · 约 4–8 行：改动涉及“最近上传”和“置顶上传”的排序逻辑。两个列表共用已有的比较函数。
 
@@ -58,11 +58,11 @@ PR #42 的审阅版本为 `0123456` → `89abcde`。排除测试和已标为 Vie
 
 📄 **[src/uploads/upload_history.ts](https://example.test/repo/blob/0123456/src/uploads/upload_history.ts#L25)**
 
-**O2** · 上传历史中的文件大小
+**O2** · 附带观察｜上传历史分别为近期记录和归档记录实现了同一套文件大小显示规则。
 
 > `formatRecentSize` 和 `formatArchivedSize` 生成上传历史中的文件大小文案。两处文案应沿用[现有格式化函数](https://example.test/repo/blob/0123456/src/files/format_size.ts)的单位和舍入规则。两个函数、各自的调用方和共用的格式化函数在固定的 base 和 head 版本中都一样。逐文件显示上传结果和重试时都用不到历史记录里的文件大小文案。
 >
-> 🎨 **可选改进**：两个历史记录函数各自实现这些规则，只更新一处就可能让两处文案显示不一致。
+> 🎨 **可选改进**：只更新一处规则就可能让两处文件大小的显示格式不一致。
 >
 > 💡 复杂度低 · 约 4–8 行：改动涉及上传历史中的两处文件大小文案。两处都使用已有的文件大小格式化函数。
 

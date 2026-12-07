@@ -46,11 +46,11 @@ This PR aims to show which files succeeded and which failed, then let you retry 
 
 > Keyboard users can tab to Retry and press Enter to resend a failed file. M3 explains the limitation when several files fail.
 
-**O1** · Upload-history ordering
+**O1** · Incidental observation | The recent and pinned upload lists each implement the same ordering rules.
 
-> The `recentUploads` and `pinnedUploads` getters sort the recent and pinned lists. Both lists should follow the same ordering as [upload history](https://example.test/repo/blob/0123456/src/uploads/upload_history.ts). Both getters and their callers match in the pinned base and head. The result display and retry paths use neither getter.
+> The `recentUploads` and `pinnedUploads` getters each follow the ordering of [upload history](https://example.test/repo/blob/0123456/src/uploads/upload_history.ts). Both getters and their callers match in the pinned base and head. The result display and retry paths use neither getter.
 >
-> 🎨 **Optional improvement**: Each getter implements the ordering independently, so a change to the ordering has to be made in several places.
+> 🎨 **Optional improvement**: Future changes to the order have to be made in several places.
 >
 > 💡 Low complexity · about 4–8 lines: The change affects how recent and pinned uploads are sorted. Use the existing comparator for both lists.
 
@@ -58,11 +58,11 @@ This PR aims to show which files succeeded and which failed, then let you retry 
 
 📄 **[src/uploads/upload_history.ts](https://example.test/repo/blob/0123456/src/uploads/upload_history.ts#L25)**
 
-**O2** · File sizes in upload history
+**O2** · Incidental observation | Upload history implements the same file-size formatting rules separately for recent and archived entries.
 
 > `formatRecentSize` and `formatArchivedSize` produce the size labels in upload history. Both labels should use the units and rounding rules of the [existing file-size formatter](https://example.test/repo/blob/0123456/src/files/format_size.ts). Both functions, their callers, and the shared formatter match in the pinned base and head. Per-file upload results and retrying do not use these history labels.
 >
-> 🎨 **Optional improvement**: The history functions implement those rules separately, so the labels can diverge when the rules change at only one site.
+> 🎨 **Optional improvement**: Updating the rules at only one site can make the labels inconsistent.
 >
 > 💡 Low complexity · about 4–8 lines: The change affects the two size labels in upload history. Use the existing file-size formatter for both.
 

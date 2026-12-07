@@ -24,7 +24,7 @@ Use one file block per assessed file, with a single horizontal rule before the f
 
 Place each cross-file link on the words that identify the other file, its symbol, or its behavior. Link to the verified diff or source. A file-level link is enough when discussing the file as a whole or a flow across files. Use link syntax the current viewer supports. For a Windows Markdown link to a local source file by path, start the destination immediately with the drive letter, as in `[label](D:/project/src/task.dart)`. Verify the file at the absolute path used in the link. Keep SmartKit diff targets exactly as generated.
 
-Fill the placeholders in the report language. Use a visible pipe for `<SEPARATOR>` between the change kind and its explanation. The [worked review group](../examples/review-group.md) shows the first group's opening, change items, verdicts, and progress.
+Fill the placeholders in the report language. Use a visible pipe for `<SEPARATOR>` between the item label and its explanation. The [worked review group](../examples/review-group.md) shows the first group's opening, change items, incidental observations, verdicts, and progress.
 
 ````markdown
 <REPORT_INTRODUCTION>
@@ -58,6 +58,14 @@ Fill the placeholders in the report language. Use a visible pipe for `<SEPARATOR
 > ⏪ <TRIGGER_AND_INCORRECT_RESULT>
 >
 > ⏩ <CORRECT_RESULT_FOR_THE_SAME_TRIGGER>
+
+**O1** · <INCIDENTAL_OBSERVATION_LABEL><SEPARATOR><CONCRETE_OBSERVATION>
+
+> <CONTEXT_AND_EVIDENCE_OF_INDEPENDENCE>
+>
+> <JUDGMENT_AND_IMPACT>
+>
+> <REMEDY>
 
 ---
 
@@ -120,9 +128,11 @@ Show every changed non-test file in a repair report, including supporting files.
 
 Keep an existing item's ID and explain it once under its responsible file. Separately explained supporting changes take the next unused M IDs from the entry's continuous sequence; connect them to the original repair in the introduction. For example, a repair after M1–M10 can contain M2, M11, and M12 across three files without changing main progress. References to M2 explain the relationship rather than creating another numbered item. Accompanying changes without a separate item can use a short file overview.
 
-In selected-O work, keep the selected O IDs and use file overviews for supporting changes; they create neither new O observations nor M items. Use the change-item format for the implemented change under its selected O ID, with any resulting finding.
+In selected-O work, keep the selected O IDs and use file overviews for supporting changes; they create neither new O observations nor M items. Report the implemented change in the change-item format under its selected O ID, with the actual change kind and that kind's comparison rules. Include any resulting finding.
 
-Keep the ID and title for an incidental O observation without a change label. Place these O items after M items under their source file. A file containing only O items has the same heading with a verified source link and follows the main file blocks. If no single-file attribution is useful, put the observations after the file blocks with a horizontal rule before them and before the closing. Include the entry's required evidence, impact, independence, and recommendation or benefit; any judgment lines follow the same icon and severity conventions. Placement changes neither main progress nor delivery or Viewed eligibility.
+Give each incidental O observation the same layout as an M item with a finding. Put the bold O ID, the localized label “Incidental observation”, the pipe, and the concrete observation on one line. In a single blockquote below it, give the context and evidence of independence, then the judgment and the issue's impact, followed by the applicable 💡 line. Use the same judgment icons and severity rules as for M findings. Omit the ⏪ and ⏩ comparison.
+
+Place incidental O items after M items under their source file. A file containing only O items has the same heading with a verified source link and follows the main file blocks. If no single-file attribution is useful, put the observations after the file blocks with a horizontal rule before them and before the closing. Placement changes neither main progress nor delivery or Viewed eligibility.
 
 ## Close with the result and the next decision
 
@@ -148,4 +158,4 @@ Use the same rendering for workspace menus. Use Continue for read-only advanceme
 
 Confirm the first group places the standalone Change Overview section after verified scope and workspace context and before the horizontal rule that introduces the first file block. Check that the overview explains why the change is needed. Read each item on its own from the perspective of a reader new to the project. Check that every M item's opening follows the localized pipe on the same line and describes the concrete change with the detail the reader needs. For Modify and Fix, verify a concrete, matched before/after pair. Check that the judgment itself explains the issue and why it matters. In a behavior finding, describe the situation and observable result in everyday words before introducing exact technical conditions or unfamiliar terms. Verify that quoted UI text matches the displayed wording. Check that each concrete remedy uses the 💡 format in the report language.
 
-Check that file counts and link destinations match the assessed versions. Check that every required file has a usable link and that each screen, caller, or owner named from another file is linked at its mention. Check each item's ID and kind against the assessed change. Read additions and deletions for purpose and caller impact. Check that each item appears once in the body. Check each incidental O observation for correct placement and Issue detail in the body and for its own closing sentence with its O ID and core issue. Check accurate repair status and checks, unchanged main progress for additional coverage, visible uncertainty warnings, and the menu's punctuation, scope, recommendation, and effects.
+Check that file counts and link destinations match the assessed versions. Check that every required file has a usable link and that each screen, caller, or owner named from another file is linked at its mention. Check each item's ID and kind against the assessed change. Read additions and deletions for purpose and caller impact. Check that each item appears once in the body. Check each incidental O observation for correct placement, the same-line observation, a single Issue detail blockquote, and its own closing sentence with its O ID and core issue. Check accurate repair status and checks, unchanged main progress for additional coverage, visible uncertainty warnings, and the menu's punctuation, scope, recommendation, and effects.
