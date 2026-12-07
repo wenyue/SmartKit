@@ -15,9 +15,7 @@ Before making or assigning a change, compare the plan with the agreed requiremen
 
 ## Choose who does the work
 
-Assess the whole request before doing the work. Look for natural groups in the work itself, each with a bounded scope, evidence or rules to interpret, and a result you can verify separately. A collection of case-specific judgments can have these groups even when each judgment is quick or a tool can batch the underlying operations.
-
-When the work has such groups, start an available, capable subagent on a substantive group as soon as its prerequisites are met and delegation is permitted. Do this before working through the groups yourself, even when the user simply asks for the result. Own the remaining work and integrate the results.
+Assess the whole request before starting. Even if items are quick or a tool can batch them, look for clearly scoped groups that require case-specific judgment and yield results you can deliver and verify separately. When delegation is permitted and a capable subagent is available, assign a group as soon as its prerequisites are met, before working through the groups yourself. Do this without a separate user prompt. Handle the remaining work and verify the combined result.
 
 Handle a request for a single straightforward lookup, change, or judgment yourself, as well as a batch in which the same fixed procedure determines each result without case-specific interpretation. Keep the steps that serve a single judgment together, and keep a sequence with one agent when each decision depends on what the previous step reveals.
 
