@@ -93,9 +93,9 @@ def application_data(feature: str, project_id: str = "") -> dict:
     return {"feature": feature, "read_at": time.time(), "projects": projects}
 
 
-def render_application(feature: str, key: str, data: dict) -> bytes:
+def render_application(feature: str, key: str, data: dict, project_id: str = "") -> bytes:
     title = "项目就绪状态" if feature == "readiness" else "项目设置状态"
-    access = "?key=" + quote(key, safe="")
+    access = quote(project_id, safe="") + "?key=" + quote(key, safe="")
     nav = '<nav class="tabs" aria-label="项目状态">' + ''.join(
         '<a href="/' + name + '/' + access + '"' + (' aria-current="page"' if name == feature else '')
         + '>' + text + '</a>' for name, text in (("readiness", "就绪检查"), ("setup", "项目设置"))) + '</nav>'

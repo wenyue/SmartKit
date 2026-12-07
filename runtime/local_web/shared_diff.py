@@ -11,6 +11,7 @@ import argparse
 import asyncio
 import base64
 import hashlib
+import functools
 import http.client
 import json
 import os
@@ -29,6 +30,11 @@ import time
 from typing import Any, Awaitable, Callable, Mapping, Optional, Sequence, Tuple
 from urllib.parse import urlsplit
 
+from . import review_links
+from .apps import diff_html
+from .apps.comparisons import Target
+from .config import LocalWebConfig
+
 
 _HOST = "127.0.0.1"
 _ROUTE = "/smartkit/diff/"
@@ -38,7 +44,7 @@ _TIMEOUT = 5
 _MAX_QUERY = 32768 - len("/diff/html?")
 _MAX_BASELINE = 256 * 1024
 _MAX_BASE64 = 4 * ((_MAX_BASELINE + 2) // 3)
-_MAX_RECORD = 2 * _MAX_QUERY + _MAX_BASE64 + 128
+_MAX_RECORD = 2 * _MAX_QUERY + 2 * _MAX_BASE64 + 65536
 _MAX_HTML = 8 * 1024 * 1024
 _RENDER_SLOTS = BoundedSemaphore(8)
 _CSP = (b"sandbox; default-src 'none'; style-src 'unsafe-inline'; "
@@ -46,7 +52,7 @@ _CSP = (b"sandbox; default-src 'none'; style-src 'unsafe-inline'; "
 
 
 def _directory() -> Path:
-    path = Path(os.environ.get("SMARTKIT_DIFF_SHARES", ""))
+    path = Path(os.environ.get("SMARTKIT_DIFF_SHARES", "/var/lib/smartkit-shared-diff"))
     if not path.is_absolute():
         raise ValueError("SMARTKIT_DIFF_SHARES must name an absolute private directory")
     return path
@@ -60,7 +66,7 @@ def _port(default: int) -> int:
 
 
 def _record_path(directory: Path, token: str) -> Path:
-    return directory / (hashlib.sha256(token.encode("ascii")).hexdigest() + ".json")
+    return directory / (review_links.grant_digest(token) + ".json")
 
 
 def _valid_query(value: object) -> bool:
@@ -106,15 +112,15 @@ def _verify_local_diff(query: str, port: int) -> None:
         connection.close()
     # The escaped live comparison has a table, unlike the local failure or chooser pages.
     if (len(body) != int(length[0]) or time.monotonic() >= deadline
-            or not body.startswith(b"<!doctype html>") or not body.endswith(b"</table></div></html>")
-            or b'<table class="diff" id="difflib_chg_' not in body
-            or '当前工作区</th>'.encode("utf-8") not in body):
+            or not body.startswith(b"<!doctype html>") or not body.endswith(b"</div></html>")
+            or b'<meta name="smartkit-after"' not in body
+            or '当前工作区</span>'.encode("utf-8") not in body):
         raise ValueError("The local host did not return a complete live comparison")
 
 
-def _render_in_worker(query: str, device: int, inode: int, before: Optional[str]) -> bytes:
+def _render_in_worker(query: str, device: int, inode: int, before: Optional[str], **snapshot: object) -> bytes:
     deadline = time.monotonic() + _TIMEOUT
-    request = json.dumps({"query": query, "dev": device, "ino": inode, "before": before}).encode("ascii")
+    request = json.dumps({"query": query, "dev": device, "ino": inode, "before": before, **snapshot}).encode("ascii")
     # The bounded input file cannot stall the parent waiting for the child to read a pipe.
     with tempfile.TemporaryFile() as input_file, selectors.DefaultSelector() as selector:
         input_file.write(request)
@@ -138,7 +144,7 @@ def _render_in_worker(query: str, device: int, inode: int, before: Optional[str]
                     if len(output) > _MAX_HTML:
                         raise ValueError("The render worker exceeded its output limit")
                 code = worker.wait(timeout=max(0, deadline - time.monotonic()))
-                if (code != 0 or time.monotonic() >= deadline or not output.startswith(b"<!DOCTYPE html")
+                if (code != 0 or time.monotonic() >= deadline or not output.startswith(b"<!doctype html")
                         or not output.endswith(b"</html>")):
                     raise ValueError("The render worker did not return a complete comparison")
                 return bytes(output)
@@ -151,44 +157,62 @@ def _render_in_worker(query: str, device: int, inode: int, before: Optional[str]
                         pass
 
 
-def _read_shared(token: str) -> Tuple[int, bytes]:
+def read_grant(digest: str) -> Optional[dict]:
+    if not re.fullmatch(r"[0-9a-f]{64}", digest):
+        return None
     try:
-        path = _record_path(_directory(), token)
+        path = _directory() / (digest + ".json")
         flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
         with os.fdopen(os.open(path, flags), "rb") as stream:
             if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
-                return 404, b"Not found"
+                return None
             content = stream.read(_MAX_RECORD + 1)
         if len(content) > _MAX_RECORD:
-            return 404, b"Not found"
-        fields = json.loads(content, object_pairs_hook=tuple)
-        if not isinstance(fields, tuple) or len(fields) != 5:
-            return 404, b"Not found"
-        record = dict(fields)
-        if set(record) != {"query", "expires_at", "dev", "ino", "before"}:
-            return 404, b"Not found"
-        query, expiry = record.get("query"), record.get("expires_at")
-        device, inode = record.get("dev"), record.get("ino")
-        before = record["before"]
+            return None
+        record = json.loads(content)
         now = time.time()
-        if (not isinstance(query, str) or not _valid_query(query) or type(expiry) is not int
-                or type(device) is not int or device < 0 or type(inode) is not int or inode <= 0
-                or (before is not None and (not isinstance(before, str) or len(before) > _MAX_BASE64))
-                or not now < expiry <= now + _TTL):
-            return 404, b"Not found"
-    except (OSError, ValueError, RecursionError):
-        # Missing, malformed or unreadable grants disclose nothing about local state.
+        if (not isinstance(record, dict) or not _valid_query(record.get("query"))
+                or type(record.get("expires_at")) is not int or not now < record["expires_at"] <= now + _TTL
+                or type(record.get("dev")) is not int or type(record.get("ino")) is not int
+                or record["dev"] < 0 or record["ino"] <= 0
+                or not all(value is None or isinstance(value, str) and len(value) <= _MAX_BASE64
+                           for value in (record["before"], record.get("after")))):
+            return None
+        return record
+    except (KeyError, OSError, ValueError, RecursionError):
+        return None
+
+
+def _read_shared(token: str, *, preferred: bool = False) -> Tuple[int, bytes]:
+    record = read_grant(review_links.grant_digest(token))
+    if record is None:
         return 404, b"Not found"
+    if record.get("choices"):
+        from .apps.presentation import page
+        import html
+        choices = "".join('<li><a href="' + html.escape(url, quote=True) + '">' + html.escape(label) + '</a></li>'
+                          for label, url in record["choices"])
+        return 200, page("选择工作区", "<h1>选择工作区</h1><ul>" + choices + "</ul>", label="文件对比", compact=True)
+    destination = record.get("github")
+    if preferred and destination and ("after" in record or record.get("unavailable")):
+        return 303, destination.encode("ascii")
+    if record.get("unavailable"):
+        return 404, "无法读取本次审阅的文件内容。".encode()
+    snapshot = {"after": record["after"]} if "after" in record else {}
     if not _RENDER_SLOTS.acquire(blocking=False):
         return 503, b"Comparison unavailable"
     try:
-        body = _render_in_worker(query, device, inode, before)
+        body = _render_in_worker(record["query"], record["dev"], record["ino"], record["before"], **snapshot)
     except (OSError, ValueError, subprocess.TimeoutExpired):
         return 502, b"Comparison unavailable"
     finally:
         _RENDER_SLOTS.release()
-    if time.time() >= expiry:
+    if time.time() >= record["expires_at"]:
         return 404, b"Not found"
+    if preferred and destination and record.get("after_id"):
+        marker = ('<meta name="smartkit-after" content="' + record["after_id"] + '">').encode("ascii")
+        if marker in body[:1024]:
+            return 303, destination.encode("ascii")
     return 200, body
 
 
@@ -202,20 +226,45 @@ async def app(scope: Mapping[str, Any], receive: Callable[[], Awaitable[dict]],
         raise ValueError("Only HTTP is supported")
 
     path, method = scope["path"], scope["method"]
-    match = _TOKEN_ROUTE.fullmatch(path)
-    if (match is None or scope.get("query_string", b"")
-            or scope.get("raw_path", path.encode("ascii")) != path.encode("ascii")):
+    leaf = path.rsplit("/", 1)[-1]
+    preferred = leaf == "open"
+    issuer = leaf == "issuer"
+    match = _TOKEN_ROUTE.fullmatch(path.rsplit("/", 1)[0] if preferred or issuer else path)
+    gateway = path in ("/diff", "/diff/html")
+    policy = _CSP
+    location = None
+    if not gateway and (match is None or scope.get("query_string", b"")
+                         or scope.get("raw_path", path.encode("ascii")) != path.encode("ascii")):
         status, body = 404, b"Not found"
     elif method not in ("GET", "HEAD"):
         status, body = 405, b"Method not allowed"
+    elif issuer:
+        record = read_grant(review_links.grant_digest(match[1]))
+        if record and record.get("owner") and type(record.get("port")) is int:
+            status, body = 200, json.dumps({"port": record["port"], "proof": record["owner"]}).encode("ascii")
+        else:
+            status, body = 404, b"Not found"
+    elif gateway:
+        request_headers = dict(scope.get("headers", ()))
+        automatic = (request_headers.get(b"sec-fetch-user") == b"?1"
+                     or request_headers.get(b"sec-fetch-site") in (b"none", b"same-origin"))
+        status, body = 200, review_links.gateway(automatic=automatic, direct=path.endswith("/html"))
+        policy = (b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
+                  b"connect-src 'self' http://127.0.0.1:*; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
     else:
-        status, body = await asyncio.get_running_loop().run_in_executor(None, _read_shared, match[1])
+        status, body = await asyncio.get_running_loop().run_in_executor(
+            None, functools.partial(_read_shared, match[1], preferred=preferred))
+        if status == 303:
+            location, body = body, b""
 
-    headers = [(b"content-type", b"text/html; charset=utf-8" if status == 200 else b"text/plain; charset=utf-8"),
+    media = b"application/json" if issuer else b"text/html; charset=utf-8"
+    headers = [(b"content-type", media if status == 200 else b"text/plain; charset=utf-8"),
                (b"content-length", str(len(body)).encode("ascii")), (b"cache-control", b"no-store"),
                (b"cloudflare-cdn-cache-control", b"no-store"), (b"referrer-policy", b"no-referrer"), (b"x-content-type-options", b"nosniff"),
-               (b"content-security-policy", _CSP), (b"x-frame-options", b"DENY"),
+               (b"content-security-policy", policy), (b"x-frame-options", b"DENY"),
                (b"x-robots-tag", b"noindex, nofollow")]
+    if location:
+        headers.append((b"location", location))
     if status == 405:
         headers.append((b"allow", b"GET, HEAD"))
     await send({"type": "http.response.start", "status": status, "headers": headers})
@@ -279,27 +328,74 @@ def _issue(url: str, base_url: Optional[str]) -> str:
     verified = target.repo.resolve(strict=True).stat()
     if (source.st_dev, source.st_ino) != (verified.st_dev, verified.st_ino):
         raise ValueError("The comparison's worktree changed during issuance")
+    record = {"query": query, "expires_at": int(time.time()) + _TTL, "dev": source.st_dev,
+              "ino": source.st_ino, "before": before}
+    return base + _ROUTE + _store(directory, record)
+
+
+def _store(directory: Path, fields: dict, owner_key: Optional[str] = None) -> str:
     token = secrets.token_urlsafe(32)
+    if owner_key:
+        fields["owner"] = review_links.owner_signature(owner_key, review_links.grant_digest(token))
     record = _record_path(directory, token)
-    content = json.dumps({"query": query, "expires_at": int(time.time()) + _TTL,
-                          "dev": source.st_dev, "ino": source.st_ino, "before": before}).encode("ascii")
-    with tempfile.NamedTemporaryFile(dir=directory, prefix=".share-", delete=False) as stream:
-        temporary = Path(stream.name)
-        try:
+    content = json.dumps(fields).encode("ascii")
+    if len(content) > _MAX_RECORD:
+        raise ValueError("Review grant exceeds size limit")
+    descriptor, temporary = tempfile.mkstemp(dir=directory, prefix=".share-")
+    try:
+        with os.fdopen(descriptor, "wb") as stream:
             stream.write(content)
             stream.flush()
-            os.fchmod(stream.fileno(), 0o640)
+            if os.name == "posix":
+                os.fchmod(stream.fileno(), 0o640)
             os.fsync(stream.fileno())
-            # The deployment owns directory access. Link the flushed file without replacing any grant.
-            os.link(temporary, record)
-        finally:
-            temporary.unlink()
-    descriptor = os.open(directory, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
-    try:
-        os.fsync(descriptor)
+        # Windows needs the writer closed before the temporary name can be removed.
+        # Linking the complete file publishes it without replacing an existing grant.
+        os.link(temporary, record)
     finally:
-        os.close(descriptor)
-    return base + _ROUTE + token
+        os.unlink(temporary)
+    if os.name == "posix":
+        descriptor = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(descriptor)
+        finally:
+            os.close(descriptor)
+    return token
+
+
+def issue_review(target: Target, targets: Sequence[Target], settings: LocalWebConfig, owner_key: str) -> str:
+    """Grant this file only. The remote renderer never opens the supplied checkout path."""
+    from .apps.comparisons import read_comparison
+    from .apps.diff import published_destination, published_snapshot
+
+    directory = _directory()
+    if not directory.is_dir():
+        raise ValueError("Configure the shared review grant directory before using local_web.base_url for reviews")
+    source = target.repo.stat() if target.repo.is_dir() else directory.stat()
+    record = {"query": target.query(), "port": settings.port, "expires_at": int(time.time()) + _TTL,
+              "dev": source.st_dev, "ino": source.st_ino, "before": None}
+    if len(targets) > 1:
+        record["choices"] = [(str(choice.repo), issue_review(choice, (choice,), settings, owner_key)) for choice in targets]
+    elif not targets:
+        record.update(unavailable=True, github=published_destination(target.fields()))
+    else:
+        comparison = read_comparison(target)
+        record["before"] = _capture_baseline(target.repo, target.base)
+        if target.view == "snapshot":
+            if comparison.after is not None and len(comparison.after) > _MAX_BASELINE:
+                raise ValueError("Snapshot exceeds shared file size limit")
+            record["after"] = None if comparison.after is None else base64.b64encode(comparison.after).decode("ascii")
+            record["github"] = published_destination(target.fields())
+        else:
+            fixed = published_snapshot(target)
+            if fixed is not None:
+                record.update(github=published_destination(fixed.target.fields()), after_id=diff_html.content_id(fixed.after))
+    if targets and target.view != "snapshot":
+        current = target.repo.stat()
+        if (current.st_dev, current.st_ino) != (source.st_dev, source.st_ino):
+            raise ValueError("The review worktree changed during issuance")
+    token = _store(directory, record, owner_key)
+    return target.url(origin=settings.base_url) + "#" + token
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:

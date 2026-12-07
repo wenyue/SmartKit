@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from contextlib import closing
 from dataclasses import replace
 from http.client import HTTPConnection
@@ -136,6 +137,53 @@ class SharedDiffTests(unittest.TestCase):
         self.assertTrue(body)
         self.assertTrue(all(event["type"] == "http.response.body" for event in body))
         return start["status"], dict(start["headers"]), b"".join(event.get("body", b"") for event in body)
+
+    def test_review_entry_routes_only_equivalent_live_or_fixed_content_to_github(self):
+        from local_web.apps import diff
+        self.file.write_bytes(b"old content")
+        before = self.commit_current_files()
+        self.file.write_bytes(b"published content")
+        head = self.commit_current_files()
+        base = self.git("rev-parse", before + ":sample.py").decode().strip()
+        live = replace(self.target, base="blob:" + base, base_commit=before, head=head,
+                       github="https://github.com/o/r/pull/1/files", view="worktree", published=True)
+        settings = replace(config.load(), base_url=PUBLIC_ORIGIN, port=self.server.server_port)
+        def issue(target):
+            link = shared_diff.issue_review(target, (target,), settings, LOCAL_KEY)
+            token = urlsplit(link).fragment
+            status, headers, data = self.request("/smartkit/diff/"+token+"/issuer")
+            self.assertEqual(status, 200)
+            self.assertEqual(headers[b"content-type"], b"application/json")
+            self.assertEqual(json.loads(data), {"port":settings.port, "proof":shared_diff.review_links.owner_signature(
+                LOCAL_KEY, shared_diff.review_links.grant_digest(token))})
+            self.assertEqual(urlsplit(link).query, target.query())
+            return "/smartkit/diff/" + token
+        snapshot = replace(live, view="snapshot", published=False)
+        fixed = issue(snapshot)
+        current = issue(live)
+        self.file.write_bytes(b"dirty at issuance")
+        initially_dirty = issue(replace(live, published=False))
+        self.assertEqual(self.request(initially_dirty + "/open")[0], 200)
+        self.file.write_bytes(b"published content")
+        expected = diff.published_destination(snapshot.fields()).encode()
+        for path in (fixed, current, initially_dirty):
+            code, headers, _ = self.request(path + "/open")
+            self.assertEqual((code, headers.get(b"location")), (303, expected))
+        self.file.write_bytes(b"unpublished edit")
+        for path, content in ((fixed, b"published&nbsp;content"), (current, b"unpublished&nbsp;edit")):
+            self.assertIn(content, self.request(path)[2])
+        self.assertEqual(self.request(fixed+"/open")[0], 303)
+        code, headers, body = self.request(current+"/open")
+        self.assertEqual(code, 200)
+        self.assertNotIn(b"location", headers)
+        self.assertIn(b"unpublished&nbsp;edit", body)
+        self.assertIn(b"@container", body)
+        # Only the inert dispatcher is public. A raw local comparison query grants no file access.
+        code, headers, landing = self.request("/diff?" + self.target.query(), headers=((b"sec-fetch-user",b"?1"),))
+        self.assertEqual(code, 200)
+        self.assertIn(b"const automatic=true", landing)
+        self.assertNotIn(b"unpublished", landing)
+        self.assertNotIn(b"/api/diff/open", landing)
 
     def test_issued_share_rereads_live_diff_without_editor_controls_or_credentials(self) -> None:
         path = self.issued_path()
@@ -344,7 +392,6 @@ class SharedDiffTests(unittest.TestCase):
             (path + "?path=other.py", "GET"), (path + "?key=" + LOCAL_KEY, "GET"),
             (path + "/extra", "GET"), (path.replace("/smartkit/", "/%73martkit/", 1), "GET"),
             ("/smartkit/diff/too-short", "GET"), ("/smartkit/diff/" + "A" * 43, "GET"),
-            ("/diff/html?" + self.target.query(), "GET"),
             ("/api/diff/open?" + self.target.query(), "POST"),
             ("/api/service/health?key=" + LOCAL_KEY, "GET"),
             ("/preview/artifact/index.html", "GET"),

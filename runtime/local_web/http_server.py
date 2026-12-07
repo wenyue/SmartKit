@@ -6,13 +6,15 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import logging
 import mimetypes
+import re
 import os
 import socket
 import time
+from typing import Optional
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from . import HOST, SERVICE_SCHEMA, config
-from . import artifacts
+from . import artifacts, review_links
 from .apps import diff, status
 from .apps.comparisons import ForeignWorktree
 
@@ -65,7 +67,47 @@ class WebHandler(BaseHTTPRequestHandler):
             supplied = keys[0] if len(keys) == 1 else ""
         return hmac.compare_digest(supplied.encode("utf-8"), self.server.web_state["key"].encode("ascii"))
 
+    def review_owner(self, digest: str) -> Optional[dict]:
+        from .shared_diff import read_grant
+        record = read_grant(digest)
+        expected = review_links.owner_signature(self.server.web_state["key"], digest)
+        return record if record and hmac.compare_digest(record.get("owner", ""), expected) else None
+
+    def owner_probe(self, *, preflight: bool = False) -> None:
+        origin = self.headers.get("Origin")
+        match = re.fullmatch(r"/review-owner/([0-9a-f]{64})", self.path)
+        if (not match or self.headers.get("Host") != urlsplit(self.origin).netloc
+                or origin != review_links.configured_origin(config.load().base_url)
+                or preflight and self.headers.get("Access-Control-Request-Method") != "GET"):
+            self.respond(403, b"Forbidden")
+            return
+        digest = match[1]
+        record = self.review_owner(digest)
+        if record is None:
+            self.respond(404, b"Not found")
+            return
+        body = b"" if preflight else json.dumps({
+            "proof": record["owner"], "handoff": review_links.owner_signature(self.server.web_state["key"], "open:" + digest)
+        }).encode("ascii")
+        self.send_response(204 if preflight else 200)
+        self.send_header("Access-Control-Allow-Origin", origin)
+        self.send_header("Vary", "Origin")
+        if preflight:
+            self.send_header("Access-Control-Allow-Methods", "GET")
+            self.send_header("Access-Control-Allow-Private-Network", "true")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_OPTIONS(self) -> None:
+        self.owner_probe(preflight=True)
+
     def do_GET(self) -> None:
+        if self.path.startswith("/review-owner/"):
+            self.owner_probe()
+            return
         if not self.allowed_host():
             self.respond(403, b"Forbidden")
             return
@@ -78,6 +120,15 @@ class WebHandler(BaseHTTPRequestHandler):
             if "\\" in path or any(ord(c) < 32 for c in path) or ".." in path.split("/"):
                 self.respond(404, b"Not found")
                 return
+            handoff = re.fullmatch(r"/review-local/([0-9a-f]{64})/([0-9a-f]{64})", path)
+            if handoff:
+                grant = self.review_owner(handoff[1])
+                expected = review_links.owner_signature(self.server.web_state["key"], "open:" + handoff[1])
+                if grant is None or not hmac.compare_digest(expected, handoff[2]):
+                    self.respond(404, b"Not found")
+                    return
+                parsed = parsed._replace(query=grant["query"])
+                path = "/diff"
             if path in ("/diff", "/diff/html"):
                 # Only an explicit top-level browser navigation may leave the local service.
                 redirect_published = (self.headers.get("Sec-Fetch-User") == "?1"
@@ -87,17 +138,19 @@ class WebHandler(BaseHTTPRequestHandler):
                     target = diff.target_from_query(parsed.query)
                 except ForeignWorktree as error:
                     page = diff.unavailable_page(error.fields, "此工作区路径不适用于本机。",
-                                                 redirect_published=redirect_published)
+                                                 redirect_published=redirect_published and path == "/diff")
                 except ValueError as error:
                     self.respond(400, str(error).encode("utf-8"))
                     return
                 else:
                     # An untrusted preview can navigate, despite its blocked fetch access.
                     automatic = (self.headers.get("Sec-Fetch-User") == "?1"
-                                 or self.headers.get("Sec-Fetch-Site") in ("none", "same-origin"))
+                                 or self.headers.get("Sec-Fetch-Site") in ("none", "same-origin")
+                                 or handoff is not None and self.headers.get("Sec-Fetch-Dest") == "document"
+                                 and self.headers.get("Sec-Fetch-Mode") == "navigate")
                     try:
                         page = diff.render_page(target, origin=self.origin, html_only=path.endswith("/html"), automatic=automatic,
-                                                redirect_published=redirect_published)
+                                                redirect_published=redirect_published and path == "/diff")
                     except OSError as error:
                         code = 404 if isinstance(error, FileNotFoundError) else 409
                         body = diff.render_unavailable(target.fields(), str(error))
@@ -163,7 +216,7 @@ class WebHandler(BaseHTTPRequestHandler):
             if api:
                 self.json(200, data)
             else:
-                self.respond(200, status.render_application(parts[0], state["key"], data), "text/html; charset=utf-8")
+                self.respond(200, status.render_application(parts[0], state["key"], data, parts[1] if len(parts) == 2 else ""), "text/html; charset=utf-8")
         except FileNotFoundError:
             self.respond(404, "比较或记录不可用；请检查仓库路径、Git 基线及所属功能的记录。".encode("utf-8"))
         except (OSError, ValueError) as error:

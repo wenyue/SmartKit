@@ -59,8 +59,8 @@ Windows: %LOCALAPPDATA%\\smartkit\\config.toml. Both settings are optional:
 
 The listener always binds 127.0.0.1. With only port set, all local URLs use that
 port. With base_url set, publish uses that URL for declared public preview
-files. Diff/editor links, private pages, and authenticated health checks always
-use loopback. A port is an integer from 1 to 65535. Use an absolute HTTP(S)
+files and diff uses it for cross-device review links. Private pages, editor
+commands and authenticated health checks remain on loopback. A port is an integer from 1 to 65535. Use an absolute HTTP(S)
 base_url with an optional plain path prefix and no userinfo, query or fragment.
 Use a compatible plugin in each host sharing this service before selecting a
 custom port. Login startup reads the user's configuration in the login environment.
@@ -144,12 +144,13 @@ path after an authorized checkout or synchronization, before preparing live link
 The review Skill owns lettered checkout/sync choices and verification of authorized
 effects; neither inspection nor browser opening performs those effects.
 Output: per-file id, title, url, markdown. url and markdown identify the same
-localhost /diff entry. Use that entry for every filename link; local_web owns
+configured /diff entry (loopback by default). Use that entry for every filename link; local_web owns
 VS Code detection and GitHub/HTML fallback when the browser opens it.
 Alternate viewer destinations remain inside local_web's pages and responses.
 No legacy localhost-link formats or alternative output fields are maintained.
-No registration, URL signature, baseline backup, Git write or seven-day link
-expiry is created.
+Loopback links remain self-contained. A configured public entry also carries a
+24-hour single-file grant in its fragment. Deploy the read-only review service
+and grant directory as documented in runtime/local_web/deploy/README.md.
 Live URLs compare the fixed blob with the current on-disk path; deletion is an
 absent current side and rename needs a new link. Snapshot URLs read the current
 path at the fixed PR head, using base_path only for the before side. An absent
@@ -160,11 +161,11 @@ Otherwise, the CLI receives a private temporary copy of the pinned blob.
 Live worktree files remain the right side; absent sides use empty temporary files.
 Snapshot comparisons materialize both sides without opening a worktree folder.
 Live VS Code may show unsaved editor contents; live HTML reads the on-disk file.
-VS Code is attempted from a visible page; explicit launch failure falls back
-to GitHub for live PRs or HTML for fixed snapshots/non-PRs, in the same tab.
+Only the verified issuing machine tries VS Code. The web fallback opens an
+equivalent fixed GitHub comparison when available, otherwise the HTML diff.
 A dispatched request tries to close the tab;
 if browser policy blocks closing, the page keeps manual fallback links.
-GitHub may show the remote PR version. CLI exit does not prove editor display.
+Explicit HTML stays in the browser. CLI exit does not prove editor display.
 
 create input: {"files":{"report.html":"captured.html","raw/data":"input.txt"},
                "public":["report.html"]}

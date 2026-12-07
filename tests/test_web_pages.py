@@ -25,6 +25,11 @@ class Document(HTMLParser):
 
 
 class WebPageTests(unittest.TestCase):
+    def test_switching_status_tabs_keeps_project_scope(self):
+        doc = Document(status.render_application("readiness", "key", {"projects":[]}, "project-id"))
+        self.assertEqual([attrs["href"] for tag, attrs in doc.tags if tag == "a"],
+                         ["/readiness/project-id?key=key", "/setup/project-id?key=key"])
+
     def test_readiness_preserves_all_outcomes_and_escapes_record_content(self):
         hostile = '<img src=x onerror="alert(1)"> & 中文'
         projects = []
@@ -77,9 +82,10 @@ class WebPageTests(unittest.TestCase):
             document = Document(diff.render_open_page(target, automatic=automatic))
             self.assertIn(target.path, "".join(document.text))
             links = [attrs["href"] for tag, attrs in document.tags if tag == "a"]
-            self.assertEqual(links, [target.url(html_only=True), target.github])
+            self.assertEqual(links, [target.url(html_only=True)])
             buttons = [attrs for tag, attrs in document.tags if tag == "button"]
             self.assertEqual([(button["id"], button["type"]) for button in buttons], [("open", "button")])
+            self.assertEqual("hidden" in buttons[0], automatic)
             self.assertFalse(any(tag == "form" for tag, _ in document.tags))
             self.assertTrue(any(tag == "p" and attrs.get("role") == "status" for tag, attrs in document.tags))
 
