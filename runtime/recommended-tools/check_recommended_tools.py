@@ -1338,7 +1338,7 @@ def default_cache_root() -> Path:
 
 
 def check_setup_migrations(project_root: Path) -> list[Finding]:
-    """Read migration declarations without running setup or changing project state."""
+    """Report a local setup action only when the shared project still needs it."""
     source_root = Path(__file__).resolve().parents[2]
     runtime = str(source_root / 'runtime')
     if runtime not in sys.path:
@@ -1359,6 +1359,24 @@ def check_setup_migrations(project_root: Path) -> list[Finding]:
         )]
     if version is not None and not migrations:
         return []
+    if version is not None and migrations:
+        feature = str(Path(__file__).resolve().parent)
+        if feature not in sys.path:
+            sys.path.insert(0, feature)
+        from upstream_migrations import origin_covers_migration
+        try:
+            if origin_covers_migration(project_root, migrations[-1].version):
+                return []
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            # Git diagnostics can contain credentials. Report the failed operation without its URL.
+            detail = type(error).__name__
+            if isinstance(error, subprocess.CalledProcessError):
+                detail += f' (Git exit {error.returncode})'
+            return [Finding(
+                'detector-error', 'SmartKit project setup',
+                f'cannot verify the setup version on the origin default branch: {detail}',
+                'Check access to origin and retry the readiness check.',
+            )]
     reason = (
         'initialized project has no successful setup version'
         if version is None else
