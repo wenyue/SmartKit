@@ -15,9 +15,11 @@ Before making or assigning a change, compare the plan with the agreed requiremen
 
 ## Choose who does the work
 
-Handle quick, straightforward work yourself, whether it is a check or a change. For a bounded assignment that takes sustained effort, judge the difficulty by the hardest decision its owner must make. If an available, permitted model lighter than the parent's can reliably make that decision, delegate the assignment to a subagent using that model, even if the parent must wait.
+Assess the whole request before starting. Even if items are quick or a tool can batch them, look for clearly scoped groups that require case-specific judgment and yield results you can deliver and verify separately. When delegation is permitted and a capable subagent is available, assign a group as soon as its prerequisites are met, before working through the groups yourself. Do this without a separate user prompt. Handle the remaining work and verify the combined result.
 
-Specialized expertise or concurrency can also justify a handoff. When workers can own distinct results with clear acceptance criteria, delegate if the benefit warrants the coordination. Keep a sequence with one agent when each decision depends on what the previous step reveals.
+Handle a request for a single straightforward lookup, change, or judgment yourself, as well as a batch in which the same fixed procedure determines each result without case-specific interpretation. Keep the steps that serve a single judgment together, and keep a sequence with one agent when each decision depends on what the previous step reveals.
+
+Specialized expertise can also justify a handoff. For a bounded assignment that takes sustained effort, judge the difficulty by the hardest decision its owner must make. If an available, permitted model lighter than the parent's can reliably make that decision, delegate the assignment to a subagent using that model, even if the parent must wait. When no suitable subagent is available or permitted, continue directly where you can.
 
 ## Execute and coordinate
 
