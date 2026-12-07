@@ -2319,6 +2319,131 @@ class RecommendedToolMaintainerTest(unittest.TestCase):
         executor.assert_not_called()
 
 
+class UpstreamMigrationTest(unittest.TestCase):
+    def setUp(self):
+        self.checker = load_checker()
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.origin = self.root / 'origin'
+        self.checkout = self.root / 'checkout'
+        self.trace = self.root / 'trace'
+
+    def git(self, root, *args):
+        return subprocess.run(['git', '-C', str(root), *args], check=True,
+                              capture_output=True, text=True).stdout.strip()
+
+    def clone_project(self, branch='main', prefix=''):
+        self.git(self.root, 'init', '-b', branch, str(self.origin))
+        self.git(self.origin, 'config', 'user.name', 'Migration Test')
+        self.git(self.origin, 'config', 'user.email', 'migration@example.test')
+        self.folder = self.origin / prefix / '.agents'
+        self.folder.mkdir(parents=True)
+        (self.folder / 'smartkit.lock.json').write_text('{"sources":[],"assets":[]}', encoding='utf-8')
+        self.publish('1.2.30')
+        self.git(self.root, 'clone', str(self.origin), str(self.checkout))
+        self.project = self.checkout / prefix
+
+    def publish(self, version):
+        (self.folder / 'config.json').write_text(json.dumps({'setupVersion': version}), encoding='utf-8')
+        self.git(self.origin, 'add', '.')
+        self.git(self.origin, 'commit', '-m', 'Record project setup')
+
+    def findings(self, fetches):
+        self.trace.write_bytes(b'')
+        with mock.patch.dict(os.environ, {'GIT_TRACE': str(self.trace)}):
+            result = self.checker.check_setup_migrations(self.project)
+        trace = self.trace.read_text(encoding='utf-8')
+        self.assertEqual(trace.count('built-in: git fetch '), fetches, trace)
+        return result
+
+    def test_cached_master_covers_nested_project_while_offline(self):
+        self.clone_project('master', 'nested')
+        self.publish('9.0.0')
+        self.git(self.checkout, 'fetch', 'origin')
+        self.git(self.checkout, 'remote', 'set-url', 'origin', str(self.root / 'offline'))
+        self.assertEqual(self.findings(0), [])
+
+    def test_fetch_refreshes_main_once_and_preserves_checkout_and_fetch_head(self):
+        self.clone_project()
+        self.publish('9.0.0')
+        head = self.git(self.checkout, 'rev-parse', 'HEAD')
+        config = self.project / '.agents/config.json'
+        before = config.read_bytes()
+        fetch_head = self.checkout / '.git/FETCH_HEAD'
+        fetch_head.write_bytes(b'previous fetch\n')
+        self.assertEqual(self.findings(1), [])
+        self.assertEqual(self.findings(0), [])
+        self.assertEqual(self.git(self.checkout, 'rev-parse', 'HEAD'), head)
+        self.assertEqual(config.read_bytes(), before)
+        self.assertEqual(fetch_head.read_bytes(), b'previous fetch\n')
+        self.assertEqual(self.git(self.checkout, 'status', '--porcelain'), '')
+
+    def test_missing_tracking_refs_discovers_actual_default_before_prompting(self):
+        self.clone_project('trunk')
+        self.git(self.checkout, 'symbolic-ref', '--delete', 'refs/remotes/origin/HEAD')
+        self.git(self.checkout, 'update-ref', '-d', 'refs/remotes/origin/trunk')
+        findings = self.findings(1)
+        self.assertEqual([item.code for item in findings], ['setup-required'])
+        self.assertEqual(self.git(self.checkout, 'rev-parse', 'origin/trunk'),
+                         self.git(self.origin, 'rev-parse', 'HEAD'))
+
+    def test_unidentified_default_does_not_use_an_unrelated_main(self):
+        self.clone_project('trunk')
+        self.git(self.origin, 'checkout', '-b', 'main')
+        self.publish('9.0.0')
+        self.git(self.origin, 'checkout', 'trunk')
+        self.git(self.checkout, 'fetch', 'origin')
+        self.git(self.checkout, 'symbolic-ref', '--delete', 'refs/remotes/origin/HEAD')
+        self.assertEqual([item.code for item in self.findings(1)], ['setup-required'])
+        self.assertEqual(self.git(self.checkout, 'symbolic-ref', 'refs/remotes/origin/HEAD'),
+                         'refs/remotes/origin/trunk')
+
+    def test_renamed_default_is_remembered_for_the_next_offline_check(self):
+        self.clone_project('master')
+        self.git(self.origin, 'checkout', '-b', 'main')
+        self.publish('9.0.0')
+        self.assertEqual(self.findings(1), [])
+        self.assertEqual(self.git(self.checkout, 'symbolic-ref', 'refs/remotes/origin/HEAD'),
+                         'refs/remotes/origin/main')
+        self.git(self.checkout, 'remote', 'set-url', 'origin', str(self.root / 'offline'))
+        self.assertEqual(self.findings(0), [])
+
+    def test_unreachable_origin_is_reported_without_setup_consent(self):
+        self.clone_project()
+        self.git(self.checkout, 'remote', 'set-url', 'origin', str(self.root / 'offline'))
+        findings = self.checker.check_setup_migrations(self.project)
+        self.assertEqual([item.code for item in findings], ['detector-error'])
+        self.assertFalse(self.checker.HookResult(True, tuple(findings)).requires_user_prompt)
+
+    def test_fetch_failure_after_origin_advertises_an_update_is_inconclusive(self):
+        self.clone_project()
+        self.publish('9.0.0')
+        lock = self.checkout / '.git/refs/remotes/origin/main.lock'
+        lock.write_text('busy', encoding='utf-8')
+        findings = self.findings(1)
+        self.assertEqual([item.code for item in findings], ['detector-error'])
+        self.assertFalse(self.checker.HookResult(True, tuple(findings)).requires_user_prompt)
+        self.assertEqual(lock.read_text(encoding='utf-8'), 'busy')
+
+    def test_personal_configuration_keeps_its_local_migration_prompt(self):
+        self.clone_project()
+        self.publish('9.0.0')
+        self.git(self.checkout, 'fetch', 'origin')
+        config = self.project / '.agents/config.json'
+        for mode in ('repository', 'local-only'):
+            with self.subTest(mode=mode):
+                config.write_text(json.dumps({'setupVersion': '1.2.30', 'maintenance': {'mode': mode}}),
+                                  encoding='utf-8')
+                self.assertEqual([item.code for item in self.findings(0)], ['setup-required'])
+
+    def test_current_checkout_skips_git_entirely(self):
+        self.clone_project()
+        (self.project / '.agents/config.json').write_text('{"setupVersion":"9.0.0"}', encoding='utf-8')
+        with mock.patch.object(subprocess, 'run', side_effect=AssertionError('unexpected Git inspection')):
+            self.assertEqual(self.checker.check_setup_migrations(self.project), [])
+
+
 class SetupMigrationHookTest(unittest.TestCase):
     def setUp(self):
         self.checker = load_checker()
