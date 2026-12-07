@@ -37,6 +37,8 @@ Reviewers apply the [common conduct](references/reviewer.md) and their professio
 
 Repeat writing, checks, and review within the agreed iteration budget. Keep acceptance standards fixed; optional improvements need not delay an accepted result. Return `COMPLETE` only when all required checks and all three reviews pass on the same final Candidate. Otherwise return `NEEDS_INPUT` or `BLOCKED`, identify the unresolved dependency, and preserve evidence.
 
+Use the [Controller's final handoff checklist](references/controller.md#finalize-and-hand-off) to assemble the response. In a `COMPLETE` handoff for a Skill revision, include a concrete independent verification recommendation if the revision is substantial or independent verification would provide valuable evidence about it. The user decides whether to run it.
+
 ## Maintain mirrors of final English sources
 
 When the request concerns only Simplified-Chinese mirrors, use the complete [Simplified-Chinese mirrors](references/chinese-mirrors.md) reference from this Skill. A request can cover one artifact or a batch. Establish the authorized source-to-mirror mappings and exact create, update, move or delete operations before writing. Preserve independently owned files at conflicting destinations and report the missing authority.
