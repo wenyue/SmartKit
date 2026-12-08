@@ -1,14 +1,8 @@
 # Qoder Harness 适配
 
-## 按职责选择模型和推理强度
+## 模型能力与推理强度
 
-遵循用户授权、明确的模型和推理强度指示，以及宿主为本次任务应用的设置。
-
-遵循 Qoder 已配置的路由。客户端允许选型时，查看当前 IDE 或 CLI 可用的模型。下表是 SmartKit 从 CLI 目录中选出的模型，按推荐任务对能力的要求从高到低排列。[Qoder IDE 模型选择器](https://docs.qoder.com/qoder/model-selector)
-
-复杂工作需要协调时，先确认主模型能否分派任务、核验并整合结果。若无法胜任，先请用户切换到能胜任的主模型。
-
-可以自行选型时，优先让能作出跨任务判断的高能力模型协调，或担任实际编写或修订 Rule 或 Skill 的作者。其余执行者按各自需要作出的判断和交付物选型。
+下表列出 SmartKit 从 Qoder CLI 目录中选出的模型，按推荐任务对能力的要求从高到低排列。可用模型取决于账号、客户端和已配置的路由。[Qoder IDE 模型选择器](https://docs.qoder.com/qoder/model-selector)
 
 | Qoder 显示名称 | 能力档位 | 推理强度起点 | 适用工作 |
 | --- | --- | --- | --- |
@@ -17,12 +11,6 @@
 | `Qwen3.8-Max` | 通用 | `medium` | 日常编码、起草文稿和综合多份材料。 |
 | `DeepSeek-V4-Flash` | 轻量 | `low` | 运行已知检查、汇总诊断信息，以及完成预期结果明确的修改。 |
 
-按宿主为所选模型提供的档位调整推理强度。步骤已定、结果容易核对时调低。需要跨组件规划或权衡几种可能的解释时调高。
-
-在 Qoder CLI 中，用 `/model` 或 `qoder --list-models` 查看当前账号可用的模型 ID。用 `/model` 查看所选模型支持的推理强度档位。[Qoder CLI 模型选择](https://docs.qoder.com/cli/model)
+在 Qoder CLI 中，`/model` 和 `qoder --list-models` 显示当前账号可用的模型 ID。`/model` 还列出所选模型支持的推理强度档位。[Qoder CLI 模型选择](https://docs.qoder.com/cli/model)
 
 CLI 子 Agent 可以使用模型名称或别名，也可以通过 `effort` 指定推理强度。省略 `model` 时，子 Agent 继承当前会话的模型。[Qoder 子 Agent 设置](https://docs.qoder.com/cli/subagent)
-
-先按职责选择模型。若宿主支持所选模型继承完整会话，且角色允许共享该上下文，优先继承。以全新上下文启动时，向执行者交代任务、可共享的既定决定、权威路径或证据，以及必要检查。
-
-首选设置不可用时，采用获准且仍符合所分派职责、能力和角色独立性要求的替代设置。若没有合适的替代设置，说明限制并暂停受影响的工作。
