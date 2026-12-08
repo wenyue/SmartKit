@@ -1,14 +1,18 @@
 # Cursor Harness Adaptation
 
-## Choose a model and reasoning effort for delegated work
+## Match the model and reasoning effort to the role
 
-Cursor custom Agents inherit the parent's model by default. Honor explicit user instructions and configured Agent settings. When Cursor permits a choice, match the actual assignment and the Agent's deliverables to the available GPT models below, listed in descending capability order.
+Honor explicit user instructions and the model and reasoning settings configured for the Cursor custom Agent. Custom Agents inherit the parent model by default.
+
+When complex work needs coordination, check that the main model can direct workers, verify their results, and integrate them. Among the GPT models below, use Astra or Sol to coordinate. If the main model cannot coordinate the work, ask the user to switch before proceeding. When model choice is open, assign Astra the Author role that writes or revises a Rule or Skill. Match other workers to the judgments and deliverables they own.
 
 | Model | Capability tier | Starting reasoning effort | Best fit |
 | --- | --- | --- | --- |
-| `gpt-6.2-astra` | Highest capability | `high` | Complex design decisions and diagnosis across systems. |
-| `gpt-6.2-sol` | General-purpose | `high` | Default for everyday coding, writing, and combining sources. |
+| `gpt-6.2-astra` | Highest capability | `high` | Complex coordination and Rule or Skill authorship. |
+| `gpt-6.2-sol` | General-purpose | `high` | Can coordinate complex work. Default executor for everyday coding, writing, and combining sources. |
 | `gpt-6.1-terra` | Efficient general-purpose | `medium` | Visual interpretation, computer use, drafting, and simple edits with a clear check. |
 | `gpt-6-luna` | Lightweight | `low` | Focused, repeatable work such as running known checks and summarizing results. |
 
-Cursor may expose reasoning effort through model variants. Among supported variants, lower effort for settled steps with an easily checked result and raise it for cross-component planning or competing explanations. If the preferred model or effort is unavailable, use the configured or inherited setting.
+Cursor may expose reasoning effort through model variants. Among supported variants, lower effort for settled steps with an easily checked result and raise it for cross-component planning or competing explanations.
+
+Match role and capability first. Prefer inherited conversation history when the host supports it for that model and the role permits sharing it. For a separate context, brief the worker on the assignment, settled decisions it may see, authoritative sources, and required checks. If the preferred setting is unavailable, use a permitted alternative only when it still meets the role and independence requirements. Otherwise report the limitation and pause the affected work.
