@@ -38,9 +38,13 @@ python "<local_web>" --help
 python "<local_web>" diff --input "<batch.json>"
 ```
 
-When using `local_web`, supply each file's full repository-relative `path` with forward slashes and omit `title`. Associate the returned Markdown by ID and use it unchanged as the filename link, preserving its full label, escaping, and URL binding. Capture index-based local links with the snapshot. Fixed comparisons supply the verified before commit, existing blob, or genuine absence and rename paths.
+Run `local_web` with the user's configuration. Supply each file's full repository-relative `path` with forward slashes and omit `title`. Capture index-based local links with the snapshot. Fixed comparisons supply the verified before commit, existing blob, or genuine absence and rename paths.
 
-Use the verified display mode from Preparation for PR reviews. Bind branch-only and local links to the exact verified display workspace without PR context. Disclose dirty or differing live contents while preserving the assessment and Viewed eligibility. Verify that the link serves the intended comparison. For a PR Snapshot with unavailable local display, disclose the limitation and use a display route verified to show the same file and fixed versions if one is available. When a required link is unavailable, keep the chosen mode, fixed evidence, and supported assessment, and leave any report that requires the link pending.
+In every report, match the returned Markdown by ID and use it unchanged as the filename link. Preserve the full label, escaping, and complete URL, including the path, query, and fragment. Keep a configured loopback address as returned. Never rewrite the address or override the configuration to generate a replacement for the report.
+
+Use the verified display mode from Preparation for PR reviews. Bind branch-only and local links to the exact verified display workspace without PR context. Disclose dirty or differing live contents while preserving the assessment and Viewed eligibility.
+
+Verify that the link serves the intended comparison. If this environment cannot verify access to a returned link, include that link in the report and state only what the access check established. For a PR Snapshot, if no local link was generated or evidence shows the local display cannot render the fixed comparison (for example, it shows a diagnostic page or a different diff), disclose the limitation and use a display route verified to show the same file and fixed versions if one is available. When a required link is missing or known to show the wrong content, keep the chosen mode, fixed evidence, and supported assessment, and leave any report that still requires the link pending.
 
 ## Judge the need and what changed for callers
 

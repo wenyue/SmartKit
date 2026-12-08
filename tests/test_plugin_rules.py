@@ -240,6 +240,34 @@ class PluginRuleContractTest(unittest.TestCase):
                     self.assert_core_and_index(self.session_context(harness, {'source': source}))
         self.assertFalse(self.state_root.exists())
 
+    def test_codex_subagent_hook_delivers_the_session_rules_from_the_loaded_plugin(self):
+        hooks = json.loads((ROOT / 'hooks/codex.json').read_text(encoding='utf-8'))['hooks']
+        group, = hooks['SubagentStart']
+        self.assertNotIn('matcher', group)
+        handler, = group['hooks']
+        session_handler = next(
+            item for group in hooks['SessionStart'] for item in group['hooks']
+            if 'runtime/rules/' in item['command']
+        )
+        self.assertEqual(handler['additionalContextLimit'], session_handler['additionalContextLimit'])
+
+        # Use the registered launcher from a project outside the plugin directory.
+        if os.name == 'nt':
+            invocation = handler['commandWindows'].replace('${PLUGIN_ROOT}', str(ROOT))
+        else:
+            invocation = ['sh', '-c', handler['command']]
+        payload = {'hook_event_name': 'SubagentStart', 'agent_type': 'worker', 'agent_id': 'child'}
+        result = subprocess.run(
+            invocation, input=json.dumps(payload).encode(), capture_output=True, timeout=30,
+            cwd=self.temporary.name, env=dict(os.environ, PLUGIN_ROOT=str(ROOT),
+                                               PLUGIN_DATA=str(self.state_root)),
+        )
+        self.assertEqual(result.returncode, 0, result.stderr.decode())
+        self.assertEqual(json.loads(result.stdout), {'hookSpecificOutput': {
+            'hookEventName': 'SubagentStart',
+            'additionalContext': self.session_context('codex'),
+        }})
+
     def test_normal_tools_and_prompts_do_not_activate_rules_or_write_state(self):
         for harness in ('copilot', 'cursor'):
             for tool_input in (

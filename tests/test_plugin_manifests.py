@@ -638,6 +638,15 @@ class PluginManifestTest(unittest.TestCase):
         frontmatter = entry.read_text(encoding='utf-8').split('---', 2)[1]
         self.assertNotIn('disable-model-invocation: true', frontmatter)
 
+    def test_dedicated_and_general_workflows_can_reach_delegation_guidance(self):
+        entry = REPO_ROOT / 'skills/implement/SKILL.md'
+        guidance = entry.parent / 'references/delegation.md'
+        self.assertTrue(guidance.is_file())
+        for document in (REPO_ROOT / 'rules/core-reasoning-workflow.md', entry):
+            with self.subTest(document=document):
+                links = markdown_link_targets(document.read_text(encoding='utf-8'), document, {})
+                self.assertIn((guidance, ''), links)
+
     def test_custom_skills_keep_invocation_metadata_aligned(self):
         custom = load_json('skills/registry.json')['custom']
         for item in custom:
@@ -853,7 +862,7 @@ class PluginManifestTest(unittest.TestCase):
 
         self.assertEqual(
             set(load_json('hooks/codex.json')['hooks']),
-            {'SessionStart', 'Stop'},
+            {'SessionStart', 'SubagentStart', 'Stop'},
         )
         self.assertEqual(
             set(load_json('hooks/cursor.json')['hooks']),

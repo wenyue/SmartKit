@@ -15,21 +15,11 @@ Before making or assigning a change, compare the plan with the agreed requiremen
 
 ## Choose who does the work
 
-Assess the whole request before starting. Even if items are quick or a tool can batch them, look for clearly scoped groups that require case-specific judgment and yield results you can deliver and verify separately. When delegation is permitted and a capable subagent is available, assign a group as soon as its prerequisites are met, before working through the groups yourself. Do this without a separate user prompt. Handle the remaining work and verify the combined result.
+Before deciding whether to act directly, hand off the whole task, or split it among workers, read [Delegating work](references/delegation.md). Apply it when assigning work, handing off context, or waiting for results.
 
-Handle a request for a single straightforward lookup, change, or judgment yourself, as well as a batch in which the same fixed procedure determines each result without case-specific interpretation. Keep the steps that serve a single judgment together, and keep a sequence with one agent when each decision depends on what the previous step reveals.
-
-Specialized expertise can also justify a handoff. For a bounded assignment that takes sustained effort, judge the difficulty by the hardest decision its owner must make. If an available, permitted model lighter than the parent's can reliably make that decision, delegate the assignment to a subagent using that model, even if the parent must wait. When no suitable subagent is available or permitted, continue directly where you can.
-
-## Execute and coordinate
+## Execute the work
 
 If a tool or worker could default to a different target, explicitly select the requested target where the work runs before inspecting it or taking action. For example, set the working directory on the command that performs the inspection. Before relying on the result, confirm from the actual invocation or returned evidence that the work ran against the requested target.
-
-The parent owns delivery. Before handing work off, settle consequential interfaces and handoffs that others depend on. Give each worker an outcome suited to its expertise, the authoritative inputs, permitted actions, dependencies, shared interfaces, and required checks. Each worker chooses its internal approach, follows the inherited workflow, and returns its result, evidence, and any blockers.
-
-Dispatch assignments as their prerequisites are met. Run them concurrently only when each is authorized and their effects can be isolated. Check the returned evidence before accepting a result, integrating changes, or starting work that depends on it.
-
-If a worker stalls, inspect its original run and preserve partial results. Give missing context to the same worker. Narrow an overly broad assignment or split it into independently verifiable parts. Before repeating or reassigning work, confirm that the original run has stopped and that repeating the work is safe.
 
 If an indispensable input, role, or check cannot be recovered within scope, pause the affected work and any dependent workers. Do the same if proceeding would change the agreed goal, deliverables, interfaces, or permissions. Explain the blocker and recommend a way forward. Obtain the user's decision before changing an agreement, update affected assignments, and continue work whose prerequisites and authorization still hold.
 

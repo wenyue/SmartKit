@@ -124,7 +124,9 @@ def delivery(
     if harness not in {'codex', 'copilot', 'cursor', 'qoder'}:
         raise RuleConfigError(f'unsupported Rule Harness: {harness}')
     events = {'session'}
-    if harness == 'copilot':
+    if harness == 'codex':
+        events.add('subagent')
+    elif harness == 'copilot':
         events.update({'prompt', 'compact', 'tool', 'stop'})
     elif harness == 'cursor':
         events.update({'compact', 'tool', 'stop'})
@@ -154,13 +156,13 @@ def delivery(
         state['restored_generation'] = state['context_generation']
         _store_session_state(state_path, state)
 
-    if event == 'session':
+    if event in {'session', 'subagent'}:
         if harness == 'copilot':
             return {'additionalContext': context}
         if harness == 'cursor':
             return {'additional_context': context}
         return {'hookSpecificOutput': {
-            'hookEventName': 'SessionStart',
+            'hookEventName': 'SubagentStart' if event == 'subagent' else 'SessionStart',
             'additionalContext': context,
         }}
     if event == 'prompt':
@@ -179,7 +181,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument('--harness', choices=('codex', 'copilot', 'cursor', 'qoder'), required=True)
     parser.add_argument(
-        '--event', choices=('session', 'prompt', 'tool', 'compact', 'stop'), required=True,
+        '--event', choices=('session', 'subagent', 'prompt', 'tool', 'compact', 'stop'), required=True,
     )
     return parser.parse_args()
 
