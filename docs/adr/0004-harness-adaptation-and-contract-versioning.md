@@ -13,9 +13,9 @@ Status: Accepted
 > the owning updater. Other decisions below retain their stated status.
 
 > **Rule delivery superseded (2026-09-11):** The trigger selectors, Cursor adapters, and file-Rule
-> activation described below are historical. The current delivery contract uses `description`,
-> core-body injection, and a descriptive Rule index on all four hosts, as described in
-> [the README](../../README.md#plugin-rules-skills-agents-and-mcp). The terminology and
+> activation described below are historical. The current delivery contract injects core Rule
+> bodies and the active Harness capability Rule, with a descriptive index for other Harness Rules.
+> See the [Rule registry](../../rules/registry.json) for delivery declarations. The terminology and
 > plugin-version decisions remain accepted.
 
 Date: 2026-08-15

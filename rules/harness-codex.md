@@ -2,7 +2,7 @@
 
 ## Model capabilities and reasoning effort
 
-When model choice is open among the GPT models below, the SmartKit Author who writes or revises a Rule or Skill uses Astra, complex coordination uses Astra or Sol, and Sol is the default for routine execution. The table gives starting reasoning effort by role. Supported effort levels depend on the model and host.
+Among the GPT tiers listed below, Astra is the SmartKit Author model for writing or revising Rules and Skills, Astra and Sol support complex coordination, and Sol is the default for routine execution, including everyday implementation and testing. This mapping also describes the role fit of a model already selected for the session. Explicit user requirements and host restrictions govern which models may be used. The table gives starting reasoning effort by role. Supported effort levels depend on the model and host.
 
 | Model | Capability tier | Starting reasoning effort | Best fit |
 | --- | --- | --- | --- |

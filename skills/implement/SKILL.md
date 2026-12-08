@@ -15,7 +15,7 @@ Before making or assigning a change, compare the plan with the agreed requiremen
 
 ## Choose who does the work
 
-Before deciding whether to act directly, hand off the whole task, or split it among workers, read [Delegating work](references/delegation.md). Apply it when assigning work, handing off context, or waiting for results.
+On receiving a request, use [Delegating work](references/delegation.md) to determine who should execute it. Act directly when you match the execution role. When another Agent should execute, use the permitted delegation mechanism to assign it the whole task or its share, hand off the context it needs, and verify its returned work. If coordination is required and you cannot serve as coordinator, pause and follow the reference’s model-selection guidance.
 
 ## Execute the work
 

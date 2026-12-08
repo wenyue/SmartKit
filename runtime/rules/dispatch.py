@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Deliver core Rules and a semantic loading index through native host Hooks."""
+"""Deliver inline Rules and a semantic loading index through native host Hooks."""
 from __future__ import annotations
 
 import argparse
@@ -11,9 +11,9 @@ import tempfile
 from pathlib import Path
 
 if __package__:
-    from .contract import RuleConfigError, load_registry
+    from .contract import HARNESSES, RuleConfigError, load_registry
 else:
-    from contract import RuleConfigError, load_registry
+    from contract import HARNESSES, RuleConfigError, load_registry
 
 RULE_FILE_START = '<smartkit-rule-file'
 RULE_FILE_END = '</smartkit-rule-file>'
@@ -33,8 +33,14 @@ def _prompt(name: str) -> str:
     return (Path(__file__).resolve().parent / 'prompts' / name).read_text(encoding='utf-8').rstrip('\r\n')
 
 
-def context_for(root: Path) -> str:
-    """Deliver registered inline bodies and precise pointers for indexed Rules."""
+def context_for(root: Path, *, harness: str | None = None) -> str:
+    """Render Rule bodies and pointers for a Hook's active Harness.
+
+    Explicit inline and indexed modes apply to all Harnesses. Active-Harness
+    Rules use the index unless the caller supplies their matching Harness.
+    """
+    if harness is not None and harness not in HARNESSES:
+        raise RuleConfigError(f'unsupported Rule Harness: {harness}')
     rules = load_registry(root)
     blocks = [
         _prompt('context-introduction.md'),
@@ -50,7 +56,10 @@ def context_for(root: Path) -> str:
         delivery = rule.get(
             'delivery', 'inline' if rule['id'].startswith('smartkit/core-') else 'indexed',
         )
-        if delivery == 'indexed':
+        inline = delivery == 'inline' or (
+            delivery == 'active-harness' and rule['id'] == f'smartkit/harness-{harness}'
+        )
+        if not inline:
             indexed.append(rule)
             continue
         text = (root / 'rules' / rule['source']).read_text(encoding='utf-8')
@@ -121,7 +130,7 @@ def _store_session_state(path: Path, state: dict[str, int]) -> None:
 def delivery(
     root: Path, payload: dict[str, object], event: str, harness: str,
 ) -> dict[str, object]:
-    if harness not in {'codex', 'copilot', 'cursor', 'qoder'}:
+    if harness not in HARNESSES:
         raise RuleConfigError(f'unsupported Rule Harness: {harness}')
     events = {'session'}
     if harness == 'codex':
@@ -146,7 +155,7 @@ def delivery(
         if harness == 'cursor' and event == 'stop' and payload.get('status') != 'completed':
             return {}
 
-    context = context_for(root)
+    context = context_for(root, harness=harness)
     # Load the complete response before acknowledging this restoration.
     reason = ''
     if event in {'tool', 'stop'}:
@@ -179,7 +188,7 @@ def delivery(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
-    parser.add_argument('--harness', choices=('codex', 'copilot', 'cursor', 'qoder'), required=True)
+    parser.add_argument('--harness', choices=HARNESSES, required=True)
     parser.add_argument(
         '--event', choices=('session', 'subagent', 'prompt', 'tool', 'compact', 'stop'), required=True,
     )
