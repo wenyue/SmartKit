@@ -37,7 +37,9 @@ from .config import LocalWebConfig
 
 
 _HOST = "127.0.0.1"
-_ROUTE = "/smartkit/diff/"
+_ENTRY = "/diff"
+_HTML_ENTRY = _ENTRY + "/html"
+_ROUTE = _ENTRY + "/"
 _TOKEN_ROUTE = re.compile(_ROUTE + r"([A-Za-z0-9_-]{43})")
 _TTL = 24 * 60 * 60
 _TIMEOUT = 5
@@ -230,7 +232,7 @@ async def app(scope: Mapping[str, Any], receive: Callable[[], Awaitable[dict]],
     preferred = leaf == "open"
     issuer = leaf == "issuer"
     match = _TOKEN_ROUTE.fullmatch(path.rsplit("/", 1)[0] if preferred or issuer else path)
-    gateway = path in ("/diff", "/diff/html")
+    gateway = path in (_ENTRY, _HTML_ENTRY)
     policy = _CSP
     location = None
     if not gateway and (match is None or scope.get("query_string", b"")
@@ -248,7 +250,7 @@ async def app(scope: Mapping[str, Any], receive: Callable[[], Awaitable[dict]],
         request_headers = dict(scope.get("headers", ()))
         automatic = (request_headers.get(b"sec-fetch-user") == b"?1"
                      or request_headers.get(b"sec-fetch-site") in (b"none", b"same-origin"))
-        status, body = 200, review_links.gateway(automatic=automatic, direct=path.endswith("/html"))
+        status, body = 200, review_links.gateway(automatic=automatic, direct=path == _HTML_ENTRY)
         policy = (b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
                   b"connect-src 'self' http://127.0.0.1:*; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
     else:
@@ -302,13 +304,13 @@ def _issue(url: str, base_url: Optional[str]) -> str:
 
     settings = load()
     base = _normalize_base_url(settings.base_url if base_url is None else base_url)
-    if base is None or not base.startswith("https://") or urlsplit(base).path:
-        raise ValueError("The sharing base URL must be an HTTPS authority with no path or credentials")
+    if base is None or not base.startswith("https://"):
+        raise ValueError("The sharing base URL must be HTTPS with an optional mount prefix and no credentials")
     if len(url) > 32864 or re.search(r"[^!-~]|[\\#]", url):
         raise ValueError("--url must be a SmartKit loopback diff URL without a fragment")
     parsed, port = urlsplit(url), _port(settings.port)
     origin_matches = parsed.netloc == f"{_HOST}:{port}" or (port == 80 and parsed.netloc == _HOST)
-    if (parsed.scheme != "http" or not origin_matches or parsed.path not in ("/diff", "/diff/html")
+    if (parsed.scheme != "http" or not origin_matches or parsed.path not in (_ENTRY, _HTML_ENTRY)
             or not _valid_query(parsed.query)):
         raise ValueError("--url must match the SmartKit IPv4 loopback diff route and port")
     target = target_from_query(parsed.query)
@@ -395,14 +397,14 @@ def issue_review(target: Target, targets: Sequence[Target], settings: LocalWebCo
         if (current.st_dev, current.st_ino) != (source.st_dev, source.st_ino):
             raise ValueError("The review worktree changed during issuance")
     token = _store(directory, record, owner_key)
-    return target.url(origin=settings.base_url) + "#" + token
+    return settings.base_url + _ENTRY + "#" + token
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     """Issue one link after verifying a live local HTML comparison. Print only the link."""
     parser = argparse.ArgumentParser(description="Issue a read-only SmartKit diff link valid for 24 hours.")
     parser.add_argument("--url", required=True, help="Original SmartKit loopback diff URL")
-    parser.add_argument("--base-url", help="HTTPS share authority, defaults to local_web.base_url")
+    parser.add_argument("--base-url", help="HTTPS SmartKit mount URL, defaults to local_web.base_url")
     args = parser.parse_args(argv)
     try:
         link = _issue(args.url, args.base_url)

@@ -150,7 +150,8 @@ class LocalWebConfigCliTests(unittest.TestCase):
         preview_path = f'/preview/{identity}/report.html'
         self.assertEqual(self.output('publish', '--id', identity), {'report.html': BASE_URL + preview_path})
         url = self.diff_link()['url']
-        self.assertTrue(url.startswith(BASE_URL + '/diff?'))
+        self.assertTrue(url.startswith(BASE_URL + '/diff#'))
+        self.assertEqual(urlsplit(url).query, '')
         token = urlsplit(url).fragment
         self.assertRegex(token, r"^[A-Za-z0-9_-]{43}$")
         digest = hashlib.sha256(token.encode("ascii")).hexdigest()

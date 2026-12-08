@@ -109,7 +109,7 @@ class SharedDiffTests(unittest.TestCase):
         result = self.issue(self.target.url(origin=self.local_origin))
         self.assertEqual(result.returncode, 0, result.stderr)
         url = result.stdout.strip()
-        self.assertRegex(url, r"\Ahttps://example\.org/smartkit/diff/[A-Za-z0-9_-]{43}\Z")
+        self.assertRegex(url, r"\Ahttps://example\.org/diff/[A-Za-z0-9_-]{43}\Z")
         self.assertEqual(result.stderr, "")
         return urlsplit(url).path
 
@@ -147,17 +147,18 @@ class SharedDiffTests(unittest.TestCase):
         base = self.git("rev-parse", before + ":sample.py").decode().strip()
         live = replace(self.target, base="blob:" + base, base_commit=before, head=head,
                        github="https://github.com/o/r/pull/1/files", view="worktree", published=True)
-        settings = replace(config.load(), base_url=PUBLIC_ORIGIN, port=self.server.server_port)
+        settings = replace(config.load(), base_url=PUBLIC_ORIGIN + "/smartkit", port=self.server.server_port)
         def issue(target):
             link = shared_diff.issue_review(target, (target,), settings, LOCAL_KEY)
             token = urlsplit(link).fragment
-            status, headers, data = self.request("/smartkit/diff/"+token+"/issuer")
+            status, headers, data = self.request("/diff/"+token+"/issuer")
             self.assertEqual(status, 200)
             self.assertEqual(headers[b"content-type"], b"application/json")
             self.assertEqual(json.loads(data), {"port":settings.port, "proof":shared_diff.review_links.owner_signature(
                 LOCAL_KEY, shared_diff.review_links.grant_digest(token))})
-            self.assertEqual(urlsplit(link).query, target.query())
-            return "/smartkit/diff/" + token
+            self.assertEqual(urlsplit(link).path, "/smartkit/diff")
+            self.assertEqual(urlsplit(link).query, "")
+            return "/diff/" + token
         snapshot = replace(live, view="snapshot", published=False)
         fixed = issue(snapshot)
         current = issue(live)
@@ -230,13 +231,13 @@ class SharedDiffTests(unittest.TestCase):
 
         path = config.load().path
         path.parent.mkdir(parents=True)
-        path.write_text(f'[local_web]\nbase_url = "{PUBLIC_ORIGIN}"\nport = {self.server.server_port}\n', encoding="utf-8")
+        path.write_text(f'[local_web]\nbase_url = "{PUBLIC_ORIGIN}/smartkit"\nport = {self.server.server_port}\n', encoding="utf-8")
         with patch.dict(os.environ):
             del os.environ["SMARTKIT_DIFF_LOCAL_PORT"]
             configured = self.issue(local_url, base_url=None)
         self.assertEqual(configured.returncode, 0, configured.stderr)
         self.assertRegex(configured.stdout.strip(), r"\Ahttps://example\.org/smartkit/diff/[A-Za-z0-9_-]{43}\Z")
-        self.assertEqual(self.request(urlsplit(configured.stdout.strip()).path)[0], 200)
+        self.assertEqual(self.request(urlsplit(configured.stdout.strip()).path[len("/smartkit"):])[0], 200)
 
     def test_share_omits_checkout_status_revision_and_git_diagnostics(self) -> None:
         path = self.issued_path()
@@ -390,10 +391,11 @@ class SharedDiffTests(unittest.TestCase):
         for target, method in (
             (path, "POST"), (path, "PUT"), (path, "OPTIONS"),
             (path + "?path=other.py", "GET"), (path + "?key=" + LOCAL_KEY, "GET"),
-            (path + "/extra", "GET"), (path.replace("/smartkit/", "/%73martkit/", 1), "GET"),
-            ("/smartkit/diff/too-short", "GET"), ("/smartkit/diff/" + "A" * 43, "GET"),
+            (path + "/extra", "GET"), (path.replace("/diff/", "/%64iff/", 1), "GET"),
+            ("/diff/too-short", "GET"), ("/diff/" + "A" * 43, "GET"),
             ("/api/diff/open?" + self.target.query(), "POST"),
             ("/api/service/health?key=" + LOCAL_KEY, "GET"),
+            ("/setup/", "GET"), ("/readiness/", "GET"), ("/review-owner/" + LOCAL_KEY, "GET"),
             ("/preview/artifact/index.html", "GET"),
         ):
             with self.subTest(target=target, method=method):
