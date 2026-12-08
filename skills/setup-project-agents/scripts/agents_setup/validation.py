@@ -19,6 +19,9 @@ def validate_rendered_state(rendered: RenderedState) -> None:
         format_name = format_for_path(relative)
         if format_name is not None:
             parse_document(content, format_name)
+        # Project host settings are validated above. Only generated wrappers own prompt references.
+        if path == '.codex/config.toml':
+            continue
         # Complete native documents retain project-owned prompt references, unlike generated wrappers.
         if relative not in rendered.native_agent_paths and path.endswith(('.md', '.mdc', '.toml')):
             text = content.decode()

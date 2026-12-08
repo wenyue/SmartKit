@@ -90,7 +90,9 @@ Report the cumulative displayed main files out of eligible files, counting each 
 
 ### Report a genuinely independent observation
 
-When necessary reading reveals a pre-existing issue, establish evidence that the change neither introduced, triggered, nor aggravated it. Give it a separate continuous O ID, title, source link or location, evidence, impact, independence, and recommendation or benefit. Place it with its source file where attributable under Report Format. Keep the search within the task's necessary context.
+When necessary reading reveals a pre-existing issue, establish evidence that the change neither introduced, triggered, nor aggravated it. Give the observation its own ID in the continuous O sequence and a source link or location. Explain the evidence, impact, and recommendation or benefit under Report Format so the reader can decide whether to select it. Keep the search within the task's necessary context.
+
+When the user later reports a symptom, even after Finish, check it against the pinned versions and necessary context. If it is an independent issue, use the observation renderer in Report Format for the item and closing in this reply. If a remedy is available, explain how to select that ID for action. Preserve the completed main review position and existing decisions.
 
 An O item adds no main file, change item, progress, or automatic Viewed eligibility. Bulk Fix, Optimize, Ignore, or acceptance excludes O items unless explicitly selected or brought into scope. Unselected O advice creates no review or delivery gate. Once selected, an O repair needs its own evidence, checks, and two-axis re-review of the change and affected context. Keep O identities and main progress. The changes enter delivery coverage, where new findings or failed checks can block delivery.
 
@@ -139,11 +141,13 @@ Carry the selected findings, supporting paths, verified reasons for corrections,
 
 At the start of a selected repair, establish the target project's applicable verification process in the workspace being edited. Complete any required initialization or baseline checks before editing, and pause dependent edits if a required prerequisite is unavailable.
 
+Before a repair operation can first write to a path, capture its actual file bytes or establish that the path is absent. Capture newly discovered supporting paths before their first write as well. Keep this evidence separate from the original review baseline. For `local_web`, supply a per-file `base` of `absent` for a genuinely absent path or `blob:<full OID>` for a readable Git object containing the exact pre-repair bytes. When needed, `git hash-object -w --no-filters -- <path>` in the repair workspace stores those bytes and returns the full object ID without staging or committing.
+
 Limit edits to the selected remedy and necessary supporting changes. Put any necessary comment beside the relevant code. Inspect the diff to verify that it explains the accepted trade-off and that any behavior change stays within the user's decision. A comment-only repair leaves behavior unchanged.
 
 When any repair touches a PR file not yet fully reviewed, read [Delivery](references/delivery.md) before determining whole-file Viewed eligibility.
 
-Run required checks on the repaired contents through the project's supported verification methods. Refresh before/after evidence and links. Reuse complete applicable guidance and retain supporting records, including full logs where available. Reuse evidence only while valid for the exact contents, dependencies, and effects; it cannot waive a required check. Pinned PR evidence describes the fixed comparison. Establish unpublished repairs separately.
+Run required checks on the repaired contents through the project's supported verification methods. Generate the repair diff links. Before reporting, verify the two sides each link serves against the captured pre-edit contents and the re-reviewed repaired contents, including an absent side. Reuse an original review link only if it still serves that exact pair. If the pair cannot be verified, preserve the available evidence and follow the unavailable-link rule above. Reuse complete applicable guidance and retain supporting records, including full logs where available. Reuse evidence only while valid for the exact contents, dependencies, and effects; it cannot waive a required check. Pinned PR evidence describes the fixed comparison. Establish unpublished repairs separately.
 
 Independently re-review every changed non-test file, including necessary supporting and unexpected changes, and affected previously reviewed parts. Tests retain their evidence and required-check role. Give the repair its own reply covering every changed non-test file under Report Format, apart from unseen main files and without recounting main progress. A repair or optimization is complete only when checks and affected re-review confirm it. A failed or unavailable required check leaves dependent work incomplete.
 

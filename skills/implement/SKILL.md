@@ -23,6 +23,8 @@ Specialized expertise can also justify a handoff. For a bounded assignment that 
 
 ## Execute and coordinate
 
+If a tool or worker could default to a different target, explicitly select the requested target where the work runs before inspecting it or taking action. For example, set the working directory on the command that performs the inspection. Before relying on the result, confirm from the actual invocation or returned evidence that the work ran against the requested target.
+
 The parent owns delivery. Before handing work off, settle consequential interfaces and handoffs that others depend on. Give each worker an outcome suited to its expertise, the authoritative inputs, permitted actions, dependencies, shared interfaces, and required checks. Each worker chooses its internal approach, follows the inherited workflow, and returns its result, evidence, and any blockers.
 
 Dispatch assignments as their prerequisites are met. Run them concurrently only when each is authorized and their effects can be isolated. Check the returned evidence before accepting a result, integrating changes, or starting work that depends on it.
