@@ -1199,5 +1199,54 @@ class CommandAndCliTests(CompletionFixture, unittest.TestCase):
         self.assertLess(len(output.getvalue()), 2000)
 
 
+class ObservationRenderTests(unittest.TestCase):
+    def render(self, *arguments: str) -> subprocess.CompletedProcess:
+        script = ROOT / 'skills/review-for-humans/scripts/render_observation.py'
+        return subprocess.run([sys.executable, str(script), *arguments], capture_output=True,
+                              encoding='utf-8', timeout=10)
+
+    def test_defect_renders_body_and_separate_closing(self):
+        result = self.render('O2', '--label', 'Incidental observation', '--issue', 'Empty files show “Unknown”.',
+                             '--context', 'Both versions use the same archive formatter independently of retry.',
+                             '--verdict', '❌ ⚖️ **Unreasonable** · **P3**', '--impact', 'Zero looks like a missing size.',
+                             '--estimate', 'Low complexity · about 1–3 lines', '--remedy', 'Update the size check. Accept zero.')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {
+            'body': '**O2** · Incidental observation | Empty files show “Unknown”.\n\n'
+                    '> Both versions use the same archive formatter independently of retry.\n>\n'
+                    '> ❌ ⚖️ **Unreasonable** · **P3**: Zero looks like a missing size.\n>\n'
+                    '> 💡 Low complexity · about 1–3 lines: Update the size check. Accept zero.',
+            'closing': 'O2: Empty files show “Unknown”.',
+        })
+
+    def test_optional_improvement_uses_chinese_punctuation(self):
+        result = self.render('O1', '--label', '附带观察', '--issue', '两个列表重复排序。', '--fullwidth',
+                             '--context', '两个版本沿用相同的排序实现，重试路径不读取这两个列表。',
+                             '--verdict', '🎨 **可选改进**', '--impact', '改排序要改两处。',
+                             '--estimate', '复杂度低 · 约 2 行', '--remedy', '修改两个列表。共用比较函数。')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        rendered = json.loads(result.stdout)
+        self.assertTrue(rendered['body'].startswith('**O1** · 附带观察｜两个列表重复排序。'))
+        self.assertIn('> 🎨 **可选改进**：改排序要改两处。', rendered['body'])
+        self.assertTrue(rendered['body'].endswith('> 💡 复杂度低 · 约 2 行：修改两个列表。共用比较函数。'))
+        self.assertEqual(rendered['closing'], 'O1：两个列表重复排序。')
+
+    def test_evidence_request_and_invalid_fields(self):
+        fields = ['O1', '--label', 'Observation', '--issue', 'The two lists disagree.',
+                  '--context', 'Both versions use these lists independently of retry.', '--impact', 'The intended order is unclear.']
+        result = self.render(*fields, '--verdict', '⚠️ ⚖️ **Uncertain**', '--evidence-request', 'Confirm the ordering contract.')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(json.loads(result.stdout)['body'].endswith('> 💡 Confirm the ordering contract.'))
+        for missing, arguments in [
+                ('--verdict', ['--remedy', 'Share the comparator.']),
+                ('severity', ['--verdict', '❌ ⚖️ **Unreasonable**', '--remedy', 'Update the caller.', '--estimate', 'Low · 2 lines']),
+                ('--estimate', ['--verdict', '🎨 **Optional improvement**', '--remedy', 'Share the comparator.'])]:
+            with self.subTest(missing=missing):
+                result = self.render(*fields, *arguments)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(missing, result.stderr)
+                self.assertEqual(result.stdout, '')
+
+
 if __name__ == '__main__':
     unittest.main()

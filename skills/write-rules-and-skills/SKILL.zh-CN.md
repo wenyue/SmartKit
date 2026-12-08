@@ -37,6 +37,8 @@ Reviewer 遵循[公共行为要求](references/reviewer.zh-CN.md)及各自的专
 
 在约定的迭代预算内重复编写、检查和审查。验收标准保持不变；可选改进不必延迟交付已经通过验收的结果。只有同一份最终 Candidate 通过全部必要检查和全部三项审查，才能返回 `COMPLETE`。否则返回 `NEEDS_INPUT` 或 `BLOCKED`，指出未解决的依赖，并保留证据。
 
+按 [Controller 的最终交接清单](references/controller.zh-CN.md#finalize-and-hand-off)组织回复。对于已达到 `COMPLETE` 的 Skill 修订，如果改动较大，或独立验证能为本次修改提供有价值的证据，就在交接中提出具体的独立验证建议。是否执行由用户决定。
+
 ## 维护已定稿英文源文件的镜像 <a id="maintain-mirrors-of-final-english-sources"></a>
 
 请求仅涉及简体中文镜像时，使用本 Skill 随附的完整[简体中文镜像](references/chinese-mirrors.zh-CN.md)参考文档。一个请求可涵盖单份或多份产物。写入前明确已授权的源文件与镜像映射，以及确切的创建、更新、移动或删除操作。拟写入的位置如有其他所有者的文件，保留该文件并报告缺少的权限。

@@ -24,7 +24,7 @@ Use one file block per assessed file, with a single horizontal rule before the f
 
 Place each cross-file link on the words that identify the other file, its symbol, or its behavior. Link to the verified diff or source. A file-level link is enough when discussing the file as a whole or a flow across files. Use link syntax the current viewer supports. For a Windows Markdown link to a local source file by path, start the destination immediately with the drive letter, as in `[label](D:/project/src/task.dart)`. Verify the file at the absolute path used in the link. Keep SmartKit diff targets exactly as generated.
 
-Fill the placeholders in the report language. Use a visible pipe for `<SEPARATOR>` between the change kind and its explanation. The [worked review group](../examples/review-group.md) shows the first group's opening, change items, verdicts, and progress.
+Fill the placeholders in the report language. Use a visible pipe for `<SEPARATOR>` between the item label and its explanation. The [worked review group](../examples/review-group.md) shows the first group's opening, change items, incidental observations, verdicts, and progress. O1 in the template is a demonstrated behavioral defect.
 
 ````markdown
 <REPORT_INTRODUCTION>
@@ -59,9 +59,19 @@ Fill the placeholders in the report language. Use a visible pipe for `<SEPARATOR
 >
 > ⏩ <CORRECT_RESULT_FOR_THE_SAME_TRIGGER>
 
+**O1** · <INCIDENTAL_OBSERVATION_LABEL><SEPARATOR><CONCRETE_OBSERVATION>
+
+> <CONTEXT_AND_EVIDENCE_OF_INDEPENDENCE>
+>
+> ❌ ⚖️ **<UNREASONABLE_LABEL>** · **<SEVERITY>**<COLON><TRIGGER_AND_CONCRETE_IMPACT>
+>
+> 💡 <COMPLEXITY> · <ESTIMATED_LINES><COLON><WHAT_TO_CHANGE_AND_HOW>
+
 ---
 
 <RESULT_AND_DECISIONS>
+
+<O1_AND_ITS_CORE_ISSUE_IN_ONE_SENTENCE>
 
 <EVIDENCE_AND_LIMITS>
 
@@ -104,6 +114,14 @@ Give each item enough context to stand alone. Where they help, use concise actua
 
 Show only defects, worthwhile optional improvements, or material uncertainty as judgments. Explain each issue once under the relevant axis. Prefix defects with ❌ ⚖️ or, for **Needs improvement**, ❌ 🎨, and show their severity. Use 🎨 **Optional improvement** for a worthwhile optional remedy and ⚠️ ⚖️ or ⚠️ 🎨 for an **Uncertain** judgment. Place a finding that involves several files under the item where its cause is clearest; refer to that item from related file blocks instead of repeating the finding.
 
+When a reply reports a new or updated incidental O item, run this Skill’s observation renderer for that item. Supply one standalone sentence stating the problem, plus the localized label, independence evidence, verdict, impact, and advice. Include severity in a defect verdict. Estimate a concrete remedy as described below.
+
+```sh
+python "<skill-root>/scripts/render_observation.py" O2 --label "Incidental observation" --issue "Archived empty files show an unknown size." --context "The archive formatter and its callers match in both versions and retry never uses them." --verdict "❌ ⚖️ **Unreasonable** · **P3**" --impact "Readers cannot distinguish zero bytes from a missing size." --estimate "Low complexity · about 1–3 lines" --remedy "Update the archive size check. Treat only a missing value as unknown."
+```
+
+Place the returned JSON’s `body` unchanged at the location specified below and its separate `closing` sentence in Result and decisions. Use both in a follow-up reporting just one O item. Use `--fullwidth` for Chinese punctuation. For an evidence-only request use `--evidence-request` in place of `--estimate` and `--remedy`. The reviewer supplies the judgment. Correct supported inputs and retry an input error. Disclose any material evidence gap and apply the entry’s uncertainty rule if independence is unproven. If the helper cannot run, disclose the limitation and assemble the same body and closing using the template above. Only an implemented O repair takes its actual change kind and applicable comparison.
+
 ### Format remedies and evidence requests
 
 After any judgment, write each concrete remedy on a single line in the report language, without a heading or emphasis. Choose low, medium, or high complexity and give an estimated implementation line count or range. After the colon, name the main parts that would change in one sentence and explain how to change them in the next. Use this format for defects, optional improvements, and concrete incidental O recommendations, including those followed by proposed code.
@@ -120,9 +138,9 @@ Show every changed non-test file in a repair report, including supporting files.
 
 Keep an existing item's ID and explain it once under its responsible file. Separately explained supporting changes take the next unused M IDs from the entry's continuous sequence; connect them to the original repair in the introduction. For example, a repair after M1–M10 can contain M2, M11, and M12 across three files without changing main progress. References to M2 explain the relationship rather than creating another numbered item. Accompanying changes without a separate item can use a short file overview.
 
-In selected-O work, keep the selected O IDs and use file overviews for supporting changes; they create neither new O observations nor M items. Use the change-item format for the implemented change under its selected O ID, with any resulting finding.
+In selected-O work, keep the selected O IDs and use file overviews for supporting changes; they create neither new O observations nor M items. Report the implemented change in the change-item format under its selected O ID, with the actual change kind and that kind's comparison rules. Include any resulting finding.
 
-Keep the ID and title for an incidental O observation without a change label. Place these O items after M items under their source file. A file containing only O items has the same heading with a verified source link and follows the main file blocks. If no single-file attribution is useful, put the observations after the file blocks with a horizontal rule before them and before the closing. Include the entry's required evidence, impact, independence, and recommendation or benefit; any judgment lines follow the same icon and severity conventions. Placement changes neither main progress nor delivery or Viewed eligibility.
+Place incidental O items after M items under their source file. A file containing only O items has the same heading with a verified source link and follows the main file blocks. If no single-file attribution is useful, put the observations after the file blocks with a horizontal rule before them and before the closing. Placement changes neither main progress nor delivery or Viewed eligibility.
 
 ## Close with the result and the next decision
 
@@ -148,4 +166,4 @@ Use the same rendering for workspace menus. Use Continue for read-only advanceme
 
 Confirm the first group places the standalone Change Overview section after verified scope and workspace context and before the horizontal rule that introduces the first file block. Check that the overview explains why the change is needed. Read each item on its own from the perspective of a reader new to the project. Check that every M item's opening follows the localized pipe on the same line and describes the concrete change with the detail the reader needs. For Modify and Fix, verify a concrete, matched before/after pair. Check that the judgment itself explains the issue and why it matters. In a behavior finding, describe the situation and observable result in everyday words before introducing exact technical conditions or unfamiliar terms. Verify that quoted UI text matches the displayed wording. Check that each concrete remedy uses the 💡 format in the report language.
 
-Check that file counts and link destinations match the assessed versions. Check that every required file has a usable link and that each screen, caller, or owner named from another file is linked at its mention. Check each item's ID and kind against the assessed change. Read additions and deletions for purpose and caller impact. Check that each item appears once in the body. Check each incidental O observation for correct placement and Issue detail in the body and for its own closing sentence with its O ID and core issue. Check accurate repair status and checks, unchanged main progress for additional coverage, visible uncertainty warnings, and the menu's punctuation, scope, recommendation, and effects.
+Check that file counts and link destinations match the assessed versions. Check that every required file has a usable link and that each screen, caller, or owner named from another file is linked at its mention. Check each item's ID and kind against the assessed change. Read additions and deletions for purpose and caller impact. Check that each item appears once in the body. Match each incidental O ID in the report body to its closing sentence. For that ID, locate the correctly placed same-line observation and one blockquote containing independence evidence, a verdict with impact and any defect severity, and a separate 💡 line with an estimate for a concrete remedy. Locate the sentence in the closing that names the ID and its core issue. Fill in any missing part before sending. Check accurate repair status and checks, unchanged main progress for additional coverage, visible uncertainty warnings, and the menu's punctuation, scope, recommendation, and effects.

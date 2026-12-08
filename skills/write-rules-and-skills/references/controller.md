@@ -149,9 +149,18 @@ Return a handoff that identifies:
 - Review topology and separate perspective results, including intent fidelity.
 - Required check evidence and, when used, runtime observations and limits.
 - Unresolved dependencies or risks, residual state, and terminal result.
+- A concrete recommendation for optional [independent follow-up verification](#independent-follow-up-verification) in the user-facing `COMPLETE` handoff for a Skill revision, if the revision is substantial or independent verification would provide valuable evidence about it. A small edit can qualify when it is worth confirming that an existing behavior still works. Suggest using fresh subagents. Name one or more meaningful verification points, ordinary tasks that exercise them in the normal project environment, and observable evidence to look for.
 
 | Result | Required basis |
 | --- | --- |
 | `COMPLETE` | All three perspectives and required checks pass on the same final fingerprint, dependencies are closed, and finalization is safe. |
 | `NEEDS_INPUT` | Name the exact user-controlled decision, input, access, or permission needed. |
 | `BLOCKED` | Explain why authorized work cannot complete and what evidence or capability could change that. |
+
+### Independent follow-up verification
+
+Arrange follow-up execution only with the user's authorization. Required checks, reviews, and any Runner commissioned by Correctness belong to the authoring workflow.
+
+For an authorized run, select fresh subagents of moderate capability suited to everyday coding work. Give each subagent the task and its normal context. Reserve authoring and review discussions, expected behavior, and assessment criteria for the evaluator. Combine compatible points in one task. Use separate tasks and fresh subagents when exercising one point would cue another.
+
+Recommend running in a representative working project with its normal Agent environment. For an authorized run, verify that the revised Skill and the normally applicable Skills, plugins, project configuration, and guidance are in effect in the subagent's session, including SmartKit where the project uses it. Disposable inputs or a worktree are suitable when they preserve that environment. Report any missing material context and limit conclusions from a reduced setup to behavior observed there.

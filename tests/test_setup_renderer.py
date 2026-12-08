@@ -811,6 +811,78 @@ class SetupRendererTest(unittest.TestCase):
         with self.assertRaisesRegex(RenderError, 'unsafe template field'):
             tuple(_safe_leaves({'unsafe/key': 'control-plane/path'}))
 
+    def test_full_render_and_local_sync_preserve_existing_toml_comments(self):
+        from project_config.project_sync import synchronize_project
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target = root / 'target'
+            codex = target / '.codex/config.toml'
+            codex.parent.mkdir(parents=True)
+            original = (
+                b'# Maintainer-owned project settings\r\n'
+                b'# Apply @.agents/local/example.md when debugging this project.\r\n'
+                b'project_doc_max_bytes = 45_000  # bytes\r\n'
+                b'note = """first line\r\n[looks.like.a.table] # literal\r\nlast line"""\r\n'
+                b'[[plugins]] # optional extension\r\nname = "sample"\r\n'
+                b'[features] # local choices\r\nweb_search = false\r\n'
+            )
+            codex.write_bytes(original)
+            template = root / 'defaults.toml'
+            template.write_text('model = "model-a"\n[features]\nshow_tips = true\n')
+            catalog = replace(self.catalog, assets=tuple(
+                replace(asset, source=template) if asset.target == PurePosixPath('.codex/config.toml')
+                else asset for asset in self.catalog.assets
+            ))
+            config_path = target / '.agents/config.json'
+            config_path.parent.mkdir()
+            setting = {'path': '.codex/config.toml', 'key': 'history_limit', 'value': 100}
+            config_path.write_text(json.dumps({'settings': [setting]}))
+            config = load_project_config(config_path, catalog=catalog)
+            rendered = render_desired_state(REPO_ROOT, target, catalog, config, self.generated_tree(root))
+            validate_rendered_state(rendered)
+            preview = rendered.files_by_path['.codex/config.toml']
+            self.assertEqual(codex.read_bytes(), original)
+            for line in original.splitlines(keepends=True):
+                self.assertIn(line, preview)
+            parsed = tomllib.loads(preview.decode())
+            self.assertEqual(parsed['features'], {'web_search': False, 'show_tips': True})
+            self.assertEqual(parsed['model'], 'model-a')
+            self.materialize(target, rendered.files)
+            codex.write_bytes(preview.replace(b'history_limit = 100', b'history_limit = 100 # entries'))
+            setting['value'] = 200
+            config_path.write_text(json.dumps({'settings': [setting]}))
+            before = codex.read_bytes()
+            self.assertEqual(synchronize_project(REPO_ROOT, target, check_only=True).check, 'drift')
+            self.assertEqual(codex.read_bytes(), before)
+            synchronize_project(REPO_ROOT, target, check_only=False)
+            self.assertEqual(codex.read_bytes(), before.replace(b'history_limit = 100', b'history_limit = 200'))
+            self.assertEqual(synchronize_project(REPO_ROOT, target, check_only=True).check, 'clean')
+
+    def test_toml_render_checks_types_and_preserves_noop_bytes(self):
+        from project_config.structured import dump_document
+        from project_state.structured import parse_document
+
+        before = b'count  =  0x2A\nvalues = [2020-12-12, true, nan]\n'
+        desired = parse_document(before, 'toml')
+        self.assertEqual(dump_document(desired, 'toml', before), before)
+        desired['values'] = [{'$toml_type': 'date', 'value': '2020-12-12'}, 1, 'updated']
+        after = dump_document(desired, 'toml', before)
+        self.assertEqual(parse_document(after, 'toml'), desired)
+        self.assertIn(b'count  =  0x2A\n', after)
+        self.assertIn(b', 1, "updated"', after)
+
+    def test_inline_table_change_preserves_annotated_sibling(self):
+        from project_config.structured import dump_document
+        from project_state.structured import parse_document
+
+        original = b'profile = { mode = "a", hints = [\n  "x", # local explanation\n], removed = 3 }\n'
+        desired = {'profile': {'mode': 'b', 'hints': ['x'], 'added': True}}
+        rendered = dump_document(desired, 'toml', original)
+        self.assertEqual(parse_document(rendered, 'toml'), desired)
+        self.assertIn(b'hints = [\n  "x", # local explanation\n]', rendered)
+        self.assertEqual(dump_document(desired, 'toml', rendered), rendered)
+
     def test_existing_toml_inline_tables_are_preserved(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
@@ -847,9 +919,10 @@ class SetupRendererTest(unittest.TestCase):
             rendered = self.render(target, self.generated_tree(root))
             content = rendered.files_by_path['.codex/config.toml'].decode()
 
-            self.assertNotIn('[mcp_servers]\n', content)
-            self.assertIn('[mcp_servers.sentry]\n', content)
-            self.assertIn('[intentionally_empty]\n', content)
+            lines = content.splitlines()
+            self.assertNotIn('[mcp_servers]', lines)
+            self.assertIn('[mcp_servers.sentry]', lines)
+            self.assertIn('[intentionally_empty]', lines)
             self.assertEqual(
                 tomllib.loads(content)['mcp_servers']['sentry']['command'],
                 'npx',
