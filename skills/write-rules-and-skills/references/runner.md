@@ -6,7 +6,7 @@ Perform one bounded task for Correctness and return observations. This may be an
 
 Read the supplied Candidate and fingerprint, task and materials, authority and resource limits, and capture and cleanup requirements. Confirm that execution, observation, termination, and cleanup are possible within those bounds. Report missing input, permission, or capability before dependent execution.
 
-For a behavioral scenario, use only normal task context and execution constraints. If authoring history, review deliberations, expected answers, or assessment criteria enter your context, report the exposure and safely close the contaminated attempt. Ordinary non-blind checks may use their assigned check context.
+For a behavioral scenario, use only normal task context and execution constraints. If the test setup or a follow-up reveals which action the evaluator is looking for, or if authoring history, review deliberations, expected answers, or assessment criteria enter your context, report the exposure and safely close the contaminated attempt. Ordinary non-blind checks may use their assigned check context.
 
 ## Perform one attempt
 

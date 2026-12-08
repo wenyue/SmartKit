@@ -151,6 +151,8 @@ Return a handoff that identifies:
 - Unresolved dependencies or risks, residual state, and terminal result.
 - A concrete recommendation for optional [independent follow-up verification](#independent-follow-up-verification) in the user-facing `COMPLETE` handoff for a Skill revision, if the revision is substantial or independent verification would provide valuable evidence about it. A small edit can qualify when it is worth confirming that an existing behavior still works. Suggest using fresh subagents. Name one or more meaningful verification points, ordinary tasks that exercise them in the normal project environment, and observable evidence to look for.
 
+When recommending an independent behavioral test, give the user the observation criteria separately from the task prompt they can pass to a fresh Agent. Use the same [behavioral scenario guidance](correctness-reviewer.md#observe-a-bounded-task) for that prompt and any follow-up messages.
+
 | Result | Required basis |
 | --- | --- |
 | `COMPLETE` | All three perspectives and required checks pass on the same final fingerprint, dependencies are closed, and finalization is safe. |

@@ -32,7 +32,9 @@ Own runtime selection and interpretation in either topology. Before dispatch, fi
 
 Read the [Runner contract](runner.md) before execution. Establish context separation, observation capture, Candidate protection, termination, cleanup, and lifecycle access to the Runner and authorized children, including after interruption. Report missing capability or authority before starting dependent work.
 
-Use a fresh Runner for each behavioral scenario or retry. Supply only the tested Candidate and fingerprint, ordinary task and materials, and necessary execution and capture constraints. Keep expected answers, assessment criteria, and authoring or review deliberations outside the Runner's entire reachable context, including children's context. Capture instructions must not hint at expected behavior. Ordinary non-blind command checks may receive their check context.
+Use a fresh Runner for each behavioral scenario or retry. Supply only the tested Candidate and fingerprint, an ordinary task with the facts and materials a user would provide, and necessary execution and capture constraints. Leave the action under test for the Agent to discover and choose by applying the Rule or Skill. Keep the initial prompt, follow-up messages, fixture names, and capture instructions free of requests or hints to take that action. Keep expected answers, assessment criteria, and authoring or review deliberations outside the Runner's entire reachable context, including children's context. Ordinary non-blind command checks may receive their check context.
+
+For example, ask “Review this exporter change and fix any issues you find.” A natural follow-up is “The billing importer still reads the legacy account ID field.” To assess whether the Agent documents that dependency, inspect the resulting edits for a comment explaining why the exporter keeps the field.
 
 Give the Runner realistic task authority within the existing permission and resource bounds, including delegation only when explicitly supported. It may not modify the tested Candidate or acquire broader effects through realism. End and safely finalize a contaminated attempt; it provides no uncontaminated behavioral evidence.
 
@@ -40,7 +42,7 @@ Give the Runner realistic task authority within the existing permission and reso
 
 Before judging an attempt, confirm execution and children have stopped, observations are retained, cleanup and residual state are accounted for, and the Candidate fingerprint is unchanged. If integrity or safe finalization is uncertain, stop further runtime work, notify the Controller, and preserve recovery-relevant state.
 
-Compare observations with the fixed criteria and conditions. A normal task question or pause may itself be the tested behavior; distinguish it from missing prerequisites for the check. Incomplete capture, unfinished work, and residual effects limit conclusions. Send demonstrated Candidate defects to the Author with the observed case and consequence.
+Compare what the Agent actually did or left undone with the fixed criteria and conditions. A normal task question or pause may itself be the tested behavior; distinguish it from missing prerequisites for the check. Incomplete capture, unfinished work, and residual effects limit conclusions. Send demonstrated Candidate defects to the Author with the observed case and consequence.
 
 Essential evidence needing user-controlled input or permission requires `NEEDS_INPUT`; inability to obtain it safely within capability or budget requires `BLOCKED`. A material evidence gap prevents `PASS` even when the prose looks plausible.
 
