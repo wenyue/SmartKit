@@ -24,7 +24,7 @@ Check that scoped executable resources and their supported checks agree with doc
 
 ## Obtain evidence that answers the uncertainty
 
-Static reading is enough when it closes the material questions; use ordinary commands or checks where they answer directly. Commission a fresh behavioral task when important behavior remains uncertain, an observed deviation needs investigation, or the user requests empirical verification. Runtime is not required merely because prose changed.
+Use static evidence or ordinary command checks when they settle the material questions. When important behavior remains uncertain, an observed deviation needs investigation, or the user requests empirical verification, commission a behavioral task within the agreed bounds and evaluate the observations before returning `PASS`.
 
 Own runtime selection and interpretation in either topology. Before dispatch, fix the question, observable acceptance criteria, and conditions. Choose the smallest sufficient scenario set within the Controller's finite scenario, attempt, and aggregate resource bounds. Retries consume that budget; another attempt needs new evidence or a changed approach that could make progress, not an identical rerun.
 
@@ -32,7 +32,11 @@ Own runtime selection and interpretation in either topology. Before dispatch, fi
 
 Read the [Runner contract](runner.md) before execution. Establish context separation, observation capture, Candidate protection, termination, cleanup, and lifecycle access to the Runner and authorized children, including after interruption. Report missing capability or authority before starting dependent work.
 
-Use a fresh Runner for each behavioral scenario or retry. Supply only the tested Candidate and fingerprint, an ordinary task with the facts and materials a user would provide, and necessary execution and capture constraints. Leave the action under test for the Agent to discover and choose by applying the Rule or Skill. Keep the initial prompt, follow-up messages, fixture names, and capture instructions free of requests or hints to take that action. Keep expected answers, assessment criteria, and authoring or review deliberations outside the Runner's entire reachable context, including children's context. Ordinary non-blind command checks may receive their check context.
+Match the test environment to the Candidate. A shared Rule or Skill can be tested with the normal full SmartKit context injected into a fresh session. A project-specific Rule or Skill needs its project's normal Agent environment, including SmartKit injection when the project uses it. Verify in the tested session that the Candidate revision and normally applicable guidance, configuration, and tools are in effect through their usual loading routes.
+
+For each scenario or retry, use a fresh Runner with capabilities typical of the Agents that do this work. Combine compatible checks and separate those that would cue each other. Give the Runner an ordinary task with the facts and materials a user would provide, plus necessary execution and capture constraints. For a normal explicit invocation, supply the tested Candidate and fingerprint and verify that the invocation loads that revision. When testing discovery, verify that the intended revision is discoverable through the normal route and omit its identity from test instructions. In that case, verify the revision and fingerprint outside the Runner's context before and after the attempt.
+
+Leave the action under test for the Agent to discover and choose by applying the Rule or Skill. Keep the initial prompt, follow-up messages, fixture names, and capture instructions free of requests or hints to take that action. Keep expected answers, assessment criteria, and authoring or review deliberations outside the Runner's entire reachable context, including children's context. Ordinary non-blind command checks may receive their check context.
 
 For example, ask “Review this exporter change and fix any issues you find.” A natural follow-up is “The billing importer still reads the legacy account ID field.” To assess whether the Agent documents that dependency, inspect the resulting edits for a comment explaining why the exporter keeps the field.
 

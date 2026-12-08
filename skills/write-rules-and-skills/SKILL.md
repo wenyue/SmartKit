@@ -31,13 +31,13 @@ After a complete draft passes required checks, obtain three judgments:
 | [Change](references/change-reviewer.md) | Does the change preserve or deliberately revise the right meaning? |
 | [Correctness](references/correctness-reviewer.md) | Does it fulfill the actual request, and will its prescribed behavior work? |
 
-Reviewers apply the [common conduct](references/reviewer.md) and their professional contracts. They identify evidenced defects; the Author chooses the repair. The Controller selects the required independent identities, keeps judgments tied to the same version, and routes user-owned questions. Correctness may commission a bounded [Runner](references/runner.md) when behavior needs observation.
+Reviewers apply the [common conduct](references/reviewer.md) and their professional contracts. They identify evidenced defects; the Author chooses the repair. The Controller selects the required independent identities, keeps judgments tied to the same version, and routes user-owned questions. Correctness decides whether behavior needs observation and, when it does, commissions a bounded [Runner](references/runner.md) and evaluates the results before returning `PASS`.
 
 ## Close with evidence
 
 Repeat writing, checks, and review within the agreed iteration budget. Keep acceptance standards fixed; optional improvements need not delay an accepted result. Return `COMPLETE` only when all required checks and all three reviews pass on the same final Candidate. Otherwise return `NEEDS_INPUT` or `BLOCKED`, identify the unresolved dependency, and preserve evidence.
 
-Use the [Controller's final handoff checklist](references/controller.md#finalize-and-hand-off) to assemble the response. In a `COMPLETE` handoff for a Skill revision, include a concrete independent verification recommendation if the revision is substantial or independent verification would provide valuable evidence about it. The user decides whether to run it.
+Use the [Controller's final handoff checklist](references/controller.md#finalize-and-hand-off) to assemble the response.
 
 ## Maintain mirrors of final English sources
 

@@ -55,7 +55,7 @@ A later path-set change pauses Candidate writing. Resolve its operations, keep e
 
 Set a finite iteration budget: three review rounds unless the accepted task establishes another limit. Record authorized extensions. Progress and resources determine whether another round is useful; approaching the limit does not lower acceptance standards.
 
-Before offering runtime verification, establish finite scenario and attempt limits and an aggregate resource ceiling, including task-internal delegation. Give Correctness sufficient authority and lifecycle access to observe and safely close the work. Tool availability alone supplies neither permission nor isolation; Correctness selects scenarios within the bounds.
+Before runtime verification, establish finite scenario and attempt limits and an aggregate resource ceiling, including task-internal delegation. Give Correctness sufficient authority and lifecycle access to observe and safely close the work. Tool availability alone supplies neither permission nor isolation; Correctness selects scenarios within the bounds.
 
 ## Assign the roles
 
@@ -147,22 +147,11 @@ Return a handoff that identifies:
 
 - Candidate type, exact paths, final fingerprint, and the Author's semantic summary.
 - Review topology and separate perspective results, including intent fidelity.
-- Required check evidence and, when used, runtime observations and limits.
+- Results of the required checks, any behavior observed in testing, and material limits on what the evidence establishes.
 - Unresolved dependencies or risks, residual state, and terminal result.
-- A concrete recommendation for optional [independent follow-up verification](#independent-follow-up-verification) in the user-facing `COMPLETE` handoff for a Skill revision, if the revision is substantial or independent verification would provide valuable evidence about it. A small edit can qualify when it is worth confirming that an existing behavior still works. Suggest using fresh subagents. Name one or more meaningful verification points, ordinary tasks that exercise them in the normal project environment, and observable evidence to look for.
-
-When recommending an independent behavioral test, give the user the observation criteria separately from the task prompt they can pass to a fresh Agent. Use the same [behavioral scenario guidance](correctness-reviewer.md#observe-a-bounded-task) for that prompt and any follow-up messages.
 
 | Result | Required basis |
 | --- | --- |
 | `COMPLETE` | All three perspectives and required checks pass on the same final fingerprint, dependencies are closed, and finalization is safe. |
 | `NEEDS_INPUT` | Name the exact user-controlled decision, input, access, or permission needed. |
 | `BLOCKED` | Explain why authorized work cannot complete and what evidence or capability could change that. |
-
-### Independent follow-up verification
-
-Arrange follow-up execution only with the user's authorization. Required checks, reviews, and any Runner commissioned by Correctness belong to the authoring workflow.
-
-For an authorized run, select fresh subagents of moderate capability suited to everyday coding work. Give each subagent the task and its normal context. Reserve authoring and review discussions, expected behavior, and assessment criteria for the evaluator. Combine compatible points in one task. Use separate tasks and fresh subagents when exercising one point would cue another.
-
-Recommend running in a representative working project with its normal Agent environment. For an authorized run, verify that the revised Skill and the normally applicable Skills, plugins, project configuration, and guidance are in effect in the subagent's session, including SmartKit where the project uses it. Disposable inputs or a worktree are suitable when they preserve that environment. Report any missing material context and limit conclusions from a reduced setup to behavior observed there.

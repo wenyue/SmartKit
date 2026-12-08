@@ -34,6 +34,20 @@
         ]
       }
     ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${PLUGIN_ROOT}/runtime/rules/dispatch.sh\" --harness codex --event subagent",
+            "commandWindows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${PLUGIN_ROOT}\\runtime\\rules\\dispatch.ps1\" --harness codex --event subagent",
+            "timeout": 30,
+            "additionalContextLimit": 50000,
+            "statusMessage": "SmartKit subagent rules"
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "hooks": [

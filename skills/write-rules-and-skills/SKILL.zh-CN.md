@@ -31,13 +31,13 @@ description: 编写和维护 Rule 与 Agent Skill。
 | [Change](references/change-reviewer.zh-CN.md) | 变更是否保留了应保留的含义，或有意修改了应修改的含义？ |
 | [Correctness](references/correctness-reviewer.zh-CN.md) | 它是否满足真实请求，规定的行为能否奏效？ |
 
-Reviewer 遵循[公共行为要求](references/reviewer.zh-CN.md)及各自的专业契约。他们指出有证据支持的缺陷；Author 选择修复方式。Controller 选择所需的独立身份，让所有判断对应同一版本，并将属于用户决定的问题交给用户。需要观察行为时，Correctness 可以委派一个任务有界的 [Runner](references/runner.zh-CN.md)。
+Reviewer 遵循[公共行为要求](references/reviewer.zh-CN.md)及各自的专业契约。他们指出有证据支持的缺陷；Author 选择修复方式。Controller 选择所需的独立身份，让所有判断对应同一版本，并将属于用户决定的问题交给用户。Correctness 判断是否需要观察实际行为。需要时，由 Correctness 委派 [Runner](references/runner.zh-CN.md) 执行有界任务，并在返回 `PASS` 前评估实际结果。
 
 ## 以证据完成交接
 
 在约定的迭代预算内重复编写、检查和审查。验收标准保持不变；可选改进不必延迟交付已经通过验收的结果。只有同一份最终 Candidate 通过全部必要检查和全部三项审查，才能返回 `COMPLETE`。否则返回 `NEEDS_INPUT` 或 `BLOCKED`，指出未解决的依赖，并保留证据。
 
-按 [Controller 的最终交接清单](references/controller.zh-CN.md#finalize-and-hand-off)组织回复。对于已达到 `COMPLETE` 的 Skill 修订，如果改动较大，或独立验证能为本次修改提供有价值的证据，就在交接中提出具体的独立验证建议。是否执行由用户决定。
+按 [Controller 的最终交接清单](references/controller.zh-CN.md#finalize-and-hand-off)组织回复。
 
 ## 维护已定稿英文源文件的镜像 <a id="maintain-mirrors-of-final-english-sources"></a>
 

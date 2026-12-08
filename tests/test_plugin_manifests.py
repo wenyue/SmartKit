@@ -853,7 +853,7 @@ class PluginManifestTest(unittest.TestCase):
 
         self.assertEqual(
             set(load_json('hooks/codex.json')['hooks']),
-            {'SessionStart', 'Stop'},
+            {'SessionStart', 'SubagentStart', 'Stop'},
         )
         self.assertEqual(
             set(load_json('hooks/cursor.json')['hooks']),
