@@ -114,6 +114,8 @@ Give each item enough context to stand alone. Where they help, use concise actua
 
 Show only defects, worthwhile optional improvements, or material uncertainty as judgments. Explain each issue once under the relevant axis. Prefix defects with ❌ ⚖️ or, for **Needs improvement**, ❌ 🎨, and show their severity. Use 🎨 **Optional improvement** for a worthwhile optional remedy and ⚠️ ⚖️ or ⚠️ 🎨 for an **Uncertain** judgment. Place a finding that involves several files under the item where its cause is clearest; refer to that item from related file blocks instead of repeating the finding.
 
+On first reporting an O item, use the layout of an M item with a finding. Keep the ID and concrete observation on one line, followed by a single blockquote with independence evidence, verdict and impact, and the 💡 advice. Omit the ⏪ and ⏩ comparison.
+
 When a reply reports a new or updated incidental O item, run this Skill’s observation renderer for that item. Supply one standalone sentence stating the problem, plus the localized label, independence evidence, verdict, impact, and advice. Include severity in a defect verdict. Estimate a concrete remedy as described below.
 
 ```sh
