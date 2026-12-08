@@ -919,9 +919,10 @@ class SetupRendererTest(unittest.TestCase):
             rendered = self.render(target, self.generated_tree(root))
             content = rendered.files_by_path['.codex/config.toml'].decode()
 
-            self.assertNotIn('[mcp_servers]\n', content)
-            self.assertIn('[mcp_servers.sentry]\n', content)
-            self.assertIn('[intentionally_empty]\n', content)
+            lines = content.splitlines()
+            self.assertNotIn('[mcp_servers]', lines)
+            self.assertIn('[mcp_servers.sentry]', lines)
+            self.assertIn('[intentionally_empty]', lines)
             self.assertEqual(
                 tomllib.loads(content)['mcp_servers']['sentry']['command'],
                 'npx',

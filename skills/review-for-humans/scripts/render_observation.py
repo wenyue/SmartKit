@@ -30,7 +30,7 @@ def main() -> None:
         parser.error('expected an O identifier such as O1')
     label = r'\*\*[^*]+\*\*'
     if not re.fullmatch(rf'❌ (?:⚖️|🎨) {label} · \*\*P[0-3]\*\*|🎨 {label}|⚠️ (?:⚖️|🎨) {label}', args.verdict):
-        parser.error('use the verdict icon and bold label; defects also require a bold P0–P3 severity')
+        parser.error('use the verdict icon and bold label; defects also require a bold severity from P0 to P3')
     if bool(args.remedy) != bool(args.estimate):
         parser.error('--estimate is required with --remedy and omitted with --evidence-request')
 
