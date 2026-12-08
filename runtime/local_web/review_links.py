@@ -38,8 +38,7 @@ if (!match) {
     status.textContent="审阅链接不完整，请重新生成。";
 } else {
     const token=match[1];
-    const prefix=location.pathname.replace(/\/diff(?:\/html)?\/?$/,"");
-    const html=prefix+"/smartkit/diff/"+token;
+    const html=location.pathname.replace(/\/html$/,"")+"/"+token;
     web.href=html;
     let started=false;
     async function openReview() {
