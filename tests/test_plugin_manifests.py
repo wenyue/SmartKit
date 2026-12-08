@@ -590,16 +590,12 @@ class PluginManifestTest(unittest.TestCase):
             self.assertEqual(len(listed_names), len(set(listed_names)), filename)
             self.assertEqual(re.findall(r'^### `([^`]+)`$', readme, re.MULTILINE), usage_names, filename)
 
-    def test_reasoning_workflow_routes_implementation_to_discoverable_first_party_skill(self):
-        rule = REPO_ROOT / 'rules/core-reasoning-workflow.md'
+    def test_implement_is_discoverable_and_links_its_delegation_guide(self):
         entry = REPO_ROOT / 'skills/implement/SKILL.md'
         self.assertIn(
             {'id': 'smartkit/implement', 'path': 'implement'},
             load_json('skills/registry.json')['custom'],
         )
-        lines = rule.read_text(encoding='utf-8').splitlines()
-        table = '\n'.join(line for line in lines if line.lstrip().startswith('|'))
-        self.assertIn((entry, ''), markdown_link_targets(table, rule, {}))
         skill = entry.read_text(encoding='utf-8')
         self.assertIn((entry.parent / 'references/delegation.md', ''), markdown_link_targets(skill, entry, {}))
         frontmatter = skill.split('---', 2)[1]
