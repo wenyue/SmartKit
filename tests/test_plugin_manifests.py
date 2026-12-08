@@ -631,20 +631,22 @@ class PluginManifestTest(unittest.TestCase):
             load_json('skills/registry.json')['custom'],
         )
         lines = rule.read_text(encoding='utf-8').splitlines()
-        prose = '\n'.join(line for line in lines if not line.lstrip().startswith('|'))
         table = '\n'.join(line for line in lines if line.lstrip().startswith('|'))
-        self.assertIn('load and apply `smartkit:implement`', prose)
         self.assertIn((entry, ''), markdown_link_targets(table, rule, {}))
         frontmatter = entry.read_text(encoding='utf-8').split('---', 2)[1]
         self.assertNotIn('disable-model-invocation: true', frontmatter)
 
-    def test_dedicated_and_general_workflows_can_reach_delegation_guidance(self):
-        entry = REPO_ROOT / 'skills/implement/SKILL.md'
-        guidance = entry.parent / 'references/delegation.md'
-        self.assertTrue(guidance.is_file())
-        for document in (REPO_ROOT / 'rules/core-reasoning-workflow.md', entry):
-            with self.subTest(document=document):
-                links = markdown_link_targets(document.read_text(encoding='utf-8'), document, {})
+    def test_reasoning_workflow_reaches_delegation_guidance_through_implement(self):
+        for suffix, heading in (('.md', 'Choose the execution workflow'), ('.zh-CN.md', '选择执行流程')):
+            with self.subTest(suffix=suffix):
+                rule = REPO_ROOT / 'rules' / ('core-reasoning-workflow' + suffix)
+                section = rule.read_text(encoding='utf-8').partition('## ' + heading + '\n')[2]
+                self.assertIn('`smartkit:implement`', section.partition('\n## ')[0])
+
+                entry = REPO_ROOT / 'skills/implement' / ('SKILL' + suffix)
+                guidance = entry.parent / 'references' / ('delegation' + suffix)
+                self.assertTrue(guidance.is_file())
+                links = markdown_link_targets(entry.read_text(encoding='utf-8'), entry, {})
                 self.assertIn((guidance, ''), links)
 
     def test_custom_skills_keep_invocation_metadata_aligned(self):

@@ -20,11 +20,7 @@ Handle useful prerequisites and likely omissions within the authorized task. Mak
 
 ## Choose the execution workflow
 
-Choose the route for each requested outcome you own, reusing the existing authorization when a request combines outcomes. Follow the dedicated task workflow, project workflow, or operating procedure that governs an outcome, even when the user explicitly invokes `smartkit:implement`. For a substantive change to Rule or Skill instructions, even one sentence, use the project’s applicable authoring workflow or, if none applies, load and follow `smartkit:write-rules-and-skills`. For authorized execution with no such route, load and apply `smartkit:implement` before carrying out or delegating the work. A worker with a bounded assignment inherits the selected workflow.
-
-If you own an outcome, apply Implement’s public [Delegating work](../skills/implement/references/delegation.md) reference before choosing to do the work yourself or assign it. This applies when you receive the whole request and within dedicated workflows. Resolve `skills/implement/references/delegation.md` under the `plugin_root` in `SmartKit plugin resources`. If you already have a bounded assignment suited to your role and model, carry it out. Follow the same reference when waiting for workers.
-
-A request to check whether a service is running calls for execution even if the check only reads state. Explaining how to check it is advice. Factual lookups needed to answer a question or prepare a plan belong to that advisory work.
+Before carrying out authorized work, load and apply `smartkit:implement`.
 
 ## Gather evidence for the next decision
 

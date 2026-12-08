@@ -20,11 +20,7 @@
 
 ## 选择执行流程
 
-针对你负责的每项结果选择流程。一项请求涉及多项结果时，分别沿用已有授权。如果有任务专用流程、项目流程或操作规程负责某项结果，就遵循该流程，即使用户明确调用了 `smartkit:implement` 也一样。凡涉及 Rule 或 Skill 指令含义的修改，即使只改一句，也要遵循项目适用的编写工作流；如果项目没有适用流程，就加载并遵循 `smartkit:write-rules-and-skills`。已获授权的执行工作没有这类流程时，在执行或委派前加载并使用 `smartkit:implement`。子 Agent 接到范围明确的分工时，沿用已选流程。
-
-如果你负责某项结果，在决定亲自执行或分派工作前，先应用 Implement 的公开资料[委派工作](../skills/implement/references/delegation.zh-CN.md)。接手整项请求或在专门工作流中执行时同样适用。根据 `SmartKit plugin resources` 中的 `plugin_root` 定位 `skills/implement/references/delegation.md`。如果你已获分派，且任务范围明确，与你的角色和模型相匹配，就按分工执行。等待子 Agent 时也遵循这份资料。
-
-用户要求检查某项服务是否正在运行时，即使只需读取状态，也要实际执行检查。用户询问如何检查时，解释方法即可。为回答问题或制定计划而查证事实，属于相应的咨询工作。
+开始执行已获授权的工作前，先加载并应用 `smartkit:implement`。
 
 ## 为下一项决策收集证据
 

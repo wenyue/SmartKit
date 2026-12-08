@@ -5,7 +5,7 @@ description: Carry out an authorized task when no more specific workflow or oper
 
 # Implement
 
-Use this Skill when the user wants work carried out. “Which release is running?” calls for inspecting the target. “How can I check?” calls for an explanation and any lookup needed to give it. If a requested outcome has a dedicated workflow, follow it even when the user names Implement. For a mixed request, apply the appropriate workflow and existing authorization to each outcome.
+Use this Skill when the user wants work carried out. “Which release is running?” calls for inspecting the target. “How can I check?” calls for an explanation and any lookup needed to give it. If a requested outcome has a dedicated workflow, follow it and apply Implement’s delegation guidance within it, even when the user names Implement. For substantive Rule or Skill revisions, even one line, use the applicable project authoring workflow or, if none applies, `smartkit:write-rules-and-skills`. For a mixed request, apply the appropriate workflow and existing authorization to each outcome.
 
 ## Establish the outcome
 
