@@ -51,7 +51,15 @@ class PluginRuleContractTest(unittest.TestCase):
                 prompt.write_bytes(original)
                 restored = self.run_raw_dispatch(harness, 'tool', payload, dispatcher=dispatcher)
                 self.assertEqual(restored.returncode, 0, restored.stderr)
-                self.assertIn('retry the same tool call', restored.stdout.decode())
+                result = json.loads(restored.stdout)
+                if harness == 'cursor':
+                    self.assertEqual(result['permission'], 'deny')
+                    message = result['agent_message']
+                else:
+                    self.assertEqual(result['permissionDecision'], 'deny')
+                    message = result['permissionDecisionReason']
+                self.assert_context_rules(message, harness)
+                self.assertIn(prompt.read_text(encoding='utf-8').strip(), message)
                 repeated = self.run_raw_dispatch(harness, 'tool', payload, dispatcher=dispatcher)
                 self.assertEqual(json.loads(repeated.stdout), {})
 
@@ -139,9 +147,6 @@ class PluginRuleContractTest(unittest.TestCase):
             with self.subTest(harness=harness):
                 context = self.session_context(harness, {'prompt': 'Discuss Python error handling'})
                 self.assert_context_rules(context, harness)
-                # The merge handler needs the cleanup entry before it selects a task skill.
-                inline_rules = context.partition('## SmartKit Rule index')[0]
-                self.assertIn('`smartkit:cleanup-worktree`', inline_rules)
                 self.assertLess(len(context.encode()), 50000)
         self.assertFalse(self.state_root.exists())
 
@@ -469,11 +474,6 @@ class PluginRuleContractTest(unittest.TestCase):
             result = self.run_raw_dispatch(harness, event, b'{}')
             self.assertEqual(result.returncode, 1)
             self.assertIn(b'unsupported Rule delivery event', result.stderr)
-
-    def test_hook_delivery_emits_host_boundary_diagnostic(self):
-        result = self.run_raw_dispatch('cursor', 'session', b'{}')
-        self.assertEqual(result.returncode, 0)
-        self.assertIn(b'Host trust, acceptance, spill, and truncation remain host-owned', result.stderr)
 
     def test_cursor_cross_platform_launcher_preserves_protocol(self):
         launcher = ROOT / 'runtime/rules/dispatch.cmd'

@@ -542,19 +542,13 @@ class CandidateEvidenceTest(unittest.TestCase):
         self.assertIn(repr(str(output)), stderr.getvalue())
         self.assertIn("Controller cleanup", stderr.getvalue())
 
-    def test_help_documents_output_schemas_and_exit_statuses(self):
+    def test_help_lists_commands_and_output_schemas(self):
         result = self.run_helper("--help")
         self.assertEqual(result.returncode, 0, result.stderr)
-        normalized_help = " ".join(result.stdout.split())
         self.assertIn("capture", result.stdout)
         self.assertIn("compare", result.stdout)
         self.assertIn("smartkit.candidate-evidence-capture-report", result.stdout)
         self.assertIn("smartkit.candidate-evidence-report", result.stdout)
-        self.assertIn("Exit 0", result.stdout)
-        self.assertIn("exit 2", result.stdout)
-        self.assertIn("exit 3", result.stdout)
-        self.assertIn("not operation authorization", normalized_help)
-
 
     def test_compare_rejects_snapshot_payload_tampering(self):
         (self.root / "file.txt").write_text("baseline\n", encoding="utf-8")

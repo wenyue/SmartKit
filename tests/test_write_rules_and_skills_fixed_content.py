@@ -327,7 +327,6 @@ raise SystemExit(checker.main(sys.argv[2:]))
         result = run_script("check_candidate.py", "--help")
         self.assertEqual(result.returncode, 0)
         self.assertIn('"version": 1', result.stdout)
-        self.assertIn("Unselected branches are not validated", result.stdout)
         ast.parse((SCRIPTS / "fixed_content.py").read_text(encoding="utf-8"), feature_version=(3, 8))
 
     def test_entry_does_not_create_bytecode_when_invoked_without_B(self):

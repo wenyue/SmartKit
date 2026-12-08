@@ -1,5 +1,6 @@
 """Regression checks for SmartKit's Setup templates and Chinese documentation."""
 
+import re
 import unittest
 from html import escape
 from pathlib import Path
@@ -22,18 +23,17 @@ class MarkdownRenderingTests(unittest.TestCase):
         self.markdown = MarkdownIt('commonmark').enable('table')
 
     def test_setup_confirmation_placeholders_remain_visible(self) -> None:
-        setup = 'skills/setup-project-agents/references/'
-        examples = {
-            setup + 'confirm-custom-agent-changes.md': ('First supported choice', 'Effect on this Agent'),
-            setup + 'confirm-configuration-changes.md': ('Reviewed changes by path',),
-            setup + 'confirm-project-context.md': ('Effect in this project',),
-            setup + 'confirm-setup-effects.md': ('specific action', 'immediate effect'),
-            setup + 'confirm-custom-agent-changes.zh-CN.md': ('第一种可行选项', '对该 Agent 的影响'),
-        }
-        for path, labels in examples.items():
-            html = self.markdown.render((REPO_ROOT / path).read_text(encoding='utf-8'))
+        templates = REPO_ROOT / 'skills/setup-project-agents/references'
+        paths = sorted(templates.glob('confirm-*.md'))
+        self.assertTrue(paths)
+        for path in paths:
+            source = path.read_text(encoding='utf-8')
+            examples = '\n'.join(line for line in source.splitlines() if line.startswith('>'))
+            labels = re.findall(r'<([^<>\n]+?)\\?>', examples)
+            self.assertTrue(labels, path)
+            html = self.markdown.render(source)
             for label in labels:
-                with self.subTest(path=path, label=label):
+                with self.subTest(path=path.name, label=label):
                     self.assertIn(escape('<' + label + '>'), html)
 
     def test_chinese_links_and_emphasis_do_not_split_han_words(self) -> None:

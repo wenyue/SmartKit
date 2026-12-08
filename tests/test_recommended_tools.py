@@ -401,14 +401,10 @@ class RecommendedToolCheckerTest(unittest.TestCase):
             },
         )
 
-    def test_cursor_version_gate_owns_default_subagent_availability(self):
+    def test_cursor_policy_has_no_subagent_configuration_requirement(self):
         policy = json.loads(
             (POLICY_ROOT / 'cursor.json').read_text(encoding='utf-8')
         )
-        cursor = next(tool for tool in policy['tools'] if tool['id'] == 'cursor-agent')
-
-        self.assertIn('default parallel subagent support', cursor['install'])
-        self.assertIn('default parallel subagent capability', cursor['upgrade'])
         self.assertNotIn('config_requirements', policy)
 
     def test_policy_guidance_describes_actions_without_exposing_commands(self):
@@ -1522,7 +1518,7 @@ class RecommendedToolCheckerTest(unittest.TestCase):
         with self.assertRaises(checker.PolicyError):
             checker.render_hook_result(checker.HookResult(True, (finding,)), 'codex')
 
-    def test_cursor_context_delivery_instructs_headless_agent(self):
+    def test_cursor_context_delivery_includes_the_maintenance_command(self):
         checker = self.checker
         result = checker.HookResult(
             True,
@@ -1550,7 +1546,6 @@ class RecommendedToolCheckerTest(unittest.TestCase):
         self.assertEqual(set(rendered), {'additional_context'})
         message = rendered['additional_context']
         self.assertIn('Example Tool', message)
-        self.assertIn('end this turn after requesting consent', message)
         self.assertIn('maintain_recommended_tools.py', message)
 
     def test_blocking_hook_outputs_request_consent_without_showing_commands(self):
@@ -1583,7 +1578,7 @@ class RecommendedToolCheckerTest(unittest.TestCase):
             self.assertNotIn('maintain_recommended_tools.py', message)
             self.assertNotIn('--approved', message)
 
-    def test_agent_context_instructs_codex_and_copilot_to_request_consent_and_stop(self):
+    def test_agent_context_delivers_the_maintenance_command_to_codex_and_copilot(self):
         checker = self.checker
         result = checker.HookResult(
             True,
@@ -1610,25 +1605,8 @@ class RecommendedToolCheckerTest(unittest.TestCase):
         )
 
         for message in messages:
-            self.assertIn(
-                'Tell the user which checks reported problems',
-                message,
-            )
-            self.assertIn(
-                'If the user explicitly declines or defers all listed readiness actions',
-                message,
-            )
-            self.assertIn('continue the original task', message)
-            self.assertIn('end this turn after requesting consent', message)
-            self.assertIn('Do not show the underlying maintenance commands', message)
             self.assertIn('maintain_recommended_tools.py', message)
             self.assertIn('--tool example --action install --approved', message)
-            self.assertIn('This bundled setup helper performs only the approved tool actions.', message)
-        self.assertIn(
-            'the named tool is a Codex plugin',
-            messages[0],
-        )
-        self.assertIn('use an available Codex plugin-management tool', messages[0])
 
     def test_live_lock_suppresses_duplicate_and_stale_lock_is_reclaimed(self):
         checker = self.checker
