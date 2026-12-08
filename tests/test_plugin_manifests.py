@@ -655,7 +655,11 @@ class PluginManifestTest(unittest.TestCase):
                 entry = REPO_ROOT / 'skills/implement' / ('SKILL' + suffix)
                 guidance = entry.parent / 'references' / ('delegation' + suffix)
                 self.assertTrue(guidance.is_file())
-                self.assertIn((guidance, ''), markdown_link_targets(rule_text, rule, {}))
+                boundary_heading = 'Responsibility boundaries' if suffix == '.md' else '职责分界'
+                boundaries = rule_text.partition('## ' + boundary_heading + '\n')[2].partition('\n## ')[0]
+                owners = markdown_link_targets(boundaries, rule, {})
+                self.assertIn((entry, ''), owners)
+                self.assertNotIn((guidance, ''), owners)
                 self.assertIn((guidance, ''), markdown_link_targets(entry.read_text(encoding='utf-8'), entry, {}))
 
     def test_custom_skills_keep_invocation_metadata_aligned(self):
