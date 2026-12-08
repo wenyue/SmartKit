@@ -78,7 +78,7 @@ I inspected the retry handler and the changed test. The test sets up three files
 
 📊 **Reviewed 2 / 2 files, with 5 change items.**
 
-Select a file or name an M item in a follow-up for a detailed explanation using the same file link, IDs, and change kinds.
+Select a file heading or name an M item in a follow-up for a walkthrough with the original file diff link.
 
 - A. **Fix** (recommended): Make M3 retry every failed file, run required checks including the multiple-failure case, and show its dedicated re-review. To fix O2 as well, select it explicitly.
 - B. **Optimize**: Apply O1 to share the comparator between recent and pinned uploads, then check and re-review that change.
