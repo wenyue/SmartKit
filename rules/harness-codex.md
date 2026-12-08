@@ -1,17 +1,21 @@
 # Codex Harness Adaptation
 
-## Choose a model and reasoning effort for delegated work
+## Match the model and reasoning effort to the role
 
-The active task or Skill owns delegation, required results, and completion criteria. Follow user authorization and Rule precedence. Honor explicit model and reasoning instructions and the settings Codex applies to the assignment. Any override must satisfy the active spawn tool's conditions.
+The active task or Skill owns delegation, required results, and completion criteria. Follow user authorization, Rule precedence, role independence requirements, explicit model and reasoning instructions, and the settings Codex applies to the assignment. Any override must satisfy the active spawn tool's conditions.
 
-When the choice is open, use the Agent's described responsibilities and deliverables together with the actual assignment to select an available model. The table lists SmartKit's Codex preferences in descending capability order. Inherit the parent's model when the child needs the full parent conversation, the host does not permit an override, or the preferred model is unavailable.
+Before delegation, check whether the main model fits the role the active workflow assigns it. When complex work requires coordination, Astra or Sol directs the workers from the main conversation. If the main model is below those tiers, ask the user to switch to one of them before proceeding.
+
+When model choice is open, assign Astra the Author role that actually writes or revises a Rule or Skill. For other roles, select for the decisions and deliverables each assignee owns.
 
 | Model | Capability tier | Starting reasoning effort | Best fit |
 | --- | --- | --- | --- |
-| `gpt-6.2-astra` | Highest capability | `high` | Complex design decisions and diagnosis across systems. |
-| `gpt-6.2-sol` | General-purpose | `high` | Default for everyday coding, writing, and combining sources. |
+| `gpt-6.2-astra` | Highest capability | `high` | Coordinating complex work or serving as the Author who writes or revises Rules or Skills. |
+| `gpt-6.2-sol` | General-purpose | `high` | Can coordinate complex work. Default executor for everyday coding, writing, and combining sources. |
 | `gpt-6.1-terra` | Efficient general-purpose | `medium` | Visual interpretation, computer use, drafting, and simple edits with a clear check. |
 | `gpt-6-luna` | Lightweight | `low` | Focused, repeatable work such as running known checks and summarizing results. |
+
+Choose a matched model first. Prefer full conversation history when the host supports it with that model. The current Codex spawn tool inherits the parent's model and reasoning effort with full history. To change either, start with fresh context and give a concise, complete brief covering the assignment, settled decisions, authoritative paths or evidence, and required checks. If the preferred option is unavailable, use a fallback only if it still satisfies the role, capability, and permission requirements. Otherwise report the constraint and pause the affected work.
 
 Adjust from the selected model's starting effort within the levels the spawn tool supports for that model. Lower effort when the steps are settled and the result is easy to check. Raise it when the assignment calls for planning across components or weighing competing explanations.
 

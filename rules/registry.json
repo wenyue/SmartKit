@@ -1,7 +1,7 @@
 {
   "rules": [
     {"id": "smartkit/core-instruction-governance", "source": "core-instruction-governance.md", "description": "Instruction authority, Rule and Skill precedence, and conflict handling."},
-    {"id": "smartkit/harness-codex", "source": "harness-codex.md", "description": "Codex model and reasoning effort selection for delegated tasks, bounded waits for child results, and mailbox timeouts."},
+    {"id": "smartkit/harness-codex", "source": "harness-codex.md", "description": "Codex main Agent and worker role matching before delegation, model and reasoning effort selection, bounded waits for child results, and mailbox timeouts."},
     {"id": "smartkit/harness-cursor", "source": "harness-cursor.md", "description": "Model and reasoning effort selection when delegating a task in Cursor."},
     {"id": "smartkit/harness-copilot", "source": "harness-copilot.md", "description": "Model and reasoning effort selection when delegating a task in GitHub Copilot."},
     {"id": "smartkit/harness-qoder", "source": "harness-qoder.md", "description": "Qoder model preferences and starting reasoning effort for delegated tasks."},
