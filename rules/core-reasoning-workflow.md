@@ -8,7 +8,8 @@ Turn the user's goal into an evidence-based plan, carry out authorized work, and
 | --- | --- |
 | [Reasoning Workflow](core-reasoning-workflow.md) | Goal continuity, pre-change alignment, readiness, permission, and cross-task execution, recovery, and verification safeguards. |
 | [Communication and Collaboration](core-communication.md) | Presentation of evidence, choices, progress, and results to the user. |
-| [Implement](../skills/implement/SKILL.md) | Authorized execution when no dedicated workflow or operating procedure applies. |
+| [Implement](../skills/implement/SKILL.md) | Authorized execution when no dedicated workflow Skill clearly applies. |
+| [Delegating work](../skills/implement/references/delegation.md) | Shared guidance for dedicated workflows when choosing an executor or delegating work. |
 
 ## Keep the goal and the whole plan intact
 
@@ -20,7 +21,7 @@ Handle useful prerequisites and likely omissions within the authorized task. Mak
 
 ## Choose the execution workflow
 
-Before carrying out authorized work, load and apply `smartkit:implement`.
+For authorized work, load and follow the dedicated execution workflow Skill that clearly applies. If none applies or the choice is unclear, load and follow `smartkit:implement`.
 
 ## Gather evidence for the next decision
 

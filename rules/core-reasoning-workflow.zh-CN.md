@@ -8,7 +8,8 @@
 | --- | --- |
 | [推理工作流](core-reasoning-workflow.zh-CN.md) | 持续跟踪目标、修改前对齐、就绪与授权判断，以及各类任务在执行、恢复和验证时共同遵循的原则。 |
 | [沟通与协作](core-communication.zh-CN.md) | 向用户呈现证据、选项、进展和结果。 |
-| [实施](../skills/implement/SKILL.zh-CN.md) | 没有适用的专门流程或操作规程时，执行已获授权的任务。 |
+| [实施](../skills/implement/SKILL.zh-CN.md) | 没有明确适用的专门执行流程 Skill 时，负责执行已获授权的任务。 |
+| [委派工作](../skills/implement/references/delegation.zh-CN.md) | 为需要选择执行者或委派任务的专门工作流提供指引。 |
 
 ## 保持目标与完整计划
 
@@ -20,7 +21,7 @@
 
 ## 选择执行流程
 
-开始执行已获授权的工作前，先加载并应用 `smartkit:implement`。
+执行已获授权的任务时，有明确适用的专门执行流程 Skill，就直接加载并使用它。若没有适用的 Skill，或不清楚该用哪一个，就加载并使用 `smartkit:implement`。
 
 ## 为下一项决策收集证据
 

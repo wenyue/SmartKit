@@ -636,18 +636,27 @@ class PluginManifestTest(unittest.TestCase):
         frontmatter = entry.read_text(encoding='utf-8').split('---', 2)[1]
         self.assertNotIn('disable-model-invocation: true', frontmatter)
 
-    def test_reasoning_workflow_reaches_delegation_guidance_through_implement(self):
-        for suffix, heading in (('.md', 'Choose the execution workflow'), ('.zh-CN.md', '选择执行流程')):
+    def test_execution_workflow_selection_and_delegation_routes(self):
+        routes = (
+            ('.md', 'Choose the execution workflow', 'dedicated execution workflow Skill', 'none applies', 'unclear'),
+            ('.zh-CN.md', '选择执行流程', '专门执行流程 Skill', '没有适用', '不清楚'),
+        )
+        for suffix, heading, dedicated, absent, uncertain in routes:
             with self.subTest(suffix=suffix):
                 rule = REPO_ROOT / 'rules' / ('core-reasoning-workflow' + suffix)
-                section = rule.read_text(encoding='utf-8').partition('## ' + heading + '\n')[2]
-                self.assertIn('`smartkit:implement`', section.partition('\n## ')[0])
+                rule_text = rule.read_text(encoding='utf-8')
+                section = rule_text.partition('## ' + heading + '\n')[2]
+                instruction = section.partition('\n## ')[0]
+                before_fallback, invocation, _ = instruction.partition('`smartkit:implement`')
+                self.assertTrue(invocation)
+                for condition in (dedicated, absent, uncertain):
+                    self.assertIn(condition, before_fallback)
 
                 entry = REPO_ROOT / 'skills/implement' / ('SKILL' + suffix)
                 guidance = entry.parent / 'references' / ('delegation' + suffix)
                 self.assertTrue(guidance.is_file())
-                links = markdown_link_targets(entry.read_text(encoding='utf-8'), entry, {})
-                self.assertIn((guidance, ''), links)
+                self.assertIn((guidance, ''), markdown_link_targets(rule_text, rule, {}))
+                self.assertIn((guidance, ''), markdown_link_targets(entry.read_text(encoding='utf-8'), entry, {}))
 
     def test_custom_skills_keep_invocation_metadata_aligned(self):
         custom = load_json('skills/registry.json')['custom']
