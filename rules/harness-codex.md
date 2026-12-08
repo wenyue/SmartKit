@@ -2,22 +2,30 @@
 
 ## Match the model and reasoning effort to the role
 
-The active task or Skill owns delegation, required results, and completion criteria. Follow user authorization, Rule precedence, role independence requirements, explicit model and reasoning instructions, and the settings Codex applies to the assignment. Any override must satisfy the active spawn tool's conditions.
+Follow user authorization, explicit model and reasoning instructions, and the settings the host applies to the assignment.
 
-Before delegation, check whether the main model fits the role the active workflow assigns it. When complex work requires coordination, Astra or Sol directs the workers from the main conversation. If the main model is below those tiers, ask the user to switch to one of them before proceeding.
+The active task or Skill defines delegation, required results, and completion criteria. Follow Rule precedence and role independence requirements. Before each delegation, check that the main model fits the role the active workflow assigns it. Any override must satisfy the active spawn tool's conditions.
 
-When model choice is open, assign Astra the Author role that actually writes or revises a Rule or Skill. For other roles, select for the decisions and deliverables each assignee owns.
+When complex work needs coordination, check that the main model can direct workers, verify their results, and integrate them. If it cannot, ask the user to switch to a capable main model before proceeding.
+
+Among the GPT models below, use Astra or Sol to coordinate. When model choice is open, assign Astra the Author role that writes or revises a Rule or Skill. Match other workers to the judgments and deliverables they own.
+
+For complex coordination in Codex, ask the user to switch to Astra or Sol if the main model is below those tiers.
 
 | Model | Capability tier | Starting reasoning effort | Best fit |
 | --- | --- | --- | --- |
-| `gpt-6.2-astra` | Highest capability | `high` | Coordinating complex work or serving as the Author who writes or revises Rules or Skills. |
+| `gpt-6.2-astra` | Highest capability | `high` | Complex coordination and Rule or Skill authorship. |
 | `gpt-6.2-sol` | General-purpose | `high` | Can coordinate complex work. Default executor for everyday coding, writing, and combining sources. |
 | `gpt-6.1-terra` | Efficient general-purpose | `medium` | Visual interpretation, computer use, drafting, and simple edits with a clear check. |
 | `gpt-6-luna` | Lightweight | `low` | Focused, repeatable work such as running known checks and summarizing results. |
 
-Choose a matched model first. Prefer full conversation history when the host supports it with that model. The current Codex spawn tool inherits the parent's model and reasoning effort with full history. To change either, start with fresh context and give a concise, complete brief covering the assignment, settled decisions, authoritative paths or evidence, and required checks. If the preferred option is unavailable, use a fallback only if it still satisfies the role, capability, and permission requirements. Otherwise report the constraint and pause the affected work.
+Adjust the starting reasoning effort within the levels the host supports for the selected model. Lower it for settled steps with an easily checked result and raise it for cross-component planning or competing explanations.
 
-Adjust from the selected model's starting effort within the levels the spawn tool supports for that model. Lower effort when the steps are settled and the result is easy to check. Raise it when the assignment calls for planning across components or weighing competing explanations.
+Choose the model for the role first. Prefer full conversation history when the host supports it for that model and the role permits sharing it. For a fresh context, give the worker the assignment, settled decisions it may see, authoritative paths or evidence, and required checks.
+
+With full conversation history, the current Codex spawn tool inherits the parent's model and reasoning effort. Start with fresh context to change either setting.
+
+If the preferred setting is unavailable, use a permitted alternative that still meets the assigned role, capability, and independence requirements. If none qualifies, report the limitation and pause the affected work.
 
 ## Wait for delegated results
 

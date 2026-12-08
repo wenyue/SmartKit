@@ -2,9 +2,13 @@
 
 ## Match the model and reasoning effort to the role
 
-Honor explicit user instructions and the model and reasoning settings configured for the Cursor custom Agent. Custom Agents inherit the parent model by default.
+Follow user authorization, explicit model and reasoning instructions, and the settings the host applies to the assignment.
 
-When complex work needs coordination, check that the main model can direct workers, verify their results, and integrate them. Among the GPT models below, use Astra or Sol to coordinate. If the main model cannot coordinate the work, ask the user to switch before proceeding. When model choice is open, assign Astra the Author role that writes or revises a Rule or Skill. Match other workers to the judgments and deliverables they own.
+Cursor custom Agents inherit the parent model by default.
+
+When complex work needs coordination, check that the main model can direct workers, verify their results, and integrate them. If it cannot, ask the user to switch to a capable main model before proceeding.
+
+Among the GPT models below, use Astra or Sol to coordinate. When model choice is open, assign Astra the Author role that writes or revises a Rule or Skill. Match other workers to the judgments and deliverables they own.
 
 | Model | Capability tier | Starting reasoning effort | Best fit |
 | --- | --- | --- | --- |
@@ -13,6 +17,10 @@ When complex work needs coordination, check that the main model can direct worke
 | `gpt-6.1-terra` | Efficient general-purpose | `medium` | Visual interpretation, computer use, drafting, and simple edits with a clear check. |
 | `gpt-6-luna` | Lightweight | `low` | Focused, repeatable work such as running known checks and summarizing results. |
 
-Cursor may expose reasoning effort through model variants. Among supported variants, lower effort for settled steps with an easily checked result and raise it for cross-component planning or competing explanations.
+Adjust the starting reasoning effort within the levels the host supports for the selected model. Lower it for settled steps with an easily checked result and raise it for cross-component planning or competing explanations.
 
-Match role and capability first. Prefer inherited conversation history when the host supports it for that model and the role permits sharing it. For a separate context, brief the worker on the assignment, settled decisions it may see, authoritative sources, and required checks. If the preferred setting is unavailable, use a permitted alternative only when it still meets the role and independence requirements. Otherwise report the limitation and pause the affected work.
+Cursor may expose reasoning effort through model variants.
+
+Choose the model for the role first. Prefer full conversation history when the host supports it for that model and the role permits sharing it. For a fresh context, give the worker the assignment, settled decisions it may see, authoritative paths or evidence, and required checks.
+
+If the preferred setting is unavailable, use a permitted alternative that still meets the assigned role, capability, and independence requirements. If none qualifies, report the limitation and pause the affected work.
