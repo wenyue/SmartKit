@@ -2,6 +2,14 @@
 
 The [Skill entry](../SKILL.md) owns assessment, findings, identities, progress, actions, and decisions. This reference owns how to present them: scope, file blocks, explanation depth, closing, and menus. Ordinary, supplementary, repair, and selected-O reports share this layout. The entry's scenario examples illustrate its use; their fictional paths, source, checks, and results establish no execution evidence.
 
+## Expand a reported file or item
+
+Answer a question about a displayed M item or a file with displayed M items using a focused walkthrough. A selected heading from the report followed by “Why did this change?” is enough to identify the file. A named M ID identifies the item. Use the displayed report as evidence for the current question, including a report inherited by a conversation branch. Honor an explicit request for a brief answer. Answer independent code questions on their own terms.
+
+Use the report's comparison and linked file block. For a file-level question, expand all M items already shown for that file. When the question names an M ID, focus on that item. Keep the original IDs, change kinds, and applicable findings. Keep the matched ⏪ and ⏩ comparison for Modify and Fix. Treat the walkthrough as a read-only answer and preserve the main review position and pending decision.
+
+Explain each change's reason and trace a concrete caller or workflow to an outcome the reader can verify. Link the relevant source at the assessed version. Explain material design trade-offs and identify any evidence limits that affect the answer. If the question concerns a finding, explain it once in the item.
+
 ## Establish the report's scope
 
 Open the first ordinary group with the review target, the comparison, the eligible file count, and applicable exclusions. Mention relevant test files as behavior evidence. Identify the selected workspace or fixed snapshot mode. Include relevant facts already verified about environment readiness and Git state, including preservation of the original checkout when a separate workspace was prepared.
@@ -108,7 +116,7 @@ Assess reasonableness and elegance before choosing how much to write. All four a
 - **Compact presentation**: For a self-contained Add or Delete, the opening can serve as the full explanation. For a concise Modify or Fix, keep the required pair and make each side brief. Give comparisons and risks the space the reader needs to understand them.
 - **Ordinary explanation**: Expand the explanation when a reason, mechanism, consequence, or guarantee that callers depend on helps the reader understand the change.
 - **Issue detail**: Use this depth for every incidental O observation. Give neutral context and any applicable expectation before the judgment. For a behavioral defect, describe the trigger and observable result in everyday words before explaining the technical cause and why it matters. For a structural defect, name the violated obligation and make its impact on callers or maintainers clear, even when there is no runtime failure. For an optional improvement or material uncertainty, lead with what is established, then state the benefit or the missing evidence and judgment it affects. Follow the judgment with the remedy or evidence request.
-- **Requested walkthrough**: When the user asks to explain a particular file or item, answer the question directly and trace a concrete case as far as needed. Use the focused walkthrough below for displayed M items. For other reported changes, keep the ID, kind, and applicable findings, and explain each finding once.
+- **Requested walkthrough**: When the user asks to explain a particular file or item, answer the question directly and trace a concrete case as far as needed. Use the [focused walkthrough](#expand-a-reported-file-or-item) for displayed M items. For other reported changes, keep the ID, kind, and applicable findings, and explain each finding once.
 
 Give each item enough context to stand alone. Where they help, use concise actual excerpts, a diagram of paths or states, or enough proposed code to follow a fix. Preserve relevant state, error, and lifecycle context and label illustrative simplifications or proposed code. Define unfamiliar terms where they first appear. Quote UI text as displayed in the assessed version and leave paraphrases unquoted.
 
@@ -123,12 +131,6 @@ python "<skill-root>/scripts/render_observation.py" O2 --label "Incidental obser
 ```
 
 Place the returned JSON’s `body` unchanged at the location specified below and its separate `closing` sentence in Result and decisions. Use both in a follow-up reporting just one O item. Use `--fullwidth` for Chinese punctuation. For an evidence-only request use `--evidence-request` in place of `--estimate` and `--remedy`. The reviewer supplies the judgment. Correct supported inputs and retry an input error. Disclose any material evidence gap and apply the entry’s uncertainty rule if independence is unproven. If the helper cannot run, disclose the limitation and assemble the same body and closing using the template above. Only an implemented O repair takes its actual change kind and applicable comparison.
-
-### Expand a reported file or item
-
-Use the file block and its relevant items for the focused reply. Reuse the file link from the report. For a file-level question, expand all M items already shown for that file. When the question names an M ID, focus on that item. Keep the existing ID, change kind, and applicable findings. Preserve the matched ⏪ and ⏩ comparison for Modify and Fix.
-
-For each item, explain the reason for the change and trace a concrete caller or workflow to an outcome the reader can verify. Link the relevant source at the assessed version. Explain the material design trade-off and identify any evidence limits that affect the answer. If the question concerns a finding, explain it once in the item.
 
 ### Format remedies and evidence requests
 

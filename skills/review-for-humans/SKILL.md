@@ -8,10 +8,6 @@ disable-model-invocation: true
 
 Help the reader decide whether a change solves the right problem, whether its implementation earns its cost, and what to do next. Pin the evidence, explain one complete group of files, then act on the user's choice. The review request authorizes evidence capture, link preparation, and necessary source comments under the conditions below. Other repairs, delivery, and advancement require the user to select the action.
 
-## Answer a follow-up about a displayed change
-
-When the current question refers to an M item or a file with displayed M items in a review produced with this Skill, use that report as evidence for the answer, including when the report is inherited by a conversation branch. A selected file heading from the report with a question like “Why did this change?” identifies the file. A named M ID identifies the item. Read or restore [Report Format](references/report-format.md#expand-a-reported-file-or-item) in full and use its focused walkthrough by default. Honor an explicit request for a brief answer. Use the comparison from the report being discussed, keep the reply read-only, and preserve the main review position and pending decision.
-
 ## Fix the comparison and reading order
 
 For a PR or remote-aligned branch, read [Preparation](references/preparation.md) before selecting a workspace or gathering version evidence. It owns workspace choices, source alignment, and the authenticated viewer's file filter. For a deliberately local branch, use the comparison below and read Preparation if you need to choose a workspace to display it. For unstaged work, use the local comparison below. If a required guide is unavailable, report the gap and leave its dependent work incomplete.
