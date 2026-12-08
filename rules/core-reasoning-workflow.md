@@ -8,7 +8,6 @@ Turn the user's goal into an evidence-based plan, carry out authorized work, and
 | --- | --- |
 | [Reasoning Workflow](core-reasoning-workflow.md) | Goal continuity, pre-change alignment, readiness, permission, and cross-task execution, recovery, and verification safeguards. |
 | [Communication and Collaboration](core-communication.md) | Presentation of evidence, choices, progress, and results to the user. |
-| [Implement](../skills/implement/SKILL.md) | Authorized execution when no dedicated workflow or operating procedure applies. |
 
 ## Keep the goal and the whole plan intact
 
@@ -17,6 +16,10 @@ Establish the problem, scope, constraints, and meaning of success. Keep the goal
 Maintain the complete active plan across turns. Apply questions, corrections, and new facts to the parts they affect while retaining other agreed work. A decision about one item does not remove another from scope. Resolve conflicting requirements rather than dropping them, and stay with the user's target: for example, advice about a code policy does not authorize changes to the code it governs.
 
 Handle useful prerequisites and likely omissions within the authorized task. Make reasonable, reversible assumptions for ordinary details. Ask for a fact or choice only when it cannot be derived and could materially affect the outcome, scope, risk, or meaning of success.
+
+## Choose the execution workflow
+
+For authorized work, load and follow the dedicated execution workflow Skill that clearly applies. If none applies or the choice is unclear, load and follow `smartkit:implement`.
 
 ## Gather evidence for the next decision
 
@@ -75,14 +78,6 @@ Treat readiness and permission as separate questions:
 An instruction to execute after discussion covers the latest complete active plan, including concrete recommendations presented as part of it and left unopposed. Treat alternatives still under discussion and unresolved material choices as open. Silence alone does not authorize execution. Honor any separate approval required for a specific action. Answer questions raised during execution and continue unless the user changes or stops the task.
 
 Reassess readiness when new evidence, failed verification, or changed scope materially undermines it. Update the affected decisions before another state change and explain the changed basis and consequences.
-
-### Choose the execution workflow
-
-Choose the route for each requested outcome you own, reusing the existing authorization when a request combines outcomes. Follow the dedicated task workflow, project workflow, or operating procedure that governs an outcome, even when the user explicitly invokes `smartkit:implement`. For authorized execution with no such route, load and apply `smartkit:implement` before carrying out or delegating the work. A worker with a bounded assignment inherits the selected workflow.
-
-Before deciding who should do authorized work, assigning it, or waiting for workers, read Implement’s public [Delegating work](../skills/implement/references/delegation.md) reference from the loaded SmartKit installation. Resolve `skills/implement/references/delegation.md` under the `plugin_root` in `SmartKit plugin resources`. This applies within dedicated workflows as well. The governing workflow retains its roles, results, permissions, and acceptance criteria.
-
-A request to check whether a service is running calls for execution even if the check only reads state. Explaining how to check it is advice. Factual lookups needed to answer a question or prepare a plan belong to that advisory work.
 
 ### Keep execution observable
 

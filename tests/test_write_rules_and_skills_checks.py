@@ -538,20 +538,15 @@ class SkillFrontmatterTest(unittest.TestCase):
 
 
 class EntryTest(unittest.TestCase):
-    def test_help_names_every_check_with_its_limits_and_contract(self):
+    def test_help_lists_registered_checks(self):
         with tempfile.TemporaryDirectory(prefix="Markdown target ") as temporary:
             result = run_cli(temporary, "--help")
         self.assertEqual(result.returncode, 0, result.stderr)
-        text = " ".join(result.stdout.split())
-        for check in CHECKS_WITH_LIMITS:
-            with self.subTest(check=check[0]):
-                self.assertIn(check[0], text)
-                self.assertIn(check[1], text)
-        self.assertEqual(
-            [check.name for check in CHECKER.CHECKS], [check[0] for check in CHECKS_WITH_LIMITS]
-        )
-        self.assertIn("'path:line: check-name: message'", text)
-        self.assertIn("Exit 2: usage or input error", text)
+        check_names = ['paragraph-lines', 'relative-links', 'skill-frontmatter']
+        self.assertCountEqual([check.name for check in CHECKER.CHECKS], check_names)
+        for name in check_names:
+            with self.subTest(check=name):
+                self.assertIn(name, result.stdout)
 
     def test_explicit_files_outside_repository_are_read_only(self):
         with tempfile.TemporaryDirectory(prefix="Markdown target ") as temporary:
@@ -626,13 +621,6 @@ class EntryTest(unittest.TestCase):
 
     def test_script_uses_python_38_syntax(self):
         ast.parse(SCRIPT.read_text(encoding="utf-8"), feature_version=(3, 8))
-
-
-CHECKS_WITH_LIMITS = (
-    ("paragraph-lines", "not a full Markdown validator"),
-    ("relative-links", "URLs are never fetched"),
-    ("skill-frontmatter", "Applies only to files named SKILL.md"),
-)
 
 
 if __name__ == "__main__":

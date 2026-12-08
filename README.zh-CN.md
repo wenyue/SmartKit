@@ -47,7 +47,7 @@ WenYue SmartKit 是适用于 Codex、Cursor、GitHub Copilot 和 Qoder 的插件
 | `diagram-design` | [Diagram Design](https://github.com/cathrynlavery/diagram-design) | 绘制架构图、流程图等 HTML/SVG 图解，支持 PNG 导出和已有图表导入；未配置或指定品牌时直接使用默认样式。 |
 | `prototype` | [Matt Pocock](https://github.com/mattpocock/skills) | 构建可丢弃的原型，验证设计、状态模型或界面是否可行。 |
 | `diagnosing-bugs` | [Matt Pocock](https://github.com/mattpocock/skills) | 逐步诊断故障或性能回退，找到原因并验证修复。 |
-| `implement` | [SmartKit](https://github.com/wenyue/SmartKit) | 执行并验证用户交办且没有专门流程负责的任务。 |
+| `implement` | [SmartKit](https://github.com/wenyue/SmartKit) | 没有明确适用的专门流程 Skill 时，执行并验证用户交办的任务。 |
 | `tdd` | [Matt Pocock](https://github.com/mattpocock/skills) | 按“先写失败测试，再实现，再重构”的方式开发功能或修复问题。 |
 | `refactor-code` | [SmartKit](https://github.com/wenyue/SmartKit) | 在保持行为不变的前提下改善一个具体代码目标的结构；该目标存在明确结构问题时使用。 |
 | `ponytail-audit` | [ponytail](https://github.com/DietrichGebert/ponytail) | 审计代码库的缺陷、安全与负载风险、测试缺口、性能和复杂度；按重要性报告发现，不直接修改代码。 |
@@ -138,7 +138,7 @@ Agent 通常会在工作过程中自行选用这些辅助 Skill。用户也可�
 
 ### `implement`
 
-可以直接交办任务，也可以提供工单或规格。没有专门流程负责时，助手会使用 `implement`。部署已有发布规程时遵循该规程，要求审查 PR 时则使用审查流程。
+可以直接交办任务，也可以提供工单或规格。有明确适用的专门流程 Skill 时，助手直接使用它。没有适用的 Skill，或不清楚该用哪一个时，就使用 `implement`。部署已有发布规程时遵循该规程，要求审查 PR 时则使用审查流程。
 
 简单任务由助手直接完成。各部分可以独立完成和验收，且专业分工或并行执行的收益值得付出交接成本时，助手可以委派执行。两种方式都要验证最终结果。任务涉及新增、修改或删除交付物时，助手还会根据遗漏、回归等风险判断是否安排独立审查。
 

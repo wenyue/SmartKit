@@ -1,11 +1,11 @@
 ---
 name: implement
-description: Carry out an authorized task when no more specific workflow or operating procedure governs it. Tasks include read-only checks, operations on existing systems, and changes to deliverables.
+description: Carry out an authorized task when no dedicated workflow Skill clearly applies. Tasks include read-only checks, operations on existing systems, and changes to deliverables.
 ---
 
 # Implement
 
-Use this Skill when the user wants work carried out. “Which release is running?” calls for inspecting the target. “How can I check?” calls for an explanation and any lookup needed to give it. If a requested outcome has a dedicated workflow, follow it even when the user names Implement. For a mixed request, apply the appropriate workflow and existing authorization to each outcome.
+“Which release is running?” calls for inspecting the target. “How can I check?” calls for an explanation and any lookup needed to give it. Follow any applicable project operating procedure. If a requested outcome has a dedicated workflow Skill, follow it and apply Implement’s delegation guidance within it, even when the user names Implement. For substantive Rule or Skill revisions, even one line, use the applicable project authoring workflow or, if none applies, `smartkit:write-rules-and-skills`. For a mixed request, apply the appropriate workflow and existing authorization to each outcome.
 
 ## Establish the outcome
 
@@ -15,7 +15,7 @@ Before making or assigning a change, compare the plan with the agreed requiremen
 
 ## Choose who does the work
 
-Before deciding whether to act directly, hand off the whole task, or split it among workers, read [Delegating work](references/delegation.md). Apply it when assigning work, handing off context, or waiting for results.
+On receiving a request, use [Delegating work](references/delegation.md) to determine who should execute it. Act directly when you match the execution role. When another Agent should execute, use the permitted delegation mechanism to assign it the whole task or its share, hand off the context it needs, and verify its returned work. If coordination is required and you cannot serve as coordinator, pause and follow the reference’s model-selection guidance.
 
 ## Execute the work
 
