@@ -1,4 +1,4 @@
-"""Map feature routes to HTTP while enforcing the local host's access boundaries."""
+"""Map SmartKit routes to HTTP with separate local and authenticated owner access."""
 from __future__ import annotations
 
 import hmac
@@ -14,7 +14,7 @@ from typing import Optional
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from . import HOST, SERVICE_SCHEMA, config
-from . import artifacts, review_links
+from . import artifacts
 from .apps import diff, status
 from .apps.comparisons import ForeignWorktree
 
@@ -42,7 +42,8 @@ class WebHandler(BaseHTTPRequestHandler):
             policy = "default-src 'none'; style-src 'unsafe-inline'"
         self.send_header("Content-Security-Policy", policy + "; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
         self.end_headers()
-        self.wfile.write(body)
+        if self.command != "HEAD":
+            self.wfile.write(body)
 
     def json(self, code: int, value: object) -> None:
         self.respond(code, json.dumps(value, ensure_ascii=True).encode("utf-8"), "application/json; charset=utf-8")
@@ -53,9 +54,26 @@ class WebHandler(BaseHTTPRequestHandler):
 
     def allowed_host(self) -> bool:
         port = self.server.server_port
-        host = self.headers.get("Host")
-        return ((host == f"{HOST}:{port}" or (port == 80 and host == HOST))
-                and self.headers.get("Origin") in (None, self.origin))
+        hosts = self.headers.get_all("Host", [])
+        origins = self.headers.get_all("Origin", [])
+        return (len(hosts) == 1 and hosts[0] in (f"{HOST}:{port}", urlsplit(self.origin).netloc)
+                and origins in ([], [self.origin]) and "X-SmartKit-Proxy" not in self.headers)
+
+    def owner_settings(self) -> Optional[config.LocalWebConfig]:
+        supplied = self.headers.get_all("X-SmartKit-Proxy", [])
+        if len(supplied) != 1 or re.fullmatch(r"[0-9a-f]{64}", supplied[0]) is None:
+            return None
+        try:
+            settings = config.load()
+        except (OSError, ValueError) as error:
+            logging.getLogger("smartkit.local_web").warning("Cannot load owner proxy configuration: %s", error)
+            return None
+        if (not settings.proxy_token or settings.port != self.server.server_port
+                or self.headers.get_all("Host", []) != [urlsplit(settings.proxy_origin).netloc]
+                or self.headers.get_all("Origin", []) not in ([], [settings.proxy_origin])
+                or not hmac.compare_digest(supplied[0].encode("ascii"), settings.proxy_token)):
+            return None
+        return settings
 
     def private_access(self, query: str) -> bool:
         if self.headers.get("Sec-Fetch-Site") == "cross-site":
@@ -67,69 +85,44 @@ class WebHandler(BaseHTTPRequestHandler):
             supplied = keys[0] if len(keys) == 1 else ""
         return hmac.compare_digest(supplied.encode("utf-8"), self.server.web_state["key"].encode("ascii"))
 
-    def review_owner(self, digest: str) -> Optional[dict]:
-        from .shared_diff import read_grant
-        record = read_grant(digest)
-        expected = review_links.owner_signature(self.server.web_state["key"], digest)
-        return record if record and hmac.compare_digest(record.get("owner", ""), expected) else None
-
-    def owner_probe(self, *, preflight: bool = False) -> None:
-        origin = self.headers.get("Origin")
-        match = re.fullmatch(r"/review-owner/([0-9a-f]{64})", self.path)
-        if (not match or self.headers.get("Host") != urlsplit(self.origin).netloc
-                or origin != review_links.configured_origin(config.load().base_url)
-                or preflight and self.headers.get("Access-Control-Request-Method") != "GET"):
-            self.respond(403, b"Forbidden")
-            return
-        digest = match[1]
-        record = self.review_owner(digest)
-        if record is None:
-            self.respond(404, b"Not found")
-            return
-        body = b"" if preflight else json.dumps({
-            "proof": record["owner"], "handoff": review_links.owner_signature(self.server.web_state["key"], "open:" + digest)
-        }).encode("ascii")
-        self.send_response(204 if preflight else 200)
-        self.send_header("Access-Control-Allow-Origin", origin)
-        self.send_header("Vary", "Origin")
-        if preflight:
-            self.send_header("Access-Control-Allow-Methods", "GET")
-            self.send_header("Access-Control-Allow-Private-Network", "true")
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-
-    def do_OPTIONS(self) -> None:
-        self.owner_probe(preflight=True)
+    def do_HEAD(self) -> None:
+        self.do_GET()
 
     def do_GET(self) -> None:
-        if self.path.startswith("/review-owner/"):
-            self.owner_probe()
-            return
-        if not self.allowed_host():
+        local = self.allowed_host()
+        owner = None if local else self.owner_settings()
+        if not local and owner is None:
             self.respond(403, b"Forbidden")
             return
         if len(self.path) > 32768:
             self.respond(414, b"URL too long")
             return
-        parsed = urlsplit(self.path)
         try:
+            parsed = urlsplit(self.path)
             path = unquote(parsed.path, errors="strict")
-            if "\\" in path or any(ord(c) < 32 for c in path) or ".." in path.split("/"):
+            if (not self.path.startswith("/") or parsed.netloc or parsed.fragment or "\\" in path
+                    or any(ord(c) < 32 for c in path) or ".." in path.split("/")):
                 self.respond(404, b"Not found")
                 return
-            handoff = re.fullmatch(r"/review-local/([0-9a-f]{64})/([0-9a-f]{64})", path)
-            if handoff:
-                grant = self.review_owner(handoff[1])
-                expected = review_links.owner_signature(self.server.web_state["key"], "open:" + handoff[1])
-                if grant is None or not hmac.compare_digest(expected, handoff[2]):
+            if owner is not None and path.startswith("/diff/"):
+                from . import review_locations
+
+                match = review_locations.ROUTE.fullmatch(path)
+                if not match or parsed.path != path or parsed.query:
                     self.respond(404, b"Not found")
                     return
-                parsed = parsed._replace(query=grant["query"])
-                path = "/diff"
-            if path in ("/diff", "/diff/html"):
+                try:
+                    content = review_locations.render(*match.groups(), owner)
+                except FileNotFoundError:
+                    self.respond(404, b"Review unavailable")
+                except (OSError, ValueError, KeyError, RecursionError) as error:
+                    # Changed locator or source state must not expose filesystem diagnostics to the browser.
+                    logging.getLogger("smartkit.local_web").warning("Owner review could not be rendered: %s", type(error).__name__)
+                    self.respond(409, b"Review source changed or is unavailable")
+                else:
+                    self.respond(200, content, "text/html; charset=utf-8")
+                return
+            if local and path in ("/diff", "/diff/html"):
                 # Only an explicit top-level browser navigation may leave the local service.
                 redirect_published = (self.headers.get("Sec-Fetch-User") == "?1"
                                       and self.headers.get("Sec-Fetch-Mode") == "navigate"
@@ -145,9 +138,7 @@ class WebHandler(BaseHTTPRequestHandler):
                 else:
                     # An untrusted preview can navigate, despite its blocked fetch access.
                     automatic = (self.headers.get("Sec-Fetch-User") == "?1"
-                                 or self.headers.get("Sec-Fetch-Site") in ("none", "same-origin")
-                                 or handoff is not None and self.headers.get("Sec-Fetch-Dest") == "document"
-                                 and self.headers.get("Sec-Fetch-Mode") == "navigate")
+                                 or self.headers.get("Sec-Fetch-Site") in ("none", "same-origin"))
                     try:
                         page = diff.render_page(target, origin=self.origin, html_only=path.endswith("/html"), automatic=automatic,
                                                 redirect_published=redirect_published and path == "/diff")
@@ -171,7 +162,7 @@ class WebHandler(BaseHTTPRequestHandler):
                 if len(parts) != 4:
                     self.respond(404, b"Not found")
                     return
-                artifact = artifacts.load_artifact(parts[2])
+                artifact = artifacts.load_artifact(parts[2], confined=owner is not None)
                 if artifact is None or not artifact.published:
                     self.respond(404, b"Preview unavailable")
                     return
@@ -184,18 +175,21 @@ class WebHandler(BaseHTTPRequestHandler):
                     self.respond(404, b"Not found")
                     return
                 try:
-                    content = artifacts.read_file(entry)
+                    content = artifacts.read_file(entry, confined=owner is not None)
                 except ValueError:
                     self.respond(409, b"Captured preview changed; regenerate it")
                     return
                 mime = mimetypes.guess_type(name)[0] or "application/octet-stream"
                 self.respond(200, content, mime + ("; charset=utf-8" if mime.startswith("text/") else ""), preview=True)
                 return
-            if not self.private_access(parsed.query):
+            if owner is None and not self.private_access(parsed.query):
                 self.respond(403, b"Private SmartKit page: use the URL returned by the local host CLI")
                 return
             state = self.server.web_state
             if path == "/api/service/health":
+                if owner is not None:
+                    self.respond(403, b"Local process control only")
+                    return
                 self.json(200, {"schema": SERVICE_SCHEMA, "pid": os.getpid(), "mode": state["mode"],
                                 "artifact_cache_schema": artifacts.SCHEMA,
                                 "plugin_version": self.server.plugin_version,
@@ -216,13 +210,18 @@ class WebHandler(BaseHTTPRequestHandler):
             if api:
                 self.json(200, data)
             else:
-                self.respond(200, status.render_application(parts[0], state["key"], data, parts[1] if len(parts) == 2 else ""), "text/html; charset=utf-8")
+                key = state["key"] if owner is None else ""
+                prefix = "" if owner is None else urlsplit(owner.base_url).path
+                content = status.render_application(parts[0], key, data, parts[1] if len(parts) == 2 else "",
+                                                    prefix=prefix)
+                self.respond(200, content, "text/html; charset=utf-8")
         except FileNotFoundError:
             self.respond(404, "比较或记录不可用；请检查仓库路径、Git 基线及所属功能的记录。".encode("utf-8"))
         except (OSError, ValueError) as error:
             # Reads cannot repair evidence; retain it and make this operation's failure visible.
             logging.getLogger("smartkit.local_web").error("Local page read failed: %s", error)
-            self.respond(409, ("无法读取比较或记录：" + str(error)).encode("utf-8"))
+            detail = "无法读取比较或记录" if owner is not None else "无法读取比较或记录：" + str(error)
+            self.respond(409, detail.encode("utf-8"))
 
     def do_POST(self) -> None:
         if (not self.allowed_host() or self.headers.get("Origin") != self.origin

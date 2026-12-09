@@ -145,7 +145,13 @@ def _prepare_root() -> Path:
     return root
 
 
-def load_artifact(identity: str, *, metadata_limit: Optional[int] = None) -> Optional[CachedArtifact]:
+def _preview_bytes(path: Path, limit: int) -> bytes:
+    from .preview_paths import read_under
+
+    return read_under(user_cache_dir(), path, limit)
+
+
+def load_artifact(identity: str, *, metadata_limit: Optional[int] = None, confined: bool = False) -> Optional[CachedArtifact]:
     """Read metadata without maintenance; malformed or redirected records fail visibly."""
     if not isinstance(identity, str) or ID_PATTERN.fullmatch(identity) is None:
         return None
@@ -153,7 +159,10 @@ def load_artifact(identity: str, *, metadata_limit: Optional[int] = None) -> Opt
     metadata = folder / METADATA_NAME
     checked_path(metadata)
     try:
-        content = metadata.read_bytes() if metadata_limit is None else read_bounded(metadata, metadata_limit)
+        if confined:
+            content = _preview_bytes(metadata, MAX_METADATA_BYTES)
+        else:
+            content = metadata.read_bytes() if metadata_limit is None else read_bounded(metadata, metadata_limit)
         record = json.loads(content.decode("utf-8"), object_pairs_hook=_unique_object)
     except FileNotFoundError:
         return None
@@ -176,11 +185,14 @@ def load_artifact(identity: str, *, metadata_limit: Optional[int] = None) -> Opt
     return CachedArtifact(identity, record["created_at"], record["expires_at"], entries, record["published"])
 
 
-def read_file(entry: CachedFile, *, limit: Optional[int] = None) -> bytes:
+def read_file(entry: CachedFile, *, limit: Optional[int] = None, confined: bool = False) -> bytes:
     path = checked_path(entry.path)
-    if not path.is_file():
-        raise ValueError("cached artifact is not a regular file: " + str(path))
-    content = path.read_bytes() if limit is None else read_bounded(path, limit)
+    if confined:
+        content = _preview_bytes(path, MAX_GROUP_BYTES if limit is None else limit)
+    else:
+        if not path.is_file():
+            raise ValueError("cached artifact is not a regular file: " + str(path))
+        content = path.read_bytes() if limit is None else read_bounded(path, limit)
     if hashlib.sha256(content).hexdigest() != entry.sha256:
         raise ValueError("cached artifact content changed: " + str(path))
     return content

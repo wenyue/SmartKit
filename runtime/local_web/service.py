@@ -267,7 +267,7 @@ def publish_artifact(identity: str) -> Dict[str, str]:
     settings = config.load()
     ensure_service(port=settings.port)
     artifact = artifacts.mark_published(identity)
-    return {name: settings.base_url + "/preview/" + identity + "/" + quote(name, safe="/")
+    return {name: settings.link_base_url + "/preview/" + identity + "/" + quote(name, safe="/")
             for name, entry in artifact.files.items() if entry.public}
 
 
@@ -384,11 +384,16 @@ def hook_project(harness: str) -> str:
         raise ValueError("hook project path must be a string")
     target = Path(project) if project else Path.cwd()
     record_project(target, harness)
-    info = ensure_service(session_start=True)
+    settings = config.load()
+    info = ensure_service(session_start=True, port=settings.port)
     if info["mode"] != "applications":
         return ""
-    links = hook_page_links(target, harness, info["apps"])
+    apps = ({feature: settings.base_url + "/" + feature + "/" for feature in info["apps"]}
+            if settings.proxy_token else info["apps"])
+    links = hook_page_links(target, harness, apps)
     if not links:
         return ""
-    return "这些是本机私有的只读状态页；查看详情不会执行修复：\n" + "\n".join(
+    intro = ("这些只读状态页需要主人身份验证，查看详情不会执行修复。" if settings.proxy_token
+             else "这些是本机私有的只读状态页，查看详情不会执行修复。")
+    return intro + "\n" + "\n".join(
         "- [" + title + "](" + url + ")" for title, url in links.items())

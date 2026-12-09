@@ -6,7 +6,7 @@ import sys
 import time
 from pathlib import Path
 from typing import Dict, List, Mapping, Optional
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit, urlunsplit
 
 import hashlib
 import os
@@ -37,10 +37,15 @@ def hook_page_links(project: Path, harness: str, urls: Mapping[str, str]) -> Dic
         observation = record.get("readiness")
         if observation is None or observation["status"] not in ("findings", "failed"):
             continue
-        selected["最近一次就绪检查详情"] = urls["readiness"].replace("/?", "/" + record["id"] + "?")
+        selected["最近一次就绪检查详情"] = _project_url(urls["readiness"], record["id"])
         if any(item["code"] == "setup-required" for item in observation["findings"]):
-            selected["项目设置与迁移状态"] = urls["setup"].replace("/?", "/" + record["id"] + "?")
+            selected["项目设置与迁移状态"] = _project_url(urls["setup"], record["id"])
     return selected
+
+
+def _project_url(url: str, project_id: str) -> str:
+    address = urlsplit(url)
+    return urlunsplit(address._replace(path=address.path + quote(project_id, safe="")))
 
 
 def setup_snapshot(project: Path) -> dict:
@@ -93,11 +98,11 @@ def application_data(feature: str, project_id: str = "") -> dict:
     return {"feature": feature, "read_at": time.time(), "projects": projects}
 
 
-def render_application(feature: str, key: str, data: dict, project_id: str = "") -> bytes:
+def render_application(feature: str, key: str, data: dict, project_id: str = "", *, prefix: str = "") -> bytes:
     title = "项目就绪状态" if feature == "readiness" else "项目设置状态"
-    access = quote(project_id, safe="") + "?key=" + quote(key, safe="")
+    access = quote(project_id, safe="") + ("?key=" + quote(key, safe="") if key else "")
     nav = '<nav class="tabs" aria-label="项目状态">' + ''.join(
-        '<a href="/' + name + '/' + access + '"' + (' aria-current="page"' if name == feature else '')
+        '<a href="' + html.escape(prefix, quote=True) + '/' + name + '/' + access + '"' + (' aria-current="page"' if name == feature else '')
         + '>' + text + '</a>' for name, text in (("readiness", "就绪检查"), ("setup", "项目设置"))) + '</nav>'
     rows = []
     for project in data["projects"]:

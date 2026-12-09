@@ -1,5 +1,6 @@
 import hashlib
 import importlib.util
+from email.parser import Parser
 import json
 import os
 import signal
@@ -62,11 +63,11 @@ class WebServiceTests(unittest.TestCase):
         handler.server = SimpleNamespace(server_port=80)
         self.assertEqual(handler.origin, 'http://127.0.0.1')
         for authority in ('127.0.0.1', '127.0.0.1:80'):
-            handler.headers = {'Host': authority, 'Origin': 'http://127.0.0.1'}
+            handler.headers = Parser().parsestr(f'Host: {authority}\nOrigin: http://127.0.0.1\n')
             self.assertTrue(handler.allowed_host())
-        handler.headers['Origin'] = 'http://127.0.0.1:81'
+        handler.headers.replace_header('Origin', 'http://127.0.0.1:81')
         self.assertFalse(handler.allowed_host())
-        handler.headers = {'Host': 'localhost', 'Origin': 'http://127.0.0.1'}
+        handler.headers = Parser().parsestr('Host: localhost\nOrigin: http://127.0.0.1\n')
         self.assertFalse(handler.allowed_host())
 
     def set_plugin_version(self, version):

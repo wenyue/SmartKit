@@ -1,4 +1,4 @@
-"""Render one granted live file comparison in a bounded POSIX subprocess."""
+"""Render one owner review comparison in a bounded POSIX subprocess."""
 from __future__ import annotations
 
 import base64
@@ -9,46 +9,21 @@ from pathlib import Path
 import re
 import resource
 import signal
-import stat
 import sys
 from typing import Optional
 
-from .apps.comparisons import ForeignWorktree, target_from_fields, target_from_query
+from . import preview_paths
+from .apps.comparisons import target_from_query
 from .apps.diff_html import render
 
 
 _MAX_FILE = 256 * 1024
 _MAX_BASE64 = 4 * ((_MAX_FILE + 2) // 3)
 _MAX_QUERY = 32768 - len("/diff/html?")
-_MAX_REQUEST = 2 * _MAX_QUERY + 2 * _MAX_BASE64 + 128
+_MAX_REQUEST = 900 * 1024
 _MAX_LINES = 2000
 _MAX_LINE = 2048
 _MAX_HTML = 8 * 1024 * 1024
-_DIRECTORY = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
-
-
-def _current_file(root: int, path: str) -> Optional[bytes]:
-    # Follow a chain of open directories so a concurrent rename cannot redirect the read.
-    parent = os.dup(root)
-    try:
-        parts = path.split("/")
-        for part in parts[:-1]:
-            child = os.open(part, _DIRECTORY, dir_fd=parent)
-            os.close(parent)
-            parent = child
-        flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
-        with os.fdopen(os.open(parts[-1], flags, dir_fd=parent), "rb") as stream:
-            info = os.fstat(stream.fileno())
-            if not stat.S_ISREG(info.st_mode) or info.st_size > _MAX_FILE:
-                raise ValueError("Unsupported current file")
-            data = stream.read(_MAX_FILE + 1)
-            if len(data) > _MAX_FILE:
-                raise ValueError("Current file exceeds size limit")
-            return data
-    except FileNotFoundError:
-        return None
-    finally:
-        os.close(parent)
 
 
 def _baseline(base: str, encoded: object) -> Optional[bytes]:
@@ -62,10 +37,10 @@ def _baseline(base: str, encoded: object) -> Optional[bytes]:
     if len(data) > _MAX_FILE:
         raise ValueError("Baseline exceeds size limit")
     oid = base[5:]
-    # The public worker never opens .git; the issuer captures immutable Git bytes at grant time.
+    # The worker never opens .git; the CLI captures immutable Git bytes when creating the locator.
     digest = hashlib.new("sha1" if len(oid) == 40 else "sha256", f"blob {len(data)}\0".encode("ascii") + data)
     if digest.hexdigest() != oid:
-        raise ValueError("Baseline object does not match the grant")
+        raise ValueError("Baseline object does not match the location")
     return data
 
 
@@ -80,22 +55,19 @@ def _render(request: bytes) -> bytes:
     if len(request) > _MAX_REQUEST:
         raise ValueError("Oversize renderer request")
     pairs = json.loads(request, object_pairs_hook=tuple)
-    if not isinstance(pairs, tuple) or len(pairs) not in (4, 5):
+    if not isinstance(pairs, tuple) or len(pairs) not in (5, 6):
         raise ValueError("Invalid renderer request")
     fields = dict(pairs)
-    if set(fields) - {"after"} != {"query", "dev", "ino", "before"}:
+    if set(fields) not in ({"query", "dev", "ino", "before", "after"},
+                           {"query", "dev", "ino", "before", "root", "anchor"}):
         raise ValueError("Invalid renderer request")
     query, device, inode = fields["query"], fields["dev"], fields["ino"]
     if (not isinstance(query, str) or len(query) > _MAX_QUERY
             or re.fullmatch(r"[!-~]+", query) is None or "#" in query or "\\" in query
             or type(device) is not int or not 0 <= device < 2**64
-            or type(inode) is not int or not 0 < inode < 2**64):
-        raise ValueError("Invalid renderer grant")
-    try:
-        target = target_from_query(query)
-    except ForeignWorktree as error:
-        # The reader uses a mounted identity or captured snapshot, never the issuer's native path.
-        target = target_from_fields(dict(error.fields, repo="/"))
+            or type(inode) is not int or not 0 <= inode < 2**64):
+        raise ValueError("Invalid renderer location")
+    target = target_from_query(query)
     if ((target.view == "snapshot") != ("after" in fields) or (target.head and target.view == "auto")
             or (target.base != "absent" and not target.base.startswith("blob:"))):
         raise ValueError("Expected one bound live file")
@@ -109,19 +81,17 @@ def _render(request: bytes) -> bytes:
         if after is not None and len(after) > _MAX_FILE:
             raise ValueError("Fixed file exceeds size limit")
     else:
-        mounts = Path(os.environ.get("SMARTKIT_DIFF_WORKTREES", ""))
-        if not mounts.is_absolute():
-            raise ValueError("Missing operator worktree mount directory")
-        repo = mounts / f"{device}-{inode}"
-        # The original repo path is not opened in the renderer's mount namespace.
-        root = os.open(repo, _DIRECTORY)
-        try:
-            info = os.fstat(root)
-            if (info.st_dev, info.st_ino) != (device, inode):
-                raise ValueError("Worktree binding has changed")
-            after = _current_file(root, target.path)
-        finally:
-            os.close(root)
+        root = Path(fields["root"])
+        with preview_paths.directory(root) as anchor:
+            if list(preview_paths.identity(anchor)) != fields["anchor"]:
+                raise ValueError("Review root identity has changed")
+            with preview_paths.subdirectory(anchor, target.repo.relative_to(root).parts) as checkout:
+                if preview_paths.identity(checkout) != (device, inode):
+                    raise ValueError("Worktree identity has changed")
+                try:
+                    after = preview_paths.read_file(checkout, target.path.split("/"), _MAX_FILE)
+                except FileNotFoundError:
+                    after = None
     if before is None and after is None:
         raise ValueError("Neither comparison side exists")
 
