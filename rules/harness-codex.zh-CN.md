@@ -13,7 +13,7 @@
 
 SmartKit 在 Codex 中支持由 Astra 或 Sol 档位的主模型协调复杂工作。
 
-每次启动子 Agent 都必须显式设置 `model`，即使所选模型与父模型相同。继承完整会话历史也会继承父模型和推理强度。调用 `spawn_agent` 时传入 `fork_turns="none"`，并在任务说明中提供必要上下文。常规实现或测试默认传入 `model="gpt-6.2-sol"`。如果工具无法显式指定所选模型，先说明限制，暂停该次派发。
+每次调用 `spawn_agent` 都必须用 `model` 显式指定所选模型，并传入 `fork_turns="none"`。
 
 ## 子 Agent 通知
 
