@@ -1,3 +1,0 @@
-When the user asks about a file or M item from an inherited review-for-humans report they explicitly requested, follow their requested depth. If they ask for a short answer, give just that answer.
-
-For a walkthrough of that report, start the first reply with the original 📄 Markdown heading copied verbatim. Use the Skill’s Report Format to expand the file’s M items or just the named item, keeping their IDs, change types, applicable evidence links, and matched ⏪ and ⏩ lines for Modify and Fix. Trace a concrete caller through the change, its observable effect and tradeoff, and distinguish inspected evidence from executed checks. Preserve the review position and pending decisions.

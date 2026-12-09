@@ -32,18 +32,6 @@
             "statusMessage": "SmartKit shared HTTP service startup"
           }
         ]
-      },
-      {
-        "matcher": "^fork$",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "cat \"${PLUGIN_ROOT}/runtime/review_followup/prompts/codex-fork.md\"",
-            "commandWindows": "cmd.exe /d /c type \"${PLUGIN_ROOT}\\runtime\\review_followup\\prompts\\codex-fork.md\"",
-            "timeout": 5,
-            "statusMessage": "SmartKit review follow-up format"
-          }
-        ]
       }
     ],
     "SubagentStart": [

@@ -922,27 +922,6 @@ class PluginManifestTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('usage:', result.stdout.lower())
 
-    def test_codex_review_followup_prompt_only_runs_on_fork(self):
-        resource = 'runtime/review_followup/prompts/codex-fork.md'
-        hooks = load_json('hooks/codex.json')['hooks']
-        routes = [
-            (event, group.get('matcher'), handler)
-            for event, groups in hooks.items()
-            for group in groups
-            for handler in group['hooks']
-            if resource in handler['command']
-        ]
-        (event, matcher, handler), = routes
-        self.assertEqual((event, matcher), ('SessionStart', '^fork$'))
-        self.assertIn(resource, handler['commandWindows'].replace('\\', '/'))
-        command = handler['commandWindows' if os.name == 'nt' else 'command']
-        result = subprocess.run(
-            command.replace('${PLUGIN_ROOT}', str(REPO_ROOT)),
-            shell=True, capture_output=True, timeout=5, check=True,
-        )
-        self.assertEqual(result.stdout.decode('utf-8').splitlines(),
-                         (REPO_ROOT / resource).read_text(encoding='utf-8').splitlines())
-
     def test_shared_http_session_hooks_use_plugin_owned_launchers(self):
         for harness in ('codex', 'cursor', 'copilot', 'qoder'):
             content = (REPO_ROOT / ('hooks/' + harness + '.json')).read_text()
