@@ -41,6 +41,23 @@ def create(source: Path, seconds: float) -> dict:
             "files": {name: {"path": str(entry.path), "public": entry.public} for name, entry in artifact.files.items()}}
 
 
+def preview_file(path: Path) -> dict:
+    from . import preview_paths
+
+    if not sys.platform.startswith("linux"):
+        raise ValueError("Configured directory previews require Linux")
+    settings = config.load()
+    path = path.absolute()
+    root = preview_paths.root_for(path, settings.preview_roots)
+    name = artifacts.filename(path.name)
+    content = preview_paths.read_under(root, path, artifacts.MAX_GROUP_BYTES)
+    artifact = artifacts.create_artifact({name: content}, public_files=[name])
+    try:
+        return {"id": artifact.id, "url": service.publish_artifact(artifact.id)[name]}
+    except (OSError, ValueError) as error:
+        raise ValueError(f"Preview captured as {artifact.id}; retry publish --id {artifact.id}: {error}") from error
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(
         description="Manage SmartKit's loopback web service, diff links, and preview artifacts.",
@@ -57,17 +74,24 @@ Windows: %LOCALAPPDATA%\\smartkit\\config.toml. Both settings are optional:
   port = 47821
   base_url = "https://preview.example.org/smartkit"
 
-The listener always binds 127.0.0.1. With only port set, all local URLs use that
-port. With base_url set, publish uses that URL for declared public preview
-files and diff uses it for cross-device review links. Private pages, editor
-commands and authenticated health checks remain on loopback. A port is an integer from 1 to 65535. Use an absolute HTTP(S)
-base_url with an optional plain path prefix and no userinfo, query or fragment.
-Use a compatible plugin in each host sharing this service before selecting a
-custom port. Login startup reads the user's configuration in the login environment.
-To change a running listener's port, run stop, then ensure; regenerate local
-links for the new port.
-A remote preview needs a separately authorized, reachable read-only preview
-route. Setting a URL neither creates that route nor exposes working-tree files.
+The listener always binds 127.0.0.1. Without owner proxy configuration, links
+use the loopback address, even if base_url is set. For authenticated access
+through a proxy on Linux set all relevant fields, for example:
+
+  [local_web]
+  base_url = "https://preview.example.org/smartkit"
+  proxy_token_file = "/private/smartkit/proxy-token"
+  preview_roots = ["/home/owner/work"]
+
+The proxy authenticates the owner before forwarding. The token file belongs to
+the service user, is private, and contains a 64-character lowercase hex token.
+For the password-only session profile, set owner_login_socket to the absolute
+path of the private Nginx password verifier socket.
+preview_roots enables explicit single-file capture and confines live remote
+review to those directories. Published cache objects have their own boundary.
+See runtime/local_web/deploy/README.md for the ingress and rollback contract.
+A port is an integer from 1 to 65535. To change an existing listener's port,
+run stop, then ensure. Login startup reads the user's login environment.
 
 diff input (one JSON object; --input - reads stdin):
   {"repo":"/absolute/worktree", "base":"index",
@@ -148,9 +172,9 @@ configured /diff entry (loopback by default). Use that entry for every filename 
 VS Code detection and GitHub/HTML fallback when the browser opens it.
 Alternate viewer destinations remain inside local_web's pages and responses.
 No legacy localhost-link formats or alternative output fields are maintained.
-Loopback links remain self-contained. A configured public entry also carries a
-24-hour single-file grant in its fragment. Deploy the read-only review service
-and grant directory as documented in runtime/local_web/deploy/README.md.
+Loopback links remain self-contained. Owner links use an authenticated browser
+view with cached per-file comparison locators. They cannot log the owner in. Use diff --local to generate the native editor
+link explicitly when owner access is configured.
 Live URLs compare the fixed blob with the current on-disk path; deletion is an
 absent current side and rename needs a new link. Snapshot URLs read the current
 path at the fixed PR head, using base_path only for the before side. An absent
@@ -161,7 +185,7 @@ Otherwise, the CLI receives a private temporary copy of the pinned blob.
 Live worktree files remain the right side; absent sides use empty temporary files.
 Snapshot comparisons materialize both sides without opening a worktree folder.
 Live VS Code may show unsaved editor contents; live HTML reads the on-disk file.
-Only the verified issuing machine tries VS Code. The web fallback opens an
+Only the native loopback page tries VS Code. The web fallback opens an
 equivalent fixed GitHub comparison when available, otherwise the HTML diff.
 A dispatched request tries to close the tab;
 if browser policy blocks closing, the page keeps manual fallback links.
@@ -211,7 +235,9 @@ host used by active chats. Login registration uses a stable user-local launcher;
 session Hooks refresh only its owned plugin pointer without re-enabling OS entries.
 URL clicks cannot start a stopped host. Diff URLs
 need no reissuing after restart but require the same worktree and Git object.
-Preview artifacts and canonical/project records have independent lifetimes.
+Owner review locations retire after 24 hours. Their cached fixed baselines and
+snapshots do not track subsequent changes. Live locations also bind directory
+identity. Preview artifacts and canonical/project records have independent lifetimes.
 Failures print diagnostics and exit 1; hook failures exit 0 to preserve sessions.
 
 Examples (<entry> is the loaded local_web resource):
@@ -219,6 +245,7 @@ Examples (<entry> is the loaded local_web resource):
   python "<entry>" diff --inspect --input context.json
   python "<entry>" create --input files.json
   python "<entry>" publish --id artifact-ID
+  python "<entry>" preview-file /home/owner/work/report.html
   python "<entry>" ensure
   python "<entry>" status
   python "<entry>" stop
@@ -235,9 +262,13 @@ Examples (<entry> is the loaded local_web resource):
     capture = commands.add_parser("create", help="Capture private or explicitly publishable files.")
     capture.add_argument("--input", type=Path, required=True)
     capture.add_argument("--retention-seconds", type=float, default=artifacts.DEFAULT_RETENTION.total_seconds())
+    file_preview = commands.add_parser("preview-file", help="Capture and publish one file under a configured preview root.")
+    file_preview.add_argument("path", type=Path)
     compare = commands.add_parser("diff", help="Validate a batch and return self-contained live diff URLs.")
     compare.add_argument("--input", required=True, help="JSON batch path, or - for stdin")
-    compare.add_argument("--inspect", action="store_true", help="Inspect PR worktree identity/freshness without starting the host")
+    diff_mode = compare.add_mutually_exclusive_group()
+    diff_mode.add_argument("--inspect", action="store_true", help="Inspect PR worktree identity/freshness without starting the host")
+    diff_mode.add_argument("--local", action="store_true", help="Generate a loopback editor link even with an owner proxy")
     hook = commands.add_parser("hook", help="Record the project and restore the host from a session hook.")
     hook.add_argument("--harness", required=True, choices=("codex", "cursor", "copilot", "qoder"))
     login = commands.add_parser("autostart", help="Inspect or explicitly configure current-user login startup.")
@@ -262,10 +293,12 @@ Examples (<entry> is the loaded local_web resource):
             value = create(args.input, args.retention_seconds)
         elif args.command == "publish":
             value = service.publish_artifact(args.id)
+        elif args.command == "preview-file":
+            value = preview_file(args.path)
         elif args.command == "diff":
             content = sys.stdin.read() if args.input == "-" else Path(args.input).read_bytes().decode("utf-8")
             batch = json.loads(content, object_pairs_hook=artifacts._unique_object)
-            value = diff.inspect(batch) if args.inspect else diff.links(batch)
+            value = diff.inspect(batch) if args.inspect else diff.links(batch, local_only=args.local)
         elif args.command == "autostart":
             value = asdict(autostart.inspect_status() if args.action == "status"
                            else autostart.configure(args.action == "enable"))

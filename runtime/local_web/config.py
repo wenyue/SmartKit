@@ -1,11 +1,12 @@
 """Read the current user's SmartKit web settings without changing host access."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from ipaddress import IPv4Address, IPv6Address
 import os
 from pathlib import Path
 import re
+import stat
 import sys
-from typing import Optional
+from typing import Optional, Tuple
 from urllib.parse import urlsplit
 
 from project_state.structured import StructuredConfigError, parse_document
@@ -19,6 +20,19 @@ class LocalWebConfig:
     port: int
     origin: str
     base_url: str
+    preview_roots: Tuple[Path, ...] = ()
+    proxy_token: bytes = field(default=b"", repr=False)
+    owner_login_socket: Optional[Path] = None
+
+    @property
+    def link_base_url(self) -> str:
+        return self.base_url if self.proxy_token else self.origin
+
+    @property
+    def proxy_origin(self) -> str:
+        url = urlsplit(self.base_url)
+        authority = url.netloc[:-4] if url.port == 443 else url.netloc
+        return f"https://{authority}"
 
 
 def loopback_origin(port: int) -> str:
@@ -67,6 +81,22 @@ def _normalize_base_url(value: object) -> Optional[str]:
     return f"{url.scheme}://{netloc}{url.path.rstrip('/')}"
 
 
+def _proxy_token(path: Path) -> bytes:
+    try:
+        flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+        with os.fdopen(os.open(path, flags), "rb") as stream:
+            info = os.fstat(stream.fileno())
+            if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid()
+                    or info.st_mode & 0o077):
+                raise ValueError("local_web.proxy_token_file must be a private file owned by the service user")
+            token = stream.read(66)
+    except OSError:
+        raise ValueError("Cannot read local_web.proxy_token_file") from None
+    if re.fullmatch(rb"[0-9a-f]{64}\n?", token) is None:
+        raise ValueError("local_web.proxy_token_file must contain a 64-character lowercase hexadecimal token")
+    return token.rstrip(b"\n")
+
+
 def load() -> LocalWebConfig:
     """Load one settings snapshot. Use defaults only for absent data."""
     if sys.platform == "win32":
@@ -98,4 +128,25 @@ def load() -> LocalWebConfig:
             f"Invalid local_web.base_url in {path}: use an absolute HTTP(S) URL with a valid host, "
             "optional port and plain path prefix, and no credentials, query, or fragment"
         )
-    return LocalWebConfig(path, port, origin, base_url)
+    roots = web.get("preview_roots", [])
+    if not isinstance(roots, list) or any(
+        not isinstance(value, str) or not Path(value).is_absolute() or "\x00" in value
+        or Path(value).parent == Path(value) or ".." in Path(value).parts for value in roots
+    ):
+        raise ValueError("local_web.preview_roots must list absolute, non-root directories")
+    preview_roots = tuple(sorted({Path(value) for value in roots}, key=lambda root: (-len(root.parts), str(root))))
+    token = b""
+    if "proxy_token_file" in web:
+        token_path = web["proxy_token_file"]
+        if (not sys.platform.startswith("linux") or urlsplit(base_url).scheme != "https"
+                or not isinstance(token_path, str) or not Path(token_path).is_absolute() or "\x00" in token_path):
+            raise ValueError("local_web.proxy_token_file requires Linux, an HTTPS base_url, and an absolute file path")
+        token = _proxy_token(Path(token_path))
+    login_socket = None
+    if "owner_login_socket" in web:
+        value = web["owner_login_socket"]
+        if (not token or not isinstance(value, str) or not Path(value).is_absolute()
+                or ".." in Path(value).parts or "\x00" in value):
+            raise ValueError("local_web.owner_login_socket needs an absolute Unix socket path and proxy_token_file")
+        login_socket = Path(value)
+    return LocalWebConfig(path, port, origin, base_url, preview_roots, token, login_socket)

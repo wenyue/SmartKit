@@ -148,6 +148,23 @@ with patch.object(comparisons.subprocess, "run", side_effect=probe_console):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip(), b"False")
 
+    @unittest.skipUnless(sys.platform.startswith("linux"), "requires Linux directory descriptors")
+    def test_owner_git_never_switches_to_a_replacement_checkout_path(self):
+        checkout = os.open(self.repo, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            self.repo.rename(self.base / "original")
+            self.repo.mkdir()
+            self.run_git("init")
+            self.file.write_bytes(b"replacement index\n")
+            self.run_git("add", "--", self.name)
+            self.assertNotEqual(self.run_git("rev-parse", ":" + self.name).decode().strip(), self.oid)
+            anchored = comparisons.git(self.repo, "rev-parse", ":" + self.name, checkout_fd=checkout)
+            self.assertEqual(anchored.decode().strip(), self.oid)
+            with self.assertRaisesRegex(ValueError, "exact worktree root"):
+                comparisons.worktree_root(self.repo, checkout_fd=checkout)
+        finally:
+            os.close(checkout)
+
     def test_index_context_is_resolved_once_without_mutable_url_state(self):
         with patch.object(service, "ensure_service"):
             result = diff.links(self.batch(base="index"))[0]

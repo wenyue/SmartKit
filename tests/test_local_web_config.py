@@ -89,6 +89,33 @@ class LocalWebConfigTests(unittest.TestCase):
         self.assertEqual(settings.origin, "http://127.0.0.1:1")
         self.assertEqual(settings.base_url, "http://[2001:db8::1]:8080")
 
+    @unittest.skipUnless(sys.platform.startswith("linux"), "proxy token permissions are Linux-only")
+    def test_remote_link_requires_a_private_proxy_token_and_https(self):
+        token = self.root / "token"
+        secret = "1" * 64
+        token.write_text(secret + "\n", encoding="ascii")
+        token.chmod(0o600)
+        settings = f'proxy_token_file = {json.dumps(str(token))}\n'
+        self.write_config('[local_web]\nbase_url = "https://tools.example.test:443/prefix"\n' + settings)
+        config_value = config.load()
+        self.assertEqual(config_value.link_base_url, "https://tools.example.test:443/prefix")
+        self.assertEqual(config_value.proxy_origin, "https://tools.example.test")
+        self.assertNotIn(secret, repr(config_value))
+        token.chmod(0o644)
+        with self.assertRaisesRegex(ValueError, "private file"):
+            config.load()
+        token.chmod(0o600)
+        self.write_config('[local_web]\nbase_url = "http://tools.example.test/prefix"\n' + settings)
+        with self.assertRaisesRegex(ValueError, "HTTPS"):
+            config.load()
+
+    def test_preview_roots_reject_unconfined_directory_syntax(self):
+        for invalid in ("true", "['relative']", "['/']", "['/parent/../other']"):
+            with self.subTest(invalid=invalid):
+                self.write_config(f"[local_web]\npreview_roots = {invalid}\n")
+                with self.assertRaises(ValueError):
+                    config.load()
+
     def test_invalid_listener_ports_are_not_defaulted(self):
         for value in ("0", "65536", "true", "47821.0", '"47821"', "[]"):
             with self.subTest(value=value):

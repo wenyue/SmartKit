@@ -1,27 +1,70 @@
-# Shared live diffs on Linux
+# One SmartKit service behind an owner-authenticated ingress
 
-An operator can issue a 24-hour bearer link for one file in a registered worktree. Each click renders the current on-disk file against the pinned baseline. The browser uses HTTPS and displays the diff directly. Treat the complete URL as a secret until it expires.
+Run the regular SmartKit Local Web Service on Linux as the user who owns the workspace and cache. Keep the listener on its default loopback address, `127.0.0.1:47821`, or use the user's configured loopback port. The HTTPS ingress and the loopback clients use this same process. No separate HTTP server, grant directory, or per-worktree mounts are needed.
 
-The example systemd unit runs Uvicorn on `127.0.0.2:47821`. The local SmartKit editor service continues to use its own loopback address. Install the SmartKit `runtime/local_web` and `runtime/project_state` packages under `/opt/smartkit-shared-diff/runtime`. The service runs as the non-login `smartkit-diff` account. The local issuer owns the grant directory and the service group has read access. The tmpfiles rule removes old records independently of the per-request expiry check.
+## Configure the service
 
-Give the service a read-only bind mount for each authorized checkout. Set its destination to `/opt/smartkit-shared-diff/worktrees/<device>-<inode>`, using the checkout directory's decimal device and inode. An unavailable or replaced mount prevents its file from being served. Each service request uses a bounded subprocess and the grant's worktree identity and fixed relative file path. The issuer verifies the original local HTML comparison and captures the immutable baseline. The public renderer reads the current file through its scoped mount and checks the captured baseline against the pinned Git object ID.
+In the user's SmartKit `config.toml`, configure:
 
-Include the nginx location in the selected HTTPS virtual host. The example mounts the isolated public service at `/smartkit/`, removes that prefix before forwarding the request, and checks the virtual host's primary name. The isolated service handles its own public routes and rejects unknown paths. Disable caching and request-path logging for this prefix at any additional proxy. Browser-facing TLS, the site's certificate lifecycle, and upstream domain access remain with the deployment owner.
-
-Run the installed issuer as the user who can read the checkout and write grant records. Set `[local_web].base_url` to the public mount URL (for example, `https://review.example.org/smartkit`) or supply `--base-url`.
-
-```sh
-/opt/smartkit-shared-diff/issue --url "$LOCAL_DIFF_URL"
+```toml
+[local_web]
+base_url = "https://smartkit.example.org/smartkit"
+proxy_token_file = "/home/owner/.config/smartkit/proxy-token"
+preview_roots = ["/home/owner/work"]
 ```
 
-The issuer prints one URL after validating the local comparison. The grant record is named `<sha256-of-token>.json`. Removing that record revokes the link. Source files, credentials, and editor commands are outside the public request interface.
+- `base_url` is the browser-visible HTTPS address, including any mount prefix. A URL alone does not enable remote access or change the loopback default.
+- `proxy_token_file` contains a random 32-byte token as 64 lowercase hexadecimal characters and an optional final newline. Create it with the service user's ownership and no group or other permissions. Supply the same value to the ingress through its private configuration. This token authenticates the proxy to the service. It is not the owner's login credential and must never be sent to the browser.
+- `preview_roots` lists absolute directories, without symlink components. Use the narrowest directories that contain the intended repositories and files. An empty list permits published cache files and status pages but no new remote diff or directory preview. `preview-file PATH` captures a single regular file without symbolic or hard links under these roots and publishes the immutable capture. It does not add a directory listing or an endpoint that accepts arbitrary disk paths.
 
-## Generated review links
+Regular `create` and `publish` still use the owner's cache and explicit declaration of preview files. Published files retain their original expiry and content hash. Remote review URLs name CLI-created comparison records retained for 24 hours. They require sign-in on every request according to the ingress session policy. Live comparisons look up the current same-named regular file under the original worktree, including normal editor saves that replace the file. The preview root and worktree identities must still match. Intermediate paths cannot redirect through symlinks. Link generation uses local Git metadata, including the common Git directory of a linked worktree, so use locally trusted repositories. Fixed comparisons retain both selected sides rather than reading a later checkout. Removing a root prevents new read or capture operations there and invalidates its live locations. Already captured previews and fixed comparisons persist until expiry. Replacing the proxy token invalidates previously issued remote diff locators but not published artifact IDs.
 
-With `local_web.base_url` configured, the `diff` CLI issues a `/diff#<grant>` link under that address. Comparison parameters stay in the grant record. The browser uses the same `/diff` path for the grant lookup and viewer. Only a valid grant can advertise the issuing loopback service. Use HTTPS and disable request logging and caching at every proxy. Share each complete URL only with its intended reviewers. Give the issuer write access to the grant directory (default `/var/lib/smartkit-shared-diff`, overridable via `SMARTKIT_DIFF_SHARES` on issuer and reader).
+## Connect the ingress
 
-When moving an existing root `/diff` entry to `/smartkit/diff`, keep a temporary redirect for `/diff` and `/diff/html` until the last grants issued with those links expire (up to 24 hours). Redirect to the corresponding path under `/smartkit` without a query or fragment. Browsers carry the original fragment to that destination. Existing `/smartkit/diff/<grant>` viewer and issuer paths are covered by the new mount.
+Reuse an existing identity check only after confirming that it authenticates the intended owner. The [Nginx location example](smartkit-owner.nginx.conf) expects an internal authorization subrequest that returns a successful status **only** for that owner. A login that accepts other accounts is insufficient. Wire the subrequest to the deployment's verified authentication mechanism and provision the private token include before enabling the location. Without a known identity check, keep the remote route disabled.
 
-When visible, the dispatcher checks the issuing loopback port for up to 800 milliseconds. A different device, a stopped listener, or a browser that blocks local-network access uses the web viewer. Only a matching local proof and the configured browser origin permit a handoff to the editor page. Keep editor, owner checks, readiness, setup, and health off the public proxy.
+The proxy must protect the entire prefix, strip it once for the backend, send the configured external Host, and overwrite `X-SmartKit-Proxy` from private configuration only after authentication. Do not add an unauthenticated route to the upstream or forward arbitrary Host or identity headers. Preserve the browser's Origin when supplied. Keep request paths out of logs and disable caching for the prefix at every layer. Do not forward the owner's browser session or bearer credentials to SmartKit after the ingress check. A path prefix is not a browser origin boundary. Use a dedicated HTTPS origin when other paths on the host serve untrusted applications or executable user content. Use a shared origin only after verifying that all its same-origin scripts are trusted.
 
-Fixed PR snapshots retain both file sides. Live comparisons use the authorized read-only worktree mount and recheck the current contents before sending the browser to GitHub. Returning from GitHub, or choosing the web view explicitly, displays the HTML comparison. Shared renderer file and lifetime limits still apply.
+The same address supports published previews, authenticated browser diffs, readiness and setup. Editor launch and process health remain loopback-only. Use `diff --local` for an explicit native editor link when owner access is configured. There is no cross-origin callback to a desktop listener and no anonymous share endpoint.
+
+## Enable the password-only session
+
+The session profile is optional. On the dedicated HTTPS origin, set
+`owner_login_socket = "/run/smartkit-owner-verify/verify.sock"` in `[local_web]`
+alongside `proxy_token_file`. The sign-in page asks for a password and checks the
+existing credential for the fixed account `smartkit`.
+
+- Install the [password verifier](smartkit-password-verifier.nginx.conf) only on
+  a Unix socket in a private directory accessible to the SmartKit service user.
+  Reuse the existing single-account htpasswd file. Point the verifier's
+  `root` at the installed directory containing `smartkit-owner-password-ok.txt`.
+  The verifier listens only on the private socket. Use normal logging levels
+  and keep credential-bearing request headers out of logs.
+- Use the [session proxy](smartkit-owner-session.nginx.conf) in the dedicated
+  HTTPS virtual host. Its private include sets `X-SmartKit-Session-Proxy` to the
+  existing backend token and overwrites incoming copies of that header. The
+  example protects root and legacy `/smartkit/` paths through the same session.
+  Set `base_url` to the bare HTTPS origin, such as `https://smartkit.example.org`,
+  to generate root-mounted links. Keep the legacy location for existing links.
+  Configure cache bypass for the origin at every proxy, including error pages.
+- The login cookie is host-only, Secure, HttpOnly and SameSite=Lax. Use a
+  dedicated hostname for the session profile because HTTPS ports on the same
+  hostname share cookies. Sign-in and
+  sign-out require the exact HTTPS Origin. The browser session expires after
+  eight hours and ends on service restart or logout. The single owner shares
+  an eight-attempt budget per minute. The setup and readiness pages link to
+  logout. Restart SmartKit to invalidate existing sessions when changing the
+  owner's password.
+- Stage the private verifier and updated runtime under the current protected
+  ingress. Activate the socket setting and the session proxy together. Each
+  profile uses its own trusted header, so a mismatch between deployment and
+  runtime returns a denial. To roll back, reapply the Basic ingress and remove
+  `owner_login_socket`. Validate both sides of the switch with disposable
+  credentials before updating production.
+
+## Verify before switching and keep a safe rollback
+
+1. Install the intended runtime and verify the running process uses it. If necessary, restart the owned instance with its supported CLI during the authorized change window. Verify loopback status, published preview, and native live diff using the new binary under the same owner account. Test the HTTPS prefix with a disposable equivalent proxy, then with synthetic content and a controlled sign-in against the real ingress before activating it for normal use.
+2. Verify that the authenticated owner can open a published preview, a live comparison, and a fixed comparison under the same prefix. Verify anonymous and other signed-in users are refused, forwarded identity headers cannot be forged, and remote editor launch and health are denied. Test a disallowed file, a replaced worktree, and a published artifact whose bytes changed.
+3. Switch the protected prefix to the loopback listener only after the checks pass. Verify the live target, the proxy's authenticated routing and Host handling, and local functionality before retiring the old service and mounts. Existing anonymous grant links are not upgraded. Regenerate them as owner links. Existing published artifact URLs can use the same prefix if their content remains available in the owner's cache.
+4. If owner authentication, routing, or file isolation fails, disable the remote prefix and leave verified loopback access in place. Do not restore an anonymous legacy route as fallback. A rollback that restores remote access must keep the same verified owner gate. Manage any old credentials and records separately under the deployment's retention policy.

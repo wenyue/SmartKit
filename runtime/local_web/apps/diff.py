@@ -149,8 +149,8 @@ def inspect(batch: object) -> Dict[str, object]:
 
 
 
-def links(batch: object) -> List[Dict[str, str]]:
-    """Validate a complete batch, then ensure one host without persisting link records."""
+def links(batch: object, *, local_only: bool = False) -> List[Dict[str, str]]:
+    """Validate a complete batch, then return local URLs or authenticated review locations."""
     if (not isinstance(batch, dict) or not {"repo", "files"} <= set(batch)
             or set(batch) - {"repo", "base", "pr", "files", "view"}):
         raise ValueError("diff input needs repo, files, and optional base/pr/view context")
@@ -166,7 +166,20 @@ def links(batch: object) -> List[Dict[str, str]]:
         raise ValueError("batch view is auto, snapshot, or worktree and requires PR context")
     prepared = []
     settings = config.load()
+    owner_view = bool(settings.proxy_token) and not local_only
     identities = set()
+    captures = {}  # type: Dict[Target, dict]
+    if owner_view:
+        from ..review_locations import allow_checkout, capture, issue
+
+        def allow_repo(repo: Path) -> None:
+            allow_checkout(repo, settings)
+
+        def bind_source(target: Target) -> Target:
+            bound, record = capture(target, settings)
+            captures[bound] = record
+            return bound
+
     for entry in entries:
         if (not isinstance(entry, dict) or not {"id", "path"} <= set(entry)
                 or set(entry) - {"id", "path", "title", "base", "base_path", "github_anchor"}):
@@ -193,24 +206,21 @@ def links(batch: object) -> List[Dict[str, str]]:
         target = target_from_fields(fields)
         if target.github and "github_anchor" not in entry:
             target = replace(target, github=target.github + github_file_anchor(target.path))
-        resolution = resolve_targets(target)
+        resolution = (resolve_targets(target, allow_repo=allow_repo, bind=bind_source)
+                      if owner_view else resolve_targets(target))
         if len(resolution.targets) == 1:
             target = resolution.targets[0]
-            if target.view == "worktree" and matches_published_comparison(target):
+            if not owner_view and target.view == "worktree" and matches_published_comparison(target):
                 target = replace(target, published=True)
         label = re.sub(r"([\\`*\[\]])", r"\\\1", html.escape(title, quote=False)).replace("_", "&#95;")
         prepared.append((target, resolution.targets, identity, title, label))
-    from ..service import ensure_service, load_state
+    from ..service import ensure_service
+
     ensure_service(port=settings.port)
-    sharing = settings.base_url != settings.origin
-    if sharing:
-        from ..shared_diff import issue_review
-        state = load_state()
-        if not state or state["port"] != settings.port:
-            raise ValueError("Could not identify the issuing local review service")
     results = []
     for target, targets, identity, title, label in prepared:
-        url = issue_review(target, targets, settings, state["key"]) if sharing else target.url(origin=settings.origin)
+        url = (issue(target, targets, settings, captures) if owner_view
+               else target.url(origin=settings.origin))
         results.append({"id": identity, "title": title, "url": url, "markdown": "[" + label + "](" + url + ")"})
     return results
 
