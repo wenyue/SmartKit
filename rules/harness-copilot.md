@@ -11,4 +11,6 @@ Among the GPT tiers listed below, Astra is the SmartKit Author model for writing
 | `gpt-6.1-terra` | Efficient general-purpose | `medium` | Visual interpretation, computer use, drafting, and simple edits with a clear check. |
 | `gpt-6-luna` | Lightweight | `low` | Focused, repeatable work such as running known checks and summarizing results. |
 
-The active Copilot CLI or IDE determines which model and reasoning settings are available to the Agent.
+Before dispatching a subagent, select the model for its role. If the launch mode accepts a `model` argument, you must pass the selected model explicitly.
+
+When the client selects the model through a custom agent profile, use a profile whose `model` field specifies the selected model.

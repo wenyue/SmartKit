@@ -13,4 +13,6 @@
 
 在 Qoder CLI 中，`/model` 和 `qoder --list-models` 显示当前账号可用的模型 ID。`/model` 还列出所选模型支持的推理强度档位。[Qoder CLI 模型选择](https://docs.qoder.com/cli/model)
 
-CLI 子 Agent 可以使用模型名称或别名，也可以通过 `effort` 指定推理强度。省略 `model` 时，子 Agent 继承当前会话的模型。[Qoder 子 Agent 设置](https://docs.qoder.com/cli/subagent)
+派发子 Agent 前，先按其角色选定模型。如果所用启动方式支持 `model` 参数，就必须显式传入所选模型。
+
+在 Qoder CLI 的子 Agent 定义中，将 `model` 设为所选模型的 ID 或指向该模型的别名。`effort` 为可选字段。[Qoder 子 Agent 设置](https://docs.qoder.com/cli/subagent)

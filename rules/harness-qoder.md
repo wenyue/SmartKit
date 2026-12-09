@@ -13,4 +13,6 @@ The table lists SmartKit’s preferences from the Qoder CLI catalog in descendin
 
 In Qoder CLI, `/model` and `qoder --list-models` show the current account’s model IDs. `/model` also lists the selected model’s supported effort levels. [Qoder model selection](https://docs.qoder.com/cli/model)
 
-CLI subagents accept a model name or alias and an optional `effort`. Omitting `model` inherits the current session's model. [Qoder subagent settings](https://docs.qoder.com/cli/subagent)
+Before dispatching a subagent, select the model for its role. If the launch mode accepts a `model` argument, you must pass the selected model explicitly.
+
+In Qoder CLI, set `model` in the subagent definition to the selected model ID or an alias that resolves to it. `effort` is optional. [Qoder subagent settings](https://docs.qoder.com/cli/subagent)
