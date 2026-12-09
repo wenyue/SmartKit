@@ -13,7 +13,9 @@ Among the GPT tiers listed below, Astra is the SmartKit Author model for writing
 
 Astra and Sol are the main-model tiers SmartKit supports for complex coordination in Codex.
 
-Every `spawn_agent` call must explicitly pass the selected model in `model` and set `fork_turns="none"`.
+Before dispatching a subagent, select the model for its role. If the launch mode accepts a `model` argument, you must pass the selected model explicitly.
+
+Choose the `spawn_agent` context to suit the handoff. Use `fork_turns="all"` for full history when the parent model and reasoning effort match the selected settings. This mode inherits both, so omit `model`. For fresh context or a model or effort override, use `fork_turns="none"` and pass `model`.
 
 ## Child notifications
 
