@@ -27,6 +27,41 @@ The proxy must protect the entire prefix, strip it once for the backend, send th
 
 The same address supports published previews, authenticated browser diffs, readiness and setup. Editor launch and process health remain loopback-only. Use `diff --local` for an explicit native editor link when owner access is configured. There is no cross-origin callback to a desktop listener and no anonymous share endpoint.
 
+## Enable the password-only session
+
+The session profile is optional. On the dedicated HTTPS origin, set
+`owner_login_socket = "/run/smartkit-owner-verify/verify.sock"` in `[local_web]`
+alongside `proxy_token_file`. The sign-in page asks for a password and checks the
+existing credential for the fixed account `smartkit`.
+
+- Install the [password verifier](smartkit-password-verifier.nginx.conf) only on
+  a Unix socket in a private directory accessible to the SmartKit service user.
+  Reuse the existing single-account htpasswd file. Point the verifier's
+  `root` at the installed directory containing `smartkit-owner-password-ok.txt`.
+  The verifier listens only on the private socket. Use normal logging levels
+  and keep credential-bearing request headers out of logs.
+- Use the [session proxy](smartkit-owner-session.nginx.conf) in the dedicated
+  HTTPS virtual host. Its private include sets `X-SmartKit-Session-Proxy` to the
+  existing backend token and overwrites incoming copies of that header. The
+  example protects root and legacy `/smartkit/` paths through the same session.
+  Set `base_url` to the bare HTTPS origin, such as `https://smartkit.example.org`,
+  to generate root-mounted links. Keep the legacy location for existing links.
+  Configure cache bypass for the origin at every proxy, including error pages.
+- The login cookie is host-only, Secure, HttpOnly and SameSite=Lax. Use a
+  dedicated hostname for the session profile because HTTPS ports on the same
+  hostname share cookies. Sign-in and
+  sign-out require the exact HTTPS Origin. The browser session expires after
+  eight hours and ends on service restart or logout. The single owner shares
+  an eight-attempt budget per minute. The setup and readiness pages link to
+  logout. Restart SmartKit to invalidate existing sessions when changing the
+  owner's password.
+- Stage the private verifier and updated runtime under the current protected
+  ingress. Activate the socket setting and the session proxy together. Each
+  profile uses its own trusted header, so a mismatch between deployment and
+  runtime returns a denial. To roll back, reapply the Basic ingress and remove
+  `owner_login_socket`. Validate both sides of the switch with disposable
+  credentials before updating production.
+
 ## Verify before switching and keep a safe rollback
 
 1. Install the intended runtime and verify the running process uses it. If necessary, restart the owned instance with its supported CLI during the authorized change window. Verify loopback status, published preview, and native live diff using the new binary under the same owner account. Test the HTTPS prefix with a disposable equivalent proxy, then with synthetic content and a controlled sign-in against the real ingress before activating it for normal use.

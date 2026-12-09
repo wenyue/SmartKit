@@ -85,6 +85,8 @@ through a proxy on Linux set all relevant fields, for example:
 
 The proxy authenticates the owner before forwarding. The token file belongs to
 the service user, is private, and contains a 64-character lowercase hex token.
+For the password-only session profile, set owner_login_socket to the absolute
+path of the private Nginx password verifier socket.
 preview_roots enables explicit single-file capture and confines live remote
 review to those directories. Published cache objects have their own boundary.
 See runtime/local_web/deploy/README.md for the ingress and rollback contract.

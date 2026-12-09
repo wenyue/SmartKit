@@ -22,6 +22,7 @@ class LocalWebConfig:
     base_url: str
     preview_roots: Tuple[Path, ...] = ()
     proxy_token: bytes = field(default=b"", repr=False)
+    owner_login_socket: Optional[Path] = None
 
     @property
     def link_base_url(self) -> str:
@@ -141,4 +142,11 @@ def load() -> LocalWebConfig:
                 or not isinstance(token_path, str) or not Path(token_path).is_absolute() or "\x00" in token_path):
             raise ValueError("local_web.proxy_token_file requires Linux, an HTTPS base_url, and an absolute file path")
         token = _proxy_token(Path(token_path))
-    return LocalWebConfig(path, port, origin, base_url, preview_roots, token)
+    login_socket = None
+    if "owner_login_socket" in web:
+        value = web["owner_login_socket"]
+        if (not token or not isinstance(value, str) or not Path(value).is_absolute()
+                or ".." in Path(value).parts or "\x00" in value):
+            raise ValueError("local_web.owner_login_socket needs an absolute Unix socket path and proxy_token_file")
+        login_socket = Path(value)
+    return LocalWebConfig(path, port, origin, base_url, preview_roots, token, login_socket)
