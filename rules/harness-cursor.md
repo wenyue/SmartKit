@@ -11,4 +11,4 @@ Among the GPT tiers listed below, Astra is the SmartKit Author model for writing
 | `gpt-6.1-terra` | Efficient general-purpose | `medium` | Visual interpretation, computer use, drafting, and simple edits with a clear check. |
 | `gpt-6-luna` | Lightweight | `low` | Focused, repeatable work such as running known checks and summarizing results. |
 
-Cursor custom Agents inherit the parent model by default. Cursor may expose reasoning effort through model variants.
+Every subagent launch must explicitly select the model for its role. Pass `model` in the launch request when supported. If the active Cursor client selects the model through a custom agent definition, use one whose `model` names the selected model. If neither route is available, report the limitation and pause that assignment. Cursor may expose reasoning effort through model variants.
