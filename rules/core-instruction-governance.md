@@ -22,7 +22,7 @@ If a conflict remains unresolved, report the clauses and their sources, pause af
 
 ## Load guidance before it governs a decision
 
-Use discovery descriptions and the current task to identify relevant Rules, Rule Skills, and required references. Load them before the decisions they govern; read a Rule when its applicability is uncertain.
+Use discovery descriptions and the current task to select applicable Rules and Skills. Read a Rule when its applicability is uncertain. Before using a Skill, read its complete `SKILL.md`; if a read was truncated, retrieve the missing text. Load applicable Rules and required references before the decisions they govern.
 
 Apply requirements only when their stated conditions hold. Read owned normative references with their entry's conditions and exceptions; independently owned policies retain their own contracts. Loading or explicitly invoking guidance expands neither applicability, task scope, nor authority.
 
