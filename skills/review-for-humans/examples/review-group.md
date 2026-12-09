@@ -78,8 +78,6 @@ I inspected the retry handler and the changed test. The test sets up three files
 
 📊 **Reviewed 2 / 2 files, with 5 change items.**
 
-Select a file heading or name an M item in a follow-up for a walkthrough with the original file diff link.
-
 - A. **Fix** (recommended): Make M3 retry every failed file, run required checks including the multiple-failure case, and show its dedicated re-review. To fix O2 as well, select it explicitly.
 - B. **Optimize**: Apply O1 to share the comparator between recent and pinned uploads, then check and re-review that change.
 - C. **Ignore**: Accept that one Retry action leaves other failed files unattempted under M3.
@@ -91,10 +89,6 @@ Choosing B selects O1 alone. After its checks and re-review, M3 still requires r
 ## When the user asks to explain M3
 
 **User** · Walk me through M3. What would Retry send before and after this change, and what would the fix look like?
-
----
-
-📄 **[src/uploads/upload_controller.ts](http://127.0.0.1:47821/diff?example=upload-controller)** · `+16 / −6`
 
 **M3** · Modify | Suppose `cover.jpg` uploads and both `map.png` and `notes.txt` fail. The revised Retry sends only `map.png` and leaves `notes.txt` failed. One attempt is meant to send both failed files.
 
@@ -137,11 +131,7 @@ Choosing B selects O1 alone. After its checks and re-review, M3 still requires r
 
 **User** · I used the shortcut to resend all my files. If I tab to Retry and press Enter, will it send the whole batch?
 
----
-
-📄 **[src/uploads/upload_controller.ts](http://127.0.0.1:47821/diff?example=upload-controller)** · `+16 / −6`
-
-**M5** · Delete | The whole-batch shortcut was removed to avoid sending successful uploads again. Pressing Enter on Retry skips those files.
+**M5** · Delete | The whole-batch shortcut was removed. Pressing Enter on Retry skips successful uploads.
 
 > If `cover.jpg` uploaded and `map.png` failed, pressing Enter sends only `map.png`. If several files failed, the M3 defect limits that attempt to the first failure.
 
