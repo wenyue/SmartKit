@@ -131,7 +131,11 @@ Choosing B selects O1 alone. After its checks and re-review, M3 still requires r
 
 **User** · I used the shortcut to resend all my files. If I tab to Retry and press Enter, will it send the whole batch?
 
-**M5** · Delete | The whole-batch shortcut was removed. Pressing Enter on Retry skips successful uploads.
+---
+
+📄 **[src/uploads/upload_controller.ts](http://127.0.0.1:47821/diff?example=upload-controller)** · `+16 / −6`
+
+**M5** · Delete | Pressing Enter on Retry skips uploads that already succeeded. The removed shortcut used to resend the entire batch.
 
 > If `cover.jpg` uploaded and `map.png` failed, pressing Enter sends only `map.png`. If several files failed, the M3 defect limits that attempt to the first failure.
 
