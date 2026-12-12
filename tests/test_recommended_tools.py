@@ -99,7 +99,7 @@ class RecommendedToolPolicyTest(unittest.TestCase):
     def setUpClass(cls):
         cls.checker = load_checker()
 
-    def test_plugin_policies_are_centralized_and_codex_checks_only_effective_multi_agent(self):
+    def test_plugin_policies_are_centralized_and_agent_checks_are_codex_only(self):
         expected = {
             'codex': {'codex', 'codegraph', 'tokscale'},
             'cursor': {'cursor-agent', 'codegraph', 'tokscale'},
@@ -120,19 +120,15 @@ class RecommendedToolPolicyTest(unittest.TestCase):
                     ['parallel_agent_capacity'] if harness == 'codex' else [],
                 )
 
-    def test_multi_agent_detector_reads_effective_config(self):
+    def test_multi_agent_default_is_detected_with_a_large_feature_list(self):
         checker = self.checker
-        for value in (True, False, None):
-            with self.subTest(value=value), mock.patch.object(checker, '_CodexConfigRpcClient') as client:
-                request = client.return_value.__enter__.return_value.request
-                request.return_value = {'config': {'agents': {'enabled': value}}}
-                self.assertEqual(
-                    checker.run_detector({'kind': 'codex-multi-agent'}, project_root=REPO_ROOT),
-                    'false' if value is False else 'true',
-                )
-                self.assertEqual(request.call_args.args, ('config/read', {
-                    'includeLayers': False, 'cwd': str(REPO_ROOT),
-                }))
+        process = mock.Mock()
+        process.stdout = io.BytesIO(b'other_feature stable false\n' * 650 + b'multi_agent deprecated true\n')
+        process.wait.return_value = 0
+        with mock.patch.object(checker.subprocess, 'Popen', return_value=process):
+            enabled = checker.run_detector({'kind': 'codex-multi-agent'}, codex_config={})
+        self.assertEqual(enabled, 'true')
+        process.kill.assert_not_called()
 
     def test_multi_agent_capability_selects_modern_or_legacy_key(self):
         checker = self.checker
@@ -171,11 +167,6 @@ class RecommendedToolPolicyTest(unittest.TestCase):
                 with self.assertRaises(checker.DetectorError):
                     checker.codex_multi_agent_setting(response)
                 detector.assert_not_called()
-        with mock.patch.object(checker, '_CodexConfigRpcClient', side_effect=checker.DetectorError('offline')):
-            policy = checker.load_policy(POLICY_ROOT / 'codex.json', 'codex')
-            findings = checker._check_required_values(policy)
-        self.assertEqual([f.code for f in findings], ['detector-error'])
-        self.assertFalse(findings[0].automatic_configuration)
 
     def test_automatic_configuration_policy_requires_boolean(self):
         policy = json.loads((POLICY_ROOT / 'codex.json').read_text())
@@ -626,97 +617,110 @@ class RecommendedToolCheckerTest(unittest.TestCase):
             'is false; it must be true for this project',
         )
 
-    def test_config_requirement_prompts_for_low_or_unset_total_capacity(self):
+    def test_user_config_drives_both_agent_checks_without_app_server(self):
         checker = self.checker
-        policy = json.loads(
-            (POLICY_ROOT / 'codex.json').read_text(encoding='utf-8')
-        )
+        policy = checker.load_policy(POLICY_ROOT / 'codex.json', 'codex')
         cases = (
-            {'agents': {'max_concurrent_threads_per_session': 3}},
-            {'agents': {'max_threads': 4}},
-            {'agents': None},
+            ('enabled = true\nmax_concurrent_threads_per_session = 5', []),
+            ('enabled = true\nmax_threads = 8', []),
+            ('enabled = false\nmax_threads = 6', ['multi_agent']),
+            ('enabled = true\nmax_threads = 4', ['parallel_agent_capacity']),
+            ('enabled = false\nmax_concurrent_threads_per_session = 3', ['multi_agent', 'parallel_agent_capacity']),
+            ('enabled = true\nmax_concurrent_threads_per_session = 6\nmax_threads = 2', []),
         )
-        for initial_config in cases:
-            with self.subTest(initial_config=initial_config):
-                calls = []
+        with tempfile.TemporaryDirectory() as directory, mock.patch.dict(os.environ, CODEX_HOME=directory), \
+                mock.patch.object(checker, '_CodexConfigRpcClient', side_effect=AssertionError('unexpected RPC')):
+            path = Path(directory) / 'config.toml'
+            for fields, expected in cases:
+                with self.subTest(fields=fields):
+                    original = '[agents]\n' + fields
+                    path.write_text(original, encoding='utf-8')
+                    findings = checker.check_config_requirements(policy, REPO_ROOT)
+                    self.assertEqual([f.target_id for f in findings], expected)
+                    self.assertTrue(all(f.code == 'required-value-mismatch' for f in findings))
+                    self.assertFalse(any(f.automatic_configuration for f in findings))
+                    self.assertEqual(path.read_text(encoding='utf-8'), original)
 
-                def rpc(method, params):
-                    calls.append((method, params))
-                    return {'config': initial_config}
-
-                findings = checker.check_config_requirements(
-                    policy,
-                    Path('/project'),
-                    rpc=rpc,
-                )
-
-                self.assertEqual(len(findings), 1)
-                self.assertEqual(findings[0].code, 'required-value-mismatch')
-                self.assertEqual(findings[0].target_id, 'parallel_agent_capacity')
-                self.assertEqual(findings[0].action, 'configure')
-                self.assertIn('at least 6 concurrent agents', findings[0].message)
-                self.assertEqual(
-                    [method for method, _params in calls],
-                    ['config/read'],
-                )
-
-    def test_config_requirement_preserves_sufficient_capacity(self):
+    def test_unset_capacity_is_a_notice_without_maintenance(self):
         checker = self.checker
-        policy = json.loads(
-            (POLICY_ROOT / 'codex.json').read_text(encoding='utf-8')
-        )
-        calls = []
+        with tempfile.TemporaryDirectory() as directory, mock.patch.dict(os.environ, CODEX_HOME=directory), \
+                mock.patch.object(checker, '_run_command', return_value='multi_agent deprecated true'), \
+                mock.patch.object(checker, '_start_latest_smartkit_version_fetch', return_value=lambda: None), \
+                mock.patch.object(checker, 'check_mcp_readiness', return_value=[]), \
+                mock.patch.object(checker, 'check_setup_migrations', return_value=[]):
+            root = Path(directory)
+            policy = checker.load_policy(POLICY_ROOT / 'codex.json', 'codex')
+            policy['tools'] = []
+            policy_path = root / 'codex.json'
+            policy_path.write_text(json.dumps(policy), encoding='utf-8')
+            for config in (None, '[agents]\nenabled = true'):
+                with self.subTest(config=config):
+                    if config is not None:
+                        (root / 'config.toml').write_text(config, encoding='utf-8')
+                    result = checker._run_daily_hook(
+                        'codex', policy_path, root / 'cache', project_root=root, force=True,
+                    )
+                    self.assertFalse(result.internal_error)
+                    self.assertFalse(result.findings)
+                    self.assertIn('default', ' '.join(result.notices))
+                    self.assertFalse(result.requires_user_prompt)
+                    self.assertFalse(result.requires_automatic_configuration)
 
-        def rpc(method, params):
-            calls.append((method, params))
-            return {
-                'config': {
-                    'agents': {'max_concurrent_threads_per_session': 5}
-                }
-            }
-
-        findings = checker.check_config_requirements(
-            policy,
-            Path('/project'),
-            rpc=rpc,
-        )
-
-        self.assertEqual(findings, [])
-        self.assertEqual([method for method, _params in calls], ['config/read'])
-
-    def test_config_requirement_is_checked_when_multi_agent_is_unavailable(self):
+    def test_failed_multi_agent_check_does_not_hide_low_capacity_or_offer_to_enable_agents(self):
         checker = self.checker
-        policy = json.loads(
-            (POLICY_ROOT / 'codex.json').read_text(encoding='utf-8')
-        )
-        rpc = mock.Mock(return_value={
-            'config': {'agents': {'max_concurrent_threads_per_session': 3}},
-        })
-        findings = checker.check_config_requirements(
-            policy,
-            Path('/project'),
-            rpc=rpc,
-        )
+        policy = checker.load_policy(POLICY_ROOT / 'codex.json', 'codex')
+        with tempfile.TemporaryDirectory() as directory, mock.patch.dict(os.environ, CODEX_HOME=directory), \
+                mock.patch.object(checker, '_run_command', side_effect=checker.DetectorError('offline')):
+            (Path(directory) / 'config.toml').write_text('agents.max_threads = 3', encoding='utf-8')
+            findings = checker.check_config_requirements(policy, REPO_ROOT)
+        self.assertEqual([f.code for f in findings], ['detector-error', 'required-value-mismatch'])
+        result = checker.HookResult(True, tuple(findings))
+        context = json.loads(checker.render_hook_result(result, 'codex'))['hookSpecificOutput']['additionalContext']
+        self.assertNotIn('--setting multi_agent', context)
+        self.assertIn('--setting parallel_agent_capacity', context)
 
-        self.assertEqual(len(findings), 1)
-        self.assertEqual(findings[0].target_id, 'parallel_agent_capacity')
-        rpc.assert_called_once()
-
-    def test_config_requirement_reports_nonblocking_failure(self):
+    def test_capacity_errors_never_offer_configuration(self):
         checker = self.checker
-        policy = json.loads(
-            (POLICY_ROOT / 'codex.json').read_text(encoding='utf-8')
-        )
+        policy = checker.load_policy(POLICY_ROOT / 'codex.json', 'codex')
+        with tempfile.TemporaryDirectory() as directory, mock.patch.dict(os.environ, CODEX_HOME=directory):
+            path = Path(directory) / 'config.toml'
+            for content in (
+                'private = "sensitive',
+                'agents = 5',
+                '[agents]\nenabled = true\nmax_threads = false',
+                '[agents]\nenabled = true\nmax_concurrent_threads_per_session = 0\nmax_threads = 6',
+                None,
+            ):
+                with self.subTest(content=content):
+                    if content is None:
+                        path.unlink()
+                        path.mkdir()
+                    else:
+                        path.write_text(content, encoding='utf-8')
+                    findings = checker.check_config_requirements(policy, REPO_ROOT)
+                    self.assertEqual([f.code for f in findings], ['detector-error'])
+                    self.assertIsNone(findings[0].target_id)
+                    self.assertFalse(findings[0].automatic_configuration)
+                    self.assertNotIn('sensitive', checker.render_findings(findings))
 
-        findings = checker.check_config_requirements(
-            policy,
-            Path('/project'),
-            rpc=mock.Mock(side_effect=checker.DetectorError('private detail')),
-        )
-
-        self.assertEqual(len(findings), 1)
-        self.assertEqual(findings[0].code, 'detector-error')
-        self.assertNotIn('private detail', checker.render_findings(findings))
+    def test_capacity_command_reports_configured_child_limit_or_default(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'config.toml'
+            for config, expected, status in (
+                ('', 'default', 0), ('[agents]\nmax_threads = 3', '3', 0),
+                ('agents.max_concurrent_threads_per_session = 5', '5', 0),
+                ('agents.max_threads = "private"', '', 2),
+            ):
+                with self.subTest(config=config):
+                    path.write_text(config, encoding='utf-8')
+                    result = subprocess.run(
+                        [sys.executable, '-B', str(CHECKER_PATH), 'codex-capacity'],
+                        cwd=directory, env=dict(os.environ, CODEX_HOME=directory),
+                        capture_output=True, text=True, timeout=10,
+                    )
+                    self.assertEqual(result.returncode, status, result.stderr)
+                    self.assertEqual(result.stdout.strip(), expected)
+                    self.assertNotIn('private', result.stderr)
 
     def test_codex_config_rpc_client_initializes_and_reuses_one_process(self):
         checker = self.checker
@@ -1442,41 +1446,30 @@ class RecommendedToolCheckerTest(unittest.TestCase):
             '',
         )
 
-    def test_codex_multi_agent_requires_consent_but_capacity_stays_automatic(self):
+    def test_low_user_capacity_and_disabled_agents_both_require_consent(self):
         checker = self.checker
-        policy = json.loads((POLICY_ROOT / 'codex.json').read_text(encoding='utf-8'))
-        with mock.patch.object(checker, 'run_detector', return_value='false'):
-            findings = checker._check_required_values(policy)
-        findings += checker.check_config_requirements(
-            policy, REPO_ROOT, rpc=lambda method, params: {'config': {'agents': {'max_threads': 3}}},
-        )
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            policy_path = root / 'codex.json'
-            policy_path.write_text(json.dumps(policy), encoding='utf-8')
-            result = checker._run_daily_hook(
-                'codex', policy_path, root / 'cache', project_root=root, evaluator=lambda _: findings,
+        policy = checker.load_policy(POLICY_ROOT / 'codex.json', 'codex')
+        with tempfile.TemporaryDirectory() as directory, mock.patch.dict(os.environ, CODEX_HOME=directory):
+            (Path(directory) / 'config.toml').write_text(
+                '[agents]\nenabled = false\nmax_threads = 3', encoding='utf-8',
             )
-
-        self.assertTrue(result.ran)
+            findings = checker.check_config_requirements(policy, REPO_ROOT)
+        result = checker.HookResult(True, tuple(findings))
         self.assertTrue(result.requires_user_prompt)
-        self.assertTrue(result.requires_automatic_configuration)
+        self.assertFalse(result.requires_automatic_configuration)
         with mock.patch.object(checker, '_prompt', side_effect=fixture_prompt):
             rendered = json.loads(checker.render_hook_result(result, 'codex'))
-        self.assertNotIn('❓', rendered['systemMessage'])
         context = rendered['hookSpecificOutput']['additionalContext']
-        self.assertIn('fixture automatic', context)
         self.assertIn('--setting multi_agent --approved', context)
-        self.assertFalse(findings[0].automatic_configuration)
-        self.assertIn('fixture maintenance question', context)
         self.assertIn('--setting parallel_agent_capacity --approved', context)
+        self.assertNotIn('fixture automatic', context)
 
     def test_automatic_configuration_precedes_other_independent_questions(self):
         checker = self.checker
-        policy = json.loads((POLICY_ROOT / 'codex.json').read_text(encoding='utf-8'))
-        automatic = checker.check_config_requirements(
-            policy, REPO_ROOT, rpc=lambda method, params: {'config': {'agents': {'max_threads': 3}}},
-        )[0]
+        automatic = checker.Finding(
+            'required-value-mismatch', 'Example', 'too low', 'Configure.',
+            'setting', 'example', 'configure', automatic_configuration=True,
+        )
         tool = checker.Finding('tool-missing', 'Example Tool', 'missing', 'Install it.',
                                'tool', 'example', 'install')
         login = checker.Finding('local-web-autostart-choice', 'Local Web', 'undecided', 'Ask.',
