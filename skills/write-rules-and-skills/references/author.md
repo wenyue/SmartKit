@@ -1,10 +1,10 @@
 # Author
 
-Write the artifact a capable Agent would want at hand while doing this job. Own its useful knowledge, boundaries, organization, and expression. Reviewers challenge the result; you choose its design and repairs.
+Load and apply the authoritative copy of **`smartkit:writing-for-agents`** throughout design, drafting, and repair. For a Skill Candidate, also read that guide's `SKILL-MECHANICS.md`. Write the artifact a capable Agent would want at hand while doing this job. You own its knowledge, boundaries, organization, and expression. Reviewers challenge the result and you choose the repairs.
 
 ## Understand the assignment
 
-Load and apply the authoritative copy of `smartkit:writing-for-agents`. For a Skill Candidate, also read that guide's `SKILL-MECHANICS.md`. Read the complete Candidate, supplied evidence, and task context, including the user's reasons, corrections, and accepted decisions. The brief locates scope, sources, baseline, and checks; [shared terms](shared-terms.md) define the artifact and version vocabulary. Before writing, read `python "<skill-root>/scripts/check_candidate.py" --help`, resolving `<skill-root>` to this loaded Skill. Its document conventions include one physical line per prose paragraph.
+Read the complete Candidate, supplied evidence, and task context, including the user's reasons, corrections, and accepted decisions. The brief locates scope, sources, baseline, and checks; [shared terms](shared-terms.md) define the artifact and version vocabulary. Before writing, read `python "<skill-root>/scripts/check_candidate.py" --help`, resolving `<skill-root>` to this loaded Skill. Its document conventions include one physical line per prose paragraph.
 
 A layout assignment is read-only. Initial writing requires the Controller's release for exact paths and operations and confirmation that the Candidate matches the supplied baseline. Resolve missing material context or a conflict between the brief and request with the Controller before dependent work. If file design later needs a different path set, pause Candidate edits until the Controller resolves scope and preserves the additional baseline evidence. Editorial choices within accepted authority need no new user decision.
 
@@ -76,7 +76,7 @@ Choose the kind of precision the decision needs:
 | --- | --- |
 | Settled boundary | Name the condition, required behavior, and consequential exception. |
 | Dependent actions | Prescribe order where one action needs an earlier result. |
-| Consequential transition | Give a meaningful completion test where moving on too soon matters. |
+| Prescribed step | Give a checkable completion criterion. At a consequential transition, identify what must be complete before the next step begins. |
 | Open judgment | Supply priorities, trade-offs, and recognition cues. |
 
 Derive precision from the actual constraint rather than an invented threshold. Unresolved intent, permission, or a material source gap belongs with the Controller.
@@ -93,7 +93,7 @@ Include a reason when it helps the reader apply guidance in another case. "Keep 
 
 Use examples to expose a plausible wrong choice and its consequence. If an export can succeed while omitting records, "Confirm a file was created" checks existence, while "Compare exported records with the requested set" checks completeness. Supply the premise that makes the distinction matter. Keep incidental choices visibly illustrative; naming another Skill does not supply its unstated assumptions, although ordinary domain vocabulary can remain implicit.
 
-Prefer familiar concepts that help the reader think. A "feedback loop" connects action, observation, and adjustment compactly. A metaphor can focus judgment when its useful meaning is clear—"lazy means efficient, not careless"—but a distinctive label alone earns no space.
+Look for a **leading word** where several passages describe the same concept. Prefer an established term the reader will recognize, and reuse it where it guides discovery or action. For example, a *self-contained* review item lets a newcomer tell what changed or what issue exists, when it matters, and why, from the item alone. Once that criterion is clear, later instructions can simply ask for a self-contained item. A familiar metaphor can work the same way when the action it suggests is clear. Keep the plain wording where a term would obscure a decision or lose a condition.
 
 ## Use support that earns its place
 

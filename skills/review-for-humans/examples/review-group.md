@@ -44,7 +44,7 @@ This PR aims to show which files succeeded and which failed, then let you retry 
 
 **M5** · Delete | The upload screen removes the keyboard shortcut that resent the entire batch, avoiding repeat uploads of files already sent.
 
-> Keyboard users can tab to Retry and press Enter to resend a failed file. M3 explains the limitation when several files fail.
+> Keyboard users can tab to Retry and press Enter. If several files failed, this resends only the first failed file (M3).
 
 **O1** · Incidental observation | The recent and pinned upload lists each implement the same ordering rules.
 

@@ -40,7 +40,7 @@ Assert an observable result or effect against expectations derived from the cont
 
 ## Make state, effects, and lifetimes visible
 
-Provide dependencies through visible owners and keep state placement consistent with that ownership. Give each unit only the capabilities it needs, with dependency direction and cross-layer boundaries explicit.
+Provide dependencies through visible owners and keep state placement consistent with that ownership. Apply least privilege by giving each unit only the capabilities it needs. Make dependency direction and cross-layer boundaries explicit.
 
 Keep state mutation and lifecycle transitions predictable from creation through cleanup. Preserve valid dependency lifetimes across asynchronous work and callbacks.
 
