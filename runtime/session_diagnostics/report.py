@@ -13,9 +13,13 @@ def counters(evidence):
     if 'tools' in evidence:
         outcomes = [tool.get('failed') for tool in evidence['tools']
                     if tool.get('completed', type(tool.get('failed')) is bool) is True]
-        result['completed_tools'] = len(outcomes)
-        if all(type(failed) is bool for failed in outcomes):
-            result['failed_tools'] = sum(outcomes)
+        if evidence.get('tools_partial'):
+            if outcomes:
+                result['minimum_completed_tools'] = len(outcomes)
+        else:
+            result['completed_tools'] = len(outcomes)
+            if all(type(failed) is bool for failed in outcomes):
+                result['failed_tools'] = sum(outcomes)
     return result
 
 
@@ -56,7 +60,12 @@ def usage_summary(counts: dict, *, chinese: bool) -> str:
         if 'failed_tools' in counts:
             failed = counts['failed_tools']
             tools += f'，失败 {failed:,} 次' if chinese else f', failed {failed:,}'
-        lines.append(tools)
+    elif 'minimum_completed_tools' in counts:
+        minimum = counts['minimum_completed_tools']
+        tools = f'工具调用至少完成 {minimum:,} 次' if chinese else f'Tool calls completed at least {minimum:,}'
+    else:
+        tools = '工具调用完成 -' if chinese else 'Tool calls completed -'
+    lines.append(tools)
     hint = ('如果觉得数据不合理，可以调用 `$smartkit:diagnose-agent-session` 进一步诊断。' if chinese else
             'If the figures look unexpected, run `$smartkit:diagnose-agent-session` for a diagnosis.')
     return '\n'.join(lines) + '\n\n' + hint

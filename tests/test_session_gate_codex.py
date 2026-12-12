@@ -98,16 +98,21 @@ class CodexGateTests(unittest.TestCase):
         self.assertFalse(pending.get('completed', False))
         self.assertIsNone(pending['failed'])
 
-    def test_uncovered_native_calls_omit_tool_counts_and_keep_token_totals(self):
+    def test_native_terminal_items_count_once_alongside_paired_calls(self):
         for kind in ('web_search_call', 'image_generation_call', 'tool_search_call', 'local_shell_call'):
             with self.subTest(kind=kind):
                 self.write(start('second'), USER,
                            entry('response_item', type='function_call', name='mcp/my tool', call_id='a'),
                            entry('response_item', type='function_call_output', call_id='a', output={'exit_code': 0}),
-                           entry('response_item', type=kind, id='b', status='completed'), sample(200, 30))
+                           entry('response_item', type=kind, id='b', status='completed'),
+                           entry('response_item', type=kind, id='b', status='completed'),
+                           entry('response_item', type=kind, call_id='c', status='failed'),
+                           entry('response_item', type=kind, id='d', status='in_progress'),
+                           sample(200, 30))
                 result = collect(self.hook)
                 self.assertEqual(result['total_tokens'], 230)
-                self.assertNotIn('tools', result)
+                self.assertEqual([t['failed'] for t in result['tools'] if t.get('completed')],
+                                 [False, False, True])
 
     def test_extended_tool_names_still_match_by_call_id(self):
         self.write(start('second'), USER,

@@ -167,7 +167,36 @@ class SessionGateIntegration(unittest.TestCase):
                     self.assertEqual(self.run_event(client, payload), {})
         price.assert_not_called()
 
-    def test_chinese_notice_uses_all_input_including_writes_and_skips_unknown_fields(self):
+    def test_codex_notice_keeps_confirmed_calls_across_unknown_items(self):
+        payload = self.native_stop('codex', LIMIT + 1)
+        path = Path(payload['transcript_path'])
+        rows = [json.loads(line) for line in path.read_text().splitlines()]
+        items = [
+            dict(type='future_tool_call', arguments=ARGUMENT),
+            dict(type='web_search_call', status='completed'),
+            dict(type='custom_tool_call', call_id='c2'),
+            dict(type='custom_tool_call_output', call_id='c2', output=RAW),
+            dict(type='custom_tool_call_output', call_id='c2', output=RAW),
+            dict(type='function_call', call_id='pending'),
+        ]
+        rows[-1:-1] = [dict(type='response_item', payload=item) for item in items]
+        write_records(path, rows)
+        reply = self.run_event('codex', payload)
+        self.assertIn('Tool calls completed at least 3\n\n', reply['systemMessage'])
+        self.assert_private_data_absent(reply)
+
+    def test_codex_notice_distinguishes_missing_tool_evidence_from_zero(self):
+        payload = self.native_stop('codex', LIMIT + 1)
+        path = Path(payload['transcript_path'])
+        rows = [row for row in map(json.loads, path.read_text().splitlines()) if row['type'] != 'response_item']
+        write_records(path, rows)
+        self.assertIn('Tool calls completed 0, failed 0', dispatch.check_stop('codex', payload))
+        rows.insert(-1, dict(type='response_item', payload=dict(type='future_tool_call')))
+        write_records(path, rows)
+        with patch.dict(os.environ, SMARTKIT_DIAGNOSTICS_STATE_DIR=str(self.data / 'unknown')):
+            self.assertIn('Tool calls completed -\n\n', dispatch.check_stop('codex', payload))
+
+    def test_chinese_notice_uses_all_input_and_labels_partial_tool_counts(self):
         counts = {
             'total_tokens': 22_418_760, 'input_tokens': 22_402_400, 'cache_read': 22_302_400,
             'cache_write': 0, 'output_tokens': 16_360, 'completed_tools': 47, 'failed_tools': 0,
@@ -187,7 +216,9 @@ class SessionGateIntegration(unittest.TestCase):
                       dispatch.report.usage_summary(counts, chinese=True))
         self.assertIn('工具调用完成 47 次\n\n', dispatch.report.usage_summary(counts, chinese=True))
         self.assertEqual(dispatch.report.usage_summary({'total_tokens': LIMIT + 1}, chinese=True),
-                         '**本轮用量 20,000,001 token**\n\n' + hint)
+                         '**本轮用量 20,000,001 token**\n工具调用完成 -\n\n' + hint)
+        self.assertIn('工具调用至少完成 1,234 次\n\n', dispatch.report.usage_summary(
+            {'total_tokens': LIMIT + 1, 'minimum_completed_tools': 1234}, chinese=True))
         with patch.dict(os.environ, LC_ALL='zh_CN.UTF-8'):
             native = self.native_stop('codex', LIMIT + 1)
             self.assertTrue(self.run_event('codex', native)['systemMessage'].startswith('**本轮用量 '))
