@@ -162,7 +162,9 @@ Example: “Use `write-rules-and-skills` to write a project Rule requiring verif
 
 ## Hook messages
 
-Set `SMARTKIT_LANGUAGE=en` or `SMARTKIT_LANGUAGE=zh` in the environment that starts your client to choose English or Simplified Chinese. Otherwise SmartKit uses the first supported language in `LC_ALL`, `LC_MESSAGES`, `LANG` or `LANGUAGE`, defaulting to Simplified Chinese. Restart the client after changing its environment.
+Set `SMARTKIT_LANGUAGE=en` or `SMARTKIT_LANGUAGE=zh` in the environment that starts your client to choose English or Simplified Chinese. Otherwise SmartKit uses the first supported language in `LC_ALL`, `LC_MESSAGES`, `LANG` or `LANGUAGE`, defaulting to English. Restart the client after changing its environment.
+
+For one Codex session in a POSIX shell, run `SMARTKIT_LANGUAGE=zh codex`. This setting is an environment variable and is unavailable in `config.toml`.
 
 ### Automatic turn usage reminders
 

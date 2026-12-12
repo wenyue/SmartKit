@@ -162,7 +162,9 @@ Agent 通常会在工作过程中自行选用这些辅助 Skill。用户也可�
 
 ## Hook 提示
 
-在启动客户端的环境中设置 `SMARTKIT_LANGUAGE=zh` 或 `SMARTKIT_LANGUAGE=en`，可以选择简体中文或英文。未指定时，SmartKit 依次读取 `LC_ALL`、`LC_MESSAGES`、`LANG` 和 `LANGUAGE`，采用首个支持的语言。无法判断时默认使用简体中文。修改后请重启客户端。
+在启动客户端的环境中设置 `SMARTKIT_LANGUAGE=zh` 或 `SMARTKIT_LANGUAGE=en`，可以选择简体中文或英文。未指定时，SmartKit 依次读取 `LC_ALL`、`LC_MESSAGES`、`LANG` 和 `LANGUAGE`，采用首个支持的语言。无法判断时默认使用英文。修改后请重启客户端。
+
+在 POSIX Shell 中运行 `SMARTKIT_LANGUAGE=zh codex`，即可让这次启动的 Codex 显示中文提示。此设置通过环境变量传入，Hook 不从 `config.toml` 读取。
 
 ### 自动轮次用量提醒
 

@@ -5,7 +5,7 @@ function Test-SmartKitHookChinese {
             if ($locale -match '^(zh|en)(?:[-_.@]|$)') { return $Matches[1] -eq 'zh' }
         }
     }
-    return $true
+    return $false
 }
 
 function Get-SmartKitPythonError {

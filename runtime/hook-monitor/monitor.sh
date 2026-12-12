@@ -14,7 +14,7 @@ smartkit_hook_chinese() {
             esac
         done
     done
-    return 0
+    return 1
 }
 
 smartkit_hook_python_error() {

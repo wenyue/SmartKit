@@ -31,8 +31,9 @@ LOCALES = (
     ({'SMARTKIT_LANGUAGE': 'invalid', 'LC_MESSAGES': 'zh_TW', 'LANG': 'en'}, True),
     ({'LC_ALL': 'C', 'LANG': 'en_GB.UTF-8'}, False),
     ({'LANG': 'C.UTF-8', 'LANGUAGE': 'fr:en:zh'}, False),
-    ({'LC_ALL': 'C.UTF-8', 'LANG': 'C.UTF-8'}, True),
-    ({}, True),
+    ({'LC_ALL': 'C.UTF-8', 'LANG': 'C.UTF-8'}, False),
+    ({'SMARTKIT_LANGUAGE': 'invalid', 'LANG': 'fr_FR'}, False),
+    ({}, False),
 )
 
 
