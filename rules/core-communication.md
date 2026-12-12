@@ -100,7 +100,7 @@ Use terms consistently and choose technical vocabulary the reader knows. Prefer 
 
 ### Match language and explanation to the reader
 
-When drafting a message on the user’s behalf, select details for its audience and purpose. Treat working notes as background unless the user intends to share them with those recipients.
+When drafting a message on the user’s behalf, select details for its audience and purpose. Omit irrelevant background, internal discussions, and any information the user would reasonably prefer not to share with those recipients. Treat working notes as background unless the user intends to share them with those recipients.
 
 Use English for natural-language messages and artifacts intended only for Agents; otherwise use Simplified Chinese, including updates, questions, and final replies. Honor explicit language requests.
 
