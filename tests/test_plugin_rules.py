@@ -88,7 +88,7 @@ class PluginRuleContractTest(unittest.TestCase):
                                .split('```json\n', 1)[1].split('\n```', 1)[0])
         self.assertEqual(resources, {
             'plugin_root': str(root.resolve()),
-            'local_web': str((root / 'runtime/local_web/__main__.py').resolve()),
+            'local_web': str((root / f'runtime/local_web/entries/{harness}.py').resolve()),
         })
         _, _, index = context.partition('## SmartKit Rule index')
         inline_count = 0

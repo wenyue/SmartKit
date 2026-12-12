@@ -16,6 +16,8 @@ from pathlib import Path
 from typing import Dict, List, Mapping, NamedTuple, Optional, Sequence
 from urllib.parse import quote, urlsplit, urlunsplit
 
+from project_state.models import Harness
+
 from .. import artifacts, config
 from ..storage import prepare_state, redirected
 from . import diff_html
@@ -149,7 +151,7 @@ def inspect(batch: object) -> Dict[str, object]:
 
 
 
-def links(batch: object, *, local_only: bool = False) -> List[Dict[str, str]]:
+def links(batch: object, *, local_only: bool = False, harness: Optional[Harness] = None) -> List[Dict[str, str]]:
     """Validate a complete batch, then return local URLs or authenticated review locations."""
     if (not isinstance(batch, dict) or not {"repo", "files"} <= set(batch)
             or set(batch) - {"repo", "base", "pr", "files", "view"}):
@@ -168,15 +170,17 @@ def links(batch: object, *, local_only: bool = False) -> List[Dict[str, str]]:
     settings = config.load()
     owner_view = bool(settings.proxy_token) and not local_only
     identities = set()
-    captures = {}  # type: Dict[Target, dict]
     if owner_view:
+        from .. import preview_trust
         from ..review_locations import allow_checkout, capture, issue
 
+        access = preview_trust.access(settings.preview_roots, harness)
+
         def allow_repo(repo: Path) -> None:
-            allow_checkout(repo, settings)
+            allow_checkout(repo, access)
 
         def bind_source(target: Target) -> Target:
-            bound, record = capture(target, settings)
+            bound, record = capture(target, access)
             captures[bound] = record
             return bound
 
@@ -206,6 +210,8 @@ def links(batch: object, *, local_only: bool = False) -> List[Dict[str, str]]:
         target = target_from_fields(fields)
         if target.github and "github_anchor" not in entry:
             target = replace(target, github=target.github + github_file_anchor(target.path))
+        # Different index rename sources can pin to the same target and blob.
+        captures = {}  # type: Dict[Target, dict]
         resolution = (resolve_targets(target, allow_repo=allow_repo, bind=bind_source)
                       if owner_view else resolve_targets(target))
         if len(resolution.targets) == 1:
@@ -213,12 +219,12 @@ def links(batch: object, *, local_only: bool = False) -> List[Dict[str, str]]:
             if not owner_view and target.view == "worktree" and matches_published_comparison(target):
                 target = replace(target, published=True)
         label = re.sub(r"([\\`*\[\]])", r"\\\1", html.escape(title, quote=False)).replace("_", "&#95;")
-        prepared.append((target, resolution.targets, identity, title, label))
+        prepared.append((target, resolution.targets, identity, title, label, captures))
     from ..service import ensure_service
 
     ensure_service(port=settings.port)
     results = []
-    for target, targets, identity, title, label in prepared:
+    for target, targets, identity, title, label, captures in prepared:
         url = (issue(target, targets, settings, captures) if owner_view
                else target.url(origin=settings.origin))
         results.append({"id": identity, "title": title, "url": url, "markdown": "[" + label + "](" + url + ")"})

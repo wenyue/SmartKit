@@ -40,14 +40,19 @@ class LocalWebConfigCliTests(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory(prefix='smartkit-web-config-')
         self.addCleanup(temporary.cleanup)
         self.home = Path(temporary.name).resolve()
+        self.entry = ENTRY
         self.env = dict(os.environ, HOME=str(self.home), USERPROFILE=str(self.home),
                         XDG_CONFIG_HOME=str(self.home / 'config'), XDG_CACHE_HOME=str(self.home / 'cache'),
                         XDG_STATE_HOME=str(self.home / 'state'), LOCALAPPDATA=str(self.home / 'local'))
+        for key in ("CODEX_HOME", "COPILOT_HOME", "QODER_CONFIG_DIR", "CODEX_THREAD_ID"):
+            self.env.pop(key, None)
+        self.env["PLUGIN_ROOT"] = str(ENTRY.parents[2])
+        self.env["PLUGIN_DATA"] = str(self.home / "plugin-data")
         config_root = self.home / ('local' if os.name == 'nt' else 'config')
         self.config_path = config_root / 'smartkit/config.toml'
 
     def cli(self, *args: str, payload: Optional[dict] = None) -> subprocess.CompletedProcess:
-        return subprocess.run([sys.executable, '-B', str(ENTRY), *args], cwd=self.home, env=self.env,
+        return subprocess.run([sys.executable, '-B', str(self.entry), *args], cwd=self.home, env=self.env,
                               input=json.dumps(payload) if payload is not None else '',
                               capture_output=True, text=True, encoding='utf-8', timeout=70)
 
@@ -106,6 +111,254 @@ class LocalWebConfigCliTests(unittest.TestCase):
         return self.output('diff', '--input', '-', payload={
             'repo': str(repo), 'base': 'absent', 'files': [{'id': 'F1', 'path': 'sample.txt'}],
         })[0]
+
+    def select_harness(self, harness: str) -> None:
+        # Exercise the exact entry supplied to the Agent by the session Hook.
+        dispatcher = ENTRY.parents[1] / "rules/dispatch.py"
+        result = subprocess.run([sys.executable, "-B", str(dispatcher), "--harness", harness, "--event", "session"],
+                                input="{}", capture_output=True, text=True, env=self.env, cwd=self.home,
+                                timeout=10, check=True)
+        payload = json.loads(result.stdout)
+        if harness in ("copilot", "cursor"):
+            context = payload["additionalContext" if harness == "copilot" else "additional_context"]
+        else:
+            context = payload["hookSpecificOutput"]["additionalContext"]
+        resources = json.loads(context.split("## SmartKit plugin resources\n")[1].split("```json\n")[1].split("\n```")[0])
+        self.entry = Path(resources["local_web"])
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "authenticated deployment is Linux-only")
+    def test_shared_service_rechecks_each_issuing_harness_separately(self) -> None:
+        self.env["COPILOT_HOME"] = str(self.home / "custom copilot")
+        self.env["QODER_CONFIG_DIR"] = str(self.home / "custom qoder")
+        port, repo, codex, trusted = self.start_codex_review()
+        headers = {"Host": "preview.example.invalid", "X-SmartKit-Proxy": "2" * 64}
+        for args in (["add", "sample.txt"],
+                     ["-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "commit", "-m", "base"],
+                     ["worktree", "add", "--detach", str(self.home / "linked")]):
+            subprocess.run(["git", "-C", str(repo), *args], env=self.env, capture_output=True, check=True, timeout=10)
+        linked = self.home / "linked"
+        batch = {"repo": str(linked), "base": "absent", "files": [{"id": "F1", "path": "sample.txt"}]}
+
+        def issue() -> str:
+            link = self.output("diff", "--input", "-", payload=batch)[0]["url"]
+            return urlsplit(link).path[len("/smartkit"):]
+
+        codex_link = issue()
+        self.select_harness("copilot")
+        self.assertEqual(self.cli("diff", "--input", "-", payload=batch).returncode, 1)
+        copilot = Path(self.env["COPILOT_HOME"]) / "config.json"
+        copilot.parent.mkdir()
+        copilot.write_text(json.dumps({"trustedFolders": [str(repo)]}), encoding="utf-8")
+        copilot_link = issue()
+        self.select_harness("qoder")
+        qoder = Path(self.env["QODER_CONFIG_DIR"]) / "settings.json"
+        qoder.parent.mkdir()
+        qoder.write_text(json.dumps({"permissions": {"additionalDirectories": [str(repo)]}}), encoding="utf-8")
+        self.assertEqual(self.cli("preview-file", str(linked / "sample.txt")).returncode, 1)
+        qoder.write_text(json.dumps({"permissions": {"trustDirectories": [str(repo)]}}), encoding="utf-8")
+        qoder_link = issue()
+        self.output("preview-file", str(linked / "sample.txt"))
+        self.select_harness("cursor")
+        self.assertEqual(self.cli("diff", "--input", "-", payload=batch).returncode, 1)
+        self.assertEqual(self.cli("preview-file", str(linked / "sample.txt")).returncode, 1)
+
+        def statuses() -> list[int]:
+            return [self.request(port, path, headers=headers)[0] for path in (codex_link, copilot_link, qoder_link)]
+
+        self.assertEqual(statuses(), [200, 200, 200])
+        copilot.write_text("{}", encoding="utf-8")
+        self.assertEqual(statuses(), [200, 409, 200])
+        qoder.unlink()
+        self.assertEqual(statuses(), [200, 409, 409])
+        codex.write_text(trusted.replace('"trusted"', '"untrusted"'), encoding="utf-8")
+        self.assertEqual(statuses(), [409, 409, 409])
+        with self.config_path.open("a", encoding="utf-8") as config:
+            config.write(f'preview_roots = [{json.dumps(str(linked))}]\n')
+        self.select_harness("codex")
+        self.assertEqual(self.cli("preview-file", str(linked / "sample.txt")).returncode, 1)
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "authenticated deployment is Linux-only")
+    def test_explicit_roots_cannot_override_host_refusal(self) -> None:
+        port, repo, codex, trusted = self.start_codex_review()
+        with self.config_path.open("a", encoding="utf-8") as config:
+            config.write(f'preview_roots = [{json.dumps(str(self.home))}]\n')
+        batch = {"repo": str(repo), "base": "absent", "files": [{"id": "F1", "path": "sample.txt"}]}
+        link = self.output("diff", "--input", "-", payload=batch)[0]["url"]
+        path = urlsplit(link).path[len("/smartkit"):]
+        headers = {"Host": "preview.example.invalid", "X-SmartKit-Proxy": "2" * 64}
+        self.assertEqual(self.request(port, path, headers=headers)[0], 200)
+        codex.write_text(trusted.replace('"trusted"', '"untrusted"'), encoding="utf-8")
+        self.assertEqual(self.request(port, path, headers=headers)[0], 409)
+        self.assertEqual(self.cli("diff", "--input", "-", payload=batch).returncode, 1)
+        self.assertEqual(self.cli("preview-file", str(repo / "sample.txt")).returncode, 1)
+        self.select_harness("cursor")
+        self.output("preview-file", str(repo / "sample.txt"))
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "configured preview files require Linux")
+    def test_only_persistent_user_folders_apply_with_default_config_paths(self) -> None:
+        self.start_configured(self.free_port())
+        project = self.home / "workspace"
+        project.mkdir()
+        asset = project / "file.txt"
+        asset.write_text("file", encoding="utf-8")
+        for harness, relative, settings in (
+            ("copilot", ".copilot/config.json", {"trustedFolders": [str(project)]}),
+            ("qoder", ".qoder/settings.json", {"permissions": {"trustDirectories": [str(project)]}}),
+        ):
+            with self.subTest(harness=harness):
+                self.select_harness(harness)
+                local = project / relative
+                local.parent.mkdir()
+                local.write_text(json.dumps(settings), encoding="utf-8")
+                self.assertEqual(self.cli("preview-file", str(asset)).returncode, 1)
+                user = self.home / relative
+                user.parent.mkdir()
+                user.write_text('{"private": "test-private-setting",', encoding="utf-8")
+                refused = self.cli("preview-file", str(asset))
+                self.assertEqual(refused.returncode, 1)
+                self.assertNotIn("test-private-setting", refused.stderr)
+                user.write_text(json.dumps(settings), encoding="utf-8")
+                self.output("preview-file", str(asset))
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "configured preview files require Linux")
+    def test_registered_worktrees_inherit_main_checkout_parent_decisions(self) -> None:
+        self.select_harness("codex")
+        self.start_configured(self.free_port())
+        repo = self.home / "projects/repo"
+        repo.mkdir(parents=True)
+        linked = self.home / "external"
+        (repo / "report.txt").write_text("report", encoding="utf-8")
+        for args in (["init"], ["add", "report.txt"],
+                     ["-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "commit", "-m", "base"],
+                     ["worktree", "add", "--detach", str(linked)]):
+            subprocess.run(["git", "-C", str(repo), *args], env=self.env, capture_output=True, check=True, timeout=10)
+        codex = self.home / ".codex/config.toml"
+        codex.parent.mkdir()
+        codex.write_text(f'[projects."{repo.parent}"]\ntrust_level = "trusted"\n', encoding="utf-8")
+        self.output("preview-file", str(linked / "report.txt"))
+        with self.config_path.open("a", encoding="utf-8") as config:
+            config.write(f'preview_roots = [{json.dumps(str(linked))}]\n')
+        codex.write_text(f'[projects."{repo.parent}"]\ntrust_level = "untrusted"\n', encoding="utf-8")
+        self.assertEqual(self.cli("preview-file", str(linked / "report.txt")).returncode, 1)
+
+    def start_codex_review(self) -> tuple[int, Path, Path, str]:
+        self.select_harness("codex")
+        port = self.free_port()
+        self.configure(port, base_url=BASE_URL)
+        token = self.home / "proxy-token"
+        token.write_text("2" * 64, encoding="ascii")
+        token.chmod(0o600)
+        with self.config_path.open("a", encoding="utf-8") as config:
+            config.write(f'proxy_token_file = {json.dumps(str(token))}\n')
+        codex = self.home / "custom codex" / "config.toml"
+        codex.parent.mkdir()
+        self.env["CODEX_HOME"] = str(codex.parent)
+        repo = self.home / "repo"
+        trusted = f'[projects."{repo}"]\ntrust_level = "trusted"\n'
+        codex.write_text(trusted, encoding="utf-8")
+        self.addCleanup(self.output, "stop")
+        self.output("ensure")
+        self.assertTrue(self.diff_link()["url"].startswith(BASE_URL + "/diff/"))
+
+        return port, repo, codex, trusted
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "authenticated deployment is Linux-only")
+    def test_live_index_renames_keep_separate_source_permissions(self) -> None:
+        port, repo, codex, trusted = self.start_codex_review()
+        private = repo / "private"
+        private.mkdir()
+        for name in ("private/old.txt", "public.txt"):
+            (repo / name).write_text("same staged content", encoding="utf-8")
+        subprocess.run(["git", "-C", str(repo), "add", "."], env=self.env, check=True, timeout=10)
+        batch = {"repo": str(repo), "base": "index", "files": [
+            {"id": "F1", "path": "sample.txt", "base_path": "private/old.txt"},
+            {"id": "F2", "path": "sample.txt", "base_path": "public.txt"},
+        ]}
+        links = self.output("diff", "--input", "-", payload=batch)
+        headers = {"Host": "preview.example.invalid", "X-SmartKit-Proxy": "2" * 64}
+
+        def statuses() -> list[int]:
+            return [self.request(port, urlsplit(link["url"]).path[len("/smartkit"):], headers=headers)[0]
+                    for link in links]
+
+        self.assertEqual(statuses(), [200, 200])
+        codex.write_text(trusted + f'[projects."{private}"]\ntrust_level = "untrusted"\n', encoding="utf-8")
+        self.assertEqual(statuses(), [409, 200])
+        with self.config_path.open("a", encoding="utf-8") as config:
+            config.write(f'preview_roots = [{json.dumps(str(self.home))}]\n')
+        self.assertEqual(statuses(), [409, 200])
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "authenticated deployment is Linux-only")
+    def test_codex_trust_authorizes_registered_worktrees_and_revokes_live_links(self) -> None:
+        port, repo, codex, trusted = self.start_codex_review()
+        linked = self.home / "worktrees" / "外部 checkout"
+        for args in (["add", "sample.txt"],
+                     ["-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "commit", "-m", "base"],
+                     ["worktree", "add", "--detach", str(linked)]):
+            subprocess.run(["git", "-C", str(repo), *args], env=self.env, capture_output=True, check=True, timeout=10)
+        batch = {"repo": str(linked), "base": "absent", "files": [{"id": "F1", "path": "sample.txt"}]}
+        live = self.output("diff", "--input", "-", payload=batch)[0]["url"]
+        self.assertTrue(live.startswith(BASE_URL + "/diff/"))
+        headers = {"Host": "preview.example.invalid", "X-SmartKit-Proxy": "2" * 64}
+        path = urlsplit(live).path[len("/smartkit"):]
+        self.assertEqual(self.request(port, path, headers=headers)[0], 200)
+        self.assertTrue(self.output("preview-file", str(linked / "sample.txt"))["url"].startswith(BASE_URL))
+        other = linked.parent / "unregistered"
+        other.mkdir()
+        (other / ".git").write_bytes((linked / ".git").read_bytes())
+        (other / "other.txt").write_text("outside", encoding="utf-8")
+        self.assertEqual(self.cli("preview-file", str(other / "other.txt")).returncode, 1)
+
+        nested = linked / "nested"
+        nested.mkdir()
+        (nested / "sample.txt").write_text("working file", encoding="utf-8")
+        nested_batch = dict(batch, files=[{"id": "F1", "path": "nested/sample.txt"}])
+        nested_url = self.output("diff", "--input", "-", payload=nested_batch)[0]["url"]
+        codex.write_text(trusted + f'[projects."{nested}"]\ntrust_level = "untrusted"\n', encoding="utf-8")
+        self.assertEqual(self.request(port, urlsplit(nested_url).path[len("/smartkit"):], headers=headers)[0], 409)
+        self.assertEqual(self.cli("diff", "--input", "-", payload=nested_batch).returncode, 1)
+        self.assertEqual(self.request(port, path, headers=headers)[0], 200)
+        codex.write_text(trusted + f'[projects."{linked}"]\ntrust_level = "untrusted"\n', encoding="utf-8")
+        self.assertEqual(self.request(port, path, headers=headers)[0], 409)
+        self.assertEqual(self.cli("diff", "--input", "-", payload=batch).returncode, 1)
+        self.assertEqual(self.cli("preview-file", str(linked / "sample.txt")).returncode, 1)
+        codex.write_text(trusted, encoding="utf-8")
+        self.assertEqual(self.request(port, path, headers=headers)[0], 200)
+        codex.unlink()
+        self.assertEqual(self.request(port, path, headers=headers)[0], 409)
+        registration = Path((linked / ".git").read_text(encoding="utf-8").strip()[len("gitdir: "):])
+        (registration / "gitdir").unlink()
+        codex.write_text(trusted, encoding="utf-8")
+        self.assertEqual(self.request(port, path, headers=headers)[0], 409)
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "configured preview files require Linux")
+    def test_default_codex_home_and_explicit_roots(self) -> None:
+        self.select_harness("codex")
+        codex = self.home / ".codex/config.toml"
+        codex.parent.mkdir()
+        project = self.home / "project"
+        project.mkdir()
+        asset = project / "report.txt"
+        asset.write_text("report", encoding="utf-8")
+        trusted = f'[projects."{project}"]\ntrust_level = "trusted"\n'
+        codex.write_text(trusted, encoding="utf-8")
+        self.start_configured(self.free_port())
+        self.output("preview-file", str(asset))
+        child = project / "private"
+        child.mkdir()
+        hidden = child / "report.txt"
+        hidden.write_text("private", encoding="utf-8")
+        codex.write_text(trusted + f'[projects."{child}"]\ntrust_level = "untrusted"\n', encoding="utf-8")
+        self.assertEqual(self.cli("preview-file", str(hidden)).returncode, 1)
+        for invalid in ('[projects."/"]\ntrust_level = "trusted"', 'broken = internal-value'):
+            codex.write_text(invalid, encoding="utf-8")
+            refusal = self.cli("preview-file", str(asset))
+            self.assertEqual(refusal.returncode, 1)
+            self.assertNotIn("internal-value", refusal.stderr)
+        codex.unlink()
+        with self.config_path.open("a", encoding="utf-8") as config:
+            config.write(f'preview_roots = [{json.dumps(str(project))}]\n')
+        self.output("preview-file", str(asset))
 
     def test_status_without_config_reports_defaults_without_starting(self) -> None:
         self.assertEqual(self.output('status'), {
