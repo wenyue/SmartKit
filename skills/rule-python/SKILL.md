@@ -9,7 +9,7 @@ Use types to explain the supported runtime contract. An annotation should clarif
 
 ## Establish behavior before refining types
 
-Preserve behavior in annotation-only changes. If typing exposes an ambiguous runtime case, establish its meaning from code, tests, or project policy rather than choosing new behavior to satisfy the checker. Before a supported behavior change in that branch, add and run a focused test establishing current behavior.
+Preserve behavior in annotation-only changes. If typing exposes an ambiguous runtime case, establish its meaning from code, tests, or project policy rather than choosing new behavior to satisfy the checker. Before a supported behavior change in that branch, add and run a focused characterization test of its current behavior.
 
 Use annotation and generic syntax supported by the repository's declared Python range, and import typing helpers only when needed.
 
@@ -41,7 +41,7 @@ Accept read-only collection abstractions such as `Mapping`, `Sequence`, and `Ite
 
 Declare variables near first use, annotate ambiguous or empty initial values, and keep nullable values on the narrowest practical path. Give each value name one role and one type rather than reusing it for different values.
 
-Keep functions focused and the main path shallow. Handle invalid, absent, and no-op inputs early with the contract's return or exception outcome; an early exit must preserve that distinction.
+Keep functions focused and the main path shallow. Handle invalid, absent, and no-op inputs early, returning or raising as the contract requires for each case. Guard clauses can keep these exits together before the main path.
 
 ## Preserve failure meaning and runtime enforcement
 

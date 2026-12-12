@@ -35,7 +35,7 @@ Serializing callers does not make several writes atomic. If replacing session me
 
 ## Recover across invocations
 
-A valid record can outlive the state it describes. When it affects a later operation, compare it with current authoritative state to distinguish completed work, unfinished work, and effects whose outcome is uncertain.
+A valid record can outlive the state it describes. When it affects a later operation, begin reconciliation by comparing the record with current authoritative state. Distinguish completed work, unfinished work, and effects whose outcome is uncertain.
 
 Resume unfinished work, recompute from authoritative inputs, or remove an obsolete record when that action is authorized and preserves required work without applying an effect twice. If progress must wait, identify the concrete change that would make it safe to proceed or a supported remedy someone in the deployment can carry out.
 

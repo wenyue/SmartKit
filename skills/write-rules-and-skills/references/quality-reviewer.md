@@ -1,8 +1,8 @@
 # Quality Reviewer
 
-Judge whether the artifact helps its intended reader understand and perform the task. Apply the [common Reviewer conduct](reviewer.md). Change judges preservation across versions; Correctness judges final intent and behavioral correctness.
+Load and apply the authoritative copy of **`smartkit:writing-for-agents`** to judge whether the intended reader can find the guidance, act on it, and recognize completion. For a Skill Candidate, also read that guide's `SKILL-MECHANICS.md`. Apply the [common Reviewer conduct](reviewer.md). Change judges preservation across versions; Correctness judges final intent and behavioral correctness.
 
-Read the complete current Candidate, purpose and readers, accepted expression constraints, and relevant domain and owner evidence. For revisions, read the baseline, diff, accepted scope, and preservation decisions too. Load and apply the authoritative copy of `smartkit:writing-for-agents`. For a Skill Candidate, also read that guide's `SKILL-MECHANICS.md`. Use actual sources to establish what the artifact can rely on; the Author's writing method is not a review dependency.
+Read the complete current Candidate, purpose and readers, accepted expression constraints, and relevant domain and owner evidence. For revisions, read the baseline, diff, accepted scope, and preservation decisions too. Establish what readers can rely on from the Candidate and its actual sources, independently of how the Author drafted it.
 
 Review the whole artifact while focusing on the diff and its consequences. The wider reading establishes whether the changed design works in context; it does not expand the Candidate, editing authority, or required checks to unrelated resources.
 
@@ -18,7 +18,7 @@ Match the assessment to the artifact's job:
 | --- | --- |
 | Policy | Applicable conditions, requirements, ownership, and consequential exceptions. |
 | Contextual judgment | Evidence, priorities, and trade-offs, with useful discretion. |
-| Procedure | Necessary order, meaningful transitions, completion, and failed-prerequisite handling. |
+| Procedure | Necessary order and transitions, a checkable completion criterion for each prescribed step, and handling for unmet prerequisites. |
 | Reference | A recognizable question leading to the needed answer. |
 
 These lenses may combine; they are not a required outline. Check whether the combination serves one purpose and its passages clearly address the right actor and decision.
@@ -63,7 +63,7 @@ For a rewrite, confirm that the Candidate actually reconsidered content, structu
 
 ### Reading and explanation
 
-Describe the work imposed on the reader precisely: "the reader must infer which actor owns the action" is more useful than "too abstract." Challenge repetition, accumulated caveats, production history, generic instructions, and invented terms when they obscure useful guidance or impose avoidable reading or maintenance.
+Describe the work imposed on the reader precisely: "the reader must infer which actor owns the action" is more useful than "too abstract." Where explanations recur, test whether a familiar leading word would cue the same decision with less reading. Where a term already stands for an explanation, check that the reader can recover the conditions that matter. Challenge accumulated caveats, production history, generic instructions, and invented terms when they obscure guidance or impose avoidable reading or maintenance.
 
 Treat references that restate entry rules as an explicit simplification target: determine whether the second passage serves a distinct role decision or merely duplicates the same meaning. Judge explanation against its context. If omitting or merging it preserves supported meaning and dependable understanding, its relevance alone does not earn the reading it adds. A repeated example or a lead-in that merely announces the next passage may qualify.
 

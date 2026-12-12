@@ -45,9 +45,9 @@ Keep discovery and proof bounded by these obligations and the integration contex
 
 ## Restructure only what resolves the pressure
 
-Choose the smallest coherent internal structure that removes the accepted pressure and localizes knowledge. Let the source of the pressure guide the shape: repeated knowledge may belong together; indirection that scatters one idea may be worth removing. Introduce an abstraction only when a real seam earns it. Speculative frameworks, extension points, compatibility layers, and test-only APIs are outside the result.
+Choose the smallest coherent internal structure that removes the accepted pressure and localizes knowledge. Let the source of the pressure guide the shape. Duplicated knowledge may belong in one place. Removing indirection that scatters one responsibility can improve cohesion. Introduce an abstraction only when a real seam earns it. Speculative frameworks, extension points, compatibility layers, and test-only APIs are outside the result.
 
-If several parser branches must change together whenever the same escape rule is corrected, one internal implementation can remove that duplicated knowledge while preserving behavior. A configurable parser framework would need additional real variation. Concentrate the existing responsibility instead of preparing a family of hypothetical parsers.
+If correcting one escape rule requires coordinated edits across several parser branches, duplicating that rule has coupled their maintenance. A single internal implementation can eliminate the coordinated edits while preserving behavior. A configurable parser framework would need additional real variation.
 
 Change only necessary, owner-authorized implementation surfaces and internal callers, keeping scope anchored to this target and pressure. Authority over one internal does not extend to another. Change generated surfaces only through their established owners and authorized operations. Preserve unrelated and user-owned state throughout the work.
 

@@ -34,6 +34,6 @@ Use a preliminary query, directly or through a wrapper, only for a concrete bene
 | Result | Meaning and permitted use |
 | --- | --- |
 | Negative, such as `false` or `notFound` | May mean absence, lookup failure, or a type mismatch. Skip or default only when absence and lookup failure are equivalent for this caller and any possible type mismatch is acceptable. |
-| Positive | Describes the observation at check time. It guarantees neither permission nor later success, because state can change. |
+| Positive | State can change between the query and the operation (a time-of-check to time-of-use race, or TOCTOU). The query guarantees neither permission nor later success. |
 
 Obtain initialization and overwrite guarantees from the actual operation's semantics. Checking absence cannot provide them, and a default write can truncate existing data.
