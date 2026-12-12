@@ -31,12 +31,20 @@ class RepositoryValidationTests(unittest.TestCase):
         for value in ('..', '.', '../config', '-config', '', None):
             with self.subTest(entry=value), self.assertRaises(ValueError):
                 repository.validate_entry(value)
-        persistent = Path.home() / 'project-config-test-state'
-        with mock.patch.dict(os.environ, {'SMARTKIT_PROJECT_CONFIG_HOME': str(persistent)}):
-            self.assertEqual(repository.state_root(), persistent)
         if os.name != 'nt':
-            with mock.patch.dict(os.environ, {'SMARTKIT_PROJECT_CONFIG_HOME': '', 'XDG_DATA_HOME': 'relative-cache'}):
-                self.assertEqual(repository.state_root(), Path.home() / '.local' / 'share' / 'smartkit' / 'project-config')
+            with mock.patch.dict(os.environ, XDG_DATA_HOME='relative-cache'):
+                self.assertEqual(repository.state_root(),
+                                 Path.home() / '.local' / 'share' / 'smartkit' / 'project-config')
+
+    def test_windows_uses_lowercase_smartkit_for_project_repositories(self):
+        local = Path.home() / 'local-data'
+        with mock.patch.object(repository, 'os') as platform:
+            platform.name = 'nt'
+            platform.environ = {'LOCALAPPDATA': str(local)}
+            self.assertEqual(str(repository.state_root()), str(local / 'smartkit' / 'project-config'))
+            platform.environ.clear()
+            self.assertEqual(str(repository.state_root()),
+                             str(Path.home() / 'AppData' / 'Local' / 'smartkit' / 'project-config'))
 
     def test_https_repository_identity_preserves_legacy_storage_and_separates_hosts(self):
         schema = json.loads((ROOT / 'setup-assets/catalog/project-config.schema.json').read_text())
@@ -80,7 +88,7 @@ class RepositoryGitTests(unittest.TestCase):
         self.author = self.root / 'author'
         self.config = self.root / 'gitconfig'
         self.environment = mock.patch.dict(os.environ, {
-            'SMARTKIT_PROJECT_CONFIG_HOME': str(self.root / 'state'),
+            'XDG_DATA_HOME': str(self.root), 'LOCALAPPDATA': str(self.root),
             'GIT_CONFIG_GLOBAL': str(self.config),
             'GIT_CONFIG_NOSYSTEM': '1',
             'GIT_AUTHOR_NAME': 'Test User', 'GIT_AUTHOR_EMAIL': 'test@example.com',

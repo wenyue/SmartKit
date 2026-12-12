@@ -160,7 +160,14 @@ Describe the job, readers, and constraints to write or revise one reusable Rule 
 
 Example: “Use `write-rules-and-skills` to write a project Rule requiring verification of exported records before replacing an existing export.”
 
-## Automatic turn usage reminders
+## SmartKit user settings
+
+Hook messages default to English. To use Simplified Chinese, put `language = "zh"` before the first table (including `[local_web]`) in your SmartKit `config.toml`. Use `"en"` to select English explicitly.
+
+- Linux and macOS use `~/.config/smartkit/config.toml` or `$XDG_CONFIG_HOME/smartkit/config.toml` when the base directory is absolute.
+- Windows uses `%LOCALAPPDATA%\smartkit\config.toml`.
+
+### Automatic turn usage reminders
 
 When a completed turn exceeds 20 million tokens, Codex and Qoder CLI show one usage summary. GitHub Copilot CLI shows it in the timeline. Cursor retains the available turn counters for manual diagnosis.
 

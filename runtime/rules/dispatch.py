@@ -10,6 +10,9 @@ import sys
 import tempfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from hook_language import text
+
 if __package__:
     from .contract import HARNESSES, RuleConfigError, load_registry
 else:
@@ -202,28 +205,31 @@ def main() -> int:
     try:
         payload = json.load(sys.stdin)
     except (UnicodeDecodeError, json.JSONDecodeError) as error:
-        print(f'SmartKit Rule delivery skipped: invalid Hook payload: {error}', file=sys.stderr)
+        print(text('SmartKit Rule delivery skipped: invalid Hook payload: ',
+                   'Hook 输入无效，已跳过 SmartKit 规则注入。') + str(error), file=sys.stderr)
         return 1
     if not isinstance(payload, dict):
         print(
-            'SmartKit Rule delivery skipped: invalid Hook payload: expected a JSON object',
+            text('SmartKit Rule delivery skipped: invalid Hook payload: expected a JSON object',
+                 'Hook 输入应为 JSON 对象，已跳过 SmartKit 规则注入。'),
             file=sys.stderr,
         )
         return 1
     try:
         output = delivery(plugin_root(), payload, args.event, args.harness)
     except (OSError, UnicodeDecodeError, RuleConfigError) as error:
-        print(f'SmartKit Rule delivery skipped: {error}', file=sys.stderr)
+        print(text('SmartKit Rule delivery skipped: ', '已跳过 SmartKit 规则注入。') + str(error), file=sys.stderr)
         return 1
     encoded = json.dumps(output)
     if output:
-        print(
-            'SmartKit Rule delivery attempted: '
-            f'harness={args.harness}, event={args.event}, response_bytes={len(encoded.encode())}. '
+        details = f'harness={args.harness}, event={args.event}, response_bytes={len(encoded.encode())}'
+        print(text(
+            f'SmartKit Rule delivery attempted: {details}. '
             'Host trust, acceptance, spill, and truncation remain host-owned; '
             'inspect the host Hook diagnostics if expected Rule behavior is absent.',
-            file=sys.stderr,
-        )
+            f'SmartKit 已尝试注入规则（{details}）。客户端决定是否信任、接收、转存或截断响应。'
+            '如果规则未生效，请查看客户端的 Hook 诊断信息。',
+        ), file=sys.stderr)
     print(encoded)
     return 0
 

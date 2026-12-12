@@ -13,6 +13,7 @@ _ID = re.compile(r'[A-Za-z0-9_.:-]+')
 _START = ('task_started', 'turn_started')
 _COMPLETE = ('task_complete', 'turn_complete', 'turn_completed')
 _CALL = ('function_call', 'custom_tool_call')
+_NATIVE_CALL = ('web_search_call', 'image_generation_call', 'tool_search_call', 'local_shell_call')
 
 
 def _rollout_path(payload: dict, session_id: str) -> Path | None:
@@ -79,9 +80,22 @@ def _tool_failure(output: object) -> bool | None:
 def _tool_event(calls: dict, item: dict) -> bool:
     """Return whether this response item is covered by the tool counters."""
     kind = item.get('type')
+    if kind in _NATIVE_CALL:
+        status = item.get('status')
+        if status == 'in_progress':
+            return True
+        if status not in ('completed', 'failed'):
+            return False
+        call_id = item.get('call_id') or item.get('id')
+        if call_id is None:
+            # Standalone hosted results can omit their ID. Integer keys cannot
+            # collide with the string IDs used for paired calls.
+            call_id = len(calls)
+        elif not isinstance(call_id, str) or not call_id:
+            return False
+        calls[call_id] = {'completed': True, 'failed': status == 'failed'}
+        return True
     if kind not in (*_CALL, 'function_call_output', 'custom_tool_call_output'):
-        # Hosted calls such as web search have their own lifecycle. A mixed
-        # turn cannot report an exact tool total from call/output pairs alone.
         return kind in ('message', 'reasoning', 'additional_tools', 'compaction',
                         'configuration_update', 'compaction_trigger', 'context_compaction')
     call_id = item.get('call_id')
@@ -123,7 +137,7 @@ def _observe(stream: TextIO, session_id: str, turn_id: str) -> dict | None:
     baseline = None
     turn_counts = thread_counts = None
     seen_usage = False
-    calls: dict[str, dict[str, Any]] = {}
+    calls: dict[str | int, dict[str, Any]] = {}
     tools_covered = True
     for line in stream:
         event = json.loads(line)
@@ -186,8 +200,9 @@ def _observe(stream: TextIO, session_id: str, turn_id: str) -> dict | None:
             thread_counts = _counts(item.get('thread_token_usage'))
             if any(turn_counts[k] > thread_counts[k] for k in turn_counts.keys() & thread_counts.keys()):
                 return None
-        if category == 'response_item' and tools_covered:
-            tools_covered = _tool_event(calls, item)
+        if category == 'response_item':
+            if not _tool_event(calls, item):
+                tools_covered = False
         elif completed_item and completed_item.get('type') == 'CommandExecution':
             call_id = completed_item.get('id')
             status = completed_item.get('status')
@@ -218,8 +233,9 @@ def _observe(stream: TextIO, session_id: str, turn_id: str) -> dict | None:
         'session_id': session_id, 'turn_id': turn_id, **turn_counts,
         'total_tokens': turn_counts['input_tokens'] + turn_counts['output_tokens'],
     }
-    if tools_covered:
-        evidence['tools'] = list(calls.values())
+    evidence['tools'] = list(calls.values())
+    if not tools_covered:
+        evidence['tools_partial'] = True
     if origin_known:
         evidence['session_tokens'] = thread_counts['input_tokens'] + thread_counts['output_tokens']
         evidence['user_turns'] = user_turns

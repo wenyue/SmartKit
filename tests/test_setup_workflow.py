@@ -14,7 +14,7 @@ from io import StringIO
 from pathlib import Path, PurePosixPath
 from unittest import mock
 
-from setup_test_support import make_origin, write_generated_outputs
+from setup_test_support import make_origin, project_config_environment, write_generated_outputs
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -441,8 +441,8 @@ class SetupWorkflowTest(unittest.TestCase):
             root = Path(directory)
             origin, _ = make_origin(root)
             for fail_backup in (False, True):
-                with self.subTest(fail_backup=fail_backup), mock.patch.dict(
-                        os.environ, {'SMARTKIT_PROJECT_CONFIG_HOME': str(root / str(fail_backup) / 'storage')}):
+                environment = project_config_environment(root / str(fail_backup) / 'storage')
+                with self.subTest(fail_backup=fail_backup), mock.patch.dict(os.environ, environment):
                     target = root / str(fail_backup) / 'target'
                     target.mkdir(parents=True)
                     self.write_matt_context(target)

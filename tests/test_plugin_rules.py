@@ -21,7 +21,7 @@ class PluginRuleContractTest(unittest.TestCase):
         self.state_root = Path(self.temporary.name) / 'state'
 
     def run_raw_dispatch(self, harness, event, payload, *, root=ROOT, cwd=ROOT, dispatcher=None):
-        environment = dict(os.environ)
+        environment = dict(os.environ, XDG_CONFIG_HOME=self.temporary.name, LOCALAPPDATA=self.temporary.name)
         environment['PLUGIN_DATA'] = str(self.state_root)
         environment['PLUGIN_ROOT'] = str(root)
         return subprocess.run(
@@ -35,6 +35,8 @@ class PluginRuleContractTest(unittest.TestCase):
     def test_missing_restoration_prompt_keeps_generation_pending(self):
         support = Path(self.temporary.name) / 'rule support'
         shutil.copytree(ROOT / 'runtime/rules', support)
+        shutil.copy(ROOT / 'runtime/hook_language.py', support.parent)
+        shutil.copytree(ROOT / 'runtime/project_state', support.parent / 'project_state')
         prompt = support / 'prompts/restore-before-tool.md'
         original = prompt.read_bytes()
         for harness in ('copilot', 'cursor'):

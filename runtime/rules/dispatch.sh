@@ -13,5 +13,5 @@ then
     exit $?
 fi
 
-echo 'ERROR: Python 3.8 or newer is required; checked python.' >&2
+printf '%s\n' "$(smartkit_hook_python_error)" >&2
 exit 2

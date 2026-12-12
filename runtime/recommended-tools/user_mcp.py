@@ -112,6 +112,7 @@ def remove_duplicate_user_servers(
     registry_path: Path,
     *,
     home: Path | None = None,
+    chinese: bool = False,
     run: Callable[..., subprocess.CompletedProcess] = subprocess.run,
 ) -> list[str]:
     """Return notices for user-level entries removed because the plugin provides them."""
@@ -134,12 +135,18 @@ def remove_duplicate_user_servers(
             else _remove_from_json(path, ids)
         )
     except (OSError, ValueError, subprocess.SubprocessError) as error:
+        if chinese:
+            return [f'[smartkit] 无法从 {path} 移除与 SmartKit 插件重复的用户级 MCP 服务'
+                    f'（{", ".join(ids)}）。请手动移除。{error}']
         return [
             f'[smartkit] Could not remove user-level MCP servers duplicated by the SmartKit '
             f'plugin ({", ".join(ids)}) from {path}: {error}. Remove them manually.'
         ]
     if not removed:
         return []
+    if chinese:
+        return [f'[smartkit] SmartKit 插件已提供 {", ".join(removed)}，已从 {path} 移除重复的'
+                '用户级 MCP 服务配置。请新建会话使更改生效。']
     return [
         f'[smartkit] Removed user-level MCP server(s) {", ".join(removed)} from {path}; '
         'the SmartKit plugin provides them. Start a new session to apply the change.'

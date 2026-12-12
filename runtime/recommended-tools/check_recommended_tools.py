@@ -24,6 +24,11 @@ from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import Any, Callable
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from hook_language import chinese, text
+from readiness_messages import translated
+
 
 _DEFAULT_VERSION_PATTERN = r'(\d+(?:\.\d+)+(?:[-+][0-9A-Za-z.-]+)?)'
 # Codex's feature list plus startup warnings can exceed 16 KiB.
@@ -43,6 +48,14 @@ _SMARTKIT_UPDATE_GUIDANCE = {
         '`git -C ~/.cursor/plugins/local/smartkit pull`), then reload the Cursor window.'
     ),
     'qoder': 'Update smartkit@wenyue through Qoder plugin management, then start a new session.',
+}
+_SMARTKIT_UPDATE_GUIDANCE_ZH = {
+    'codex': ('请运行 `codex plugin marketplace upgrade wenyue`，在 Codex 插件界面更新 '
+              'smartkit@wenyue，然后新建会话。'),
+    'copilot': '请运行 `copilot plugin update smartkit@wenyue`，然后新建会话。',
+    'cursor': ('请更新 SmartKit 插件。若使用本地克隆，请运行 '
+               '`git -C ~/.cursor/plugins/local/smartkit pull`。更新后重新加载 Cursor 窗口。'),
+    'qoder': '请在 Qoder 插件管理中更新 smartkit@wenyue，然后新建会话。',
 }
 _RUNTIME_PROBES = {
     'node': (('node', '--version'), _DEFAULT_VERSION_PATTERN),
@@ -77,6 +90,8 @@ class Finding:
     target_id: str | None = None
     action: str | None = None
     automatic_configuration: bool = False
+    message_zh: str = ''
+    guidance_zh: str = ''
 
 
 @dataclass(frozen=True)
@@ -410,6 +425,7 @@ def _check_required_values(
                     'setting' if requirement.get('maintenance') else None,
                     requirement['id'] if requirement.get('maintenance') else None,
                     'configure' if requirement.get('maintenance') else None,
+                    message_zh=f'当前值为 {actual}，项目要求为 {requirement["expected"]}',
                     automatic_configuration=(
                         policy.get('harness') == 'codex'
                         and bool(requirement.get('maintenance'))
@@ -744,6 +760,7 @@ def check_config_requirements(
                 'required-value-mismatch', requirement['name'],
                 f'user config.toml sets a limit of {spawned} subagents; this project needs at least {target}',
                 requirement['guidance'], 'setting', requirement['id'], 'configure',
+                message_zh=f'用户的 config.toml 最多允许 {spawned} 个子 Agent，项目至少需要 {target} 个',
             ))
     return findings
 
@@ -836,6 +853,7 @@ def check_policy(
                     'tool',
                     tool['id'],
                     'upgrade',
+                    message_zh=f'已安装 {installed}，需高于 {tool["target_version"]}',
                 )
             )
     if 'required_values' in policy or 'config_requirements' in policy:
@@ -1151,6 +1169,8 @@ def _mcp_check_finding(
                 f'{server_name} MCP',
                 f'requires the {command} command, which is unavailable',
                 f'Install {command} and expose it on PATH.',
+                message_zh=f'找不到命令 {command}',
+                guidance_zh=f'请安装 {command} 并将其加入 PATH。',
             )
         return None
     if kind == 'runtime-version':
@@ -1173,6 +1193,8 @@ def _mcp_check_finding(
                 f'{server_name} MCP',
                 f'requires the {runtime} runtime, which is unavailable',
                 f'Install {runtime} {minimum} or newer and expose it on PATH.',
+                message_zh=f'找不到 {runtime} 运行环境',
+                guidance_zh=f'请安装 {runtime} {minimum} 或更高版本并将其加入 PATH。',
             )
         try:
             satisfied = _minimum_satisfied(installed, minimum)
@@ -1184,6 +1206,8 @@ def _mcp_check_finding(
                 f'{server_name} MCP',
                 f'requires {runtime} {minimum} or newer; installed version is {installed}',
                 f'Upgrade {runtime} to {minimum} or newer.',
+                message_zh=f'当前 {runtime} 版本为 {installed}，最低要求为 {minimum}',
+                guidance_zh=f'请将 {runtime} 升级到 {minimum} 或更高版本。',
             )
         return None
     if kind == 'workspace-path':
@@ -1208,6 +1232,8 @@ def _mcp_check_finding(
                 f'{server_name} MCP',
                 f'requires the project file {raw_path}, which is unavailable',
                 f'Install or restore {raw_path} for this project.',
+                message_zh=f'项目文件 {raw_path} 不可用',
+                guidance_zh=f'请为当前项目安装或恢复 {raw_path}。',
             )
         return None
     if kind == 'environment-variable':
@@ -1220,6 +1246,8 @@ def _mcp_check_finding(
                 f'{server_name} MCP',
                 f'requires the {name} environment variable, which is unset',
                 f'Set {name} in the host environment without committing its value.',
+                message_zh=f'缺少环境变量 {name}',
+                guidance_zh=f'请在客户端环境中设置 {name}，不要将变量值提交到仓库。',
             )
         return None
     raise PolicyError('unsupported MCP readiness check')
@@ -1330,6 +1358,8 @@ def check_setup_migrations(project_root: Path) -> list[Finding]:
             f'cannot establish the project migration baseline: {error}',
             'Preserve the configuration and ownership evidence; resolve the reported issue '
             'through setup-project-agents.',
+            message_zh=f'无法确定项目迁移的起始版本。{error}',
+            guidance_zh='请保留配置及其归属记录，通过 setup-project-agents 解决上述问题。',
         )]
     if version is not None and not migrations:
         return []
@@ -1350,6 +1380,8 @@ def check_setup_migrations(project_root: Path) -> list[Finding]:
                 'detector-error', 'SmartKit project setup',
                 f'cannot verify the setup version on the origin default branch: {detail}',
                 'Check access to origin and retry the readiness check.',
+                message_zh=f'无法核实 origin 默认分支上的项目设置版本（{detail}）',
+                guidance_zh='请检查能否访问 origin，再重试就绪检查。',
             )]
     reason = (
         'initialized project has no successful setup version'
@@ -1361,6 +1393,10 @@ def check_setup_migrations(project_root: Path) -> list[Finding]:
         'setup-required', 'SmartKit project setup', reason,
         'Run a full setup-project-agents invocation to apply all required migrations. '
         + (f'Guides: {guides}.' if guides else ''),
+        message_zh=('项目已初始化，但没有成功设置的版本记录' if version is None else
+                    f'项目设置版本为 {version}，需要迁移到 ' + '、'.join(item.version for item in migrations)),
+        guidance_zh='请完整运行 setup-project-agents，完成所有必要的迁移。'
+                    + (f'迁移指南见 {guides}。' if guides else ''),
     )]
 
 
@@ -1408,6 +1444,8 @@ def check_smartkit_version(harness: str, latest: str | None) -> list[Finding]:
         'smartkit-outdated', 'SmartKit plugin',
         f'installed version {installed} is older than the latest version {latest}',
         _SMARTKIT_UPDATE_GUIDANCE[harness],
+        message_zh=f'已安装 {installed}，最新版本为 {latest}',
+        guidance_zh=_SMARTKIT_UPDATE_GUIDANCE_ZH[harness],
     )]
 
 
@@ -1417,7 +1455,7 @@ def remove_duplicate_user_mcp(harness: str, registry_path: Path) -> list[str]:
         sys.path.insert(0, feature_root)
     from user_mcp import remove_duplicate_user_servers
 
-    return remove_duplicate_user_servers(harness, registry_path)
+    return remove_duplicate_user_servers(harness, registry_path, chinese=chinese())
 
 
 def _project_cache_key(project_root: Path) -> str:
@@ -1513,20 +1551,21 @@ def check_local_web_autostart() -> list[Finding]:
                         str(error), 'Inspect the preserved user configuration; no login setting was changed.')]
     if status.preference is None and status.supported and status.state == 'unconfigured':
         return [Finding('local-web-autostart-choice', 'SmartKit Local Web login startup',
-                        'Current-user login startup has not been selected.',
-                        'Ask whether to enable login startup and persist the explicit A/B choice.',
+                        'login startup has not been configured for this account',
+                        'Choose whether to start the service at sign-in. SmartKit will save your choice.',
                         target_kind='local-web', target_id='autostart', action='choose')]
     if not status.supported:
         return [Finding('local-web-autostart-unsupported', 'SmartKit Local Web login startup',
                         status.message, 'Login startup is unavailable; no elevation or system registration is requested.')]
+    message = status.message or ('login registration is missing' if status.state == 'missing' else status.state)
     if status.preference is None:
         return [Finding('local-web-autostart-state', 'SmartKit Local Web login startup',
-                        status.message or status.state,
+                        message,
                         'Inspect the login registration; no login setting was changed.')]
     expected = 'installed' if status.preference else 'disabled'
     if status.preference is not None and status.state != expected:
         return [Finding('local-web-autostart-state', 'SmartKit Local Web login startup',
-                        status.message or status.state,
+                        message,
                         'The user choice is retained. Inspect autostart status; OS changes are not repaired silently.')]
     return []
 
@@ -1585,7 +1624,7 @@ def _run_daily_hook(
                 with ThreadPoolExecutor(max_workers=len(checks)) as executor:
                     pending = [executor.submit(check) for check in checks]
                     findings_list = [finding for future in pending for finding in future.result()]
-            notices = tuple(render_findings([f]) for f in findings_list if f.code == 'config-default')
+            notices = tuple(render_findings([f], localize=True) for f in findings_list if f.code == 'config-default')
             findings = tuple(f for f in findings_list if f.code != 'config-default')
             result = HookResult(True, findings, notices=notices)
             if result.requires_user_prompt or result.requires_automatic_configuration:
@@ -1598,7 +1637,7 @@ def _run_daily_hook(
                     except OSError:
                         pass
                     return HookResult(True, internal_error=True,
-                                      notices=(*notices, '[smartkit] ' + str(error), render_findings(findings)))
+                                      notices=(*notices, '[smartkit] ' + str(error), render_findings(findings, localize=True)))
             if evaluator is None:
                 notices += tuple(remove_duplicate_user_mcp(
                     harness, mcp_registry_path or default_mcp_registry_path(),
@@ -1653,10 +1692,12 @@ def check_project_codegraph(project_root: Path, harness: str) -> tuple[str, ...]
         from codegraph_runtime import check
         readiness = check(project_root)
     except (OSError, ValueError) as error:
-        return ('[smartkit] CodeGraph project readiness could not be established: ' + str(error),)
+        return (text('[smartkit] CodeGraph project readiness could not be established: ',
+                     '[smartkit] 无法确认当前项目的 CodeGraph 状态。') + str(error),)
     if readiness.ready:
         return ()
-    return ('[smartkit] ' + _prompt('codegraph-not-ready.md', message=readiness.message),)
+    message = translated(readiness.message) if chinese() else readiness.message
+    return ('[smartkit] ' + _prompt('codegraph-not-ready.md', message=message),)
 
 
 def run_hook(
@@ -1714,12 +1755,21 @@ def check_project_configuration(project_root: Path) -> tuple[tuple[Finding, ...]
     except (OSError, ValueError) as error:
         return ((Finding('project-config-error', 'Project configuration backup',
             f'cannot establish configuration synchronization: {error}',
-            'Inspect the binding, backup and local synchronization record before changing configuration.'),), '')
+            'Inspect the binding, backup and local synchronization record before changing configuration.',
+            message_zh=f'无法确认配置同步状态。{error}',
+            guidance_zh='请先检查绑定、备份和本地同步记录，再更改配置。'),), '')
 
 
-def render_findings(findings: list[Finding] | tuple[Finding, ...]) -> str:
+def render_findings(findings: list[Finding] | tuple[Finding, ...], *, localize: bool = False) -> str:
+    if localize and chinese():
+        lines = []
+        for finding in findings:
+            message = finding.message_zh or translated(finding.message)
+            guidance = finding.guidance_zh or translated(finding.guidance)
+            lines.append(f'[smartkit] {translated(finding.tool)}：{message.rstrip("。")}。{guidance}')
+        return '\n'.join(lines)
     return '\n'.join(
-        f'[smartkit] {finding.tool}: {finding.message}. {finding.guidance}'
+        f'[smartkit] {finding.tool}: {finding.message.rstrip(".")}. {finding.guidance}'
         for finding in findings
     )
 
@@ -1727,9 +1777,15 @@ def render_findings(findings: list[Finding] | tuple[Finding, ...]) -> str:
 def _prompt(name: str, *, feature: str = 'recommended-tools', **values: str) -> str:
     path = Path(__file__).resolve().parents[1] / feature / 'prompts' / name
     try:
-        return path.read_text(encoding='utf-8').rstrip('\r\n').format(**values)
+        template = path.read_text(encoding='utf-8').rstrip('\r\n')
+        english, bilingual, rest = template.partition('\n\n<!-- zh -->\n\n')
+        if bilingual:
+            chinese_template, separator, instructions = rest.partition('\n\n<!-- agent-only -->\n\n')
+            template = text(english, chinese_template) + separator + instructions
+        return template.format(**values)
     except (OSError, UnicodeError, KeyError, ValueError) as error:
-        raise PolicyError(f'readiness prompt unavailable or invalid: {path}: {error}') from error
+        raise PolicyError(text('readiness prompt unavailable or invalid: ', '无法读取就绪检查提示或内容无效。')
+                          + f'{path}: {error}') from error
 
 
 def _maintenance_consent_request(
@@ -1812,11 +1868,12 @@ def render_hook_result(
     *,
     delivery: str = 'native',
 ) -> str:
-    findings = render_findings(result.findings)
+    findings = render_findings(result.findings, localize=True)
     rendered = '\n'.join(part for part in (*result.notices, findings) if part)
     context = result.configuration_context
     if result.internal_error and result.requires_user_prompt:
-        rendered = '[smartkit] Recommended-tool daily check could not complete.\n' + rendered
+        rendered = text('[smartkit] Recommended-tool daily check could not complete.\n',
+                        '[smartkit] 未能完成每日推荐工具检查。\n') + rendered
     if result.requires_user_prompt or result.requires_automatic_configuration:
         actionable = tuple(f for f in result.findings if not result.internal_error or not f.automatic_configuration)
         question, context = _consent_request(rendered, actionable, harness, context)
@@ -1854,7 +1911,8 @@ def render_hook_result(
         )
     if result.internal_error:
         message = '\n'.join(part for part in (
-            '[smartkit] Recommended-tool check could not complete; continuing.', rendered,
+            text('[smartkit] Recommended-tool check could not complete; continuing.',
+                 '[smartkit] 未能完成推荐工具检查，将继续会话。'), rendered,
         ) if part)
     else:
         message = rendered
@@ -1911,7 +1969,8 @@ def record_readiness_snapshot(result: HookResult, harness: str) -> None:
     observation = {
         'status': status,
         'captured_at': time.time(),
-        'message': '检查未能完成，请在 Agent 会话中重新运行就绪检查。' if result.internal_error else '',
+        'message': text('The check failed. Run the readiness check again in your agent session.',
+                        '检查未能完成，请在 Agent 会话中重新运行就绪检查。') if result.internal_error else '',
         'findings': [
             {'code': finding.code, 'tool': finding.tool, 'message': finding.message, 'guidance': finding.guidance}
             for finding in result.findings
@@ -1945,22 +2004,23 @@ def main(argv: list[str] | None = None) -> int:
                 force=args.force,
             )
         except PolicyError as error:
-            print('[smartkit] ' + str(error), file=sys.stderr)
+            print(text('[smartkit] Readiness check failed. ', '[smartkit] 就绪检查失败。') + str(error), file=sys.stderr)
             result = HookResult(True, internal_error=True)
         try:
             output = render_hook_result(result, args.harness, delivery=args.delivery)
         except PolicyError as error:
-            print('[smartkit] ' + str(error), file=sys.stderr)
+            print(text('[smartkit] Readiness check failed. ', '[smartkit] 就绪检查失败。') + str(error), file=sys.stderr)
             result = replace(result, internal_error=True)
             # A failed prompt cannot safely render its workflow again; retain facts as diagnostics.
             failed = HookResult(result.ran, internal_error=True, notices=(
-                *result.notices, '[smartkit] ' + str(error), render_findings(result.findings),
+                *result.notices, '[smartkit] ' + str(error), render_findings(result.findings, localize=True),
             ))
             output = render_hook_result(failed, args.harness, delivery=args.delivery)
         try:
             record_readiness_snapshot(result, args.harness)
         except (OSError, ValueError) as error:
-            print('[smartkit] Readiness snapshot unavailable: ' + str(error), file=sys.stderr)
+            print(text('[smartkit] Readiness snapshot unavailable: ', '[smartkit] 无法保存就绪检查快照。')
+                  + str(error), file=sys.stderr)
         if output:
             print(output)
         return 0

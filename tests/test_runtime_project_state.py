@@ -37,6 +37,7 @@ class RuntimeProjectStateTests(unittest.TestCase):
                 'setup-assets', 'skills/setup-project-agents/references/migrations',
             ):
                 shutil.copytree(ROOT / relative, plugin / relative)
+            shutil.copyfile(ROOT / 'runtime/hook_language.py', plugin / 'runtime/hook_language.py')
             shutil.copyfile(ROOT / 'VERSION', plugin / 'VERSION')
             shutil.copyfile(ROOT / 'skills/registry.json', plugin / 'skills/registry.json')
             for skill in (ROOT / 'skills').glob('rule-*'):
@@ -56,6 +57,7 @@ class RuntimeProjectStateTests(unittest.TestCase):
             probe = textwrap.dedent('''\
                 import importlib.abc
                 import json
+                import os
                 import sys
                 from pathlib import Path
 
@@ -88,8 +90,15 @@ class RuntimeProjectStateTests(unittest.TestCase):
 
                 findings = checker.check_setup_migrations(project)
                 assert len(findings) == 1 and findings[0].code == 'setup-required'
+                os.environ.update(XDG_CONFIG_HOME=str(project), LOCALAPPDATA=str(project))
+                settings = project / 'smartkit/config.toml'
+                settings.parent.mkdir()
+                settings.write_text('language = "en"')
                 notices = checker.check_project_codegraph(project, 'codex')
                 assert len(notices) == 1 and 'CodeGraph is not ready' in notices[0]
+                settings.write_text('language = "zh"')
+                notices = checker.check_project_codegraph(project, 'codex')
+                assert len(notices) == 1 and 'CodeGraph 尚未就绪' in notices[0]
                 output = json.loads(checker.render_hook_result(
                     checker.HookResult(True, tuple(findings), notices=notices), 'codex'))
                 assert output['continue'] is True

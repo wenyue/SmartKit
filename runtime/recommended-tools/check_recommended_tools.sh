@@ -19,7 +19,11 @@ then
     exit "$status"
 fi
 
-echo 'ERROR: Python 3.8 or newer is required; checked python.' >&2
+message='ERROR: Python 3.8 or newer is required; checked python.'
+if [ "${1:-}" = hook ]; then
+    message=$(smartkit_hook_python_error)
+fi
+printf '%s\n' "$message" >&2
 if [ "${1:-}" = "hook" ]; then
   harness=
   delivery=native
@@ -34,16 +38,16 @@ if [ "${1:-}" = "hook" ]; then
   done
   case "$harness:$delivery" in
     codex:*)
-      printf '%s\n' '{"continue":true,"systemMessage":"ERROR: Python 3.8 or newer is required; checked python."}'
+      printf '{"continue":true,"systemMessage":"%s"}\n' "$message"
       ;;
     cursor:context)
-      printf '%s\n' '{"additional_context":"ERROR: Python 3.8 or newer is required; checked python."}'
+      printf '{"additional_context":"%s"}\n' "$message"
       ;;
     cursor:*)
-      printf '%s\n' '{"continue":false,"user_message":"ERROR: Python 3.8 or newer is required; checked python."}'
+      printf '{"continue":false,"user_message":"%s"}\n' "$message"
       ;;
     *)
-      printf '%s\n' '{"additionalContext":"ERROR: Python 3.8 or newer is required; checked python."}'
+      printf '{"additionalContext":"%s"}\n' "$message"
       ;;
   esac
   exit 0

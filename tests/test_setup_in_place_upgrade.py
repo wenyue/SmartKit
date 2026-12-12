@@ -14,6 +14,7 @@ from unittest import mock
 
 import test_setup_external as external_fixtures
 import test_setup_workflow as fixtures
+from setup_test_support import project_config_environment
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -227,7 +228,7 @@ class InPlaceUpgradeTest(unittest.TestCase):
 
         configuration = workflow.project_configuration
         home = self.target.parent / 'personal-storage'
-        with mock.patch.dict(os.environ, {'SMARTKIT_PROJECT_CONFIG_HOME': str(home)}):
+        with mock.patch.dict(os.environ, project_config_environment(home)):
             binding = {
                 'mode': 'repository', 'repository': 'review/config',
                 'branch': 'main', 'entry': 'app',

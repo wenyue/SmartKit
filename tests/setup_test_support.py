@@ -14,6 +14,11 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
+def project_config_environment(home: Path) -> dict[str, str]:
+    """Give the launcher and its isolated setup process the same isolated data directory."""
+    return {'XDG_DATA_HOME': str(home), 'LOCALAPPDATA': str(home)}
+
+
 def write_generated_outputs(session: Path) -> None:
     request = json.loads((session / 'request.json').read_text(encoding='utf-8'))
     declarations = []

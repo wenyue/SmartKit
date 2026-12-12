@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Dict, Iterator, Optional
 import urllib.request
 from urllib.parse import quote
 
+from hook_language import text
 from . import HOST, SERVICE_SCHEMA, config
 from . import artifacts
 from .installation import identity_changed, installation_identity, InstallationObservation
@@ -393,7 +394,11 @@ def hook_project(harness: str) -> str:
     links = hook_page_links(target, harness, apps)
     if not links:
         return ""
-    intro = ("这些只读状态页需要主人身份验证，查看详情不会执行修复。" if settings.proxy_token
-             else "这些是本机私有的只读状态页，查看详情不会执行修复。")
+    if settings.proxy_token:
+        intro = text("These read-only status pages require owner authentication. Viewing them runs no repairs.",
+                     "这些只读状态页需要主人身份验证，查看详情不会执行修复。")
+    else:
+        intro = text("These read-only status pages are private to this computer. Viewing them runs no repairs.",
+                     "这些是本机私有的只读状态页，查看详情不会执行修复。")
     return intro + "\n" + "\n".join(
         "- [" + title + "](" + url + ")" for title, url in links.items())

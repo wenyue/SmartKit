@@ -1,3 +1,10 @@
+❓ **Q{question_number}** - **Start SmartKit Local Web in the background when you sign in?**
+A. Enable startup and save this choice.
+B. Disable startup and save this choice.
+➡️ Choose A to keep local links available when you sign in.
+
+<!-- zh -->
+
 ❓ **Q{question_number}** - **是否启用登录自启动？**：是否让 SmartKit 本机 Web 服务在当前用户登录后后台启动？
 A．启用，并保存选择。
 B．不启用，并保存选择。

@@ -10,6 +10,7 @@ from urllib.parse import quote, urlsplit, urlunsplit
 
 import hashlib
 import os
+from hook_language import text
 from ..storage import user_cache_dir, safe_namespace, redirected, read_json, write_json
 from .presentation import icon, page
 
@@ -37,9 +38,9 @@ def hook_page_links(project: Path, harness: str, urls: Mapping[str, str]) -> Dic
         observation = record.get("readiness")
         if observation is None or observation["status"] not in ("findings", "failed"):
             continue
-        selected["最近一次就绪检查详情"] = _project_url(urls["readiness"], record["id"])
+        selected[text("Latest readiness check", "最近一次就绪检查详情")] = _project_url(urls["readiness"], record["id"])
         if any(item["code"] == "setup-required" for item in observation["findings"]):
-            selected["项目设置与迁移状态"] = _project_url(urls["setup"], record["id"])
+            selected[text("Project setup and migration status", "项目设置与迁移状态")] = _project_url(urls["setup"], record["id"])
     return selected
 
 

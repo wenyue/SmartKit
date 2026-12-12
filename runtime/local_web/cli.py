@@ -11,6 +11,7 @@ from typing import Optional, Sequence
 
 from project_state.models import Harness
 
+from hook_language import text
 from . import artifacts, service, autostart, config
 from .apps import diff
 
@@ -315,7 +316,8 @@ Examples (<entry> is the loaded local_web resource):
             try:
                 autostart.refresh_runtime()
             except (OSError, ValueError) as error:
-                print("SmartKit login startup refresh failed; continuing session host recovery: "
+                print(text("SmartKit login startup refresh failed; continuing session host recovery: ",
+                           "SmartKit 登录自启动更新失败，将继续恢复本机服务。")
                       + str(error), file=sys.stderr)
             context = service.hook_project(args.harness)
             if not context:
@@ -330,5 +332,8 @@ Examples (<entry> is the loaded local_web resource):
         print(json.dumps(value, ensure_ascii=True))
         return 0
     except (OSError, ValueError, OverflowError) as error:
-        print("SmartKit local host failed: " + str(error), file=sys.stderr)
+        prefix = "SmartKit local host failed: "
+        if args.command == "hook":
+            prefix = text(prefix, "SmartKit 本机服务出错。")
+        print(prefix + str(error), file=sys.stderr)
         return 0 if args.command == "hook" else 1
