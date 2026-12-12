@@ -5,17 +5,20 @@ from __future__ import annotations
 import base64
 from collections import deque
 import hashlib
+import hmac
 import html
 from http.client import HTTPConnection, HTTPException
 from pathlib import Path
 import re
 import secrets
 import socket
+import stat
 from threading import Lock
 import time
 from typing import Optional
 from urllib.parse import unquote, urlsplit
 
+from . import storage
 from .apps.presentation import page
 from .config import LocalWebConfig
 
@@ -25,6 +28,7 @@ SESSION_PROXY_HEADER = "X-SmartKit-Session-Proxy"
 REQUEST_URI_HEADER = "X-SmartKit-Request-URI"
 SESSION_COOKIE = "__Host-smartkit-session"
 SESSION_AGE = 8 * 60 * 60
+REMEMBER_AGE = 400 * 24 * 60 * 60
 MAX_SESSIONS = 32
 ATTEMPT_WINDOW = 60
 MAX_ATTEMPTS = 8
@@ -38,8 +42,39 @@ _FORM_SCRIPT = 'const next = document.getElementById("return-to"); if (!next.val
 FORM_SCRIPT_HASH = base64.b64encode(hashlib.sha256(_FORM_SCRIPT.encode("ascii")).digest()).decode("ascii")
 
 
+def _binding(settings: LocalWebConfig) -> bytes:
+    """Bind remembered browsers to the verifier without reading its password database."""
+    path = settings.owner_session_password_file
+    if path is None:
+        return b""
+    info = path.lstat()
+    if not stat.S_ISREG(info.st_mode):
+        raise ValueError("Expected a regular owner password file")
+    # Both in-place updates and atomic htpasswd replacements invalidate earlier sign-ins.
+    fields = (settings.proxy_origin, settings.owner_login_socket, path, info.st_ino,
+              info.st_ctime_ns, info.st_mtime_ns, info.st_size)
+    data = "\0".join(map(str, fields)).encode("utf-8")
+    return hmac.digest(settings.proxy_token, b"owner-session-v1\0" + data, "sha256")
+
+
+def _remembered() -> tuple[Path, list[str]]:
+    path = storage.prepare_state() / "owner-sessions.json"
+    try:
+        entries = storage.read_json(path)
+    except FileNotFoundError:
+        return path, []
+    if (not isinstance(entries, list) or len(entries) > MAX_SESSIONS
+            or not all(isinstance(item, str) and re.fullmatch(r"[a-f0-9]{64}", item) for item in entries)):
+        raise ValueError("Invalid remembered browser state")
+    return path, entries
+
+
+def _digest(binding: bytes, token: str) -> str:
+    return hmac.new(binding, token.encode("ascii"), "sha256").hexdigest()
+
+
 class Sessions:
-    """Bound one owner's sessions and password attempts to this running service."""
+    """Serialize session changes for the single local web host and limit sign-in attempts."""
 
     def __init__(self) -> None:
         self._lock = Lock()
@@ -60,19 +95,38 @@ class Sessions:
     def _scope(settings: LocalWebConfig) -> tuple[str, Optional[Path], bytes]:
         return settings.proxy_origin, settings.owner_login_socket, settings.proxy_token
 
-    def issue(self, settings: LocalWebConfig, previous: str) -> str:
+    def sign_in(self, settings: LocalWebConfig, password: str, previous: str) -> Optional[str]:
+        binding = _binding(settings)
+        if not verify_password(settings.owner_login_socket, password):
+            return None
         with self._lock:
+            token = secrets.token_urlsafe(32)
+            if binding:
+                # A concurrent password reset must never authorize the old password under the new binding.
+                if binding != _binding(settings):
+                    raise OSError("Owner password changed during sign-in")
+                path, entries = _remembered()
+                old = _digest(binding, previous)
+                entries = [item for item in entries if item != old]
+                entries.append(_digest(binding, token))
+                storage.write_json(path, entries[-MAX_SESSIONS:])
+                return token
             self._sessions.pop(previous, None)
             now = time.monotonic()
             self._sessions = {key: value for key, value in self._sessions.items() if value[1] > now}
             if len(self._sessions) >= MAX_SESSIONS:
                 del self._sessions[next(iter(self._sessions))]
-            token = secrets.token_urlsafe(32)
             self._sessions[token] = (self._scope(settings), now + SESSION_AGE)
             return token
 
     def valid(self, token: str, settings: LocalWebConfig) -> bool:
+        if not token:
+            return False
         with self._lock:
+            binding = _binding(settings)
+            if binding:
+                _, entries = _remembered()
+                return _digest(binding, token) in entries
             value = self._sessions.get(token)
             if value is None:
                 return False
@@ -82,8 +136,16 @@ class Sessions:
                 return False
             return True
 
-    def revoke(self, token: str) -> None:
+    def revoke(self, token: str, settings: LocalWebConfig) -> None:
         with self._lock:
+            binding = _binding(settings)
+            if binding:
+                path, entries = _remembered()
+                entry = _digest(binding, token)
+                if entry in entries:
+                    entries.remove(entry)
+                    storage.write_json(path, entries)
+                return
             self._sessions.pop(token, None)
 
 
@@ -93,8 +155,8 @@ def session_from_cookie(header: str) -> str:
     return values[0] if len(values) == 1 and _SESSION_ID.fullmatch(values[0]) else ""
 
 
-def cookie(token: str) -> str:
-    age = SESSION_AGE if token else 0
+def cookie(token: str, *, remember: bool = False) -> str:
+    age = (REMEMBER_AGE if remember else SESSION_AGE) if token else 0
     # Lax retains login on top-level review links opened from another site.
     return f"{SESSION_COOKIE}={token}; Path=/; Max-Age={age}; Secure; HttpOnly; SameSite=Lax"
 

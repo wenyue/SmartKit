@@ -63,12 +63,25 @@ existing credential for the fixed account `smartkit`.
   Configure cache bypass for the origin at every proxy, including error pages.
 - The login cookie is host-only, Secure, HttpOnly and SameSite=Lax. Use a
   dedicated hostname for the session profile because HTTPS ports on the same
-  hostname share cookies. Sign-in and
-  sign-out require the exact HTTPS Origin. The browser session expires after
-  eight hours and ends on service restart or logout. The single owner shares
-  an eight-attempt budget per minute. The setup and readiness pages link to
-  logout. Restart SmartKit to invalidate existing sessions when changing the
-  owner's password.
+  hostname share cookies. Sign-in and sign-out require the exact HTTPS Origin.
+  The single owner shares an eight-attempt budget per minute. The setup and
+  readiness pages link to logout. By default sessions expire after eight hours
+  and end on service restart or logout. In this default mode, restart SmartKit
+  after changing the password to invalidate existing sessions.
+- To remember browsers across restarts, set `owner_session_password_file` in
+  `[local_web]` to the absolute path of the **same single-account htpasswd file**
+  used by the Nginx verifier. Use a regular file, without symlinks. The service
+  user needs permission to stat the file. Keep Nginx file caching disabled for the verifier. The service checks
+  the file identity and timestamps, so updating or replacing the password file
+  invalidates remembered sessions, even during sign-in. Metadata changes can
+  also require signing in again. A missing or inaccessible file blocks access.
+- Enable this option only for trusted browsers. SmartKit stores up to 32 keyed
+  session digests in `owner-sessions.json` in its private state directory.
+  New sign-ins evict the oldest entry at capacity. Logout revokes the current
+  browser. Restarting the service does not revoke remembered browsers.
+  The server imposes no time limit. Successful page visits renew the browser
+  cookie for up to 400 days. Clearing site data, browser privacy limits or a
+  long absence can require signing in again.
 - Stage the private verifier and updated runtime under the current protected
   ingress. Activate the socket setting and the session proxy together. Each
   profile uses its own trusted header, so a mismatch between deployment and

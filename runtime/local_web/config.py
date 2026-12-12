@@ -23,6 +23,7 @@ class LocalWebConfig:
     preview_roots: Tuple[Path, ...] = ()
     proxy_token: bytes = field(default=b"", repr=False)
     owner_login_socket: Optional[Path] = None
+    owner_session_password_file: Optional[Path] = None
 
     @property
     def link_base_url(self) -> str:
@@ -134,4 +135,11 @@ def load() -> LocalWebConfig:
                 or ".." in Path(value).parts or "\x00" in value):
             raise ValueError("local_web.owner_login_socket needs an absolute Unix socket path and proxy_token_file")
         login_socket = Path(value)
-    return LocalWebConfig(path, port, origin, base_url, preview_roots, token, login_socket)
+    password_file = None
+    if "owner_session_password_file" in web:
+        value = web["owner_session_password_file"]
+        if (login_socket is None or not isinstance(value, str) or not Path(value).is_absolute()
+                or ".." in Path(value).parts or "\x00" in value):
+            raise ValueError("local_web.owner_session_password_file needs an absolute path and owner_login_socket")
+        password_file = Path(value)
+    return LocalWebConfig(path, port, origin, base_url, preview_roots, token, login_socket, password_file)
