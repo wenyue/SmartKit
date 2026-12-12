@@ -23,7 +23,6 @@ class LocalWebConfig:
     preview_roots: Tuple[Path, ...] = ()
     proxy_token: bytes = field(default=b"", repr=False)
     owner_login_socket: Optional[Path] = None
-    review_diff_authorized: bool = False
 
     @property
     def link_base_url(self) -> str:
@@ -135,6 +134,4 @@ def load() -> LocalWebConfig:
                 or ".." in Path(value).parts or "\x00" in value):
             raise ValueError("local_web.owner_login_socket needs an absolute Unix socket path and proxy_token_file")
         login_socket = Path(value)
-    review_url = _normalize_base_url(web.get("review_diff_base_url"))
-    return LocalWebConfig(path, port, origin, base_url, preview_roots, token, login_socket,
-                          review_diff_authorized=bool(token) and review_url == base_url)
+    return LocalWebConfig(path, port, origin, base_url, preview_roots, token, login_socket)
