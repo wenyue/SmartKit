@@ -21,6 +21,7 @@ from .apps.comparisons import ForeignWorktree
 
 class WebHandler(BaseHTTPRequestHandler):
     server_version = "SmartKitLocalWeb/1"
+    renewed_cookie = ""
 
     def log_message(self, format: str, *args: object) -> None:
         # Targets contain private paths and status-page credentials.
@@ -35,6 +36,8 @@ class WebHandler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "same-origin" if login_form else "no-referrer")
         self.send_header("X-Frame-Options", "DENY")
+        if self.renewed_cookie and 200 <= code < 300:
+            self.send_header("Set-Cookie", self.renewed_cookie)
         if retry_after is not None:
             self.send_header("Retry-After", str(retry_after))
         if preview:
@@ -102,10 +105,10 @@ class WebHandler(BaseHTTPRequestHandler):
     def owner_session(self) -> str:
         return owner_login.session_from_cookie("; ".join(self.headers.get_all("Cookie", [])))
 
-    def owner_redirect(self, location: str, session: str) -> None:
+    def owner_redirect(self, location: str, session: str, *, remember: bool = False) -> None:
         self.send_response(303)
         self.send_header("Location", location)
-        self.send_header("Set-Cookie", owner_login.cookie(session))
+        self.send_header("Set-Cookie", owner_login.cookie(session, remember=remember))
         self.send_header("Cache-Control", "no-store")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Content-Length", "0")
@@ -113,7 +116,15 @@ class WebHandler(BaseHTTPRequestHandler):
 
     def owner_get(self, path: str, settings: config.LocalWebConfig) -> bool:
         """Serve the login boundary before routing any protected content."""
-        authorized = self.server.owner_sessions.valid(self.owner_session(), settings)
+        session = self.owner_session()
+        try:
+            authorized = self.server.owner_sessions.valid(session, settings)
+        except (OSError, ValueError) as error:
+            self.owner_unavailable(error)
+            return True
+        if (authorized and settings.owner_session_password_file is not None and self.command == "GET"
+                and self.headers.get("Sec-Fetch-Dest") in (None, "document")):
+            self.renewed_cookie = owner_login.cookie(session, remember=True)
         if path == "/logout" and authorized:
             self.respond(200, owner_login.logout_page(settings), "text/html; charset=utf-8", login_form=True)
         elif authorized and path != "/login":
@@ -126,6 +137,11 @@ class WebHandler(BaseHTTPRequestHandler):
             self.respond(401, owner_login.login_page(settings, target), "text/html; charset=utf-8", login_form=True)
         return True
 
+    def owner_unavailable(self, error: Exception) -> None:
+        # Verifier and session storage errors can include private data.
+        logging.getLogger("smartkit.local_web").warning("Owner sign-in unavailable: %s", type(error).__name__)
+        self.respond(503, b"Sign-in temporarily unavailable")
+
     def owner_post(self, settings: config.LocalWebConfig) -> None:
         self.close_connection = True
         if (self.headers.get_all("Origin", []) != [settings.proxy_origin]
@@ -135,7 +151,11 @@ class WebHandler(BaseHTTPRequestHandler):
         sessions = self.server.owner_sessions
         previous = self.owner_session()
         if self.path == "/logout":
-            sessions.revoke(previous)
+            try:
+                sessions.revoke(previous, settings)
+            except (OSError, ValueError) as error:
+                self.owner_unavailable(error)
+                return
             self.owner_redirect(urlsplit(settings.base_url).path + "/login", "")
             return
         lengths = self.headers.get_all("Content-Length", [])
@@ -166,22 +186,21 @@ class WebHandler(BaseHTTPRequestHandler):
             self.respond(429, form, "text/html; charset=utf-8", login_form=True, retry_after=owner_login.ATTEMPT_WINDOW)
             return
         try:
-            accepted = owner_login.verify_password(settings.owner_login_socket, password)
-        except OSError as error:
-            # The verifier handles credentials. Its internal error detail never reaches the browser or the log.
-            logging.getLogger("smartkit.local_web").warning("Owner password verification unavailable: %s", type(error).__name__)
-            self.respond(503, b"Sign-in temporarily unavailable")
+            session = sessions.sign_in(settings, password, previous)
+        except (OSError, ValueError) as error:
+            self.owner_unavailable(error)
             return
-        if not accepted:
+        if session is None:
             form = owner_login.login_page(settings, target, "密码有误，请重试。")
             self.respond(401, form, "text/html; charset=utf-8", login_form=True)
             return
-        self.owner_redirect(target, sessions.issue(settings, previous))
+        self.owner_redirect(target, session, remember=settings.owner_session_password_file is not None)
 
     def do_HEAD(self) -> None:
         self.do_GET()
 
     def do_GET(self) -> None:
+        self.renewed_cookie = ""
         local = self.allowed_host()
         owner = None if local else self.owner_settings()
         if not local and owner is None:

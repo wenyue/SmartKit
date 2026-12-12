@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 from contextlib import closing
+from dataclasses import replace
 import html
 from http.client import HTTPConnection
-from http.cookiejar import CookieJar
+from http.cookiejar import CookieJar, MozillaCookieJar
 import json
 import os
 from pathlib import Path
@@ -13,6 +14,7 @@ import socket
 import ssl
 import subprocess
 import sys
+import tempfile
 import time
 import unittest
 from unittest.mock import patch
@@ -34,7 +36,8 @@ class OwnerSessionTests(unittest.TestCase):
                                          "https://example.invalid", proxy_token=b"fixture",
                                          owner_login_socket=Path("/fixture/verify.sock"))
         with patch.object(owner_login.time, "monotonic", return_value=1000) as clock:
-            token = sessions.issue(settings, "")
+            with patch.object(owner_login, "verify_password", return_value=True):
+                token = sessions.sign_in(settings, "fixture", "")
             self.assertTrue(sessions.valid(token, settings))
             for _ in range(owner_login.MAX_ATTEMPTS):
                 self.assertTrue(sessions.reserve_attempt())
@@ -43,6 +46,30 @@ class OwnerSessionTests(unittest.TestCase):
             self.assertTrue(sessions.reserve_attempt())
             clock.return_value += owner_login.SESSION_AGE
             self.assertFalse(sessions.valid(token, settings))
+
+    def test_password_replaced_during_verification_does_not_issue_a_session(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            auth = root / "htpasswd"
+            auth.write_text("old")
+            settings = config.LocalWebConfig(root / "config.toml", 47821, "http://127.0.0.1:47821",
+                                             "https://example.invalid", proxy_token=b"fixture",
+                                             owner_login_socket=root / "verify.sock",
+                                             owner_session_password_file=auth)
+            sessions = owner_login.Sessions()
+            with patch.object(owner_login.storage, "prepare_state", return_value=root):
+                with patch.object(owner_login, "verify_password", return_value=True):
+                    token = sessions.sign_in(settings, "fixture", "")
+                self.assertTrue(owner_login.Sessions().valid(token, settings))
+                self.assertFalse(sessions.valid(token, replace(settings, proxy_token=b"changed")))
+                self.assertFalse(sessions.valid(token, replace(settings, base_url="https://other.invalid")))
+                with patch.object(owner_login, "verify_password", side_effect=lambda *_: auth.write_text("rotated")):
+                    with self.assertRaises(OSError):
+                        sessions.sign_in(settings, "fixture", "")
+                self.assertFalse(sessions.valid(token, settings))
+                auth.unlink()
+                with self.assertRaises(FileNotFoundError):
+                    sessions.valid(token, settings)
 
     def test_navigation_is_same_origin_and_preserves_query_and_fragment(self):
         settings = config.LocalWebConfig(Path("fixture.toml"), 47821, "http://127.0.0.1:47821", "https://example.invalid")
@@ -67,8 +94,6 @@ class OwnerLoginIngressTests(unittest.TestCase):
     """Exercise the checked-in HTTPS ingress and the real Nginx password verifier."""
 
     def setUp(self):
-        import tempfile
-
         temporary = tempfile.TemporaryDirectory(prefix="sk-login-")
         self.addCleanup(temporary.cleanup)
         self.home = Path(temporary.name).resolve()
@@ -168,9 +193,9 @@ http {{
                 time.sleep(.05)
         self.fail("Nginx fixture did not listen")
 
-    def browser(self):
+    def browser(self, jar=None):
         return build_opener(ProxyHandler({}), HTTPSHandler(context=self.tls), _NoRedirect(),
-                            HTTPCookieProcessor(CookieJar()))
+                            HTTPCookieProcessor(jar if jar is not None else CookieJar()))
 
     def web(self, browser, target, *, form=None, origin=True, headers=None):
         if target.startswith("/") and not target.startswith("//"):
@@ -206,6 +231,60 @@ http {{
         for url in (urls["report.html"], urls["assets/mark.svg"], live, fixed):
             self.assertTrue(url.startswith(expected))
         return urls, live, fixed
+
+    def test_remember_browser_across_restart_until_logout_or_password_change(self):
+        self.settings(session=True)
+        auth = self.home / "htpasswd"
+        with self.config_path.open("a", encoding="utf-8") as stream:
+            stream.write(f'owner_session_password_file = "{auth}"\n')
+        self.nginx()
+        self.addCleanup(self.cli, "stop")
+        self.cli("ensure")
+        profile = str(self.home / "fixture-cookies.txt")
+        jar = MozillaCookieJar(profile)
+        browser = self.browser(jar)
+        form = {"next": "/setup/", "password": self.password}
+        code, headers, _ = self.web(browser, "/login", form=form)
+        self.assertEqual(code, 303)
+        cookie = headers["Set-Cookie"]
+        self.assertIn("Max-Age=34560000", cookie)
+        state = self.home / "state/smartkit/local-web/owner-sessions.json"
+        self.assertEqual(state.stat().st_mode & 0o777, 0o600)
+        for secret in (cookie.split(";", 1)[0].split("=", 1)[1], self.token, self.password):
+            self.assertNotIn(secret, state.read_text())
+        jar.save()
+        self.cli("stop")
+        self.cli("ensure")
+        restored = MozillaCookieJar(profile)
+        restored.load()
+        browser = self.browser(restored)
+        code, headers, _ = self.web(browser, "/smartkit/setup/", headers={"Sec-Fetch-Dest": "document"})
+        self.assertEqual(code, 200)
+        self.assertEqual(headers["Set-Cookie"], cookie)
+        code, headers, _ = self.web(browser, "/api/readiness/", headers={"Sec-Fetch-Dest": "empty"})
+        self.assertEqual(code, 200)
+        self.assertIsNone(headers.get("Set-Cookie"))
+        self.assertEqual(self.web(self.browser(), "/")[0], 401)
+        second = self.browser()
+        self.assertEqual(self.web(second, "/login", form=form)[0], 303)
+        self.assertEqual(self.web(browser, "/logout", form={})[0], 303)
+        self.cli("stop")
+        self.cli("ensure")
+        self.assertEqual(self.web(self.browser(), "/", headers={"Cookie": cookie.split(";")[0]})[0], 401)
+        self.assertEqual(self.web(second, "/")[0], 200)
+        form["password"] = "new fixture password"
+        updated = self.run_command("openssl", "passwd", "-6", "-stdin", input=form["password"] + "\n")
+        replacement = self.home / "new-htpasswd"
+        replacement.write_text("smartkit:" + updated, encoding="ascii")
+        replacement.replace(auth)
+        self.assertEqual(self.web(second, "/")[0], 401)
+        self.assertEqual(self.web(second, "/login", form=form)[0], 303)
+        self.assertEqual(self.web(second, "/")[0], 200)
+        state.write_text("invalid", encoding="ascii")
+        self.assertEqual(self.web(second, "/")[0], 503)
+        self.assertEqual(self.web(second, "/logout", form={})[0], 503)
+        self.assertEqual(self.web(second, "/login", form=form)[0], 503)
+        self.assertEqual(state.read_text(), "invalid")
 
     def test_password_login_reuses_session_for_root_legacy_diff_and_assets(self):
         self.run_command("git", "init", str(self.repo))
@@ -253,6 +332,7 @@ global.location = { hash: "#L7" };
         self.assertEqual((code, headers["Location"]), (303, target))
         for value in ("__Host-smartkit-session=", "Path=/", "Secure", "HttpOnly", "SameSite=Lax"):
             self.assertIn(value, headers["Set-Cookie"])
+        self.assertIn("Max-Age=28800", headers["Set-Cookie"])
         stale_cookie = headers["Set-Cookie"].split(";", 1)[0]
         for status_path in ("/", "/setup/", "/smartkit/setup/", "/api/readiness/"):
             self.assertEqual(self.web(browser, status_path)[0], 200)

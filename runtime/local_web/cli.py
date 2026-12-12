@@ -89,6 +89,9 @@ The proxy authenticates the owner before forwarding. The token file belongs to
 the service user, is private, and contains a 64-character lowercase hex token.
 For the password-only session profile, set owner_login_socket to the absolute
 path of the private Nginx password verifier socket.
+To remember browsers across restarts, set owner_session_password_file to the
+absolute path of the verifier's htpasswd file. Password file changes revoke
+remembered sessions. Page visits renew the browser cookie for up to 400 days.
 For remote diffs and preview-file, use the local_web entry supplied by the
 session. It reads only that Harness's persistent user trust and includes Git
 worktrees registered with a trusted main checkout. Supported sources:
