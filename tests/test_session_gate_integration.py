@@ -38,11 +38,8 @@ class SessionGateIntegration(unittest.TestCase):
         self.root = Path(tmp.name)
         self.data = self.root / 'state'
         self.exporter = self.root / 'otel.jsonl'
-        settings = self.root / 'smartkit/config.toml'
-        settings.parent.mkdir()
-        settings.write_text('[session_diagnostics]\nstate_dir = ' + json.dumps(str(self.data / 'session-diagnostics')),
-                            encoding='utf-8')
         env = patch.dict(os.environ, {
+            'XDG_STATE_HOME': str(self.data),
             'PLUGIN_DATA': str(self.data), 'PLUGIN_ROOT': str(ROOT),
             'COPILOT_OTEL_FILE_EXPORTER_PATH': str(self.exporter), 'XDG_CONFIG_HOME': tmp.name, 'LOCALAPPDATA': tmp.name,
         })
@@ -222,7 +219,8 @@ class SessionGateIntegration(unittest.TestCase):
         self.assertIn('工具调用至少完成 1,234 次\n\n', dispatch.report.usage_summary(
             {'total_tokens': LIMIT + 1, 'minimum_completed_tools': 1234}, chinese=True))
         settings = self.root / 'smartkit/config.toml'
-        settings.write_text('language = "zh"\n' + settings.read_text(encoding='utf-8'), encoding='utf-8')
+        settings.parent.mkdir(exist_ok=True)
+        settings.write_text('language = "zh"\n', encoding='utf-8')
         native = self.native_stop('codex', LIMIT + 1)
         self.assertTrue(self.run_event('codex', native)['systemMessage'].startswith('**本轮用量 '))
 

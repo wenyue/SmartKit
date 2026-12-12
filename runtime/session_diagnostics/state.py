@@ -11,13 +11,8 @@ from contextlib import closing, contextmanager
 from datetime import datetime
 from pathlib import Path
 
-from project_state import user_config
-
 
 def state_root() -> Path:
-    override = user_config.directory('session_diagnostics', 'state_dir')
-    if override is not None:
-        return override
     for variable in ('XDG_STATE_HOME', 'LOCALAPPDATA'):
         base = os.environ.get(variable)
         if base and Path(base).is_absolute():

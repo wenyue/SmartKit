@@ -167,18 +167,6 @@ Hook 提示默认使用英文。要使用简体中文，请在 SmartKit 的 `con
 - Linux 和 macOS 使用 `~/.config/smartkit/config.toml`。如果 `$XDG_CONFIG_HOME` 是绝对路径，则使用 `$XDG_CONFIG_HOME/smartkit/config.toml`。
 - Windows 使用 `%LOCALAPPDATA%\smartkit\config.toml`。
 
-要更改会话诊断目录或项目配置仓库目录，请取消对应两行的注释并填入绝对路径。省略的设置沿用默认目录。
-
-```toml
-language = "zh"
-
-# [session_diagnostics]
-# state_dir = "/absolute/path/to/diagnostics"
-
-# [project_config]
-# home = "/absolute/path/to/project-config"
-```
-
 ### 自动轮次用量提醒
 
 已完成的一轮用量超过 2000 万 token 时，Codex 和 Qoder CLI 会显示一次用量摘要，GitHub Copilot CLI 会在时间线中显示摘要。Cursor 会保留可用的轮次计数，供手动诊断时查阅。

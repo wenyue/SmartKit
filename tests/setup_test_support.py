@@ -15,12 +15,8 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 def project_config_environment(home: Path) -> dict[str, str]:
-    """Give the launcher and its isolated setup process the same user settings."""
-    root = home.parent / 'settings'
-    settings = root / 'smartkit/config.toml'
-    settings.parent.mkdir(parents=True)
-    settings.write_text('[project_config]\nhome = ' + json.dumps(str(home)), encoding='utf-8')
-    return {'XDG_CONFIG_HOME': str(root), 'LOCALAPPDATA': str(root)}
+    """Give the launcher and its isolated setup process the same isolated data directory."""
+    return {'XDG_DATA_HOME': str(home), 'LOCALAPPDATA': str(home)}
 
 
 def write_generated_outputs(session: Path) -> None:

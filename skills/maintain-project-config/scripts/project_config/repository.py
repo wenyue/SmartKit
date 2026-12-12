@@ -14,8 +14,6 @@ import subprocess
 from pathlib import Path
 from typing import Callable, Optional, Sequence
 
-from project_state import user_config
-
 
 _REPOSITORY = re.compile(r'[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?/[A-Za-z0-9][A-Za-z0-9._-]*\Z')
 _HOST = r'[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*'
@@ -93,14 +91,13 @@ def validate_entry(value: object) -> str:
 
 def state_root() -> Path:
     """Return durable user storage, independently of disposable artifact caches."""
-    override = user_config.directory('project_config', 'home')
-    if override is not None:
-        return override
     if os.name == 'nt':
         local = os.environ.get('LOCALAPPDATA')
-        return (Path(local) if local else Path.home() / 'AppData' / 'Local') / 'SmartKit' / 'project-config'
-    base = os.environ.get('XDG_DATA_HOME')
-    return (Path(base) if base and Path(base).is_absolute() else Path.home() / '.local' / 'share') / 'smartkit' / 'project-config'
+        base = Path(local) if local else Path.home() / 'AppData' / 'Local'
+    else:
+        data = Path(os.environ.get('XDG_DATA_HOME', ''))
+        base = data if data.is_absolute() else Path.home() / '.local' / 'share'
+    return base / 'smartkit' / 'project-config'
 
 
 def _checkout_path(repository: str, branch: str) -> Path:

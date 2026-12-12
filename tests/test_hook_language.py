@@ -20,7 +20,6 @@ import check_recommended_tools as tools
 import hook_language
 import user_mcp
 from local_web import autostart, config, service
-from project_state import user_config
 from local_web.apps import status
 from readiness_messages import translated
 from session_diagnostics import dispatch
@@ -64,31 +63,11 @@ class HookLanguageTest(unittest.TestCase):
                 self.assertEqual(self.config.exists(), content is not None)
 
     def test_user_settings_share_one_read_only_config(self):
-        logs = self.root / 'session data'
-        repos = self.root / 'repositories'
-        content = (
-            'language = "zh"\n[local_web]\nport = 12345\n'
-            f'[session_diagnostics]\nstate_dir = {json.dumps(str(logs))}\n'
-            f'[project_config]\nhome = {json.dumps(str(repos))}\n'
-        )
+        content = 'language = "zh"\n[local_web]\nport = 12345\n'
         self.configure(content)
         self.assertTrue(hook_language.chinese())
         self.assertEqual(config.load().port, 12345)
-        self.assertEqual(dispatch.state.state_root(), logs)
-        self.assertEqual(user_config.directory('project_config', 'home'), repos)
         self.assertEqual(self.config.read_text(encoding='utf-8'), content)
-        self.assertFalse(logs.exists())
-        self.assertFalse(repos.exists())
-
-    def test_bad_storage_settings_cannot_redirect_writes_to_default_directories(self):
-        self.assertIsNone(user_config.directory('project_config', 'home'))
-        for bad in ('project_config = true', 'project_config.home = 42', 'project_config.home = ""',
-                    'project_config.home = "private/path"', 'private = "unterminated'):
-            with self.subTest(bad=bad):
-                self.configure(bad)
-                with self.assertRaises(ValueError) as raised:
-                    user_config.directory('project_config', 'home')
-                self.assertNotIn('private', str(raised.exception))
 
     def test_codex_capacity_messages_use_smartkit_language_and_codex_limits(self):
         policy = tools.load_policy(tools.default_policy_path('codex'), 'codex')

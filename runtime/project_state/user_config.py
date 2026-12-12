@@ -121,17 +121,3 @@ def load() -> tuple[Path, dict[str, object]]:
     except (StructuredConfigError, UnicodeDecodeError):
         # TOML parser errors can include private values from other sections.
         raise ValueError(f"Invalid TOML in {path}: check the UTF-8 configuration syntax") from None
-
-
-def directory(section: str, key: str) -> Path | None:
-    """Only an absent override allows callers to choose their default storage."""
-    path, settings = load()
-    table = settings.get(section, {})
-    if not isinstance(table, dict):
-        raise ValueError(f'Expected a [{section}] table in {path}')
-    if key not in table:
-        return None
-    value = table[key]
-    if not isinstance(value, str) or '\0' in value or not Path(value).is_absolute():
-        raise ValueError(f'{section}.{key} in {path} must be an absolute path')
-    return Path(value)

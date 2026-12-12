@@ -167,18 +167,6 @@ Hook messages default to English. To use Simplified Chinese, put `language = "zh
 - Linux and macOS use `~/.config/smartkit/config.toml` or `$XDG_CONFIG_HOME/smartkit/config.toml` when the base directory is absolute.
 - Windows uses `%LOCALAPPDATA%\smartkit\config.toml`.
 
-To change the session diagnostics directory or the project configuration repository directory, uncomment the corresponding pair of lines and supply an absolute path. Omit either pair to keep its default directory.
-
-```toml
-language = "zh"
-
-# [session_diagnostics]
-# state_dir = "/absolute/path/to/diagnostics"
-
-# [project_config]
-# home = "/absolute/path/to/project-config"
-```
-
 ### Automatic turn usage reminders
 
 When a completed turn exceeds 20 million tokens, Codex and Qoder CLI show one usage summary. GitHub Copilot CLI shows it in the timeline. Cursor retains the available turn counters for manual diagnosis.
