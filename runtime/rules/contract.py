@@ -4,6 +4,9 @@ import json
 from pathlib import Path, PurePosixPath
 
 
+HARNESSES = ('codex', 'copilot', 'cursor', 'qoder')
+
+
 class RuleConfigError(RuntimeError):
     """Raised when the Plugin Rule registry violates its delivery contract."""
 
@@ -31,11 +34,17 @@ def load_registry(root: Path) -> list[dict[str, str]]:
             for value in rule.values()
         ):
             raise RuleConfigError(f'invalid Rule field at index {index}')
-        if 'delivery' in rule and rule['delivery'] not in {'inline', 'indexed'}:
+        if 'delivery' in rule and rule['delivery'] not in {'inline', 'indexed', 'active-harness'}:
             raise RuleConfigError(f'invalid delivery for Rule at index {index}')
         rule_id = rule['id']
         if not rule_id.startswith('smartkit/') or rule_id in ids:
             raise RuleConfigError(f'duplicate or invalid Rule id at index {index}')
+        if rule.get('delivery') == 'active-harness' and rule_id not in {
+            f'smartkit/harness-{harness}' for harness in HARNESSES
+        }:
+            raise RuleConfigError(
+                f'active-harness delivery requires a supported Harness Rule id: {rule_id}'
+            )
         ids.add(rule_id)
         source = rule['source']
         relative = PurePosixPath(source)

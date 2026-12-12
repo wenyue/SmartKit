@@ -33,7 +33,7 @@ Use these sections in order and omit empty sections. Use Markdown dash bullets f
 
 Keep relevant verification plans and evidence limits beside the items they qualify.
 
-In the planned-file table, refer to each applicable goal by its descriptive name. For each file or module, explain the change and its reason together. Name exact paths when evidence supports a modest affected set. At roughly 30 or more files, group by module where useful for readability and still name consequential individual files. Grouping should expose the reach of the work, not conceal it.
+Make each planned change traceable to its goals. In the table, give each applicable goal's descriptive name alongside the file or module, proposed change, and reason. Name exact paths when evidence supports a modest affected set. At roughly 30 or more files, group by module where useful for readability and still name consequential individual files. Grouping should expose the reach of the work, not conceal it.
 
 ## Resolve open items, then confirm implementation
 

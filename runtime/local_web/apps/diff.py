@@ -1,7 +1,6 @@
 """Human-review comparisons addressed entirely by URL parameters."""
 from __future__ import annotations
 
-import difflib
 from dataclasses import replace
 import hashlib
 import html
@@ -17,8 +16,11 @@ from pathlib import Path
 from typing import Dict, List, Mapping, NamedTuple, Optional, Sequence
 from urllib.parse import quote, urlsplit, urlunsplit
 
-from .. import artifacts
+from project_state.models import Harness
+
+from .. import artifacts, config
 from ..storage import prepare_state, redirected
+from . import diff_html
 from .presentation import icon, page
 from .comparisons import (Comparison, Target, git, github_pr_repository, github_pr_url, inspect_worktrees,
                           parse_pr, pin_baseline, read_comparison, resolve_targets, target_from_fields,
@@ -30,8 +32,8 @@ class DiffPage(NamedTuple):
     redirect: Optional[str] = None
 
 
-def render_choices(target: Target, choices: Sequence[Target], *, html_only: bool = False) -> bytes:
-    entries = ''.join('<li><a href="' + html.escape(choice.url(html_only=html_only), quote=True)
+def render_choices(target: Target, choices: Sequence[Target], *, html_only: bool = False, origin: Optional[str] = None) -> bytes:
+    entries = ''.join('<li><a href="' + html.escape(choice.url(html_only=html_only, origin=origin), quote=True)
                       + '">' + html.escape(str(choice.repo)) + '</a><p>'
                       + html.escape(target_description(choice)) + '</p></li>' for choice in choices)
     github = ('<li><a href="' + html.escape(target.github, quote=True) + '">查看 GitHub PR diff</a></li>') if target.github else ''
@@ -42,17 +44,17 @@ def render_choices(target: Target, choices: Sequence[Target], *, html_only: bool
 
 
 def render_page(target: Target, *, html_only: bool = False, automatic: bool = True,
-                redirect_published: bool = False) -> DiffPage:
+                redirect_published: bool = False, origin: Optional[str] = None) -> DiffPage:
     try:
         if (target.head and target.view == "auto") or target.base.startswith("commit:"):
             resolution = resolve_targets(target)
             if not resolution.targets:
                 return unavailable_page(target.fields(), resolution.message, redirect_published=redirect_published)
             if len(resolution.targets) > 1:
-                return DiffPage(render_choices(target, resolution.targets, html_only=html_only))
+                return DiffPage(render_choices(target, resolution.targets, html_only=html_only, origin=origin))
             target = resolution.targets[0]
         comparison = read_comparison(target)
-        content = render_diff(comparison) if html_only else render_open_page(target, automatic=automatic)
+        content = render_diff(comparison) if html_only else render_open_page(target, automatic=automatic, origin=origin)
     except (OSError, ValueError) as error:
         if not target.github:
             raise
@@ -114,21 +116,27 @@ def render_unavailable(fields: Mapping[str, str], message: str, destination: Opt
                 label="文件对比", compact=True)
 
 
-def matches_published_comparison(target: Target) -> bool:
-    """Check a live file against the PR head observed by the link producer."""
+def published_snapshot(target: Target) -> Optional[Comparison]:
+    """Identify the fixed comparison to which a live file could safely fall back."""
+    if not target.head:
+        return None
     snapshot = replace(target, view="snapshot")
     if not published_destination(snapshot.fields()):
+        return None
+    try:
+        fixed = read_comparison(snapshot)
+        return fixed if fixed.before != fixed.after or target.base_path else None
+    except (OSError, ValueError):
+        return None
+
+
+def matches_published_comparison(target: Target) -> bool:
+    fixed = published_snapshot(target)
+    if fixed is None:
         return False
     try:
-        checkout = git(target.repo, "rev-parse", "--verify", "HEAD^{commit}").decode("ascii").strip()
-        if checkout != target.head:
-            return False
-        fixed = read_comparison(snapshot)
-        if fixed.before == fixed.after and not target.base_path:
-            return False
         return read_comparison(target).after == fixed.after
     except (OSError, ValueError):
-        # An unverified comparison remains local-only.
         return False
 
 
@@ -143,8 +151,8 @@ def inspect(batch: object) -> Dict[str, object]:
 
 
 
-def links(batch: object) -> List[Dict[str, str]]:
-    """Validate a complete batch, then ensure one host without persisting link records."""
+def links(batch: object, *, local_only: bool = False, harness: Optional[Harness] = None) -> List[Dict[str, str]]:
+    """Validate a complete batch, then return local URLs or authenticated review locations."""
     if (not isinstance(batch, dict) or not {"repo", "files"} <= set(batch)
             or set(batch) - {"repo", "base", "pr", "files", "view"}):
         raise ValueError("diff input needs repo, files, and optional base/pr/view context")
@@ -158,8 +166,24 @@ def links(batch: object) -> List[Dict[str, str]]:
     view = batch.get("view", "auto")
     if view not in ("auto", "snapshot", "worktree") or ("view" in batch and pr is None):
         raise ValueError("batch view is auto, snapshot, or worktree and requires PR context")
-    results = []  # type: List[Dict[str, str]]
+    prepared = []
+    settings = config.load()
+    owner_view = bool(settings.proxy_token) and not local_only
     identities = set()
+    if owner_view:
+        from .. import preview_trust
+        from ..review_locations import allow_checkout, capture, issue
+
+        access = preview_trust.access(settings.preview_roots, harness)
+
+        def allow_repo(repo: Path) -> None:
+            allow_checkout(repo, access)
+
+        def bind_source(target: Target) -> Target:
+            bound, record = capture(target, access)
+            captures[bound] = record
+            return bound
+
     for entry in entries:
         if (not isinstance(entry, dict) or not {"id", "path"} <= set(entry)
                 or set(entry) - {"id", "path", "title", "base", "base_path", "github_anchor"}):
@@ -186,48 +210,31 @@ def links(batch: object) -> List[Dict[str, str]]:
         target = target_from_fields(fields)
         if target.github and "github_anchor" not in entry:
             target = replace(target, github=target.github + github_file_anchor(target.path))
-        resolution = resolve_targets(target)
+        # Different index rename sources can pin to the same target and blob.
+        captures = {}  # type: Dict[Target, dict]
+        resolution = (resolve_targets(target, allow_repo=allow_repo, bind=bind_source)
+                      if owner_view else resolve_targets(target))
         if len(resolution.targets) == 1:
             target = resolution.targets[0]
-            if target.view == "worktree" and matches_published_comparison(target):
+            if not owner_view and target.view == "worktree" and matches_published_comparison(target):
                 target = replace(target, published=True)
         label = re.sub(r"([\\`*\[\]])", r"\\\1", html.escape(title, quote=False)).replace("_", "&#95;")
-        result = {"id": identity, "title": title, "url": target.url(),
-                  "markdown": "[" + label + "](" + target.url() + ")"}
-        results.append(result)
+        prepared.append((target, resolution.targets, identity, title, label, captures))
     from ..service import ensure_service
-    ensure_service()
+
+    ensure_service(port=settings.port)
+    results = []
+    for target, targets, identity, title, label, captures in prepared:
+        url = (issue(target, targets, settings, captures) if owner_view
+               else target.url(origin=settings.origin))
+        results.append({"id": identity, "title": title, "url": url, "markdown": "[" + label + "](" + url + ")"})
     return results
 
 
-def describe(content: Optional[bytes]) -> str:
-    if content is None:
-        return "不存在"
-    crlf = content.count(b"\r\n")
-    ending = "有末尾换行" if content.endswith((b"\n", b"\r")) else "无末尾换行"
-    return "%d 字节；CRLF %d，LF %d，CR %d；%s" % (
-        len(content), crlf, content.count(b"\n") - crlf, content.count(b"\r") - crlf, ending)
-
-
 def render_diff(comparison: Comparison) -> bytes:
-    before = comparison.before.decode("utf-8") if comparison.before is not None else ""
-    after = comparison.after.decode("utf-8") if comparison.after is not None else ""
-    table = difflib.HtmlDiff(tabsize=4, wrapcolumn=120).make_table(
-        before.splitlines(), after.splitlines(), fromdesc="评审基线",
-        todesc="固定 PR head" if comparison.target.view == "snapshot" else "当前工作区", context=False)
-    newline_note = ("<p>仅换行符或文件末尾换行发生变化。</p>"
-                    if before != after and before.splitlines() == after.splitlines() else "")
-    title = html.escape(comparison.target.path)
-    return ("<!doctype html><html lang=\"zh-CN\"><meta charset=\"utf-8\">"
-            "<title>" + title + " · Diff</title>"
-            "<style>body{font:14px system-ui;margin:24px;background:#fafafa;color:#202124}"
-            "h1{font-size:20px}table.diff{border-collapse:collapse;width:100%;font:13px monospace}"
-            "td,th{padding:3px 8px;vertical-align:top}.diff_header{background:#e8ebef}"
-            ".diff_add{background:#d6f5dd}.diff_sub{background:#ffd9d9}"
-            ".diff_chg{background:#fff0b3}.diff_next{background:#eee}a{color:#245ec7}</style>"
-            "<h1>" + title + "</h1><p>" + html.escape(target_description(comparison.target)) + "</p>"
-            "<p>评审基线：" + describe(comparison.before) + "<br>比较右侧：" + describe(comparison.after)
-            + "</p>" + newline_note + "<div style=\"overflow:auto\">" + table + "</div></html>").encode("utf-8")
+    target = comparison.target
+    right = "固定 PR head" if target.view == "snapshot" else "当前工作区"
+    return diff_html.render(target.path, comparison.before, comparison.after, right, target_description(target))
 
 
 def target_description(target: Target) -> str:
@@ -246,9 +253,7 @@ def target_description(target: Target) -> str:
     return description
 
 
-def render_open_page(target: Target, *, automatic: bool = True) -> bytes:
-    github = ('<a class="github-link" href="' + html.escape(target.github, quote=True) + '">'
-              + icon("external") + '查看 GitHub PR diff</a>') if target.github else ""
+def render_open_page(target: Target, *, automatic: bool = True, origin: Optional[str] = None) -> bytes:
     query = json.dumps(target.query()).replace("<", "\\u003c")
     initial = "正在尝试打开 VS Code…" if automatic else "点击按钮尝试打开 VS Code，或选择网页 diff。"
     body = ('<div id="opening"' + (' class="is-opening"' if automatic else '') + '>'
@@ -258,10 +263,10 @@ def render_open_page(target: Target, *, automatic: bool = True) -> bytes:
             '<p id="status" class="opening-status" role="status" aria-live="polite">' + initial + '</p>'
             '<div class="file-context">' + icon("file") + '<div><p class="file-path">'
             + html.escape(target.path) + '</p><p class="project-name">' + html.escape(target.repo.name)
-            + '</p></div></div><p>' + html.escape(target_description(target)) + '</p><div class="actions"><button id="open" class="button primary" type="button">'
+            + '</p></div></div><p>' + html.escape(target_description(target)) + '</p><div class="actions"><button id="open" class="button primary" type="button"' + (' hidden' if automatic else '') + '>'
             '<span class="spinner" aria-hidden="true" hidden></span><span id="open-label">打开 VS Code</span></button>'
-            '<a class="button" href="' + html.escape(target.url(html_only=True), quote=True) + '">'
-            + icon("browser") + '在网页中查看</a></div>' + github
+            '<a class="button" href="' + html.escape(target.url(html_only=True, origin=origin), quote=True) + '">'
+            + icon("browser") + '在浏览器查看</a></div>'
             + '<footer class="closing-note">' + icon("info") + '<div><p>请求发出后将尝试自动关闭本页。</p>'
             '<p>若页面未关闭，可使用上方网页入口查看。</p></div></footer></div>'
             '<script>const automatic=' + ('true' if automatic else 'false') + ';const query=' + query + ';'
@@ -279,7 +284,8 @@ async function requestDiff() {
     if (!response.ok) throw new Error(result.message);
     status.textContent=result.message;
     if (result.url) {
-        location.replace(result.url);
+        if (new URL(result.url, location.href).origin === location.origin) location.replace(result.url);
+        else { history.replaceState({webFallback:true}, ""); location.assign(result.url); }
     } else if (result.viewer==="vscode") {
         title.textContent="已发送打开请求";
         openLabel.textContent="已发送请求";
@@ -302,6 +308,7 @@ async function openDiff() {
         title.textContent="打开请求未完成";
         openLabel.textContent="请求未完成";
         status.textContent=error.message || "请使用网页入口查看 Diff。";
+        location.replace(document.querySelector(".actions a").href);
     } finally {
         opening.classList.remove("is-opening");
         document.querySelectorAll(".spinner").forEach(item=>item.hidden=true);
@@ -309,7 +316,10 @@ async function openDiff() {
 }
 
 openButton.addEventListener("click",openDiff);
-if (automatic) {
+function returning() {return history.state?.webFallback === true;}
+if (returning()) { location.replace(document.querySelector(".actions a").href); }
+window.addEventListener("pageshow",()=>{ if(returning()) location.replace(document.querySelector(".actions a").href); });
+if (automatic && !returning()) {
     document.addEventListener("prerenderingchange",openDiff);
     document.addEventListener("visibilitychange",openDiff);
     openDiff();
@@ -424,25 +434,31 @@ def _editor_environment() -> Dict[str, str]:
     return environment
 
 
-def open_editor(target: Target) -> Dict[str, str]:
+def open_editor(target: Target, *, origin: Optional[str] = None) -> Dict[str, str]:
     """Send a VS Code CLI request or return a web destination."""
     if (target.head and target.view == "auto") or target.base.startswith("commit:"):
         resolution = resolve_targets(target)
         if not resolution.targets:
-            return {"viewer": "web", "url": target.url(), "message": resolution.message}
+            return {"viewer": "web", "url": target.url(origin=origin), "message": resolution.message}
         if len(resolution.targets) > 1:
-            return {"viewer": "web", "url": target.url(), "message": "请选择要查看的工作区。"}
+            return {"viewer": "web", "url": target.url(origin=origin), "message": "请选择要查看的工作区。"}
         target = resolution.targets[0]
-    fallback = target.url(html_only=True) if target.view == "snapshot" else target.github or target.url(html_only=True)
+    def web_fallback() -> str:
+        if target.view == "snapshot" or (target.head and matches_published_comparison(target)):
+            url = published_destination(replace(target, view="snapshot").fields())
+            if url:
+                return url
+        return target.url(html_only=True, origin=origin)
+
     try:
         comparison = read_comparison(target)
     except (OSError, ValueError) as error:
         if target.github:
-            return {"viewer": "web", "url": target.url(), "message": "本地比较不可用：" + str(error)}
+            return {"viewer": "web", "url": target.url(origin=origin), "message": "本地比较不可用：" + str(error)}
         raise
     launcher = find_vscode()
     if launcher is None:
-        return {"viewer": "web", "url": fallback, "message": "未找到 VS Code，正在打开网页 diff。"}
+        return {"viewer": "web", "url": web_fallback(), "message": "未找到 VS Code，正在打开网页 diff。"}
     suffix = Path(target.path).suffix
     try:
         environment = _editor_environment()
@@ -493,5 +509,5 @@ def open_editor(target: Target) -> Dict[str, str]:
         if status not in (None, 0):
             raise OSError("VS Code launcher exited with status " + str(status))
     except (OSError, ValueError) as error:
-        return {"viewer": "web", "url": fallback, "message": "VS Code 比较结果未确认，正在打开网页 diff：" + str(error)}
+        return {"viewer": "web", "url": web_fallback(), "message": "VS Code 比较结果未确认，正在打开网页 diff：" + str(error)}
     return {"viewer": "vscode", "message": "已向 VS Code 发送 diff 请求；如果未显示，请使用网页入口。"}

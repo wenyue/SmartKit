@@ -40,6 +40,13 @@ Migration guidance belongs in the setup Skill's references and briefly states th
 and required project actions; add migration
 entries only when migration is necessary.
 
+For a Git-tracked, project-shared configuration with a known local setup version, the startup
+hook checks the cached default branch of `origin` before requesting a migration. If that branch
+already covers the latest required migration, the hook stays silent. If the cache is missing
+or behind, the hook resolves the remote default and fetches its branch once. A failed refresh
+reports that the upstream version could not be verified. This check leaves the working tree,
+its setup version and the daily check schedule intact.
+
 Retain necessary migration entries across releases. When a project skips versions, setup gathers
 all applicable requirements between its recorded version and the target and satisfies them in one
 upgrade, respecting required ordering without requiring installation of every intermediate plugin

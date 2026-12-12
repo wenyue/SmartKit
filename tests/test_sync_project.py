@@ -123,7 +123,7 @@ class SyncProjectTest(unittest.TestCase):
 
     def test_native_settings_sync_update_and_retirement_preserve_unrelated_fields(self):
         path = self.target / '.codex/config.toml'
-        path.write_bytes(path.read_bytes() + b'\n[features]\nkeep_local = true\n')
+        path.write_bytes(path.read_bytes() + b'\n[features] # Local settings\nkeep_local = true # personal choice\n')
         self.config['settings'] = [{'path': '.codex/config.toml', 'key': 'features.project_value', 'value': 'first'}]
         self.save_config()
         self.assertEqual(self.sync().check, 'clean')
@@ -132,10 +132,31 @@ class SyncProjectTest(unittest.TestCase):
         self.save_config()
         self.assertEqual(self.sync().check, 'clean')
         self.assertEqual(parse_document(path.read_bytes(), 'toml')['features']['project_value'], 'second')
+        path.write_bytes(path.read_bytes().replace(b'project_value = "second"', b'project_value = "second" # retained note'))
         del self.config['settings']
         self.save_config()
         self.assertEqual(self.sync().check, 'clean')
         self.assertEqual(parse_document(path.read_bytes(), 'toml')['features'], {'keep_local': True})
+
+        self.assertIn(b'[features] # Local settings', path.read_bytes())
+        self.assertIn(b'keep_local = true # personal choice', path.read_bytes())
+        self.assertIn(b'# retained note', path.read_bytes())
+
+    def test_local_sync_preserves_comments_inside_changed_mcp_arguments(self):
+        path = self.target / '.codex/config.toml'
+        before = path.read_bytes()
+        self.assertIn(b'args = ["-m", "local"]', before)
+        before = before.replace(
+            b'args = ["-m", "local"]', b'args = [\n  "-m", # module switch\n  "local",\n]'
+        )
+        path.write_bytes(before)
+        self.config['mcp'][0]['args'] = ['-m', 'updated', '--help']
+        self.save_config()
+        self.assertEqual(self.sync().check, 'clean')
+        after = path.read_bytes()
+        self.assertIn(b'args = [\n  "-m", # module switch\n  "updated",', after)
+        self.assertEqual(parse_document(after, 'toml')['mcp_servers']['local']['args'], ['-m', 'updated', '--help'])
+        self.assertEqual(self.sync(True).changed_paths, ())
 
     def test_local_sync_migrates_legacy_copilot_config_and_converges(self):
         self.legacy_copilot_mcp()

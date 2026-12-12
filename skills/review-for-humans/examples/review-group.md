@@ -44,13 +44,13 @@ This PR aims to show which files succeeded and which failed, then let you retry 
 
 **M5** · Delete | The upload screen removes the keyboard shortcut that resent the entire batch, avoiding repeat uploads of files already sent.
 
-> Keyboard users can tab to Retry and press Enter to resend a failed file. M3 explains the limitation when several files fail.
+> Keyboard users can tab to Retry and press Enter. If several files failed, this resends only the first failed file (M3).
 
-**O1** · Upload-history ordering
+**O1** · Incidental observation | The recent and pinned upload lists each implement the same ordering rules.
 
-> The `recentUploads` and `pinnedUploads` getters sort the recent and pinned lists. Both lists should follow the same ordering as [upload history](https://example.test/repo/blob/0123456/src/uploads/upload_history.ts). Both getters and their callers match in the pinned base and head. The result display and retry paths use neither getter.
+> The `recentUploads` and `pinnedUploads` getters each follow the ordering of [upload history](https://example.test/repo/blob/0123456/src/uploads/upload_history.ts). Both getters and their callers match in the pinned base and head. The result display and retry paths use neither getter.
 >
-> 🎨 **Optional improvement**: Each getter implements the ordering independently, so a change to the ordering has to be made in several places.
+> 🎨 **Optional improvement**: Future changes to the order have to be made in several places.
 >
 > 💡 Low complexity · about 4–8 lines: The change affects how recent and pinned uploads are sorted. Use the existing comparator for both lists.
 
@@ -58,29 +58,33 @@ This PR aims to show which files succeeded and which failed, then let you retry 
 
 📄 **[src/uploads/upload_history.ts](https://example.test/repo/blob/0123456/src/uploads/upload_history.ts#L25)**
 
-**O2** · File sizes in upload history
+**O2** · Incidental observation | Upload history shows the size of an archived empty file as “Unknown”.
 
-> `formatRecentSize` and `formatArchivedSize` produce the size labels in upload history. Both labels should use the units and rounding rules of the [existing file-size formatter](https://example.test/repo/blob/0123456/src/files/format_size.ts). Both functions, their callers, and the shared formatter match in the pinned base and head. Per-file upload results and retrying do not use these history labels.
+> Upload history distinguishes a known size of zero from a missing size. The [shared size formatter](https://example.test/repo/blob/0123456/src/files/format_size.ts) displays zero bytes as `0 B`. The archive formatter and its caller match in the pinned base and head. Neither result display nor retry goes through this path.
 >
-> 🎨 **Optional improvement**: The history functions implement those rules separately, so the labels can diverge when the rules change at only one site.
+> ❌ ⚖️ **Unreasonable** · **P3**: Opening the history entry for an archived empty file shows “Unknown”, so the reader cannot tell an empty file from one whose size was never recorded. `formatArchivedSize` treats zero as missing.
 >
-> 💡 Low complexity · about 4–8 lines: The change affects the two size labels in upload history. Use the existing file-size formatter for both.
+> 💡 Low complexity · about 1–3 lines: Update the size check for archived entries. Show “Unknown” only for missing sizes and pass zero to the shared formatter.
 
 ---
 
-M3 remains unreasonable at P2 because one Retry action leaves some failed files unattempted when several failed. O1 flags duplicated upload ordering in the recent and pinned lists, which could share the history comparator so future ordering changes go in one place. O2 flags duplicated file-size formatting in the upload history, where sharing the existing formatter would keep units and rounding consistent as the display rules change.
+M3 remains unreasonable at P2 because one Retry action leaves some failed files unattempted when several failed.
+
+O1 flags duplicated ordering in the recent and pinned lists, which could share the history comparator so future ordering changes go in one place.
+
+O2 is a P3 defect in upload history: an archived empty file displays “Unknown”, so users cannot distinguish zero bytes from a missing size.
 
 I inspected the retry handler and the changed test. The test sets up three files with one failure and checks that retrying sends only that file while retaining the successful rows. It does not cover two or more failures in the same batch. No tests or repair checks were run for this read-only review.
 
 📊 **Reviewed 2 / 2 files, with 5 change items.**
 
-- A. **Fix** (recommended): Make M3 retry every failed file, run required checks including the multiple-failure case, and show its dedicated re-review.
-- B. **Optimize**: Apply O1 and O2 to reuse the comparator and file-size formatter, then check and re-review those changes.
+- A. **Fix** (recommended): Make M3 retry every failed file, run required checks including the multiple-failure case, and show its dedicated re-review. To fix O2 as well, select it explicitly.
+- B. **Optimize**: Apply O1 to share the comparator between recent and pinned uploads, then check and re-review that change.
 - C. **Ignore**: Accept that one Retry action leaves other failed files unattempted under M3.
 
 ## Selecting Optimize while M3 is pending
 
-Choosing B authorizes work on the two named observations. After their checks and re-review, M3 remains pending and main progress remains 2 / 2 files with 5 change items.
+Choosing B selects O1 alone. After its checks and re-review, M3 still requires repair or explicit retention. O2 remains available for separate selection, and main progress remains 2 / 2 files with 5 change items.
 
 ## When the user asks to explain M3
 
@@ -127,7 +131,11 @@ Choosing B authorizes work on the two named observations. After their checks and
 
 **User** · I used the shortcut to resend all my files. If I tab to Retry and press Enter, will it send the whole batch?
 
-**M5** · Delete | The whole-batch shortcut was removed. Pressing Enter on Retry skips successful uploads.
+---
+
+📄 **[src/uploads/upload_controller.ts](http://127.0.0.1:47821/diff?example=upload-controller)** · `+16 / −6`
+
+**M5** · Delete | Pressing Enter on Retry skips uploads that already succeeded. The removed shortcut used to resend the entire batch.
 
 > If `cover.jpg` uploaded and `map.png` failed, pressing Enter sends only `map.png`. If several files failed, the M3 defect limits that attempt to the first failure.
 

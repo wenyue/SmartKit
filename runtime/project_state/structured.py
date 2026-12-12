@@ -42,6 +42,8 @@ def parse_jsonc(value: str) -> object:
             end = value.find('*/', index + 2)
             if end < 0:
                 raise StructuredConfigError('unterminated JSONC comment')
+            # Keep tokens on either side of the comment from merging.
+            result.append(' ')
             index = end + 2
         else:
             result.append(char)

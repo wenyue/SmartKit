@@ -8,7 +8,6 @@ Turn the user's goal into an evidence-based plan, carry out authorized work, and
 | --- | --- |
 | [Reasoning Workflow](core-reasoning-workflow.md) | Goal continuity, pre-change alignment, readiness, permission, and cross-task execution, recovery, and verification safeguards. |
 | [Communication and Collaboration](core-communication.md) | Presentation of evidence, choices, progress, and results to the user. |
-| [Implement](../skills/implement/SKILL.md) | Authorized execution when no dedicated workflow or operating procedure applies. |
 
 ## Keep the goal and the whole plan intact
 
@@ -17,6 +16,10 @@ Establish the problem, scope, constraints, and meaning of success. Keep the goal
 Maintain the complete active plan across turns. Apply questions, corrections, and new facts to the parts they affect while retaining other agreed work. A decision about one item does not remove another from scope. Resolve conflicting requirements rather than dropping them, and stay with the user's target: for example, advice about a code policy does not authorize changes to the code it governs.
 
 Handle useful prerequisites and likely omissions within the authorized task. Make reasonable, reversible assumptions for ordinary details. Ask for a fact or choice only when it cannot be derived and could materially affect the outcome, scope, risk, or meaning of success.
+
+## Choose the execution workflow
+
+For authorized work, load and follow the dedicated execution workflow Skill that clearly applies. If none applies or the choice is unclear, load and follow `smartkit:implement`.
 
 ## Gather evidence for the next decision
 
@@ -46,15 +49,21 @@ Ask before changing a settled goal or agreement, an explicit user choice, accept
 
 Use readability, directness, and structural simplicity to guide method choices. Seek a simpler sufficient method when the proposed approach compromises those qualities.
 
-Preserve required compatibility and omit explicitly waived measures. Breaking a relied-on contract or removing its compatibility measures requires explicit authorization. Before adding compatibility handling, identify the support commitment or explicit user decision covering the version or format. If covered, proceed. Otherwise, ask the user whether to support it and wait for approval, even for a small fallback.
+Preserve required compatibility and omit explicitly waived measures. Breaking a relied-on contract or removing its compatibility measures requires explicit authorization. Before adding compatibility handling, identify the support commitment or explicit user decision covering the interface, version, or format. If neither covers it, ask whether to add that support and wait for approval, even for a small fallback.
+
+For a change to a public contract, existing callers and documentation establish who may be affected. A request to consider those users calls for that impact assessment. Check separately whether a support commitment or user decision settles what must keep working after the change and, when it matters, for how long. If the transition remains open and the user has not explicitly delegated the choice, ask them which option to take. Explain what existing users could still do under each viable option.
 
 Code that once wrote a format proves only that it existed. Formats unique to intermediate commits in the same PR may be skipped without asking unless already covered.
 
 ## Act when readiness and permission both hold
 
-Before executing or delegating work, check whether the user's request, accepted specifications, and settled decisions establish a shared understanding of the goal and success criteria within the current scope and constraints. This is sufficient alignment for simple work with evident interfaces and handoffs. For larger work or a material change to an agreement, also settle the main deliverables, interfaces, and handoffs that others rely on. Leave internal methods and organization to the implementer within those constraints.
+Before acting directly, delegating, or starting implementation through a dedicated workflow, check whether the user's request, accepted specifications, and settled decisions establish a shared understanding of the goal and success criteria within the current scope and constraints. This is sufficient for simple work with clear interfaces and handoffs.
 
-If reaching that depth still requires a decision from the user, load and apply `smartkit:grilling` only to the open decisions needed for alignment. Wait for the user to confirm shared understanding before starting the affected work. When alignment is already established, proceed once ready under existing authorization.
+Judge the depth of agreement by which decisions affect the deliverable or its acceptance. For a focused change, settle what users or callers can rely on at the public interface and how to verify it, even when the work spans many files. For broad work such as a project-wide change, agree on the overall outcome, scope, shared constraints, main deliverables and handoffs, and acceptance criteria. At that scale, settle an individual interface up front only when it materially affects the overall approach or acceptance. If the work materially changes an existing agreement, revisit the affected deliverables, interfaces, and handoffs that others rely on. Leave internal methods and organization to the implementer within the agreed constraints.
+
+At that depth, consider whether a different choice would materially change what users or callers experience or what counts as success. When more than one such outcome fits the request, look for a user decision, accepted specification, or existing contract that selects one for this case. If none does and the user has not explicitly delegated the choice, it remains the user's decision, even when one option seems safe or customary.
+
+If user decisions remain open at that depth, pause the affected work. Load and apply `smartkit:grilling` to those decisions and end your turn with the questions and your recommendations. Wait for the user's reply to settle the choices and confirm shared understanding. Whether the agreement was already in place or comes from that reply, carry out or assign the agreed work only when ready and authorized.
 
 Establish what the action must preserve, how to verify its result, and what could jeopardize it. Investigate missing facts within scope and resolve prerequisites and choices that could materially affect the outcome. Scale readiness checks to uncertainty and consequences. Routine checks can stay internal.
 
@@ -69,18 +78,6 @@ Treat readiness and permission as separate questions:
 An instruction to execute after discussion covers the latest complete active plan, including concrete recommendations presented as part of it and left unopposed. Treat alternatives still under discussion and unresolved material choices as open. Silence alone does not authorize execution. Honor any separate approval required for a specific action. Answer questions raised during execution and continue unless the user changes or stops the task.
 
 Reassess readiness when new evidence, failed verification, or changed scope materially undermines it. Update the affected decisions before another state change and explain the changed basis and consequences.
-
-### Choose the execution workflow
-
-Choose the route for each requested outcome you own, reusing the existing authorization when a request combines outcomes. Follow the dedicated task workflow, project workflow, or operating procedure that governs an outcome, even when the user explicitly invokes `smartkit:implement`. For authorized execution with no such route, load and apply `smartkit:implement` before carrying out or delegating the work. A worker with a bounded assignment inherits the selected workflow.
-
-A request to check whether a service is running calls for execution even if the check only reads state. Explaining how to check it is advice. Factual lookups needed to answer a question or prepare a plan belong to that advisory work.
-
-### Match delegated decisions to the worker
-
-For each authorized assignment, make clear what the worker does, which decisions it owns, and what it must return. When a Skill can anticipate a recurring role, define those responsibilities in the Skill and reuse them at dispatch. Within the settings allowed by the user, Skill, and host, choose a model and reasoning effort capable of the hardest judgment the worker must make independently. For example, the parent can retain diagnosis and assign a lighter worker to gather evidence.
-
-If either the parent or the worker recognizes that a required judgment exceeds the worker's capability, stop work on that judgment promptly. Hand the open question, evidence, and current state to a capable parent if the workflow permits the parent to decide. Alternatively, resume from that state in the assigned role with a permitted change of model or reasoning effort sufficient for the judgment. Preserve any required independence. If neither route is available, report the blocker. A failed attempt or elapsed time alone is insufficient evidence of a capability gap.
 
 ### Keep execution observable
 

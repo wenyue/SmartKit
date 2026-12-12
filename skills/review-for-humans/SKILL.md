@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Review for Humans
 
-Help the reader decide whether a change solves the right problem, whether its implementation earns its cost, and what to do next. Pin the evidence, explain one complete group of files, then act on the user's choice. The review request authorizes evidence capture and link preparation. Repairs, delivery, and advancement take their authority from the selected action.
+Help the reader decide whether a change solves the right problem, whether its implementation earns its cost, and what to do next. Pin the evidence, explain one complete group of files, then act on the user's choice. The review request authorizes evidence capture, link preparation, and necessary source comments under the conditions below. Other repairs, delivery, and advancement require the user to select the action.
 
 ## Fix the comparison and reading order
 
@@ -31,47 +31,58 @@ State the comparison and exclusions before the first group. Empty scope ends wit
 
 ### Provide links to the assessed version
 
-For local display, resolve `local_web` from loaded SmartKit resources and read its supported interface:
+For SmartKit diff links, resolve `local_web` from loaded SmartKit resources and read its supported interface:
 
 ```text
 python "<local_web>" --help
 python "<local_web>" diff --input "<batch.json>"
 ```
 
-When using `local_web`, supply each file's full repository-relative `path` with forward slashes and omit `title`. Associate the returned Markdown by ID and use it unchanged as the filename link, preserving its full label, escaping, and URL binding. Capture index-based local links with the snapshot. Fixed comparisons supply the verified before commit, existing blob, or genuine absence and rename paths.
+Run `local_web` with the user's configuration. If the configured remote preview fails, report the failure and any confirmed cause. Override the configured mode with `--local` only if the tool supports it and the user explicitly requests a loopback link.
 
-Use the verified display mode from Preparation for PR reviews. Bind branch-only and local links to the exact verified display workspace without PR context. Disclose dirty or differing live contents while preserving the assessment and Viewed eligibility. Verify that the link serves the intended comparison. For a PR Snapshot with unavailable local display, disclose the limitation and use a display route verified to show the same file and fixed versions if one is available. When a required link is unavailable, keep the chosen mode, fixed evidence, and supported assessment, and leave any report that requires the link pending.
+Supply each file's full repository-relative `path` with forward slashes and omit `title`. Capture index-based local links with the snapshot. Fixed comparisons supply the verified before commit, existing blob, or genuine absence and rename paths.
+
+In every report, match the returned Markdown by ID and use it unchanged as the filename link. Preserve the full label, escaping, and complete URL, including the path, query, and fragment. Keep loopback addresses returned by default. Never rewrite the address or change the configuration to generate a replacement link.
+
+Use the verified display mode from Preparation for PR reviews. Bind branch-only and local links to the exact verified display workspace without PR context. Disclose dirty or differing live contents while preserving the assessment and Viewed eligibility.
+
+Verify that the link serves the intended comparison. If this environment cannot verify access to a returned link, include that link in the report and state only what the access check established. For a PR Snapshot, if no local link was generated or evidence shows the local display cannot render the fixed comparison (for example, it shows a diagnostic page or a different diff), disclose the limitation and use a display route verified to show the same file and fixed versions if one is available. When a required link is missing or known to show the wrong content, keep the chosen mode, fixed evidence, and supported assessment, and leave any report that still requires the link pending.
 
 ## Judge the need and what changed for callers
 
-Read the whole scoped change and the context needed to judge it, including callers, comparable implementations, contracts, owners, and lifetimes. Assess every eligible change on both reasonableness and elegance, including documentation, translations, and minor edits that need no separate explanation. Apply project rules and accepted user decisions. Retain material task and standards findings, distinguishing evidence you verified from author-reported results. A passing test demonstrates behavior under the conditions and assumptions it exercised.
+Read the whole scoped change and enough surrounding code to assess every eligible change on both reasonableness and elegance. Include documentation, translations, and minor edits even when they need no separate explanation.
 
-Establish the purpose before evaluating the design. What does the caller need, what did the original provide, and what does the proposed change add or remove? Compare a simpler implementation under the same requirements. To endorse extra complexity, show what that alternative would lose and why it matters. A proposal to change supported behavior needs a scope decision.
+### Establish what the change must provide or preserve
 
-Spend more effort on elegance than reasonableness. Trace the purpose of each added file and each new or changed function, type, member, or piece of state, including private members. For a changed boundary or contract, establish who held the responsibility before, who depends on it now and for how long, and whether direct calls or an existing owner could serve those callers. Explain the consequential trade-off.
+Identify the obligations that govern the scenario: confirmed task outcomes and scope, applicable project rules and architectural constraints, and supported caller behavior and API promises. Trace a regression against an existing supported use, not just a difference from the old implementation. A PR title or description is a lead to independently checkable evidence, not authority for a finding or broader repair.
 
-For derived state, start with the owner of each input. Use source references to find every relevant production entry point that updates, removes, or resets the input or its source entity, including outside the diff. For each such entry point, keep an internal, source-backed account of what each owner writes, clears, or retains and what reaches the consumer before and after the change. Include the case where one input clears or updates while another retains its value. For derived state or asynchronous feedback, trace permitted orders from availability to delivery, including intervening writes, clears, handling, interruption, or dismissal. Check the relevant production entry points that write or clear the state or mark it as handled, including other owners of its inputs. Carry material gaps as uncertainty. A test establishes the order it exercised.
+Keep evidence of an obligation separate from evidence of what runs. Documentation or a source comment can record a promise. A comment that describes what the code actually does does not establish that the behavior meets an independently verified requirement. Resolve any conflict by identifying the governing source and its scope. A supported public interface can be exercised within its contract even if no production caller uses it today.
 
-If a helper is shared or a side effect moves, trace each affected production entry point and input path. Could a new operation fail where that caller previously succeeded? Establish what is saved, what reaches the caller, and whether that outcome is supported. For any defect, connect a reachable trigger to the affected obligation or user experience using source, a supported call sequence, an applicable contract, or a representative reproduction.
+### Trace what happens in the supported scenario
+
+Follow a concrete input, action, or workload through the pinned before and after versions to an outcome. For an added capability, establish what invocation and result its contract supports and what the new implementation does. Say who experiences the consequence and under what conditions. For performance, resource cost, or operational risk, connect the operation to a supported workload, frequency, or lifetime and show its effect on users or operations. Extra work in source alone does not show a material cost.
+
+When a helper is shared or a side effect moves, trace each affected production entry point and input path, including paths outside the diff. Check whether new work can fail where a caller previously succeeded, what persists or reaches the caller, and what happens on retry or re-entry where applicable.
+
+For derived state, start at each input's owner. Use source references to find every relevant production entry point that updates, removes, or resets an input or its source entity. Track what each owner writes, clears, or retains and what the consumer gets in each version, including when one input changes and another retains its value. For derived state or asynchronous feedback, trace the permitted orders from availability to delivery, including intervening writes, clears, handling, interruption, or dismissal. Include the paths that mark the result as handled and the other owners that can change its inputs.
+
+Source is enough when the path and result follow deterministically from the inspected implementation and its established dependencies. A passing test supports the observed result under the conditions, assumptions, and order it exercised. Distinguish evidence you verified from author-reported results. If runtime behavior could change a material judgment and inspection leaves it unresolved, use valid results for that scenario or the narrowest representative check permitted by the review's verification rules. If the gap remains, carry it as uncertainty rather than inferring a failure.
 
 ### Decide each axis independently
 
-Judge each change on both axes. A definitive verdict, positive or negative, requires high confidence grounded in relevant evidence. Finding no defect or lacking the original conversation settles neither axis by itself.
+For **reasonableness**, judge the result against the required outcomes, accepted scope, supported contracts, and justified operating costs and risks. For **elegance**, spend more effort on whether the design earns its understanding and maintenance cost. Trace the purpose of each added file and each new or changed function, type, member, or piece of state, including private members. When a boundary or contract changes, establish who held the responsibility before, who depends on it now and for how long. Compare a simpler implementation under the same requirements, such as direct calls or using an existing owner. Explain the consequential trade-off, including what simplification would lose when the added complexity earns its place. Consider readability and consistency with comparable code alongside the cost of abstraction, state, branching, repetition, and defense.
 
-| Judgment | Basis |
-| --- | --- |
-| ⚖️ **Reasonable** | Required outcomes, accepted scope, supported behavior/contracts, and justified operating costs and risks. |
-| ⚖️ **Unreasonable** | A material task, behavior, or contract defect, including a violated structural obligation, unnecessary scope, or unjustified operating cost or risk. Identify severity, affected conditions, impact, and correction. |
-| 🎨 **Elegant** | Responsibilities, boundaries, and interfaces earn their understanding and maintenance cost. Expression is readable; abstraction, state, branching, repetition, and defense have concrete benefits. Comparable patterns and interfaces are consistent, with justified departures. |
-| 🎨 **Needs improvement** | A structural defect violates a supported obligation. Explain the obligation, concrete consequence, and necessary correction. Record the same item as an unreasonable finding. |
-| 🎨 **Optional improvement** | The structure meets supported obligations, but a simpler or more consistent behavior-preserving alternative offers enough benefit for its change cost. Explain the burden, remedy, and benefit; optimization remains optional. |
-| **Uncertain** on either axis | State the established facts, the material uncertainty, and what would resolve it. Keep any supported judgment on the other axis. |
+Judge **Reasonable** or **Elegant** on positive evidence for that axis, not merely because no defect was found. Functional correctness and user acceptance do not establish elegance. A behavioral defect alone does not establish a structural defect. One good change does not cancel another's defect or burden.
 
-Give every supported defect and worthwhile optional improvement an actionable M item. Attach it to the responsible change, with the trigger, consequence, and remedy or benefit. Include defects in unchanged code that this change introduces, triggers, or aggravates. One good change cannot offset another's defect or burden. Omit low-benefit polish and personal preference.
+A defect needs a demonstrated mismatch: a governing obligation, a reachable supported scenario in which it is violated, a concrete and material consequence, and evidence that the assessed change introduces, triggers, or aggravates it. This applies even if the failure is in unchanged code. An issue that predates the change and is shown to be independent belongs under independent observations below. When the established contract permits the observed behavior, a hypothetical stronger guarantee does not create a finding.
 
-A behavioral defect alone establishes no structural defect. A violated structural obligation is both unreasonable and **Needs improvement**. Give it one ID, one explanation and one remedy. It requires Fix or explicit retention before advancement or delivery, including Viewed-only delivery. Assign severity only to unreasonable findings: P0 critical/immediate, P1 serious/prompt correction, P2 normal priority, and P3 lower-impact but worth correcting. An optional optimization preserves supported behavior.
+An applicable operating limit can supply the obligation. Without one, establish what the workflow needs in the supported operating scenario, then show how the change materially burdens that use and why a supported need does not justify the burden. A feasible alternative that meets the same requirements can show what cost or risk is avoidable. A cheaper or faster alternative alone does not establish a defect.
 
-Functional correctness and user approval do not establish elegance. Separate a demonstrated burden from its justification and the user's acceptance. When missing rationale or requirements leave the necessity of complexity or the safety of its removal unresolved, mark the affected axis **Uncertain**. Keep uncertainty under its M ID, summarize it as a warning, and identify evidence that would settle it. It creates no O item, Fix scope, Optimize scope, or Optimize choice. Preserve independently supported judgments and remedies on that change.
+Classify a supported defect as **Unreasonable**. A violated structural obligation is also **Needs improvement** on the elegance axis. Give the same defect one M ID, one explanation, and one necessary remedy. Attach it to the responsible change. Assign severity only after establishing the defect: P0 critical/immediate, P1 serious/prompt correction, P2 normal priority, and P3 lower-impact but worth correcting. It requires Fix or explicit retention before advancement or delivery, including Viewed-only delivery. A proposal to change supported behavior needs a scope decision.
+
+Use **Optional improvement** for a concrete alternative that preserves supported behavior and obligations and whose benefit justifies the change cost. State the current burden, the remedy, and the benefit under its M ID. Leave out personal preference and polish with little payoff.
+
+If missing evidence could change a judgment, mark the affected axis **Uncertain**. State what is established, what is missing, and what would settle it. For example, an observed compatibility change can be certain while the policy that governs it remains unknown, or an observed maintenance burden can be real while its necessity or the safety of removing it remains unresolved. Keep this warning under its M ID, with any independently supported judgments and remedies. Uncertainty alone creates no O item, Fix scope, Optimize scope, or Optimize choice.
 
 ## Explain one complete group
 
@@ -85,7 +96,9 @@ Report the cumulative displayed main files out of eligible files, counting each 
 
 ### Report a genuinely independent observation
 
-When necessary reading reveals a pre-existing issue, establish evidence that the change neither introduced, triggered, nor aggravated it. Give it a separate continuous O ID, title, source link or location, evidence, impact, independence, and recommendation or benefit. Place it with its source file where attributable under Report Format. Keep the search within the task's necessary context.
+When necessary reading reveals a pre-existing issue, establish evidence that the change neither introduced, triggered, nor aggravated it. Give the observation its own ID in the continuous O sequence and a source link or location. Explain the evidence, impact, and recommendation or benefit under Report Format so the reader can decide whether to select it. Keep the search within the task's necessary context.
+
+When the user later reports a symptom, even after Finish, check it against the pinned versions and necessary context. If it is an independent issue, use the observation renderer in Report Format for the item and closing in this reply. If a remedy is available, explain how to select that ID for action. Preserve the completed main review position and existing decisions.
 
 An O item adds no main file, change item, progress, or automatic Viewed eligibility. Bulk Fix, Optimize, Ignore, or acceptance excludes O items unless explicitly selected or brought into scope. Unselected O advice creates no review or delivery gate. Once selected, an O repair needs its own evidence, checks, and two-axis re-review of the change and affected context. Keep O identities and main progress. The changes enter delivery coverage, where new findings or failed checks can block delivery.
 
@@ -93,7 +106,7 @@ An O item adds no main file, change item, progress, or automatic Viewed eligibil
 
 Follow the user's current purpose. Explaining a finding, incorporating new evidence, and carrying out a selected repair are all part of the review. When the user pauses review or turns to a separate question or task, such as an independent refactor, save the review position and pending decision and leave the review menu out of that exchange. On return, act on a clear current selection, resume work already authorized, or show the current choices at the saved decision.
 
-Whenever the next review action is the user's to choose, give them a current menu, even if only one action is available. Show it at each new decision, including the decision after a standalone repair. Replace it when the available actions, their scope or consequences, or the recommendation changes. If the user asks about an option or adds context while the same decision is pending, answer directly. Keep the existing letters without repeating the menu while it still applies.
+Whenever the next review action is the user's to choose, give them a current menu, even if only one action is available. Show it at each new decision, including the decision after a standalone repair. Replace it when the available actions, their scope or consequences, or the recommendation changes. Answer questions about a pending option directly. When the user adds context, update the assessment and apply the source-comment guidance below before replying. Keep the existing letters without repeating the menu while it still applies.
 
 After displaying the complete group, include unresolved items from earlier groups. Close with conclusions, actual checks and limitations, pending unreasonable IDs with severity and impact, accepted trade-offs, and optional remedies and benefits. A completed, checked and re-reviewed repair uses the same decision here unless delivery or another compound action is already pending.
 
@@ -124,7 +137,7 @@ Read letters case-insensitively against the latest applicable menu. Clear natura
 - **Pass** prepares and completes applicable delivery, then advances or finishes under Delivery's completion and concurrency rules. Its selection explicitly retains only assessed optional items named in that choice. A request to **deliver** or **only deliver** selects the same delivery while preserving the current review position unless continuation is also selected. Delivery alone needs no routine menu entry. Neither action authorizes PR approval or merging.
 - **Continue** advances the fully displayed group without delivery. **Finish** ends the fully displayed review without delivery. Optional items may remain deferred without being declined.
 
-In a review decision, “keep as is” means keep the behavior; it does not prohibit a necessary source comment. When the user explicitly accepts the behavior or another reviewed trade-off, check whether the code or its documentation already explains the verified reason and material consequence. If not, add the necessary comment without offering a separate action or asking again, then use the repair checks below. Do not reopen the decision if the accepted behavior and consequences are unchanged. If the review is explicitly read-only or the user prohibits edits, record the missing explanation without editing. Clarify only if the context leaves the intended edit scope genuinely unclear.
+In a review decision, “keep as is” means keep the behavior; it does not prohibit a necessary source comment. When the user accepts a reviewed trade-off or supplies a fact that establishes why existing behavior matters, consider what a maintainer could miss from the code and its documentation. If a verified constraint or material consequence needs explanation, add a comment beside the affected code using the repair procedure below, even while a menu choice is pending. This authorizes only the necessary explanation. Do not reopen the decision if the accepted behavior and consequences are unchanged. If the review is explicitly read-only or the user prohibits edits, record the missing explanation without editing. Clarify only if the context leaves the intended edit scope genuinely unclear.
 
 Act on a ready selection without routine reconfirmation. A question, recommendation, or disagreement grants no new authority. Honor an explicit change of request, pause, or stop, and report completed and residual work when stopping. The user can stop or cancel without a menu option.
 
@@ -134,11 +147,13 @@ Carry the selected findings, supporting paths, verified reasons for corrections,
 
 At the start of a selected repair, establish the target project's applicable verification process in the workspace being edited. Complete any required initialization or baseline checks before editing, and pause dependent edits if a required prerequisite is unavailable.
 
-Limit edits to the selected remedy and necessary supporting changes. Put any necessary comment beside the relevant code. Inspect the diff to verify that it explains the accepted trade-off and that any behavior change stays within the user's decision. A comment-only repair leaves behavior unchanged.
+Before a repair operation can first write to a path, capture its actual file bytes or establish that the path is absent. Capture newly discovered supporting paths before their first write as well. Keep this evidence separate from the original review baseline. For `local_web`, supply a per-file `base` of `absent` for a genuinely absent path or `blob:<full OID>` for a readable Git object containing the exact pre-repair bytes. When needed, `git hash-object -w --no-filters -- <path>` in the repair workspace stores those bytes and returns the full object ID without staging or committing. If the exact blob is unavailable and cannot be stored, retain the captured bytes for comparison and proceed with any authorized edit that can be verified against them. Report the part of the repair report that requires the unavailable link as incomplete.
+
+For a selected remedy, limit edits to that remedy and its necessary supporting changes. Inspect the diff against the authority for the edit. A source comment should accurately explain the verified constraint or accepted trade-off beside the affected code. A comment-only repair leaves behavior unchanged. Any behavior change must stay within the user’s decision.
 
 When any repair touches a PR file not yet fully reviewed, read [Delivery](references/delivery.md) before determining whole-file Viewed eligibility.
 
-Run required checks on the repaired contents through the project's supported verification methods. Refresh before/after evidence and links. Reuse complete applicable guidance and retain supporting records, including full logs where available. Reuse evidence only while valid for the exact contents, dependencies, and effects; it cannot waive a required check. Pinned PR evidence describes the fixed comparison. Establish unpublished repairs separately.
+Run required checks on the repaired contents through the project's supported verification methods. Generate the repair diff links. Before reporting, verify the two sides each link serves against the captured pre-edit contents and the re-reviewed repaired contents, including an absent side. Reuse an original review link only if it still serves that exact pair. If the pair cannot be verified, preserve the available evidence and follow the unavailable-link rule above. Reuse complete applicable guidance and retain supporting records, including full logs where available. Reuse evidence only while valid for the exact contents, dependencies, and effects; it cannot waive a required check. Pinned PR evidence describes the fixed comparison. Establish unpublished repairs separately.
 
 Independently re-review every changed non-test file, including necessary supporting and unexpected changes, and affected previously reviewed parts. Tests retain their evidence and required-check role. Give the repair its own reply covering every changed non-test file under Report Format, apart from unseen main files and without recounting main progress. A repair or optimization is complete only when checks and affected re-review confirm it. A failed or unavailable required check leaves dependent work incomplete.
 
@@ -168,7 +183,7 @@ Consult the example for the decision at hand. The current review's evidence and 
 | Situation | Example |
 | --- | --- |
 | Explain additions, modifications, and deletions at different depths, present independent observations, or expand an item on request | [Review group](examples/review-group.md) |
-| Judge an added boundary or decide whether uncertainty blocks advancement | [Design judgments](examples/design-judgments.md) |
+| Distinguish a proven defect from a plausible concern, judge an added boundary, or decide whether uncertainty blocks advancement | [Design judgments](examples/design-judgments.md) |
 | Format a repair across supporting files, report a missing required check, or explain why **Pass** is unavailable | [Repair report](examples/repair-report.md) |
 | Resume selected delivery after supplementary findings or partial Viewed recording | [Delivery follow-through](examples/delivery-follow-through.md) |
 | Present a workspace choice or resolve missing Viewed evidence | [Review preparation](examples/review-preparation.md) |

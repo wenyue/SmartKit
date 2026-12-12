@@ -2,15 +2,16 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from functools import partial
 import os
 from pathlib import Path, PurePosixPath, PureWindowsPath
 import re
 import stat
 import subprocess
-from typing import Dict, List, Literal, Mapping, Optional, Sequence, Tuple
+from typing import Callable, Dict, List, Literal, Mapping, Optional, Sequence, Tuple
 from urllib.parse import parse_qs, urlencode, urlsplit
 
-from .. import ORIGIN
+from .. import config
 from ..storage import redirected
 
 
@@ -53,8 +54,8 @@ class Target:
     def query(self) -> str:
         return urlencode(self.fields())
 
-    def url(self, *, html_only: bool = False) -> str:
-        return ORIGIN + ("/diff/html?" if html_only else "/diff?") + self.query()
+    def url(self, *, html_only: bool = False, origin: Optional[str] = None) -> str:
+        return (config.load().origin if origin is None else origin) + ("/diff/html?" if html_only else "/diff?") + self.query()
 
 
 @dataclass(frozen=True)
@@ -206,12 +207,15 @@ def target_from_query(query: str) -> Target:
     return target_from_fields(parameters)
 
 
-def git(repo: Path, *arguments: str) -> bytes:
+def git(repo: Path, *arguments: str, checkout_fd: Optional[int] = None) -> bytes:
     environment = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
+    # The owner reader keeps Git in the same directory used to open the live file.
+    directory = str(repo) if checkout_fd is None else f"/proc/self/fd/{checkout_fd}"
+    handles = {} if checkout_fd is None else {"pass_fds": (checkout_fd,)}
     try:
-        result = subprocess.run(["git", "--no-replace-objects", "--no-optional-locks", "-C", str(repo)] + list(arguments),
+        result = subprocess.run(["git", "--no-replace-objects", "--no-optional-locks", "-C", directory] + list(arguments),
                                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                env=environment, timeout=10,
+                                env=environment, timeout=10, **handles,
                                 creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
     except subprocess.TimeoutExpired as error:
         raise TimeoutError("Git comparison timed out") from error
@@ -220,29 +224,34 @@ def git(repo: Path, *arguments: str) -> bytes:
     return result.stdout
 
 
-def worktree_root(repo: Path) -> Path:
-    root = repo.resolve(strict=True)
-    if not root.is_dir():
-        raise ValueError("worktree root is unavailable")
-    actual = Path(os.fsdecode(git(root, "rev-parse", "--show-toplevel")).strip()).resolve(strict=True)
+def worktree_root(repo: Path, *, checkout_fd: Optional[int] = None) -> Path:
+    if checkout_fd is None:
+        root = repo.resolve(strict=True)
+        if not root.is_dir():
+            raise ValueError("worktree root is unavailable")
+        actual = Path(os.fsdecode(git(root, "rev-parse", "--show-toplevel")).strip()).resolve(strict=True)
+    else:
+        root = repo
+        actual = Path(os.fsdecode(git(root, "rev-parse", "--show-toplevel", checkout_fd=checkout_fd)).strip())
     if actual != root:
         raise ValueError("repo must identify the exact worktree root")
     return root
 
 
-def pin_baseline(target: Target) -> Target:
+def pin_baseline(target: Target, *, checkout_fd: Optional[int] = None) -> Target:
     """Resolve existing index/commit content without writing Git objects."""
     if target.base == "absent" or target.base.startswith("blob:"):
         return target
     name = target.base_path or target.path
-    root = worktree_root(target.repo)
+    root = worktree_root(target.repo, checkout_fd=checkout_fd)
+    lookup = partial(git, root) if checkout_fd is None else partial(git, root, checkout_fd=checkout_fd)
     if target.base == "index":
-        records = git(root, "--literal-pathspecs", "ls-files", "--stage", "-z", "--", name)
+        records = lookup("--literal-pathspecs", "ls-files", "--stage", "-z", "--", name)
     else:
         commit = target.base[len("commit:"):]
-        if git(root, "cat-file", "-t", commit).strip() != b"commit":
+        if lookup("cat-file", "-t", commit).strip() != b"commit":
             raise ValueError("before commit is not a Git commit")
-        records = git(root, "--literal-pathspecs", "ls-tree", "--full-tree", "-z", commit, "--", name)
+        records = lookup("--literal-pathspecs", "ls-tree", "--full-tree", "-z", commit, "--", name)
     entries = [entry for entry in records.split(b"\0") if entry]
     if not entries:
         base = "absent"
@@ -268,8 +277,8 @@ def pin_baseline(target: Target) -> Target:
     if target.base.startswith("commit:"):
         return replace(bound, base_commit=commit, base_path=target.base_path)
     try:
-        head = git(root, "rev-parse", "--verify", "HEAD^{commit}").decode("ascii").strip()
-        committed = pin_baseline(replace(target, base="commit:" + head))
+        head = lookup("rev-parse", "--verify", "HEAD^{commit}").decode("ascii").strip()
+        committed = pin_baseline(replace(target, base="commit:" + head), checkout_fd=checkout_fd)
     except (OSError, ValueError):
         # Native positioning is optional; the captured index blob remains authoritative.
         return bound
@@ -281,7 +290,7 @@ def common_directory(repo: Path) -> Path:
     return (repo / directory).resolve(strict=True)
 
 
-def registered_worktrees(repo: Path) -> List[Worktree]:
+def registered_worktrees(repo: Path, *, allow_repo: Optional[Callable[[Path], None]] = None) -> List[Worktree]:
     """Read Git's topology, including the current checkout and external worktrees."""
     root = worktree_root(repo)
     common = common_directory(root)
@@ -300,6 +309,12 @@ def registered_worktrees(repo: Path) -> List[Worktree]:
         if b"worktree" not in fields:
             raise ValueError("invalid Git worktree record")
         candidate = Path(os.fsdecode(fields[b"worktree"]))
+        if allow_repo is not None:
+            try:
+                allow_repo(candidate)
+            except (OSError, ValueError):
+                # Owner discovery can still use an authorized checkout or fixed snapshot.
+                continue
         try:
             candidate.stat()
         except FileNotFoundError:
@@ -376,9 +391,11 @@ def matching_worktrees(entries: Sequence[Worktree], *, head: str, branch: Option
     return [entry for entry in entries if entry.head == head]
 
 
-def pr_worktrees(target: Target) -> List[Path]:
+def pr_worktrees(target: Target, *, allow_repo: Optional[Callable[[Path], None]] = None) -> List[Path]:
     """Prefer a verified source branch; head-only contexts retain exact-commit discovery."""
-    return [entry.repo for entry in matching_worktrees(registered_worktrees(target.repo), head=target.head,
+    entries = (registered_worktrees(target.repo) if allow_repo is None
+               else registered_worktrees(target.repo, allow_repo=allow_repo))
+    return [entry.repo for entry in matching_worktrees(entries, head=target.head,
             branch=target.branch, source_repository=target.source_repository)]
 
 
@@ -468,17 +485,25 @@ def inspect_worktrees(repo: Path, pr: PullRequest) -> Dict[str, object]:
             "message": "" if observations else "未找到对应分支的本地工作区。"}
 
 
-def resolve_targets(target: Target) -> Resolution:
+def _bind_local(target: Target) -> Target:
+    bound = pin_baseline(target)
+    read_comparison(bound)
+    return bound
+
+
+def resolve_targets(target: Target, *, allow_repo: Optional[Callable[[Path], None]] = None,
+                    bind: Callable[[Target], Target] = _bind_local) -> Resolution:
     """Bind a live worktree or read both fixed PR sides before offering a web fallback."""
+    if allow_repo is not None:
+        allow_repo(target.repo)
     if target.head:
         failures = []
         try:
             if target.view != "auto":
-                bound = pin_baseline(target)
-                read_comparison(bound)
+                bound = bind(target)
                 return Resolution((bound,))
             try:
-                roots = pr_worktrees(target)
+                roots = (pr_worktrees(target) if allow_repo is None else pr_worktrees(target, allow_repo=allow_repo))
             except (OSError, ValueError) as error:
                 # Snapshot display is independently usable even when local discovery fails.
                 roots = []
@@ -486,32 +511,50 @@ def resolve_targets(target: Target) -> Resolution:
             targets = []
             for root in roots:
                 try:
-                    bound = pin_baseline(replace(target, repo=root, view="worktree"))
-                    read_comparison(bound)
+                    bound = bind(replace(target, repo=root, view="worktree"))
                     targets.append(bound)
                 except (OSError, ValueError) as error:
                     failures.append(str(error))
             if targets:
                 return Resolution(tuple(targets), "；".join(failures))
-            bound = pin_baseline(replace(target, view="snapshot"))
-            read_comparison(bound)
+            bound = bind(replace(target, view="snapshot"))
             return Resolution((bound,), "未找到可用的本地工作区，显示固定 PR 快照。" + "；".join(failures))
         except (OSError, ValueError) as error:
             return Resolution((), "本地 PR 比较不可用：" + "；".join(failures + [str(error)]))
-    bound = pin_baseline(target)
-    read_comparison(bound)
+    bound = bind(target)
     return Resolution((bound,))
 
 
-def read_comparison(target: Target) -> Comparison:
+def _read_blob(lookup: Callable[..., bytes], base: str, limit: Optional[int]) -> Optional[bytes]:
+    if base == "absent":
+        return None
+    oid = base[5:]
+    if limit is not None and int(lookup("cat-file", "-s", oid)) > limit:
+        raise ValueError("Review blob exceeds the file size limit")
+    return lookup("cat-file", "blob", oid)
+
+
+def read_comparison(target: Target, *, checkout_fd: Optional[int] = None, limit: Optional[int] = None) -> Comparison:
     """Read only the named Git object and current path; absence is not a failed read."""
     if (target.head and target.view == "auto") or target.base == "index" or target.base.startswith("commit:"):
         raise ValueError("resolve review context before reading its comparison")
-    root = worktree_root(target.repo)
-    before = None if target.base == "absent" else git(root, "cat-file", "blob", target.base[5:])
+    root = worktree_root(target.repo, checkout_fd=checkout_fd)
+    lookup = partial(git, root) if checkout_fd is None else partial(git, root, checkout_fd=checkout_fd)
+    before = _read_blob(lookup, target.base, limit)
     if target.view == "snapshot":
-        after_target = pin_baseline(replace(target, base="commit:" + target.head, base_path=None, base_commit=None))
-        after = None if after_target.base == "absent" else git(root, "cat-file", "blob", after_target.base[5:])
+        after_target = pin_baseline(replace(target, base="commit:" + target.head, base_path=None, base_commit=None),
+                                    checkout_fd=checkout_fd)
+        after = _read_blob(lookup, after_target.base, limit)
+        return Comparison(target, before, after, None)
+    if checkout_fd is not None:
+        from ..preview_paths import read_file
+
+        if limit is None:
+            raise ValueError("Confined comparison reads require a byte limit")
+        try:
+            after = read_file(checkout_fd, target.path.split("/"), limit)
+        except FileNotFoundError:
+            after = None
         return Comparison(target, before, after, None)
     current = root
     for part in target.path.split("/"):

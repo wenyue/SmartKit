@@ -1,26 +1,21 @@
 # Codex Harness Adaptation
 
-## Choose a model and reasoning effort for delegated work
+## Model capabilities and reasoning effort
 
-The active task or Skill owns delegation, required results, and completion criteria. Follow user authorization and Rule precedence. Honor explicit model and reasoning instructions and the settings Codex applies to the assignment. Any override must satisfy the active spawn tool's conditions.
-
-When the choice is open, use the Agent's described responsibilities and deliverables together with the actual assignment to select an available model. The table lists SmartKit's Codex preferences in descending capability order. Inherit the parent's model when the child needs the full parent conversation, the host does not permit an override, or the preferred model is unavailable.
+Among the GPT tiers listed below, use Astra 6.3 for coding, multi-agent coordination, and the SmartKit Author role. Astra is the default for routine execution, including everyday implementation and testing. This mapping also describes the role fit of a model already selected for the session. Explicit user requirements and host restrictions govern which models may be used. The table gives starting reasoning effort by role. Supported effort levels depend on the model and host.
 
 | Model | Capability tier | Starting reasoning effort | Best fit |
 | --- | --- | --- | --- |
-| `gpt-6.2-astra` | Highest capability | `high` | Complex design decisions and diagnosis across systems. |
-| `gpt-6.2-sol` | General-purpose | `high` | Default for everyday coding, writing, and combining sources. |
+| `gpt-6.3-astra` | Highest capability | `high` | Coding, multi-agent coordination, writing or revising Rules and Skills, and routine tasks such as writing and combining sources. |
 | `gpt-6.1-terra` | Efficient general-purpose | `medium` | Visual interpretation, computer use, drafting, and simple edits with a clear check. |
-| `gpt-6-luna` | Lightweight | `low` | Focused, repeatable work such as running known checks and summarizing results. |
+| `gpt-6-luna` | Lightweight | `medium` (SmartKit minimum) | Focused, repeatable work such as running known checks and summarizing results. |
 
-Adjust from the selected model's starting effort within the levels the spawn tool supports for that model. Lower effort when the steps are settled and the result is easy to check. Raise it when the assignment calls for planning across components or weighing competing explanations.
+In Codex, SmartKit supports Astra as the main model for multi-agent coordination.
 
-## Wait for delegated results
+Before dispatching a subagent, select the model for its role. If the launch mode accepts a `model` argument, you must pass the selected model explicitly.
 
-Apply this section only when `wait_agent` provides event-driven updates to the parent's mailbox.
+Choose the `spawn_agent` context to suit the handoff. Use `fork_turns="all"` for full history when the parent model and reasoning effort match the selected settings. This mode inherits both, so omit `model`. For fresh context or a model or effort override, use `fork_turns="none"` and pass `model`.
 
-Rely on child notifications for progress. Act on a completion, blocker, or request for a decision as soon as it arrives. Continue useful parent work while results are outstanding.
+## Child notifications
 
-Use one ten-minute silence clock for all outstanding children. Measure from the most recent dispatch of work to any child, notification from any child, or proactive status check. After ten minutes of silence, if status would affect the next decision, make at most one inquiry across the group. That inquiry starts a new ten-minute window for every child. Otherwise, continue working or waiting for notifications.
-
-When idle, use `wait_agent` as an event wait. While the silence window is open, wait for its remaining time, subject to the host's timeout bounds and progress-reporting requirements. If a shorter wait expires first, resume event waiting under the same clock. A wait timeout leaves the clock unchanged and gives no independent reason to ask for status, interrupt a child, or infer a failure. Base intervention on actual messages or status evidence.
+When Codex delivers child notifications to the parent’s mailbox, `wait_agent` can wake on a mailbox update. A timeout means the wait ended without an update. The child can still be running.

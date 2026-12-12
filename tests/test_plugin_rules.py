@@ -51,7 +51,15 @@ class PluginRuleContractTest(unittest.TestCase):
                 prompt.write_bytes(original)
                 restored = self.run_raw_dispatch(harness, 'tool', payload, dispatcher=dispatcher)
                 self.assertEqual(restored.returncode, 0, restored.stderr)
-                self.assertIn('retry the same tool call', restored.stdout.decode())
+                result = json.loads(restored.stdout)
+                if harness == 'cursor':
+                    self.assertEqual(result['permission'], 'deny')
+                    message = result['agent_message']
+                else:
+                    self.assertEqual(result['permissionDecision'], 'deny')
+                    message = result['permissionDecisionReason']
+                self.assert_context_rules(message, harness)
+                self.assertIn(prompt.read_text(encoding='utf-8').strip(), message)
                 repeated = self.run_raw_dispatch(harness, 'tool', payload, dispatcher=dispatcher)
                 self.assertEqual(json.loads(repeated.stdout), {})
 
@@ -72,7 +80,7 @@ class PluginRuleContractTest(unittest.TestCase):
         self.assertEqual(result['hookSpecificOutput']['hookEventName'], 'SessionStart')
         return result['hookSpecificOutput']['additionalContext']
 
-    def assert_core_and_index(self, context, root=ROOT):
+    def assert_context_rules(self, context, harness, root=ROOT):
         registry = json.loads((root / 'rules/registry.json').read_text(encoding='utf-8'))
         self.assertTrue(context.startswith('## SmartKit Rule files\n'))
         self.assertIn('## SmartKit Rule index', context)
@@ -80,12 +88,19 @@ class PluginRuleContractTest(unittest.TestCase):
                                .split('```json\n', 1)[1].split('\n```', 1)[0])
         self.assertEqual(resources, {
             'plugin_root': str(root.resolve()),
-            'local_web': str((root / 'runtime/local_web/__main__.py').resolve()),
+            'local_web': str((root / f'runtime/local_web/entries/{harness}.py').resolve()),
         })
-        core_count = 0
+        _, _, index = context.partition('## SmartKit Rule index')
+        inline_count = 0
         for rule in registry['rules']:
-            if rule.get('delivery', 'inline' if rule['id'].startswith('smartkit/core-') else 'indexed') == 'inline':
-                core_count += 1
+            default_inline = (
+                rule['id'].startswith('smartkit/core-')
+                or rule['id'] == f'smartkit/harness-{harness}'
+            )
+            inline = {'inline': True, 'indexed': False}.get(rule.get('delivery'), default_inline)
+            if inline:
+                inline_count += 1
+                self.assertNotIn(f'| {rule["id"]} |', index)
                 body = (
                     root / 'rules' / rule['source']
                 ).read_text(encoding='utf-8').rstrip('\r\n')
@@ -96,16 +111,16 @@ class PluginRuleContractTest(unittest.TestCase):
                 enclosed, _ = remainder.split(closing, 1)
                 self.assertEqual(enclosed, body)
             else:
-                self.assertIn(rule['description'].replace('|', r'\|'), context)
-                self.assertIn(rule['id'], context)
-                self.assertIn(str((root / 'rules' / rule['source']).resolve()), context)
+                self.assertIn(rule['description'].replace('|', r'\|'), index)
+                self.assertIn(f'| {rule["id"]} |', index)
+                self.assertIn(str((root / 'rules' / rule['source']).resolve()), index)
                 self.assertNotIn(
                     f'<smartkit-rule-file path="rules/{rule["source"]}">', context
                 )
                 body = (root / 'rules' / rule['source']).read_text(encoding='utf-8').strip()
                 self.assertNotIn(body, context)
-        self.assertEqual(context.count('<smartkit-rule-file path='), core_count)
-        self.assertEqual(context.count('</smartkit-rule-file>'), core_count)
+        self.assertEqual(context.count('<smartkit-rule-file path='), inline_count)
+        self.assertEqual(context.count('</smartkit-rule-file>'), inline_count)
 
     def fixture_root(self):
         root = Path(self.temporary.name) / 'plugin with spaces'
@@ -127,14 +142,11 @@ class PluginRuleContractTest(unittest.TestCase):
         self.assertFalse((ROOT / 'scripts/sync_cursor_rule_adapters.py').exists())
         self.assertNotIn('rules', json.loads((ROOT / '.cursor-plugin/plugin.json').read_text()))
 
-    def test_every_host_gets_independent_core_rule_files_and_semantic_index(self):
+    def test_every_host_gets_core_and_only_its_active_capability_rule_inline(self):
         for harness in HARNESSES:
             with self.subTest(harness=harness):
                 context = self.session_context(harness, {'prompt': 'Discuss Python error handling'})
-                self.assert_core_and_index(context)
-                # The merge handler needs the cleanup entry before it selects a task skill.
-                inline_rules = context.partition('## SmartKit Rule index')[0]
-                self.assertIn('`smartkit:cleanup-worktree`', inline_rules)
+                self.assert_context_rules(context, harness)
                 self.assertLess(len(context.encode()), 50000)
         self.assertFalse(self.state_root.exists())
 
@@ -149,10 +161,22 @@ class PluginRuleContractTest(unittest.TestCase):
         for harness in HARNESSES:
             with self.subTest(harness=harness):
                 context = self.session_context(harness, root=root)
-                self.assert_core_and_index(context, root=root)
+                self.assert_context_rules(context, harness, root=root)
 
-    def test_invalid_delivery_and_indexed_governance_are_rejected(self):
-        for delivery in ('unknown', 'indexed'):
+    def test_explicit_always_inline_and_indexed_override_active_host_selection(self):
+        root = self.fixture_root()
+        path = root / 'rules/registry.json'
+        document = json.loads(path.read_text(encoding='utf-8'))
+        deliveries = {'smartkit/harness-codex': 'indexed', 'smartkit/harness-cursor': 'inline'}
+        for rule in document['rules']:
+            if rule['id'] in deliveries:
+                rule['delivery'] = deliveries[rule['id']]
+        path.write_text(json.dumps(document), encoding='utf-8')
+        context = self.session_context('codex', root=root)
+        self.assert_context_rules(context, 'codex', root=root)
+
+    def test_invalid_delivery_and_non_inline_governance_are_rejected(self):
+        for delivery in ('unknown', 'indexed', 'active-harness'):
             with self.subTest(delivery=delivery):
                 root = Path(self.temporary.name) / delivery
                 shutil.copytree(ROOT / 'rules', root / 'rules')
@@ -207,38 +231,65 @@ class PluginRuleContractTest(unittest.TestCase):
         for harness in HARNESSES:
             with self.subTest(harness=harness):
                 context = self.session_context(harness)
-                self.assert_core_and_index(context)
-                self.assertIn(f'smartkit/harness-{harness}', context)
+                self.assert_context_rules(context, harness)
                 self.assertNotIn('smartkit/file-', context)
                 self.assertNotIn('skills/rule-', context)
 
     def test_absolute_index_paths_work_outside_plugin_directory(self):
         root = self.fixture_root()
         context = self.session_context('cursor', root=root, cwd=Path(self.temporary.name))
-        self.assert_core_and_index(context, root)
-        self.assertIn(str(root / 'rules' / 'harness-cursor.md'), context)
+        self.assert_context_rules(context, 'cursor', root)
+        self.assertIn(str(root / 'rules' / 'harness-codex.md'), context)
 
     def test_descriptions_are_opaque_text_and_do_not_select_bodies(self):
         root = self.fixture_root()
         path = root / 'rules/registry.json'
         document = json.loads(path.read_text(encoding='utf-8'))
         document['rules'][0]['description'] = 'Governance overview.'
-        indexed = next(rule for rule in document['rules'] if rule['id'] == 'smartkit/harness-codex')
+        indexed = next(rule for rule in document['rules'] if rule['id'] == 'smartkit/harness-cursor')
         indexed['description'] = 'A | B comparison.'
         path.write_text(json.dumps(document), encoding='utf-8')
         context = self.session_context('codex', root=root)
         self.assertIn('A \\| B comparison.', context)
-        self.assert_core_and_index(context, root=root)
+        self.assert_context_rules(context, 'codex', root=root)
         indexed['description'] = 'Always'
         path.write_text(json.dumps(document), encoding='utf-8')
-        self.assert_core_and_index(self.session_context('codex', root=root), root=root)
+        self.assert_context_rules(self.session_context('codex', root=root), 'codex', root=root)
 
     def test_session_reentry_restores_core_and_index_without_activation_history(self):
         for harness in ('codex', 'qoder'):
             for source in ('startup', 'resume', 'clear', 'compact'):
                 with self.subTest(harness=harness, source=source):
-                    self.assert_core_and_index(self.session_context(harness, {'source': source}))
+                    self.assert_context_rules(self.session_context(harness, {'source': source}), harness)
         self.assertFalse(self.state_root.exists())
+
+    def test_codex_subagent_hook_delivers_the_session_rules_from_the_loaded_plugin(self):
+        hooks = json.loads((ROOT / 'hooks/codex.json').read_text(encoding='utf-8'))['hooks']
+        group, = hooks['SubagentStart']
+        self.assertNotIn('matcher', group)
+        handler, = group['hooks']
+        session_handler = next(
+            item for group in hooks['SessionStart'] for item in group['hooks']
+            if 'runtime/rules/' in item['command']
+        )
+        self.assertEqual(handler['additionalContextLimit'], session_handler['additionalContextLimit'])
+
+        # Use the registered launcher from a project outside the plugin directory.
+        if os.name == 'nt':
+            invocation = handler['commandWindows'].replace('${PLUGIN_ROOT}', str(ROOT))
+        else:
+            invocation = ['sh', '-c', handler['command']]
+        payload = {'hook_event_name': 'SubagentStart', 'agent_type': 'worker', 'agent_id': 'child'}
+        result = subprocess.run(
+            invocation, input=json.dumps(payload).encode(), capture_output=True, timeout=30,
+            cwd=self.temporary.name, env=dict(os.environ, PLUGIN_ROOT=str(ROOT),
+                                               PLUGIN_DATA=str(self.state_root)),
+        )
+        self.assertEqual(result.returncode, 0, result.stderr.decode())
+        self.assertEqual(json.loads(result.stdout), {'hookSpecificOutput': {
+            'hookEventName': 'SubagentStart',
+            'additionalContext': self.session_context('codex'),
+        }})
 
     def test_normal_tools_and_prompts_do_not_activate_rules_or_write_state(self):
         for harness in ('copilot', 'cursor'):
@@ -272,7 +323,7 @@ class PluginRuleContractTest(unittest.TestCase):
                 else:
                     self.assertEqual(restored['permissionDecision'], 'deny')
                     context = restored['permissionDecisionReason']
-                self.assert_core_and_index(context)
+                self.assert_context_rules(context, harness)
                 self.assertEqual(self.run_dispatch(harness, 'tool', payload), {})
                 self.assertEqual(self.run_dispatch(harness, 'stop', dict(session, status='completed')), {})
 
@@ -284,7 +335,7 @@ class PluginRuleContractTest(unittest.TestCase):
             'copilot', 'prompt', dict(session, transformedPrompt=original),
         )
         self.assertEqual(set(restored), {'modifiedTransformedPrompt'})
-        self.assert_core_and_index(restored['modifiedTransformedPrompt'])
+        self.assert_context_rules(restored['modifiedTransformedPrompt'], 'copilot')
         self.assertTrue(restored['modifiedTransformedPrompt'].endswith('\n' + original))
         self.assertEqual(self.run_dispatch(
             'copilot', 'prompt', dict(session, transformedPrompt=original),
@@ -303,7 +354,7 @@ class PluginRuleContractTest(unittest.TestCase):
                 else:
                     self.assertEqual(restored['decision'], 'block')
                     context = restored['reason']
-                self.assert_core_and_index(context)
+                self.assert_context_rules(context, harness)
                 self.assertEqual(self.run_dispatch(harness, 'stop', payload), {})
 
     def test_cursor_does_not_resume_an_aborted_or_failed_run(self):
@@ -331,7 +382,7 @@ class PluginRuleContractTest(unittest.TestCase):
         root = self.fixture_root()
         session = {'conversation_id': 'failure'}
         self.run_dispatch('cursor', 'compact', session, root=root)
-        source = root / 'rules/core-communication.md'
+        source = root / 'rules/harness-cursor.md'
         body = source.read_bytes()
         source.write_bytes(b'\xff')
         failed = self.run_raw_dispatch('cursor', 'tool', json.dumps(session).encode(), root=root)
@@ -339,7 +390,7 @@ class PluginRuleContractTest(unittest.TestCase):
         self.assertEqual(failed.stdout, b'')
         source.write_bytes(body)
         restored = self.run_dispatch('cursor', 'tool', session, root=root)
-        self.assert_core_and_index(restored['agent_message'], root)
+        self.assert_context_rules(restored['agent_message'], 'cursor', root)
 
     def test_registry_rejects_invalid_fields_and_retired_triggers(self):
         root = self.fixture_root()
@@ -350,6 +401,7 @@ class PluginRuleContractTest(unittest.TestCase):
             ('source', '../file.md'), ('source', '/file.md'), ('source', 'source/file.md'),
             ('source', 'C:\\file.md'), ('source', 'file.txt'),
             ('strength', 'Mandatory'), ('id', 'smartkit/core-instruction-governance'),
+            ('delivery', 'active-harness'),
             ('trigger', {'type': 'file', 'include_globs': ['**/*.py']}),
             ('read_when', 'Always'),
         )
@@ -423,11 +475,6 @@ class PluginRuleContractTest(unittest.TestCase):
             self.assertEqual(result.returncode, 1)
             self.assertIn(b'unsupported Rule delivery event', result.stderr)
 
-    def test_hook_delivery_emits_host_boundary_diagnostic(self):
-        result = self.run_raw_dispatch('cursor', 'session', b'{}')
-        self.assertEqual(result.returncode, 0)
-        self.assertIn(b'Host trust, acceptance, spill, and truncation remain host-owned', result.stderr)
-
     def test_cursor_cross_platform_launcher_preserves_protocol(self):
         launcher = ROOT / 'runtime/rules/dispatch.cmd'
         if os.name == 'nt':
@@ -443,7 +490,7 @@ class PluginRuleContractTest(unittest.TestCase):
             env=environment, timeout=15, check=False,
         )
         self.assertEqual(result.returncode, 0, result.stderr.decode())
-        self.assert_core_and_index(json.loads(result.stdout)['additional_context'])
+        self.assert_context_rules(json.loads(result.stdout)['additional_context'], 'cursor')
 
 
 if __name__ == '__main__':

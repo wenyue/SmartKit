@@ -2,11 +2,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-import errno
 import hashlib
 import os
 from pathlib import Path
-import secrets
 import shutil
 import subprocess
 import sys
@@ -325,27 +323,4 @@ def run_on_login() -> None:
     if status.backend != "systemd":
         service.ensure_service()
         return
-    with service.start_lock():
-        state = service.load_state()
-        if state and service.health(state):
-            return
-        if not service.port_available():
-            raise OSError("local Web port is occupied by an unverified process")
-        if state is None:
-            state = {"schema": service.SERVICE_SCHEMA, "port": service.PORT,
-                     "key": secrets.token_hex(32), "mode": "applications", "pid": 0}
-        state["mode"] = "applications"
-        storage.write_json(storage.state_dir() / "service.json", state)
-    try:
-        service.serve()
-    except OSError as error:
-        if error.errno != errno.EADDRINUSE:
-            raise
-        # A concurrent session may have acquired the one listener after the check.
-        deadline = time.monotonic() + service.START_TIMEOUT
-        while time.monotonic() < deadline:
-            state = service.load_state()
-            if state and service.health(state):
-                return
-            time.sleep(0.05)
-        raise
+    service.serve(login=True)

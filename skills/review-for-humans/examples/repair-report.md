@@ -74,4 +74,12 @@ In this variation, `/work/catalog` also contains a separate gallery layout chang
 
 ## The selected item was an independent observation
 
-If Optimize O1 standardizes an existing menu label across `draft_menu.ts` and `draft_toolbar.ts`, show “**O1** · Modify | The draft menu and toolbar offer the same draft action.” once under the menu file. Follow the opening with ⏪ the previous menu label and ⏩ its replacement in a blockquote. Describe the supporting change in the toolbar file's overview and report the label test with the verification evidence. Main counts stay unchanged.
+Suppose the user selects Optimize O1 to give the same save action a consistent label in the draft menu and toolbar. Under `draft_menu.ts`, show the change once.
+
+**O1** · Modify | The draft menu now labels its save command “Save draft”, matching the [toolbar button](http://127.0.0.1:47821/diff?example=draft-toolbar) for the same action.
+
+> ⏪ The menu labels the command “Save”.
+>
+> ⏩ The same command reads “Save draft”.
+
+In the overview for `draft_toolbar.ts`, explain that the toolbar button changed from “Keep draft” to “Save draft”. Report the label test with the verification evidence. Main counts stay unchanged.

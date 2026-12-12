@@ -1,10 +1,10 @@
 {
   "rules": [
     {"id": "smartkit/core-instruction-governance", "source": "core-instruction-governance.md", "description": "Instruction authority, Rule and Skill precedence, and conflict handling."},
-    {"id": "smartkit/harness-codex", "source": "harness-codex.md", "description": "Codex model and reasoning effort selection for delegated tasks, bounded waits for child results, and mailbox timeouts."},
-    {"id": "smartkit/harness-cursor", "source": "harness-cursor.md", "description": "Model and reasoning effort selection when delegating a task in Cursor."},
-    {"id": "smartkit/harness-copilot", "source": "harness-copilot.md", "description": "Model and reasoning effort selection when delegating a task in GitHub Copilot."},
-    {"id": "smartkit/harness-qoder", "source": "harness-qoder.md", "description": "Qoder model preferences and starting reasoning effort for delegated tasks."},
+    {"id": "smartkit/harness-codex", "source": "harness-codex.md", "description": "Model capabilities and supported reasoning settings in Codex. Includes conversation inheritance, child notifications, and wait timeouts.", "delivery": "active-harness"},
+    {"id": "smartkit/harness-cursor", "source": "harness-cursor.md", "description": "Model capabilities and supported reasoning settings in Cursor.", "delivery": "active-harness"},
+    {"id": "smartkit/harness-copilot", "source": "harness-copilot.md", "description": "Model capabilities and supported reasoning settings in GitHub Copilot.", "delivery": "active-harness"},
+    {"id": "smartkit/harness-qoder", "source": "harness-qoder.md", "description": "Model capabilities and supported reasoning settings in Qoder.", "delivery": "active-harness"},
     {"id": "smartkit/core-communication", "source": "core-communication.md", "description": "User collaboration, recommendations, shared understanding, expression, and final response format."},
     {"id": "smartkit/core-reasoning-workflow", "source": "core-reasoning-workflow.md", "description": "Evidence, judgment, task planning, implementation readiness, execution, and verification."},
     {"id": "smartkit/core-workspace-policy", "source": "core-workspace-policy.md", "description": "Workspace selection, existing work preservation, commits, and remote actions."},

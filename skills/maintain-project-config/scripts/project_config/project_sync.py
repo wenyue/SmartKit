@@ -122,7 +122,7 @@ def _plan(source: Path, target: Path, catalog):
     fields = []
     for path, document in documents.items():
         format_name = format_for_path(path)
-        files[path] = dump_document(document, format_name)
+        files[path] = dump_document(document, format_name, observed[path][0])
         fields.extend(DesiredField(path, key, value, format_name)
                       for key, value in _safe_leaves(templates.get(path, {})))
     identities = {asset.identity for asset in managed}

@@ -1,4 +1,4 @@
-"""Exercise Hook readers in an installation without either Skill's implementation."""
+"""Exercise shared runtime configuration readers and isolated Hook readers."""
 import json
 import shutil
 import subprocess
@@ -10,6 +10,21 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'runtime'))
+
+from project_state.structured import StructuredConfigError, parse_document
+
+
+class StructuredConfigTests(unittest.TestCase):
+    def test_jsonc_rejects_digits_separated_by_a_block_comment(self) -> None:
+        with self.assertRaisesRegex(StructuredConfigError, 'invalid jsonc configuration'):
+            parse_document('{"limit":1/*本地备注*/2}', 'jsonc')
+
+    def test_jsonc_accepts_block_comments_between_tokens(self) -> None:
+        self.assertEqual(
+            parse_document('{"limit":/*本地备注*/1}', 'jsonc'),
+            {'limit': 1},
+        )
 
 
 class RuntimeProjectStateTests(unittest.TestCase):

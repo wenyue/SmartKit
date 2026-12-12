@@ -1,14 +1,15 @@
 # Cursor Harness Adaptation
 
-## Choose a model and reasoning effort for delegated work
+## Model capabilities and reasoning effort
 
-Cursor custom Agents inherit the parent's model by default. Honor explicit user instructions and configured Agent settings. When Cursor permits a choice, match the actual assignment and the Agent's deliverables to the available GPT models below, listed in descending capability order.
+Among the GPT tiers listed below, use Astra 6.3 for coding, multi-agent coordination, and the SmartKit Author role. Astra is the default for routine execution, including everyday implementation and testing. This mapping also describes the role fit of a model already selected for the session. Explicit user requirements and host restrictions govern which models may be used. The table gives starting reasoning effort by role. Supported effort levels depend on the model and host.
 
 | Model | Capability tier | Starting reasoning effort | Best fit |
 | --- | --- | --- | --- |
-| `gpt-6.2-astra` | Highest capability | `high` | Complex design decisions and diagnosis across systems. |
-| `gpt-6.2-sol` | General-purpose | `high` | Default for everyday coding, writing, and combining sources. |
+| `gpt-6.3-astra` | Highest capability | `high` | Coding, multi-agent coordination, writing or revising Rules and Skills, and routine tasks such as writing and combining sources. |
 | `gpt-6.1-terra` | Efficient general-purpose | `medium` | Visual interpretation, computer use, drafting, and simple edits with a clear check. |
-| `gpt-6-luna` | Lightweight | `low` | Focused, repeatable work such as running known checks and summarizing results. |
+| `gpt-6-luna` | Lightweight | `medium` (SmartKit minimum) | Focused, repeatable work such as running known checks and summarizing results. |
 
-Cursor may expose reasoning effort through model variants. Among supported variants, lower effort for settled steps with an easily checked result and raise it for cross-component planning or competing explanations. If the preferred model or effort is unavailable, use the configured or inherited setting.
+Before dispatching a subagent, select the model for its role. If the launch mode accepts a `model` argument, you must pass the selected model explicitly.
+
+When the client selects the model through a custom agent profile, use a profile whose `model` field specifies the selected model. Cursor may expose reasoning effort through model variants.

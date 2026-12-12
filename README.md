@@ -47,7 +47,7 @@ Use these Skills for a specific task. Ask for them by name, or let the assistant
 | `diagram-design` | [Diagram Design](https://github.com/cathrynlavery/diagram-design) | Creates architecture diagrams, flowcharts, and other HTML/SVG figures, with PNG export and diagram imports; uses the default style immediately unless a brand is configured or requested. |
 | `prototype` | [Matt Pocock](https://github.com/mattpocock/skills) | Builds a throwaway prototype to check a design, state model, or interface. |
 | `diagnosing-bugs` | [Matt Pocock](https://github.com/mattpocock/skills) | Diagnoses bugs or performance regressions, finds the cause, and verifies the fix. |
-| `implement` | [SmartKit](https://github.com/wenyue/SmartKit) | Carries out and verifies a requested task when no dedicated workflow applies. |
+| `implement` | [SmartKit](https://github.com/wenyue/SmartKit) | Carries out and verifies a requested task when no dedicated workflow Skill clearly applies. |
 | `tdd` | [Matt Pocock](https://github.com/mattpocock/skills) | Builds features or fixes bugs by writing a failing test, implementing, then refactoring. |
 | `refactor-code` | [SmartKit](https://github.com/wenyue/SmartKit) | Improves the structure of one concrete code target while preserving behavior; use when that target has a specific structural problem. |
 | `ponytail-audit` | [ponytail](https://github.com/DietrichGebert/ponytail) | Audits the codebase for bugs, security and load risks, missing tests, performance, and complexity; ranks findings without applying fixes. |
@@ -138,7 +138,7 @@ Example: “Update this project’s Rules, verify them, and back up these change
 
 ### `implement`
 
-Ask the assistant to carry out a task, directly or from a ticket or spec. It uses `implement` when the requested work has no dedicated workflow. An existing release procedure still governs a deployment, and a request to review a PR follows the review workflow.
+Ask the assistant to carry out a task, directly or from a ticket or spec. The assistant uses a clearly applicable workflow Skill directly. If none applies or the choice is unclear, it uses `implement`. An existing release procedure still governs a deployment, and a request to review a PR follows the review workflow.
 
 The assistant handles straightforward work directly. It may delegate when each part can be completed and checked independently and the benefit of specialized or parallel work justifies the handoffs. It verifies the outcome in either case. When the task creates, revises, or removes a deliverable, it also considers independent review for risks such as omissions or regressions.
 

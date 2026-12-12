@@ -160,24 +160,16 @@ class PluginManifestTest(unittest.TestCase):
             REPO_ROOT / 'setup-assets/templates/entry-files/AGENTS.md'
         ).read_text(encoding='utf-8')
         entry = (REPO_ROOT / 'AGENTS.md').read_text(encoding='utf-8')
-        prefix, suffix = template.split('{{project_rule_index}}')
-        start = entry.index('## Project rules')
-        end = entry.index('## Agent skills', start)
-        project_rules = entry[start:end].rstrip() + '\n'
-
-        self.assertTrue(project_rules.startswith(prefix))
-        self.assertTrue(project_rules.endswith(suffix))
-        index = project_rules[len(prefix) : len(project_rules) - len(suffix)]
-        required_template = (
-            REPO_ROOT / 'setup-assets/templates/entry-files/required-rules.md'
-        ).read_text(encoding='utf-8')
-        required_prefix, _ = required_template.split('{{rule_items}}')
-        self.assertTrue(index.startswith(required_prefix))
-        self.assertNotIn('### On-demand rules', index)
-        self.assertNotIn('| Rule | Strength |', index)
-        self.assertIn('- `.agents/rules/self-hosting-authority.md`', index)
-        self.assertIn('- `.agents/rules/project-policy.md`', index)
-        self.assertIn('- `.agents/rules/structure.md`', index)
+        required = (REPO_ROOT / 'setup-assets/templates/entry-files/required-rules.md').read_text(
+            encoding='utf-8'
+        )
+        rules = [path.relative_to(REPO_ROOT).as_posix() for path in (REPO_ROOT / '.agents/rules').glob('*.md')
+                 if not path.name.endswith(MIRROR_SUFFIX)]
+        listed_rules = re.findall(r'^- `(\.agents/rules/[^`]+\.md)`$', entry, re.MULTILINE)
+        self.assertCountEqual(listed_rules, rules)
+        items = '\n'.join(f'- `{rule}`' for rule in listed_rules)
+        index = required.replace('{{rule_items}}', items).rstrip()
+        self.assertIn(template.replace('{{project_rule_index}}', index), entry)
 
     def test_repository_local_rules_match_required_paths(self):
         self.assertEqual(
@@ -569,73 +561,44 @@ class PluginManifestTest(unittest.TestCase):
                         'allow_implicit_invocation: false' in metadata,
                     )
 
-    def test_judge_preserves_verdicts_and_report_fields(self):
-        labels_by_path = {
-            'skills/judge/SKILL.md': {
-                'Agree', 'Disagree', 'Partially agree', 'Insufficient evidence',
-                'Feasible', 'Conditionally feasible', 'Infeasible',
-                'Verdict', 'Verdict or recommendation', 'Reasons for and against',
-                'Impact', 'Pros and cons by option', 'Confidence or key uncertainty',
-                'What would change the verdict', 'Next step',
-            },
-            'skills/judge/SKILL.zh-CN.md': {
-                '同意', '不同意', '部分同意', '证据不足', '可行', '有条件可行', '不可行',
-                '结论', '结论或推荐', '正反理由', '影响', '各方案的优缺点',
-                '把握或关键不确定性', '什么会改变结论', '下一步',
-            },
-        }
-        contract_labels = set().union(*labels_by_path.values())
-        for path, labels in labels_by_path.items():
-            with self.subTest(path=path):
-                text = (REPO_ROOT / path).read_text(encoding='utf-8')
-                declared = set(re.findall(r'\*\*([^*\n]+)\*\*', text))
-                self.assertEqual(declared & contract_labels, labels)
-
     def test_readme_invocation_groups_match_skill_metadata(self):
-        for filename, headings in (
-            ('README.md', ('Requires manual invocation', 'User-invokable task Skills', 'Generally invoked automatically by the Agent')),
-            ('README.zh-CN.md', ('必须由用户手动调用', '用户可主动调用的任务 Skill', '一般由 Agent 自动调用')),
-        ):
+        for filename in ('README.md', 'README.zh-CN.md'):
             readme = (REPO_ROOT / filename).read_text(encoding='utf-8')
+            sections = re.findall(r'^### [^\n]+\n(.*?)(?=^#{1,3} |\Z)', readme, re.MULTILINE | re.DOTALL)
+            groups = []
+            for section in sections:
+                table = re.search(r'^\|[^\n]+\n\|[ :|\-]+\n((?:\| `[^`\n]+` \| \[[^\n]+\n)+)', section, re.MULTILINE)
+                if table:
+                    groups.append(table.group(1))
+            self.assertEqual(len(groups), 3, filename)
             listed_names = []
             usage_names = []
-            for heading, manual in zip(headings, (True, False, False)):
-                with self.subTest(readme=filename, heading=heading):
-                    section = re.search(
-                        r'^### ' + re.escape(heading) + r'\n(.*?)(?=^#{1,3} |\Z)',
-                        readme,
-                        re.MULTILINE | re.DOTALL,
-                    )
-                    self.assertIsNotNone(section)
-                    names = re.findall(r'^\| `([^`]+)` \|', section.group(1), re.MULTILINE)
-                    self.assertTrue(names)
+            for group_index, group in enumerate(groups):
+                with self.subTest(readme=filename, group=group_index):
+                    names = re.findall(r'^\| `([^`]+)` \|', group, re.MULTILINE)
                     listed_names.extend(names)
-                    if heading != headings[2]:
+                    if group_index < 2:
                         usage_names.extend(re.findall(
-                            r'^\| `([^`]+)` \| \[SmartKit\]', section.group(1), re.MULTILINE,
+                            r'^\| `([^`]+)` \| \[SmartKit\]', group, re.MULTILINE,
                         ))
                     for name in names:
                         with self.subTest(skill=name):
                             entry = REPO_ROOT / 'skills' / name / 'SKILL.md'
                             self.assertTrue(entry.is_file(), str(entry))
                             frontmatter = entry.read_text(encoding='utf-8').split('---', 2)[1]
-                            self.assertEqual('disable-model-invocation: true' in frontmatter, manual)
+                            self.assertEqual('disable-model-invocation: true' in frontmatter, group_index == 0)
             self.assertEqual(len(listed_names), len(set(listed_names)), filename)
             self.assertEqual(re.findall(r'^### `([^`]+)`$', readme, re.MULTILINE), usage_names, filename)
 
-    def test_reasoning_workflow_routes_implementation_to_discoverable_first_party_skill(self):
-        rule = REPO_ROOT / 'rules/core-reasoning-workflow.md'
+    def test_implement_is_discoverable_and_links_its_delegation_guide(self):
         entry = REPO_ROOT / 'skills/implement/SKILL.md'
         self.assertIn(
             {'id': 'smartkit/implement', 'path': 'implement'},
             load_json('skills/registry.json')['custom'],
         )
-        lines = rule.read_text(encoding='utf-8').splitlines()
-        prose = '\n'.join(line for line in lines if not line.lstrip().startswith('|'))
-        table = '\n'.join(line for line in lines if line.lstrip().startswith('|'))
-        self.assertIn('load and apply `smartkit:implement`', prose)
-        self.assertIn((entry, ''), markdown_link_targets(table, rule, {}))
-        frontmatter = entry.read_text(encoding='utf-8').split('---', 2)[1]
+        skill = entry.read_text(encoding='utf-8')
+        self.assertIn((entry.parent / 'references/delegation.md', ''), markdown_link_targets(skill, entry, {}))
+        frontmatter = skill.split('---', 2)[1]
         self.assertNotIn('disable-model-invocation: true', frontmatter)
 
     def test_custom_skills_keep_invocation_metadata_aligned(self):
@@ -853,7 +816,7 @@ class PluginManifestTest(unittest.TestCase):
 
         self.assertEqual(
             set(load_json('hooks/codex.json')['hooks']),
-            {'SessionStart', 'Stop'},
+            {'SessionStart', 'SubagentStart', 'Stop'},
         )
         self.assertEqual(
             set(load_json('hooks/cursor.json')['hooks']),

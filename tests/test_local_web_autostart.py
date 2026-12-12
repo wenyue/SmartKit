@@ -14,7 +14,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "runtime"))
-from local_web import autostart, service, storage
+from local_web import autostart, config, http_server, service, storage
 
 WINDOWS = sys.platform == "win32"
 
@@ -32,6 +32,7 @@ class LoginRegistrationTests(unittest.TestCase):
             "XDG_CONFIG_HOME": str(self.root / "config"),
         }))
         self.stack.enter_context(mock.patch.object(storage, "state_dir", lambda: self.state))
+        self.stack.enter_context(mock.patch.object(service, "state_dir", lambda: self.state))
         self.stack.enter_context(mock.patch.object(autostart.sys, "platform", "linux"))
         self.stack.enter_context(mock.patch.object(autostart, "_select_backend", return_value="xdg"))
 
@@ -309,22 +310,29 @@ class LoginRegistrationTests(unittest.TestCase):
     def test_systemd_login_runs_foreground_without_spawning_detached_host(self):
         self._systemd()
         autostart.configure(True)
+        path = config.load().path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text('[local_web]\nport = 31415\n', encoding="utf-8")
         with mock.patch.object(service, "load_state", return_value=None), \
-                mock.patch.object(service, "port_available", return_value=True), \
-                mock.patch.object(service, "serve") as serve, \
+                mock.patch.object(service, "port_available", return_value=True) as available, \
+                mock.patch.object(http_server, "WebServer") as bind, \
+                mock.patch.object(service, "_serve_requests") as serve, \
                 mock.patch.object(service, "ensure_service") as ensure:
             autostart.run_on_login()
-            serve.assert_called_once_with()
+            available.assert_called_once_with(31415)
+            self.assertEqual(storage.read_json(self.state / "service.json")["port"], 31415)
+            bind.assert_called_once_with((service.HOST, 31415), http_server.WebHandler)
+            serve.assert_called_once()
             ensure.assert_not_called()
 
     def test_login_reuses_existing_authenticated_host(self):
         self._systemd()
         autostart.configure(True)
-        with mock.patch.object(service, "load_state", return_value={"key": "existing"}), \
+        with mock.patch.object(service, "load_state", return_value={"key": "existing", "port": 47821}), \
                 mock.patch.object(service, "health", return_value={"pid": 42}), \
-                mock.patch.object(service, "serve") as serve:
+                mock.patch.object(http_server, "WebServer") as bind:
             autostart.run_on_login()
-            serve.assert_not_called()
+            bind.assert_not_called()
 
     @unittest.skipUnless(WINDOWS, "Windows shortcut acceptance")
     def test_windows_creates_and_removes_a_real_shortcut_in_temporary_user_startup(self):

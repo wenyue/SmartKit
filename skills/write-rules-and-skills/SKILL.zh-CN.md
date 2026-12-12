@@ -1,11 +1,11 @@
 ---
 name: write-rules-and-skills
-description: 编写和维护 Rule 与 Agent Skill。
+description: 编写、修订 Rule 与 Agent Skill，或维护其简体中文镜像。
 ---
 
 # 编写 Rule 与 Skill
 
-编写能帮助 Agent 做好具体工作的指导。力求用最少的必要指导，让具备一般能力的读者在通常使用中极大概率形成预期的一致理解。理解对齐优先于简洁：保留已接受的结果、后果重要的边界，以及理解它们所需的解释。依靠实际判断把握这个度，而不是试图防止每一种可能的误读。
+编写和修订英文指导时，Author 和 Quality Reviewer 都须遵循 **`smartkit:writing-for-agents`**。Author 据此设计读者完成任务的路径，Quality 据此独立判断这条路径是否可用。指导以够用为度：在日常使用中，具备相应能力的读者应当几乎都能准确、一致地理解要点。即使需要多写几句，也要保留已接受的结果、会影响决策的边界，以及读者理解它们所需的解释。
 
 如果只需维护已定稿英文源文件的镜像，直接参见[镜像维护](#maintain-mirrors-of-final-english-sources)。本工作流不授予任何下游发布、安装、范围外翻译、提交或其他权限。
 
@@ -31,11 +31,13 @@ description: 编写和维护 Rule 与 Agent Skill。
 | [Change](references/change-reviewer.zh-CN.md) | 变更是否保留了应保留的含义，或有意修改了应修改的含义？ |
 | [Correctness](references/correctness-reviewer.zh-CN.md) | 它是否满足真实请求，规定的行为能否奏效？ |
 
-Reviewer 遵循[公共行为要求](references/reviewer.zh-CN.md)及各自的专业契约。他们指出有证据支持的缺陷；Author 选择修复方式。Controller 选择所需的独立身份，让所有判断对应同一版本，并将属于用户决定的问题交给用户。需要观察行为时，Correctness 可以委派一个任务有界的 [Runner](references/runner.zh-CN.md)。
+Reviewer 遵循[公共行为要求](references/reviewer.zh-CN.md)及各自的专业契约。他们指出有证据支持的缺陷；Author 选择修复方式。Controller 选择所需的独立身份，让所有判断对应同一版本，并将属于用户决定的问题交给用户。Correctness 判断是否需要观察实际行为。需要时，由 Correctness 委派 [Runner](references/runner.zh-CN.md) 执行有界任务，并在返回 `PASS` 前评估实际结果。
 
 ## 以证据完成交接
 
 在约定的迭代预算内重复编写、检查和审查。验收标准保持不变；可选改进不必延迟交付已经通过验收的结果。只有同一份最终 Candidate 通过全部必要检查和全部三项审查，才能返回 `COMPLETE`。否则返回 `NEEDS_INPUT` 或 `BLOCKED`，指出未解决的依赖，并保留证据。
+
+按 [Controller 的最终交接清单](references/controller.zh-CN.md#finalize-and-hand-off)组织回复。
 
 ## 维护已定稿英文源文件的镜像 <a id="maintain-mirrors-of-final-english-sources"></a>
 

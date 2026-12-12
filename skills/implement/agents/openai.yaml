@@ -1,6 +1,6 @@
 interface:
   display_name: "Implement"
-  short_description: "在没有专门流程时执行已授权的任务，并验证结果。"
+  short_description: "在没有明确匹配的专用工作流技能时执行已授权的任务，并验证结果。"
   icon_small: "./assets/icon.svg"
   icon_large: "./assets/icon.svg"
   brand_color: "#15803D"

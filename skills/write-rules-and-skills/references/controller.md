@@ -55,7 +55,7 @@ A later path-set change pauses Candidate writing. Resolve its operations, keep e
 
 Set a finite iteration budget: three review rounds unless the accepted task establishes another limit. Record authorized extensions. Progress and resources determine whether another round is useful; approaching the limit does not lower acceptance standards.
 
-Before offering runtime verification, establish finite scenario and attempt limits and an aggregate resource ceiling, including task-internal delegation. Give Correctness sufficient authority and lifecycle access to observe and safely close the work. Tool availability alone supplies neither permission nor isolation; Correctness selects scenarios within the bounds.
+Before runtime verification, establish finite scenario and attempt limits and an aggregate resource ceiling, including task-internal delegation. Give Correctness sufficient authority and lifecycle access to observe and safely close the work. Tool availability alone supplies neither permission nor isolation; Correctness selects scenarios within the bounds.
 
 ## Assign the roles
 
@@ -147,7 +147,7 @@ Return a handoff that identifies:
 
 - Candidate type, exact paths, final fingerprint, and the Author's semantic summary.
 - Review topology and separate perspective results, including intent fidelity.
-- Required check evidence and, when used, runtime observations and limits.
+- Results of the required checks, any behavior observed in testing, and material limits on what the evidence establishes.
 - Unresolved dependencies or risks, residual state, and terminal result.
 
 | Result | Required basis |

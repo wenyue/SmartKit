@@ -1,11 +1,11 @@
 ---
 name: write-rules-and-skills
-description: Write and maintain Rules and Agent Skills.
+description: Write and revise Rules and Agent Skills, or maintain their Simplified-Chinese mirrors.
 ---
 
 # Write Rules and Skills
 
-Write guidance that helps an Agent do a particular job well. Aim for the minimum guidance that makes ordinary capable readers very likely to share the intended understanding in normal use. Alignment comes before brevity: preserve accepted outcomes, consequential boundaries, and the explanation needed to understand them. Use practical judgment rather than trying to prevent every possible misreading.
+For English authoring and revision, the Author and the Quality Reviewer each apply **`smartkit:writing-for-agents`**. It guides how the Author designs the reader's path through the task and how Quality independently assesses that path. Aim for the minimum guidance that makes ordinary capable readers very likely to share the intended understanding in normal use. Preserve accepted outcomes, consequential boundaries, and the explanations readers need even when they take more words.
 
 For requests limited to mirrors of final English sources, go directly to [mirror maintenance](#maintain-mirrors-of-final-english-sources). This workflow grants no downstream publishing, installation, out-of-scope translation, commit, or other authority.
 
@@ -31,11 +31,13 @@ After a complete draft passes required checks, obtain three judgments:
 | [Change](references/change-reviewer.md) | Does the change preserve or deliberately revise the right meaning? |
 | [Correctness](references/correctness-reviewer.md) | Does it fulfill the actual request, and will its prescribed behavior work? |
 
-Reviewers apply the [common conduct](references/reviewer.md) and their professional contracts. They identify evidenced defects; the Author chooses the repair. The Controller selects the required independent identities, keeps judgments tied to the same version, and routes user-owned questions. Correctness may commission a bounded [Runner](references/runner.md) when behavior needs observation.
+Reviewers apply the [common conduct](references/reviewer.md) and their professional contracts. They identify evidenced defects; the Author chooses the repair. The Controller selects the required independent identities, keeps judgments tied to the same version, and routes user-owned questions. Correctness decides whether behavior needs observation and, when it does, commissions a bounded [Runner](references/runner.md) and evaluates the results before returning `PASS`.
 
 ## Close with evidence
 
 Repeat writing, checks, and review within the agreed iteration budget. Keep acceptance standards fixed; optional improvements need not delay an accepted result. Return `COMPLETE` only when all required checks and all three reviews pass on the same final Candidate. Otherwise return `NEEDS_INPUT` or `BLOCKED`, identify the unresolved dependency, and preserve evidence.
+
+Use the [Controller's final handoff checklist](references/controller.md#finalize-and-hand-off) to assemble the response.
 
 ## Maintain mirrors of final English sources
 

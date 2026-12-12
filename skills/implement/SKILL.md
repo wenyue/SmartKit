@@ -1,31 +1,25 @@
 ---
 name: implement
-description: Carry out an authorized task when no more specific workflow or operating procedure governs it. Tasks include read-only checks, operations on existing systems, and changes to deliverables.
+description: Carry out an authorized task when no dedicated workflow Skill clearly applies. Tasks include read-only checks, operations on existing systems, and changes to deliverables.
 ---
 
 # Implement
 
-Use this Skill when the user wants work carried out. “Which release is running?” calls for inspecting the target. “How can I check?” calls for an explanation and any lookup needed to give it. If a requested outcome has a dedicated workflow, follow it even when the user names Implement. For a mixed request, apply the appropriate workflow and existing authorization to each outcome.
+“Which release is running?” calls for inspecting the target. “How can I check?” calls for an explanation and any lookup needed to give it. Follow any applicable project operating procedure. If a requested outcome has a dedicated workflow Skill, follow it and apply Implement’s delegation guidance within it, even when the user names Implement. For substantive Rule or Skill revisions, even one line, use the applicable project authoring workflow or, if none applies, `smartkit:write-rules-and-skills`. For a mixed request, apply the appropriate workflow and existing authorization to each outcome.
 
 ## Establish the outcome
 
-Start with the latest agreement and any referenced specification or tickets. For a full specification, look for an accepted breakdown, including linked child issues if the project uses a tracker. Carry forward completion status, dependencies, and acceptance criteria. If there is no breakdown, work from the specification itself. Before acting or assigning work, make sure you and the user share the understanding the task requires.
+Start with the latest agreement and any referenced specification or tickets. For a full specification, look for an accepted breakdown, including linked child issues if the project uses a tracker. Carry forward completion status, dependencies, and acceptance criteria. If there is no breakdown, work from the specification itself.
 
-For changes, identify compatibility and migration commitments before implementation or delegation, and follow any agreed test-first approach. For a defect, establish its cause before choosing a fix when the cause could affect what is safe to change or how to verify it.
+Before making or assigning a change, compare the plan with the agreed requirements to identify any observable behavior or acceptance condition you have assumed on the user's behalf. Identify compatibility and migration commitments at this point and follow any agreed test-first approach. For a defect, establish its cause before choosing a fix when the cause could affect what is safe to change or how to verify it.
 
 ## Choose who does the work
 
-Handle quick, straightforward work yourself, whether it is a check or a change. For a bounded assignment that takes sustained effort, judge the difficulty by the hardest decision its owner must make. If an available, permitted model lighter than the parent's can reliably make that decision, delegate the assignment to a subagent using that model, even if the parent must wait.
+On receiving a request, use [Delegating work](references/delegation.md) to determine who should execute it. Act directly when you match the execution role. When another Agent should execute, use the permitted delegation mechanism to assign it the whole task or its share, hand off the context it needs, and verify its returned work. If coordination is required and you cannot serve as coordinator, pause and follow the reference’s model-selection guidance.
 
-Specialized expertise or concurrency can also justify a handoff. When workers can own distinct results with clear acceptance criteria, delegate if the benefit warrants the coordination. Keep a sequence with one agent when each decision depends on what the previous step reveals.
+## Execute the work
 
-## Execute and coordinate
-
-The parent owns delivery. Before handing work off, settle consequential interfaces and handoffs that others depend on. Give each worker an outcome suited to its expertise, the authoritative inputs, permitted actions, dependencies, shared interfaces, and required checks. Each worker chooses its internal approach, follows the inherited workflow, and returns its result, evidence, and any blockers.
-
-Dispatch assignments as their prerequisites are met. Run them concurrently only when each is authorized and their effects can be isolated. Check the returned evidence before accepting a result, integrating changes, or starting work that depends on it.
-
-If a worker stalls, inspect its original run and preserve partial results. Give missing context to the same worker. Narrow an overly broad assignment or split it into independently verifiable parts. Before repeating or reassigning work, confirm that the original run has stopped and that repeating the work is safe.
+If a tool or worker could default to a different target, explicitly select the requested target where the work runs before inspecting it or taking action. For example, set the working directory on the command that performs the inspection. Before relying on the result, confirm from the actual invocation or returned evidence that the work ran against the requested target.
 
 If an indispensable input, role, or check cannot be recovered within scope, pause the affected work and any dependent workers. Do the same if proceeding would change the agreed goal, deliverables, interfaces, or permissions. Explain the blocker and recommend a way forward. Obtain the user's decision before changing an agreement, update affected assignments, and continue work whose prerequisites and authorization still hold.
 

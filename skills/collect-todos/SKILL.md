@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Collect Todos
 
-Save deferred work with enough context for a future session to pick it up. Keep capture lightweight: use evidence already available in the conversation and relevant project sources, then return to the main task. Collect the tasks the user selected or an established capture instruction covers; spotting an unrelated improvement alone does not authorize a tracker write.
+Save a self-contained record of deferred work so a future session can resume it without the original conversation. Keep capture lightweight: use evidence already available in the conversation and relevant project sources, then return to the main task. Collect the tasks the user selected or an established capture instruction covers; spotting an unrelated improvement alone does not authorize a tracker write.
 
 ## 1. Establish the destination and capture scope
 
@@ -29,7 +29,7 @@ If the work is a necessary prerequisite for the main task, explain that dependen
 
 ## 3. Match the outcome before writing
 
-Search the configured tracker for likely matches and read their scope and status before choosing where to save. Match the outcome and context, rather than the title alone:
+Search the configured tracker for likely matches and read their scope and status before choosing where to save. Deduplicate by intended outcome and context. A similar title alone does not establish a match:
 
 | Existing tracker state | Action |
 | --- | --- |

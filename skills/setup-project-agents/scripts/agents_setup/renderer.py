@@ -28,6 +28,8 @@ from project_state.skill_metadata import RuleMetadataError, validate_rule_skill
 from project_config.rule_metadata import reject_conditional_rule
 from project_state.ownership import OWNERSHIP_PATH, OwnershipError
 from project_config.ownership import load_ownership, reconcile_ownership, verify_ownership
+from project_config.planner import _read_current
+from project_state.structured import StructuredConfigError
 from project_config.structured import (
     dump_document as _dump_structured,
     format_for_path as _format_for,
@@ -399,13 +401,23 @@ def render_desired_state(
         operating_system,
     )
 
+    def render_native(path: PurePosixPath, document: Mapping[str, object]) -> bytes:
+        format_name = _format_for(path)
+        assert format_name is not None
+        previous = _read_current(target_root, path)[0] if format_name == 'toml' else None
+        try:
+            return _dump_structured(document, format_name, previous)
+        except StructuredConfigError as error:
+            raise RenderError(f'cannot render {path}: {error}') from error
+
     for path, document in native_documents.items():
-        if not document:
+        content = render_native(path, document)
+        if not document and not (path.suffix == '.toml' and content.strip()):
             delete_paths.add(path)
             continue
         format_name = _format_for(path)
         assert format_name is not None
-        _copy_file(files, path, _dump_structured(document, format_name))
+        _copy_file(files, path, content)
         for key, value in _safe_leaves(native_templates.get(path, {})):
             fields.append(DesiredField(path, key, value, format_name))
     try:
@@ -451,10 +463,9 @@ def render_desired_state(
         if document is None:
             document = native_document(path)
         _remove_dotted_field(document, key)
-        if document:
-            format_name = _format_for(path)
-            assert format_name is not None
-            files[path] = _dump_structured(document, format_name)
+        content = render_native(path, document)
+        if document or (path.suffix == '.toml' and content.strip()):
+            files[path] = content
             delete_paths.discard(path)
         else:
             files.pop(path, None)

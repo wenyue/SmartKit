@@ -20,7 +20,7 @@ from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "runtime"))
-from local_web import ORIGIN, HOST, artifacts, cli, http_server, service, storage
+from local_web import ORIGIN, config, HOST, artifacts, cli, http_server, service, storage
 from local_web.apps import comparisons, diff
 from local_web_test_support import isolate_local_web
 
@@ -39,6 +39,7 @@ class DiffFixture:
         self.base = Path(self.temporary.name)
         self.environment = patch.dict(os.environ, {
             "HOME": str(self.base), "USERPROFILE": str(self.base), "LOCALAPPDATA": str(self.base / "local"),
+            "XDG_CONFIG_HOME": str(self.base / "config"),
             "XDG_CACHE_HOME": str(self.base / "cache"), "XDG_STATE_HOME": str(self.base / "state"),
             "DISPLAY": ":smartkit-test",
         })
@@ -147,6 +148,23 @@ with patch.object(comparisons.subprocess, "run", side_effect=probe_console):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip(), b"False")
 
+    @unittest.skipUnless(sys.platform.startswith("linux"), "requires Linux directory descriptors")
+    def test_owner_git_never_switches_to_a_replacement_checkout_path(self):
+        checkout = os.open(self.repo, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            self.repo.rename(self.base / "original")
+            self.repo.mkdir()
+            self.run_git("init")
+            self.file.write_bytes(b"replacement index\n")
+            self.run_git("add", "--", self.name)
+            self.assertNotEqual(self.run_git("rev-parse", ":" + self.name).decode().strip(), self.oid)
+            anchored = comparisons.git(self.repo, "rev-parse", ":" + self.name, checkout_fd=checkout)
+            self.assertEqual(anchored.decode().strip(), self.oid)
+            with self.assertRaisesRegex(ValueError, "exact worktree root"):
+                comparisons.worktree_root(self.repo, checkout_fd=checkout)
+        finally:
+            os.close(checkout)
+
     def test_index_context_is_resolved_once_without_mutable_url_state(self):
         with patch.object(service, "ensure_service"):
             result = diff.links(self.batch(base="index"))[0]
@@ -162,7 +180,7 @@ with patch.object(comparisons.subprocess, "run", side_effect=probe_console):
         index_before = self.run_git("ls-files", "--stage")
         with patch.object(service, "ensure_service") as ensure:
             links = diff.links(self.batch())
-        ensure.assert_called_once_with()
+        ensure.assert_called_once_with(port=config.load().port)
         self.assertNotIn("sig=", links[0]["url"])
         self.assertNotIn("expires", links[0]["url"])
         self.assertIn("&#95;", links[0]["markdown"])
@@ -411,7 +429,7 @@ with patch.object(comparisons.subprocess, "run", side_effect=probe_console):
             self.assertEqual(diff.open_editor(self.target)["url"], self.target.url(html_only=True))
         remote = diff.Target(self.repo, self.name, self.target.base, "https://github.com/o/r/pull/1/files#diff-real")
         with patch.object(diff, "find_vscode", return_value=None):
-            self.assertEqual(diff.open_editor(remote)["url"], remote.github)
+            self.assertEqual(diff.open_editor(remote)["url"], remote.url(html_only=True))
         comparison = diff.read_comparison(self.target)
         with patch.object(diff, "read_comparison", return_value=comparison), patch.object(diff, "find_vscode", return_value=self.launcher), patch.object(diff.subprocess, "Popen", side_effect=OSError("launcher failed")):
             self.assertEqual(diff.open_editor(self.target)["url"], self.target.url(html_only=True))
@@ -470,7 +488,7 @@ class BatchInputTests(DiffFixture, unittest.TestCase):
         batch = self.batch(self.entry(), self.entry(id="F2", path="added.py", base="absent", title="New file"))
         with patch.object(service, "ensure_service") as ensure:
             results = diff.links(batch)
-        ensure.assert_called_once_with()
+        ensure.assert_called_once_with(port=config.load().port)
         self.assertEqual([result["id"] for result in results], ["M1", "F2"])
         self.assertEqual([result["title"] for result in results], [self.name, "New file"])
         targets = [diff.target_from_query(result["url"].split("?", 1)[1]) for result in results]
@@ -676,7 +694,7 @@ class PrDiffTests(DiffFixture, unittest.TestCase):
         with self.editor_dispatch() as launch, patch.object(artifacts, "create_artifact") as capture:
             launch.side_effect = OSError("launcher failed")
             result = diff.open_editor(target)
-        self.assertEqual(result["url"], target.github)
+        self.assertEqual(result["url"], diff.published_destination(target.fields()))
         capture.assert_not_called()
         launch.assert_called_once()
 
@@ -738,6 +756,13 @@ class PrDiffTests(DiffFixture, unittest.TestCase):
         context = replace(self.context, view="worktree")
         self.assertFalse(self.prepare(context).published)
 
+    def test_editor_fallback_rechecks_the_live_file_after_link_creation(self):
+        target = self.prepare()
+        self.assertTrue(target.published)
+        self.file.write_text("a new unpushed edit")
+        with patch.object(diff, "find_vscode", return_value=None):
+            self.assertEqual(diff.open_editor(target)["url"], target.url(html_only=True))
+
     def test_pr_without_checkout_compares_fixed_sides_without_reading_current_file(self):
         self.run_git("checkout", "--detach", self.before)
         self.assertEqual(self.run_git("cat-file", "-t", self.head).strip(), b"commit")
@@ -757,7 +782,7 @@ class PrDiffTests(DiffFixture, unittest.TestCase):
         self.assertNotEqual(file_uri_path(command[-1]), self.file)
         self.assertEqual(command[-6:-4], ["--reuse-window", "--diff"])
         with patch.object(diff, "find_vscode", return_value=None):
-            self.assertEqual(diff.open_editor(target)["url"], target.url(html_only=True))
+            self.assertEqual(diff.open_editor(target)["url"], diff.published_destination(target.fields()))
 
     def test_linked_detached_checkout_is_found_and_binding_survives_later_commits(self):
         self.run_git("checkout", "--detach", self.before)
@@ -1128,8 +1153,8 @@ class DiffHttpTests(DiffFixture, unittest.TestCase):
     def setUp(self):
         super().setUp()
         isolate_local_web(self, self.base)
-        self.origin = service.ORIGIN
-        self.server = http_server.WebServer((HOST, service.PORT), http_server.WebHandler)
+        self.origin = config.load().origin
+        self.server = http_server.WebServer((HOST, config.load().port), http_server.WebHandler)
         self.server.web_state = {"key": "a" * 64, "mode": "applications"}
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
@@ -1169,7 +1194,7 @@ class DiffHttpTests(DiffFixture, unittest.TestCase):
             result = self.request(endpoint, post=True, headers={"Origin": self.origin, "Sec-Fetch-Site": "same-origin"})
             self.assertEqual(result[0], 200)
             self.assertEqual(json.loads(result[2])["viewer"], "vscode")
-            launch.assert_called_once_with(self.target)
+            launch.assert_called_once_with(self.target, origin=self.origin)
 
     def test_html_refresh_reads_current_content_and_rejects_foreign_hosts(self):
         url = self.target.url(html_only=True)
@@ -1189,7 +1214,7 @@ class DiffHttpTests(DiffFixture, unittest.TestCase):
                                          post=True, headers={"Origin": self.origin})
         self.assertEqual(code, 200)
         self.assertEqual(json.loads(body)["viewer"], "vscode")
-        launch.assert_called_once_with(target)
+        launch.assert_called_once_with(target, origin=self.origin)
 
     def test_fixed_snapshot_get_and_editor_post_preserve_both_committed_sides(self):
         self.run_git("config", "user.name", "Diff Test")

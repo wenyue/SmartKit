@@ -84,7 +84,7 @@ contract.
 _Avoid_: Referenced Skill, runtime-fetched Skill
 
 **SmartKit Local Web Service（SmartKit 本机 Web 服务）** :
-The shared user-local SmartKit host for application pages, feature data interfaces, and generated previews. Each presented feature retains ownership of its meaning and source data.
+The shared user-local SmartKit host for application pages, feature data interfaces, and generated previews. The owner may access the same host through an authenticated remote entry. Each feature retains ownership of its meaning and source data.
 _Avoid_: Skill-specific server, native link handler
 
 **Preview Artifact（预览产物）** :
