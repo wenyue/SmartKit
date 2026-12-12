@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Check harness recommendations and required effective runtime values."""
+"""Check harness recommendations and user configuration."""
 
 from __future__ import annotations
 
@@ -31,7 +31,8 @@ from readiness_messages import translated
 
 
 _DEFAULT_VERSION_PATTERN = r'(\d+(?:\.\d+)+(?:[-+][0-9A-Za-z.-]+)?)'
-_MAX_COMMAND_OUTPUT = 16_384
+# Codex's feature list plus startup warnings can exceed 16 KiB.
+_MAX_COMMAND_OUTPUT = 65_536
 _MAX_CONFIG_RPC_OUTPUT = 1_048_576
 _LOCK_STALE_SECONDS = 300
 _SMARTKIT_VERSION_URL = 'https://raw.githubusercontent.com/wenyue/SmartKit/HEAD/VERSION'
@@ -252,17 +253,15 @@ def _read_manifest_version(pattern: str, json_path: str) -> str | None:
 
 def run_detector(
     detector: dict[str, Any], *, project_root: Path | None = None,
+    codex_config: dict[str, Any] | None = None,
 ) -> str | None:
     if not isinstance(detector, dict):
         raise PolicyError('detector must be an object')
     kind = detector.get('kind')
     if kind == 'codex-multi-agent':
-        project_root = resolve_project_root(project_root)
-        with _CodexConfigRpcClient(project_root) as client:
-            response = client.request(
-                'config/read', {'includeLayers': False, 'cwd': str(project_root)},
-            )
-        _key, enabled = codex_multi_agent_setting(response, project_root=project_root)
+        if codex_config is None:
+            codex_config = _codex_user_config()
+        _, enabled = codex_multi_agent_setting({'config': codex_config}, project_root=project_root)
         return str(enabled).lower()
     if kind == 'fixed':
         value = detector.get('value')
@@ -390,6 +389,7 @@ def _validate_required_value(requirement: Any) -> dict[str, Any]:
 
 def _check_required_values(
     policy: dict[str, Any], *, project_root: Path | None = None,
+    codex_config: dict[str, Any] | None = None,
 ) -> list[Finding]:
     requirements = policy.get('required_values', [])
     if not isinstance(requirements, list):
@@ -400,11 +400,7 @@ def _check_required_values(
         actual = None
         for detector in requirement['detectors']:
             try:
-                actual = (
-                    run_detector(detector, project_root=project_root)
-                    if detector.get('kind') == 'codex-multi-agent'
-                    else run_detector(detector)
-                )
+                actual = run_detector(detector, project_root=project_root, codex_config=codex_config)
             except (PolicyError, re.error):
                 continue
             if actual is not None:
@@ -414,10 +410,8 @@ def _check_required_values(
                 Finding(
                     'detector-error',
                     requirement['name'],
-                    'effective value detection failed',
-                    requirement['guidance'],
-                    'setting' if requirement.get('maintenance') else None,
-                    requirement['id'] if requirement.get('maintenance') else None,
+                    'could not determine the configured value',
+                    'Check the configuration and retry.',
                 )
             )
             continue
@@ -652,7 +646,7 @@ class _CodexConfigRpcClient:
 def codex_multi_agent_setting(
     response: dict[str, Any], *, project_root: Path | None = None,
 ) -> tuple[str, bool]:
-    """Resolve the writable setting from the effective config and CLI capability."""
+    """Resolve the setting from the supplied configuration and CLI capability."""
     config = response.get('config')
     if not isinstance(config, dict):
         raise DetectorError('Codex effective configuration is unavailable')
@@ -706,80 +700,67 @@ def _effective_spawned_threads(
     return None
 
 
-def check_config_requirements(
-    policy: dict[str, Any],
-    project_root: Path,
-    *,
-    rpc: Callable[[str, dict[str, Any]], dict[str, Any]] | None = None,
-) -> list[Finding]:
+def _codex_user_config() -> dict[str, Any]:
+    # Starting a second app-server for a read can require writable SQLite state.
+    # Only the maintenance runner needs the layered RPC snapshot before a write.
+    runtime = str(Path(__file__).resolve().parents[1])
+    if runtime not in sys.path:
+        sys.path.insert(0, runtime)
+    from project_state.structured import tomllib
+
+    path = Path(os.environ.get('CODEX_HOME') or Path.home() / '.codex') / 'config.toml'
+    try:
+        config = tomllib.loads(path.read_text(encoding='utf-8'))
+    except FileNotFoundError:
+        return {}
+    except OSError as error:
+        raise DetectorError('could not read the user config.toml') from error
+    except (UnicodeError, tomllib.TOMLDecodeError) as error:
+        raise DetectorError('invalid TOML in the user config.toml') from error
+    if not isinstance(config.get('agents', {}), dict):
+        raise DetectorError('invalid agents table in the user config.toml')
+    return config
+
+
+def _config_requirements(policy: dict[str, Any]) -> list[dict[str, Any]]:
     raw_requirements = policy.get('config_requirements', [])
     if not isinstance(raw_requirements, list):
         raise PolicyError('policy config_requirements must be an array')
-    findings: list[Finding] = []
+    return [_validate_config_requirement(item) for item in raw_requirements]
 
-    def check_with_rpc(
-        requirement: dict[str, Any],
-        request: Callable[[str, dict[str, Any]], dict[str, Any]],
-    ) -> None:
-        read_params = {'includeLayers': False, 'cwd': str(project_root)}
-        response = request('config/read', read_params)
-        spawned = _effective_spawned_threads(response, requirement['read_key_paths'])
-        minimum_total = requirement['minimum_total_threads']
-        primary = requirement['primary_threads']
-        target_spawned = minimum_total - primary
-        if spawned is not None and spawned >= target_spawned:
-            return
-        actual = (
-            'is unset'
-            if spawned is None
-            else f'allows {spawned + primary} concurrent agents including the primary'
-        )
-        findings.append(Finding(
-            'required-value-mismatch',
-            requirement['name'],
-            f'{actual}; it must allow at least {minimum_total} concurrent agents '
-            'including the primary for this project',
-            requirement['guidance'],
-            'setting',
-            requirement['id'],
-            'configure',
-            automatic_configuration=policy.get('harness') == 'codex',
-            message_zh=('尚未设置并发上限' if spawned is None else f'当前最多允许 {spawned + primary} 个 Agent 并行运行')
-                       + f'，项目要求至少允许 {minimum_total} 个（含主 Agent）',
-        ))
 
-    validated = [
-        _validate_config_requirement(raw_requirement)
-        for raw_requirement in raw_requirements
-    ]
-    if not validated:
-        return findings
+def check_config_requirements(
+    policy: dict[str, Any], project_root: Path,
+) -> list[Finding]:
+    requirements = _config_requirements(policy)
+    if policy.get('harness') != 'codex' or not (requirements or policy.get('required_values')):
+        return _check_required_values(policy, project_root=project_root)
 
-    def inspect(request: Callable[[str, dict[str, Any]], dict[str, Any]]) -> None:
-        for requirement in validated:
-            try:
-                check_with_rpc(requirement, request)
-            except (PolicyError, DetectorError, OSError):
-                findings.append(Finding(
-                    'detector-error',
-                    requirement['name'],
-                    'could not verify the effective parallel-agent limit',
-                    requirement['guidance'],
-                ))
-
-    if rpc is not None:
-        inspect(rpc)
-    else:
+    try:
+        config = _codex_user_config()
+    except DetectorError as error:
+        return [Finding('detector-error', 'Codex agent settings', str(error),
+                        'Check the user configuration and retry.')]
+    findings = _check_required_values(policy, project_root=project_root, codex_config=config)
+    for requirement in requirements:
         try:
-            with _CodexConfigRpcClient(project_root) as client:
-                inspect(client.request)
-        except (PolicyError, DetectorError, OSError):
-            requirement = validated[0]
+            spawned = _effective_spawned_threads({'config': config}, requirement['read_key_paths'])
+        except DetectorError as error:
+            findings.append(Finding('detector-error', requirement['name'], str(error),
+                                    'Check the agent limit in the user config.toml.'))
+            continue
+        target = requirement['minimum_total_threads'] - requirement['primary_threads']
+        if spawned is None:
             findings.append(Finding(
-                'detector-error',
-                requirement['name'],
-                'could not verify the effective parallel-agent limit',
-                requirement['guidance'],
+                'config-default', requirement['name'], 'no user limit set',
+                'Codex chooses the default unless another configuration layer overrides it.',
+            ))
+        elif spawned < target:
+            findings.append(Finding(
+                'required-value-mismatch', requirement['name'],
+                f'user config.toml sets a limit of {spawned} subagents; this project needs at least {target}',
+                requirement['guidance'], 'setting', requirement['id'], 'configure',
+                message_zh=f'用户的 config.toml 最多允许 {spawned} 个子 Agent，项目至少需要 {target} 个',
             ))
     return findings
 
@@ -790,15 +771,6 @@ def check_policy(
     tools = policy.get('tools')
     if not isinstance(policy.get('harness'), str) or not isinstance(tools, list):
         raise PolicyError('policy requires harness and tools')
-    config_requirements = policy.get('config_requirements', [])
-    required_values = policy.get('required_values', [])
-    if (
-        not isinstance(config_requirements, list)
-        or not isinstance(required_values, list)
-    ):
-        raise PolicyError('policy value requirements are invalid')
-    for raw_requirement in config_requirements:
-        _validate_config_requirement(raw_requirement)
     findings: list[Finding] = []
     for raw_tool in tools:
         tool = _validate_tool(raw_tool)
@@ -884,7 +856,8 @@ def check_policy(
                     message_zh=f'已安装 {installed}，需高于 {tool["target_version"]}',
                 )
             )
-    findings.extend(_check_required_values(policy, project_root=project_root))
+    if 'required_values' in policy or 'config_requirements' in policy:
+        findings.extend(check_config_requirements(policy, resolve_project_root(project_root)))
     return findings
 
 
@@ -1632,13 +1605,12 @@ def _run_daily_hook(
                 except OSError:
                     return HookResult(False, internal_error=True)
             policy = load_policy(policy_path, harness)
-            notices: tuple[str, ...] = ()
             if evaluator is not None:
                 findings_list = evaluator(policy)
             else:
                 latest_smartkit_version = _start_latest_smartkit_version_fetch()
                 checks = (
-                    lambda: check_policy({**policy, 'tools': [
+                    lambda: check_policy({'harness': harness, 'tools': [
                         tool for tool in policy['tools'] if tool.get('id') != 'codegraph'
                     ]}, project_root=project_root),
                     lambda: check_config_requirements(policy, project_root),
@@ -1652,7 +1624,8 @@ def _run_daily_hook(
                 with ThreadPoolExecutor(max_workers=len(checks)) as executor:
                     pending = [executor.submit(check) for check in checks]
                     findings_list = [finding for future in pending for finding in future.result()]
-            findings = tuple(findings_list)
+            notices = tuple(render_findings([f], localize=True) for f in findings_list if f.code == 'config-default')
+            findings = tuple(f for f in findings_list if f.code != 'config-default')
             result = HookResult(True, findings, notices=notices)
             if result.requires_user_prompt or result.requires_automatic_configuration:
                 try:
@@ -1666,7 +1639,7 @@ def _run_daily_hook(
                     return HookResult(True, internal_error=True,
                                       notices=(*notices, '[smartkit] ' + str(error), render_findings(findings, localize=True)))
             if evaluator is None:
-                notices = tuple(remove_duplicate_user_mcp(
+                notices += tuple(remove_duplicate_user_mcp(
                     harness, mcp_registry_path or default_mcp_registry_path(),
                 ))
                 result = replace(result, notices=notices)
@@ -1963,6 +1936,12 @@ def render_hook_result(
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest='command', required=True)
+    subparsers.add_parser(
+        'codex-capacity',
+        help='Print the user-configured Codex subagent limit or "default".',
+        description='Read the user config.toml only. Print the subagent limit (excluding the '
+                    'primary agent) or "default" if unset. Exit 2 on read or validation failure.',
+    )
     for command in ('check', 'hook'):
         child = subparsers.add_parser(command)
         child.add_argument('--harness', required=True, choices=('codex', 'cursor', 'copilot', 'qoder'))
@@ -2002,6 +1981,19 @@ def record_readiness_snapshot(result: HookResult, harness: str) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.command == 'codex-capacity':
+        try:
+            policy = load_policy(default_policy_path('codex'), 'codex')
+            capacity = next((item for item in _config_requirements(policy)
+                             if item['id'] == 'parallel_agent_capacity'), None)
+            if capacity is None:
+                raise PolicyError('Codex capacity policy is unavailable')
+            limit = _effective_spawned_threads({'config': _codex_user_config()}, capacity['read_key_paths'])
+        except PolicyError as error:
+            print('[smartkit] ' + str(error), file=sys.stderr)
+            return 2
+        print(limit if limit is not None else 'default')
+        return 0
     policy_path = args.policy or default_policy_path(args.harness)
     if args.command == 'hook':
         try:
@@ -2041,7 +2033,7 @@ def main(argv: list[str] | None = None) -> int:
     output = render_findings(findings)
     if output:
         print(output)
-    return 1 if findings else 0
+    return 1 if any(f.code != 'config-default' for f in findings) else 0
 
 
 if __name__ == '__main__':
