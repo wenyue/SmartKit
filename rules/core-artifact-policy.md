@@ -22,6 +22,12 @@ Substitute the supplied path. The unified CLI help owns operation inputs, comman
 
 If required metadata, the tool, or Python capability is unavailable, report the missing prerequisite. Keep dependent output incomplete until the supported installed route succeeds. For retained artifacts, report URL delivery only after successful publication.
 
+## Reuse permission for review links
+
+Honor the user's latest limits on destination, audience, purpose and files. Reuse explicit permission within those limits. A standing grant can cover later reviews across projects. A one-time approval stays with the approved batch. A configured address or trusted checkout alone establishes no standing grant.
+
+For a required host approval, identify the effective destination, the selected files or batch, the review purpose and the applicable user permission. Distinguish creating local comparison records from making the comparisons available through the authenticated owner view. Keep credentials private. Host approval and source access checks still apply. Permission for review links excludes publishing artifacts and sending links to others.
+
 ## Publish explicitly
 
 Cache privately by default. Creating an artifact neither starts an HTTP service nor returns a URL.

@@ -263,6 +263,50 @@ class LocalWebConfigCliTests(unittest.TestCase):
         return port, repo, codex, trusted
 
     @unittest.skipUnless(sys.platform.startswith("linux"), "authenticated deployment is Linux-only")
+    def test_review_grant_follows_owner_destination_and_respects_project_refusal(self) -> None:
+        _, repo, codex, trusted = self.start_codex_review()
+        baseline = self.config_path.read_text(encoding="utf-8")
+        batch = {"repo": str(repo), "base": "absent", "files": [{"id": "F1", "path": "sample.txt"}]}
+        command = ("diff", "--input", "-", "--require-review-grant", BASE_URL)
+
+        def granted() -> bool:
+            return self.output("status")["config"]["review_diff_authorized"]
+
+        self.assertFalse(granted())
+        self.assertIn("review grant", self.cli(*command, payload=batch).stderr)
+        self.config_path.write_text(baseline + 'review_diff_base_url = true\n', encoding="utf-8")
+        self.assertFalse(granted())
+        approved = baseline + f'review_diff_base_url = "{BASE_URL}/"\n'
+        self.config_path.write_text(approved, encoding="utf-8")
+        self.assertTrue(granted())
+        for name in ("sample.txt", "second.txt"):
+            (repo / name).write_text("review", encoding="utf-8")
+            batch["files"][0]["path"] = name
+            self.assertTrue(self.output(*command, payload=batch)[0]["url"].startswith(BASE_URL + "/diff/"))
+
+        other = self.home / "another-project"
+        subprocess.run(["git", "init", "-q", str(other)], env=self.env, check=True, timeout=10)
+        (other / "second.txt").write_text("review", encoding="utf-8")
+        other_batch = dict(batch, repo=str(other))
+        self.assertNotEqual(self.cli(*command, payload=other_batch).returncode, 0)
+        codex.write_text(trusted + f'[projects."{other}"]\ntrust_level = "trusted"\n', encoding="utf-8")
+        self.assertTrue(self.output(*command, payload=other_batch)[0]["url"].startswith(BASE_URL + "/diff/"))
+
+        codex.write_text(trusted.replace('"trusted"', '"untrusted"'), encoding="utf-8")
+        self.assertIn("untrusted", self.cli(*command, payload=batch).stderr)
+        codex.write_text(trusted, encoding="utf-8")
+        for replacement in (BASE_URL + "-new", "https://other.example.invalid/smartkit"):
+            self.config_path.write_text(approved.replace(BASE_URL, replacement, 1), encoding="utf-8")
+            self.assertFalse(granted())
+            self.assertIn("review grant", self.cli(*command, payload=batch).stderr)
+            self.config_path.write_text(approved.replace(BASE_URL, replacement), encoding="utf-8")
+            self.assertTrue(granted())
+            self.assertIn("review grant", self.cli(*command, payload=batch).stderr)
+        self.config_path.write_text(baseline, encoding="utf-8")
+        self.assertFalse(granted())
+        self.assertIn("review grant", self.cli(*command, payload=batch).stderr)
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "authenticated deployment is Linux-only")
     def test_live_index_renames_keep_separate_source_permissions(self) -> None:
         port, repo, codex, trusted = self.start_codex_review()
         private = repo / "private"
@@ -393,6 +437,17 @@ class LocalWebConfigCliTests(unittest.TestCase):
         self.assertEqual(self.request(port, preview_path), (200, b'<title>Captured preview</title>'))
         self.assertEqual(self.request(port, preview_path, headers={'Host': f'{HOST}:47821'})[0], 403)
         self.assertEqual(self.request(port, preview_path, headers={'Origin': loopback_origin(47821)})[0], 403)
+
+    def test_saved_review_url_without_owner_proxy_does_not_start_service(self) -> None:
+        self.configure(self.free_port(), base_url=BASE_URL)
+        with self.config_path.open("a", encoding="utf-8") as config:
+            config.write(f'review_diff_base_url = "{BASE_URL}"\n')
+        batch = {"repo": str(self.home), "base": "absent", "files": [{"id": "F1", "path": "sample.txt"}]}
+        result = self.cli("diff", "--input", "-", "--require-review-grant", BASE_URL, payload=batch)
+        self.assertIn("review grant", result.stderr)
+        status = self.output("status")
+        self.assertNotIn("review_diff_authorized", status["config"])
+        self.assertFalse(status["running"])
 
     def test_base_url_alone_keeps_links_local(self) -> None:
         port = self.free_port()

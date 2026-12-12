@@ -99,6 +99,16 @@ The CLI and service must use the same user configuration directory. Optional
 preview_roots adds absolute directories, e.g. preview_roots = ["/home/owner/reports"].
 Explicit refusals take priority. Cursor and the generic CLI use only preview_roots.
 Published cache objects have their own boundary.
+
+For standing permission to generate authenticated review diffs across eligible
+projects, set review_diff_base_url in [local_web] to the approved HTTPS base URL
+including its path prefix. Remove the setting to withdraw permission for future
+batches. It grants no source access or publication rights. With an owner proxy,
+status reports config.review_diff_authorized for config.base_url. Without the
+proxy the field is absent and links stay local. A missing, malformed or different
+URL grants nothing. For a batch relying on this permission, pass the exact
+config.base_url to diff --require-review-grant URL. The CLI checks it again
+before creating links. This option never saves permission.
 See runtime/local_web/deploy/README.md for the ingress and rollback contract.
 A port is an integer from 1 to 65535. To change an existing listener's port,
 run stop, then ensure. Login startup reads the user's login environment.
@@ -279,6 +289,8 @@ Examples (<entry> is the loaded local_web resource):
     diff_mode = compare.add_mutually_exclusive_group()
     diff_mode.add_argument("--inspect", action="store_true", help="Inspect PR worktree identity/freshness without starting the host")
     diff_mode.add_argument("--local", action="store_true", help="Generate a loopback editor link even with an owner proxy")
+    diff_mode.add_argument("--require-review-grant", metavar="URL",
+                           help="Require the current user's saved review permission for this exact owner URL")
     hook = commands.add_parser("hook", help="Record the project and restore the host from a session hook.")
     hook.add_argument("--harness", required=True, choices=("codex", "cursor", "copilot", "qoder"))
     login = commands.add_parser("autostart", help="Inspect or explicitly configure current-user login startup.")
@@ -295,6 +307,8 @@ Examples (<entry> is the loaded local_web resource):
             value = {"config": {"path": str(settings.path), "port": settings.port,
                                 "origin": settings.origin, "base_url": settings.base_url},
                      "running": bool(running), "service": service.service_info(state, running) if running else None}
+            if settings.proxy_token:
+                value["config"]["review_diff_authorized"] = settings.review_diff_authorized
         elif args.command == "stop":
             value = {"stopped": service.stop_service()}
         elif args.command == "cleanup":
@@ -308,7 +322,9 @@ Examples (<entry> is the loaded local_web resource):
         elif args.command == "diff":
             content = sys.stdin.read() if args.input == "-" else Path(args.input).read_bytes().decode("utf-8")
             batch = json.loads(content, object_pairs_hook=artifacts._unique_object)
-            value = diff.inspect(batch) if args.inspect else diff.links(batch, local_only=args.local, harness=harness)
+            value = diff.inspect(batch) if args.inspect else diff.links(
+                batch, local_only=args.local, harness=harness, require_review_grant=args.require_review_grant
+            )
         elif args.command == "autostart":
             value = asdict(autostart.inspect_status() if args.action == "status"
                            else autostart.configure(args.action == "enable"))

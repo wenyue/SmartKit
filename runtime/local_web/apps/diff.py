@@ -151,7 +151,8 @@ def inspect(batch: object) -> Dict[str, object]:
 
 
 
-def links(batch: object, *, local_only: bool = False, harness: Optional[Harness] = None) -> List[Dict[str, str]]:
+def links(batch: object, *, local_only: bool = False, harness: Optional[Harness] = None,
+          require_review_grant: Optional[str] = None) -> List[Dict[str, str]]:
     """Validate a complete batch, then return local URLs or authenticated review locations."""
     if (not isinstance(batch, dict) or not {"repo", "files"} <= set(batch)
             or set(batch) - {"repo", "base", "pr", "files", "view"}):
@@ -169,6 +170,10 @@ def links(batch: object, *, local_only: bool = False, harness: Optional[Harness]
     prepared = []
     settings = config.load()
     owner_view = bool(settings.proxy_token) and not local_only
+    if require_review_grant is not None and (
+        not owner_view or not settings.review_diff_authorized or require_review_grant != settings.base_url
+    ):
+        raise ValueError("No current review grant for the requested destination. Recheck local_web status.")
     identities = set()
     if owner_view:
         from .. import preview_trust
