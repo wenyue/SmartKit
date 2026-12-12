@@ -9,6 +9,8 @@ from pathlib import Path
 import sys
 from typing import Optional, Sequence
 
+from project_state.models import Harness
+
 from . import artifacts, service, autostart, config
 from .apps import diff
 
@@ -41,14 +43,14 @@ def create(source: Path, seconds: float) -> dict:
             "files": {name: {"path": str(entry.path), "public": entry.public} for name, entry in artifact.files.items()}}
 
 
-def preview_file(path: Path) -> dict:
-    from . import preview_paths
+def preview_file(path: Path, harness: Optional[Harness]) -> dict:
+    from . import preview_paths, preview_trust
 
     if not sys.platform.startswith("linux"):
         raise ValueError("Configured directory previews require Linux")
     settings = config.load()
     path = path.absolute()
-    root = preview_paths.root_for(path, settings.preview_roots)
+    root = preview_trust.access(settings.preview_roots, harness).root_for(path)
     name = artifacts.filename(path.name)
     content = preview_paths.read_under(root, path, artifacts.MAX_GROUP_BYTES)
     artifact = artifacts.create_artifact({name: content}, public_files=[name])
@@ -58,7 +60,7 @@ def preview_file(path: Path) -> dict:
         raise ValueError(f"Preview captured as {artifact.id}; retry publish --id {artifact.id}: {error}") from error
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Optional[Sequence[str]] = None, *, harness: Optional[Harness] = None) -> int:
     parser = argparse.ArgumentParser(
         description="Manage SmartKit's loopback web service, diff links, and preview artifacts.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -81,14 +83,21 @@ through a proxy on Linux set all relevant fields, for example:
   [local_web]
   base_url = "https://preview.example.org/smartkit"
   proxy_token_file = "/private/smartkit/proxy-token"
-  preview_roots = ["/home/owner/work"]
 
 The proxy authenticates the owner before forwarding. The token file belongs to
 the service user, is private, and contains a 64-character lowercase hex token.
 For the password-only session profile, set owner_login_socket to the absolute
 path of the private Nginx password verifier socket.
-preview_roots enables explicit single-file capture and confines live remote
-review to those directories. Published cache objects have their own boundary.
+For remote diffs and preview-file, use the local_web entry supplied by the
+session. It reads only that Harness's persistent user trust and includes Git
+worktrees registered with a trusted main checkout. Supported sources:
+  Codex: $CODEX_HOME/config.toml (projects.*.trust_level)
+  Copilot CLI: $COPILOT_HOME/config.json (trustedFolders)
+  Qoder CLI: $QODER_CONFIG_DIR/settings.json (permissions.trustDirectories)
+The CLI and service must use the same user configuration directory. Optional
+preview_roots adds absolute directories, e.g. preview_roots = ["/home/owner/reports"].
+Explicit refusals take priority. Cursor and the generic CLI use only preview_roots.
+Published cache objects have their own boundary.
 See runtime/local_web/deploy/README.md for the ingress and rollback contract.
 A port is an integer from 1 to 65535. To change an existing listener's port,
 run stop, then ensure. Login startup reads the user's login environment.
@@ -262,7 +271,7 @@ Examples (<entry> is the loaded local_web resource):
     capture = commands.add_parser("create", help="Capture private or explicitly publishable files.")
     capture.add_argument("--input", type=Path, required=True)
     capture.add_argument("--retention-seconds", type=float, default=artifacts.DEFAULT_RETENTION.total_seconds())
-    file_preview = commands.add_parser("preview-file", help="Capture and publish one file under a configured preview root.")
+    file_preview = commands.add_parser("preview-file", help="Capture and publish one file under an authorized preview root.")
     file_preview.add_argument("path", type=Path)
     compare = commands.add_parser("diff", help="Validate a batch and return self-contained live diff URLs.")
     compare.add_argument("--input", required=True, help="JSON batch path, or - for stdin")
@@ -294,11 +303,11 @@ Examples (<entry> is the loaded local_web resource):
         elif args.command == "publish":
             value = service.publish_artifact(args.id)
         elif args.command == "preview-file":
-            value = preview_file(args.path)
+            value = preview_file(args.path, harness)
         elif args.command == "diff":
             content = sys.stdin.read() if args.input == "-" else Path(args.input).read_bytes().decode("utf-8")
             batch = json.loads(content, object_pairs_hook=artifacts._unique_object)
-            value = diff.inspect(batch) if args.inspect else diff.links(batch, local_only=args.local)
+            value = diff.inspect(batch) if args.inspect else diff.links(batch, local_only=args.local, harness=harness)
         elif args.command == "autostart":
             value = asdict(autostart.inspect_status() if args.action == "status"
                            else autostart.configure(args.action == "enable"))

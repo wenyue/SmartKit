@@ -42,13 +42,15 @@ def context_for(root: Path, *, harness: str | None = None) -> str:
     if harness is not None and harness not in HARNESSES:
         raise RuleConfigError(f'unsupported Rule Harness: {harness}')
     rules = load_registry(root)
+    web = root / 'runtime/local_web'
+    entry = web / 'entries' / f'{harness}.py' if harness else web / '__main__.py'
     blocks = [
         _prompt('context-introduction.md'),
         '## SmartKit plugin resources\n\n'
         'Resource locations from this loaded installation (availability remains a prerequisite):\n\n'
         '```json\n' + json.dumps({
             'plugin_root': str(root.resolve()),
-            'local_web': str((root / 'runtime/local_web/__main__.py').resolve()),
+            'local_web': str(entry.resolve()),
         }, ensure_ascii=True, indent=2) + '\n```',
     ]
     indexed: list[dict[str, str]] = []

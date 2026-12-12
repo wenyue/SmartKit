@@ -10,14 +10,28 @@ In the user's SmartKit `config.toml`, configure:
 [local_web]
 base_url = "https://smartkit.example.org/smartkit"
 proxy_token_file = "/home/owner/.config/smartkit/proxy-token"
-preview_roots = ["/home/owner/work"]
 ```
 
 - `base_url` is the browser-visible HTTPS address, including any mount prefix. A URL alone does not enable remote access or change the loopback default.
 - `proxy_token_file` contains a random 32-byte token as 64 lowercase hexadecimal characters and an optional final newline. Create it with the service user's ownership and no group or other permissions. Supply the same value to the ingress through its private configuration. This token authenticates the proxy to the service. It is not the owner's login credential and must never be sent to the browser.
-- `preview_roots` lists absolute directories, without symlink components. Use the narrowest directories that contain the intended repositories and files. An empty list permits published cache files and status pages but no new remote diff or directory preview. `preview-file PATH` captures a single regular file without symbolic or hard links under these roots and publishes the immutable capture. It does not add a directory listing or an endpoint that accepts arbitrary disk paths.
 
-Regular `create` and `publish` still use the owner's cache and explicit declaration of preview files. Published files retain their original expiry and content hash. Remote review URLs name CLI-created comparison records retained for 24 hours. They require sign-in on every request according to the ingress session policy. Live comparisons look up the current same-named regular file under the original worktree, including normal editor saves that replace the file. The preview root and worktree identities must still match. Intermediate paths cannot redirect through symlinks. Link generation uses local Git metadata, including the common Git directory of a linked worktree, so use locally trusted repositories. Fixed comparisons retain both selected sides rather than reading a later checkout. Removing a root prevents new read or capture operations there and invalidates its live locations. Already captured previews and fixed comparisons persist until expiry. Replacing the proxy token invalidates previously issued remote diff locators but not published artifact IDs.
+## Select preview directories
+
+Use the `local_web` entry supplied by the current SmartKit session for remote diffs and `preview-file`. It reads the issuing Harness's persistent user settings. No extra SmartKit setting is needed for trusted projects. The following sources stay separate even when multiple sessions share one web service.
+
+| Session | Default user file | Directory override | Trust field |
+| --- | --- | --- | --- |
+| Codex | `~/.codex/config.toml` | `CODEX_HOME` | `projects."<path>".trust_level` set to `trusted` or `untrusted` |
+| GitHub Copilot CLI | `~/.copilot/config.json` | `COPILOT_HOME` | `trustedFolders` |
+| Qoder CLI | `~/.qoder/settings.json` | `QODER_CONFIG_DIR` | `permissions.trustDirectories` |
+
+- Optional `preview_roots` under `[local_web]` adds directories for all sessions. For example, use `preview_roots = ["/home/owner/reports"]`. Cursor and direct calls to the generic `__main__.py` use only these roots. An empty list still permits trusted projects in supported sessions.
+- Only user-level persistent entries count. A project cannot grant itself access through its settings. Session-only approvals and Qoder's `permissions.additionalDirectories` do not grant preview access.
+- Linked worktrees inherit the main checkout's directory decisions, including those for its parent folders, when the worktree's `.git` file and the main checkout's `.git/worktrees` registration point to each other. Explicit refusal by the issuing Harness takes precedence over any grant, including `preview_roots`. In Codex, mark a worktree `untrusted` to exclude it.
+- Give the CLI and service the same user configuration directories. Each live link records which Harness issued it. An unreadable or malformed user file blocks that Harness's preview checks. A missing file supplies no grants or refusals. When the service resolves another configuration path, the live link is unavailable.
+- Use absolute non-root directories without symlink components. `preview-file PATH` captures a single regular file without symbolic or hard links and publishes the immutable capture. It does not add a directory listing or an endpoint that accepts arbitrary disk paths.
+
+Regular `create` and `publish` still use the owner's cache and explicit declaration of preview files. Published files retain their original expiry and content hash. Remote review URLs name CLI-created comparison records retained for 24 hours. They require sign-in on every request according to the ingress session policy. Live comparisons look up the current same-named regular file under the original worktree, including normal editor saves that replace the file. The preview root and worktree identities must still match. Intermediate paths cannot redirect through symlinks. Link generation uses local Git metadata, including the common Git directory of a linked worktree, so use locally trusted repositories. Fixed comparisons retain both selected sides rather than reading a later checkout. SmartKit rechecks access when opening live comparisons. To revoke access, remove any covering explicit roots and revoke trust in the issuing Harness. Already captured previews and fixed comparisons persist until expiry. Replacing the proxy token invalidates previously issued remote diff locators but not published artifact IDs.
 
 ## Connect the ingress
 

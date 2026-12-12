@@ -21,7 +21,9 @@ from threading import BoundedSemaphore
 import time
 from typing import Dict, Iterator, Optional, Sequence, Tuple
 
-from . import artifacts, preview_paths
+from project_state.models import Harness
+
+from . import artifacts, preview_paths, preview_trust
 from .apps.comparisons import Target, pin_baseline, read_comparison, target_from_query
 from .apps.presentation import page
 from .config import LocalWebConfig
@@ -89,21 +91,27 @@ def _encode(data: Optional[bytes]) -> Optional[str]:
     return base64.b64encode(data).decode("ascii")
 
 
+def _paths(target: Target) -> Tuple[str, ...]:
+    return (target.path, target.base_path) if target.base_path else (target.path,)
+
+
 @contextmanager
-def _checkout(repo: Path, settings: LocalWebConfig) -> Iterator[Tuple[Path, int, int]]:
-    root = preview_paths.root_for(repo, settings.preview_roots)
+def _checkout(repo: Path, access: preview_trust.PreviewAccess, *,
+              files: Sequence[str] = ()) -> Iterator[Tuple[Path, int, int]]:
+    root = access.root_for(repo, files=files)
     with preview_paths.directory(root) as anchor:
         with preview_paths.subdirectory(anchor, repo.relative_to(root).parts) as checkout:
             yield root, anchor, checkout
 
 
-def allow_checkout(repo: Path, settings: LocalWebConfig) -> None:
-    with _checkout(repo, settings):
+def allow_checkout(repo: Path, access: preview_trust.PreviewAccess) -> None:
+    with _checkout(repo, access):
         pass
 
 
-def capture(target: Target, settings: LocalWebConfig) -> Tuple[Target, dict]:
-    with _checkout(target.repo, settings) as (root, anchor, checkout):
+def capture(target: Target, access: preview_trust.PreviewAccess) -> Tuple[Target, dict]:
+    paths = _paths(target)
+    with _checkout(target.repo, access, files=paths) as (root, anchor, checkout):
         identity = preview_paths.identity(checkout)
         target = pin_baseline(target, checkout_fd=checkout)
         comparison = read_comparison(target, checkout_fd=checkout, limit=_MAX_BASELINE)
@@ -114,7 +122,11 @@ def capture(target: Target, settings: LocalWebConfig) -> Tuple[Target, dict]:
         if target.view == "snapshot":
             record["after"] = _encode(comparison.after)
         else:
-            record.update(root=str(root), anchor=preview_paths.identity(anchor), checkout=identity)
+            record.update(root=str(root), anchor=preview_paths.identity(anchor), checkout=identity,
+                          harness=access.harness, trust_config=str(access.config_path) if access.config_path else None)
+            # Pinning a staged change can drop the rename source from the public query.
+            if len(paths) == 2 and target.base_path is None:
+                record["source_path"] = paths[1]
         return target, record
 
 
@@ -148,8 +160,16 @@ def render(identity: str, signature: str, settings: LocalWebConfig) -> bytes:
         from .apps.diff import render_unavailable
 
         return render_unavailable(target_from_query(record["query"]).fields(), "本地比较不可用。")
-    if "after" not in record and Path(record["root"]) not in settings.preview_roots:
-        raise ValueError("Review root is no longer authorized")
+    if "after" not in record:
+        # A shared service may have started under another Harness. Never read a path
+        # supplied by a locator. Resolve the user's settings independently here.
+        harness = Harness(record["harness"]) if record.get("harness") is not None else None
+        access = preview_trust.access(settings.preview_roots, harness)
+        if record.get("trust_config") != (str(access.config_path) if access.config_path else None):
+            raise ValueError("Review and service configuration directories differ")
+        target = target_from_query(record["query"])
+        paths = (target.path, record["source_path"]) if "source_path" in record else _paths(target)
+        access.root_for(target.repo, files=paths, anchor=Path(record["root"]))
     if not _RENDER_SLOTS.acquire(blocking=False):
         raise ValueError("Review rendering is busy")
     try:

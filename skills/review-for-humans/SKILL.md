@@ -31,16 +31,18 @@ State the comparison and exclusions before the first group. Empty scope ends wit
 
 ### Provide links to the assessed version
 
-For local display, resolve `local_web` from loaded SmartKit resources and read its supported interface:
+For SmartKit diff links, resolve `local_web` from loaded SmartKit resources and read its supported interface:
 
 ```text
 python "<local_web>" --help
 python "<local_web>" diff --input "<batch.json>"
 ```
 
-Run `local_web` with the user's configuration. Supply each file's full repository-relative `path` with forward slashes and omit `title`. Capture index-based local links with the snapshot. Fixed comparisons supply the verified before commit, existing blob, or genuine absence and rename paths.
+Run `local_web` with the user's configuration. If the configured remote preview fails, report the failure and any confirmed cause. Override the configured mode with `--local` only if the tool supports it and the user explicitly requests a loopback link.
 
-In every report, match the returned Markdown by ID and use it unchanged as the filename link. Preserve the full label, escaping, and complete URL, including the path, query, and fragment. Keep a configured loopback address as returned. Never rewrite the address or override the configuration to generate a replacement for the report.
+Supply each file's full repository-relative `path` with forward slashes and omit `title`. Capture index-based local links with the snapshot. Fixed comparisons supply the verified before commit, existing blob, or genuine absence and rename paths.
+
+In every report, match the returned Markdown by ID and use it unchanged as the filename link. Preserve the full label, escaping, and complete URL, including the path, query, and fragment. Keep loopback addresses returned by default. Never rewrite the address or change the configuration to generate a replacement link.
 
 Use the verified display mode from Preparation for PR reviews. Bind branch-only and local links to the exact verified display workspace without PR context. Disclose dirty or differing live contents while preserving the assessment and Viewed eligibility.
 
