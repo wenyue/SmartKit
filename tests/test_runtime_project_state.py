@@ -90,10 +90,13 @@ class RuntimeProjectStateTests(unittest.TestCase):
 
                 findings = checker.check_setup_migrations(project)
                 assert len(findings) == 1 and findings[0].code == 'setup-required'
-                os.environ['SMARTKIT_LANGUAGE'] = 'en'
+                os.environ.update(XDG_CONFIG_HOME=str(project), LOCALAPPDATA=str(project))
+                settings = project / 'smartkit/config.toml'
+                settings.parent.mkdir()
+                settings.write_text('language = "en"')
                 notices = checker.check_project_codegraph(project, 'codex')
                 assert len(notices) == 1 and 'CodeGraph is not ready' in notices[0]
-                os.environ['SMARTKIT_LANGUAGE'] = 'zh'
+                settings.write_text('language = "zh"')
                 notices = checker.check_project_codegraph(project, 'codex')
                 assert len(notices) == 1 and 'CodeGraph 尚未就绪' in notices[0]
                 output = json.loads(checker.render_hook_result(

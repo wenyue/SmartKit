@@ -15,6 +15,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "runtime"))
 from local_web import autostart, config, http_server, service, storage
+from project_state import user_config
 
 WINDOWS = sys.platform == "win32"
 
@@ -443,9 +444,9 @@ class DailyConsentTests(unittest.TestCase):
             for base, in_container in ((host, False), (isolated, True)):
                 with self.subTest(in_container=in_container), ExitStack() as stack:
                     stack.enter_context(mock.patch.dict(os.environ, {"LOCALAPPDATA": str(base), "APPDATA": str(root / "roaming")}))
-                    stack.enter_context(mock.patch.object(storage, "_windows_is_appcontainer", return_value=in_container))
-                    stack.enter_context(mock.patch.object(storage, "_windows_known_local_appdata", return_value=isolated))
-                    stack.enter_context(mock.patch.object(storage, "_windows_user_local_appdata", return_value=host))
+                    stack.enter_context(mock.patch.object(user_config, "_windows_is_appcontainer", return_value=in_container))
+                    stack.enter_context(mock.patch.object(user_config, "_windows_known_local_appdata", return_value=isolated))
+                    stack.enter_context(mock.patch.object(user_config, "_windows_user_local_appdata", return_value=host))
                     self.assertEqual(storage.state_dir(), config.parent.resolve())
                     self.assertEqual(storage.user_cache_dir(), host.resolve())
                     status = autostart.inspect_status()
@@ -458,9 +459,9 @@ class DailyConsentTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             with mock.patch.dict(os.environ, {"LOCALAPPDATA": str(root / "custom")}), \
-                    mock.patch.object(storage, "_windows_is_appcontainer", return_value=True), \
-                    mock.patch.object(storage, "_windows_known_local_appdata", return_value=root / "container"), \
-                    mock.patch.object(storage, "_windows_user_local_appdata", return_value=root / "host") as lookup:
+                    mock.patch.object(user_config, "_windows_is_appcontainer", return_value=True), \
+                    mock.patch.object(user_config, "_windows_known_local_appdata", return_value=root / "container"), \
+                    mock.patch.object(user_config, "_windows_user_local_appdata", return_value=root / "host") as lookup:
                 self.assertEqual(storage.state_dir(), (root / "custom/smartkit/local-web").resolve())
                 self.assertEqual(storage.user_cache_dir(), (root / "custom").resolve())
                 lookup.assert_not_called()
@@ -475,18 +476,18 @@ class DailyConsentTests(unittest.TestCase):
             with mock.patch.dict(os.environ, {'SMARTKIT_TEST_STATE_COMPONENT': 'user-state'}), \
                     mock.patch.object(winreg, 'OpenKey'), mock.patch.object(winreg, 'QueryValueEx') as query:
                 query.return_value = (value, winreg.REG_SZ)
-                self.assertEqual(storage._windows_user_local_appdata(), Path(value))
+                self.assertEqual(user_config._windows_user_local_appdata(), Path(value))
                 query.return_value = (value, winreg.REG_EXPAND_SZ)
-                self.assertEqual(storage._windows_user_local_appdata(), root / 'user-state')
+                self.assertEqual(user_config._windows_user_local_appdata(), root / 'user-state')
 
     @unittest.skipUnless(WINDOWS, "Windows AppContainer state")
     def test_windows_container_cannot_read_host_location_reports_detector_error(self):
         with tempfile.TemporaryDirectory() as directory:
             isolated = Path(directory) / "container"
             with mock.patch.dict(os.environ, {"LOCALAPPDATA": str(isolated)}), \
-                    mock.patch.object(storage, "_windows_is_appcontainer", return_value=True), \
-                    mock.patch.object(storage, "_windows_known_local_appdata", return_value=isolated), \
-                    mock.patch.object(storage, "_windows_user_local_appdata", side_effect=FileNotFoundError("host location unavailable")):
+                    mock.patch.object(user_config, "_windows_is_appcontainer", return_value=True), \
+                    mock.patch.object(user_config, "_windows_known_local_appdata", return_value=isolated), \
+                    mock.patch.object(user_config, "_windows_user_local_appdata", side_effect=FileNotFoundError("host location unavailable")):
                 findings = self.checker.check_local_web_autostart()
                 self.assertEqual([finding.code for finding in findings], ["detector-error"])
                 self.assertFalse(self.checker.HookResult(True, tuple(findings)).requires_user_prompt)
@@ -519,7 +520,7 @@ class DailyConsentTests(unittest.TestCase):
             state = root / 'cache' / c._project_cache_key(root) / 'codex.json'
             self.assertEqual(json.loads(state.read_text(encoding='utf-8'))['outcome'], 'error')
 
-    @mock.patch.dict(os.environ, SMARTKIT_LANGUAGE='zh')
+    @mock.patch('project_state.user_config.load', new=lambda: (None, {'language': 'zh'}))
     def test_native_and_agent_messages_deliver_one_question_and_selected_prompt(self):
         c = self.checker
         choice = c.Finding("local-web-autostart-choice", "Local Web", "undecided", "ask",

@@ -261,7 +261,7 @@ class RecommendedToolCheckerTest(unittest.TestCase):
     def setUpClass(cls):
         cls.checker = load_recommended_tool_checker_module()
 
-    @mock.patch.dict(os.environ, SMARTKIT_LANGUAGE='en')
+    @mock.patch('project_state.user_config.load', new=lambda: (None, {'language': 'en'}))
     def test_missing_selected_prompt_reports_failure_without_retrying_workflow_rendering(self):
         checker = self.checker
         with tempfile.TemporaryDirectory() as directory:
@@ -1182,7 +1182,7 @@ class RecommendedToolCheckerTest(unittest.TestCase):
         ):
             self.assertIsNone(checker._start_latest_smartkit_version_fetch()())
 
-    @mock.patch.dict(os.environ, SMARTKIT_LANGUAGE='zh')
+    @mock.patch('project_state.user_config.load', new=lambda: (None, {'language': 'zh'}))
     def test_all_readiness_checks_run_concurrently_behind_one_daily_gate(self):
         checker = self.checker
         barrier = checker.threading.Barrier(5, timeout=5)
@@ -1543,7 +1543,7 @@ class RecommendedToolCheckerTest(unittest.TestCase):
         self.assertIn('Example Tool', message)
         self.assertIn('maintain_recommended_tools.py', message)
 
-    @mock.patch.dict(os.environ, SMARTKIT_LANGUAGE='zh')
+    @mock.patch('project_state.user_config.load', new=lambda: (None, {'language': 'zh'}))
     def test_blocking_hook_outputs_request_consent_without_showing_commands(self):
         checker = self.checker
         result = checker.HookResult(
@@ -1743,7 +1743,7 @@ class UserShellPathTest(unittest.TestCase):
         self.assertEqual(completed.stdout, '')
         self.assertEqual(completed.stderr, '')
 
-    @mock.patch.dict(os.environ, SMARTKIT_LANGUAGE='en')
+    @mock.patch('project_state.user_config.load', new=lambda: (None, {'language': 'en'}))
     def test_shell_path_failure_does_not_emit_tool_installation_findings(self):
         checker = self.checker
         for command in ('check', 'hook'):
@@ -1838,7 +1838,7 @@ class PythonLauncherContractTest(unittest.TestCase):
             (executable_root / 'dirname').symlink_to(dirname)
             environment = dict(os.environ)
             environment['PATH'] = str(executable_root)
-            environment['SMARTKIT_LANGUAGE'] = 'en'
+            environment.update(XDG_CONFIG_HOME=str(executable_root), LOCALAPPDATA=str(executable_root))
             environment['DECOY_MARKER'] = str(executable_root / 'decoy-used')
 
             completed = subprocess.run(
@@ -1867,7 +1867,7 @@ class PythonLauncherContractTest(unittest.TestCase):
                 candidate.chmod(0o755)
             environment = dict(os.environ)
             environment['PATH'] = str(executable_root)
-            environment['SMARTKIT_LANGUAGE'] = 'en'
+            environment.update(XDG_CONFIG_HOME=str(executable_root), LOCALAPPDATA=str(executable_root))
 
             completed = subprocess.run(
                 (
@@ -1942,7 +1942,8 @@ class PythonLauncherContractTest(unittest.TestCase):
                                     'echo forwarded\nexit 7\n'
                                 )
                                 candidate.chmod(0o755)
-                        environment = dict(os.environ, PATH=str(root), DECOY_MARKER=str(marker), SMARTKIT_LANGUAGE='en')
+                        environment = dict(os.environ, PATH=str(root), DECOY_MARKER=str(marker),
+                                           XDG_CONFIG_HOME=str(root), LOCALAPPDATA=str(root))
                         result = subprocess.run(command + ['--help'], env=environment, cwd=root,
                                                 capture_output=True, text=True)
                         self.assertFalse(marker.exists())
@@ -2449,7 +2450,7 @@ class SetupMigrationHookTest(unittest.TestCase):
             self.assertEqual(result[0].code, 'setup-required')
             self.assertEqual(lock.read_bytes(), b'{"unknown": true}')
 
-    @mock.patch.dict(os.environ, SMARTKIT_LANGUAGE='zh')
+    @mock.patch('project_state.user_config.load', new=lambda: (None, {'language': 'zh'}))
     def test_required_setup_delivers_readiness_prompt_without_maintenance_actions(self):
         finding = self.checker.Finding('setup-required', 'SmartKit project setup', 'missing version', 'Run setup')
         result = self.checker.HookResult(True, (finding,))

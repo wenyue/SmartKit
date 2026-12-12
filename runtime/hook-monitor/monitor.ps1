@@ -1,10 +1,22 @@
-﻿# Python may be unavailable at preflight. Keep this in sync with hook_language.py.
+﻿# Before Python is available, recognize only a literal top-level language setting.
 function Test-SmartKitHookChinese {
-    foreach ($value in @($env:SMARTKIT_LANGUAGE, $env:LC_ALL, $env:LC_MESSAGES, $env:LANG, $env:LANGUAGE)) {
-        foreach ($locale in ($value -split ':')) {
-            if ($locale -match '^(zh|en)(?:[-_.@]|$)') { return $Matches[1] -eq 'zh' }
+    try {
+        if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) {
+            $directory = $env:LOCALAPPDATA
+            if (-not $directory) { $directory = Join-Path $HOME 'AppData/Local' }
+        } else {
+            $directory = $env:XDG_CONFIG_HOME
+            if ($directory -notlike '/*') { $directory = Join-Path $HOME '.config' }
         }
-    }
+        $file = Join-Path $directory 'smartkit/config.toml'
+        foreach ($line in [IO.File]::ReadLines($file)) {
+            if ($line -match '^\s*#') { continue }
+            if ($line -match '^\s*\[|"{3}|\x27{3}') { break }
+            if ($line -cmatch '^\s*language\s*=') {
+                return $line -cmatch '^\s*language\s*=\s*("zh"|''zh'')\s*(#.*)?$'
+            }
+        }
+    } catch { return $false }
     return $false
 }
 

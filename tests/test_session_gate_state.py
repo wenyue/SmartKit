@@ -1,5 +1,6 @@
 """Check hook ordering at the shared, persistent manual-report boundary."""
 
+import json
 import os
 import sqlite3
 import sys
@@ -20,7 +21,10 @@ class SnapshotOrderTest(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
-        environment = patch.dict(os.environ, SMARTKIT_DIAGNOSTICS_STATE_DIR=str(self.root / 'shared'))
+        settings = self.root / 'smartkit/config.toml'
+        settings.parent.mkdir()
+        settings.write_text('[session_diagnostics]\nstate_dir = ' + json.dumps(str(self.root / 'shared')), encoding='utf-8')
+        environment = patch.dict(os.environ, XDG_CONFIG_HOME=str(self.root), LOCALAPPDATA=str(self.root))
         environment.start()
         self.addCleanup(environment.stop)
 
@@ -93,7 +97,8 @@ class SnapshotOrderTest(unittest.TestCase):
 
     def test_default_user_state_is_shared_with_a_manual_cli_without_plugin_environment(self):
         user_state = str(self.root / 'user-state')
-        with patch.dict(os.environ, clear=True, XDG_STATE_HOME=user_state):
+        with patch.dict(os.environ, clear=True, XDG_STATE_HOME=user_state,
+                        XDG_CONFIG_HOME=user_state, LOCALAPPDATA=user_state):
             with patch.dict(os.environ, PLUGIN_DATA='host-only', QODER_PLUGIN_DATA='qoder-only'):
                 state.remember('qoder', 'chat', self.counts('a', 5))
             self.assertEqual(state.latest('qoder', 'chat'), self.counts('a', 5))

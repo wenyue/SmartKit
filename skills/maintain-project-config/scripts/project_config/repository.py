@@ -14,6 +14,8 @@ import subprocess
 from pathlib import Path
 from typing import Callable, Optional, Sequence
 
+from project_state import user_config
+
 
 _REPOSITORY = re.compile(r'[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?/[A-Za-z0-9][A-Za-z0-9._-]*\Z')
 _HOST = r'[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*'
@@ -91,9 +93,9 @@ def validate_entry(value: object) -> str:
 
 def state_root() -> Path:
     """Return durable user storage, independently of disposable artifact caches."""
-    override = os.environ.get('SMARTKIT_PROJECT_CONFIG_HOME')
-    if override:
-        return Path(override).expanduser().absolute()
+    override = user_config.directory('project_config', 'home')
+    if override is not None:
+        return override
     if os.name == 'nt':
         local = os.environ.get('LOCALAPPDATA')
         return (Path(local) if local else Path.home() / 'AppData' / 'Local') / 'SmartKit' / 'project-config'

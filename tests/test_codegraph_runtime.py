@@ -286,7 +286,7 @@ class CodeGraphRuntimeTest(unittest.TestCase):
 
 
 class CodeGraphSessionTest(unittest.TestCase):
-    @mock.patch.dict(os.environ, SMARTKIT_LANGUAGE='en')
+    @mock.patch('project_state.user_config.load', new=lambda: (None, {'language': 'en'}))
     def test_codegraph_reminder_survives_unrelated_daily_check_failure(self):
         with mock.patch.object(checker, '_run_daily_hook', return_value=checker.HookResult(True, internal_error=True)), \
              mock.patch.object(checker, 'check_project_codegraph', return_value=('CodeGraph stopped',)):

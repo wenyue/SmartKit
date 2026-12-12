@@ -160,11 +160,24 @@ Agent 通常会在工作过程中自行选用这些辅助 Skill。用户也可�
 
 例子：“用 `write-rules-and-skills` 编写一条项目 Rule，要求在替换已有导出文件前核对导出记录。”
 
-## Hook 提示
+## SmartKit 用户设置
 
-在启动客户端的环境中设置 `SMARTKIT_LANGUAGE=zh` 或 `SMARTKIT_LANGUAGE=en`，可以选择简体中文或英文。未指定时，SmartKit 依次读取 `LC_ALL`、`LC_MESSAGES`、`LANG` 和 `LANGUAGE`，采用首个支持的语言。无法判断时默认使用英文。修改后请重启客户端。
+Hook 提示默认使用英文。要使用简体中文，请在 SmartKit 的 `config.toml` 中，将 `language = "zh"` 写在第一个表头（包括 `[local_web]`）之前。也可以用 `"en"` 明确选择英文。
 
-在 POSIX Shell 中运行 `SMARTKIT_LANGUAGE=zh codex`，即可让这次启动的 Codex 显示中文提示。此设置通过环境变量传入，Hook 不从 `config.toml` 读取。
+- Linux 和 macOS 使用 `~/.config/smartkit/config.toml`。如果 `$XDG_CONFIG_HOME` 是绝对路径，则使用 `$XDG_CONFIG_HOME/smartkit/config.toml`。
+- Windows 使用 `%LOCALAPPDATA%\smartkit\config.toml`。
+
+要更改会话诊断目录或项目配置仓库目录，请取消对应两行的注释并填入绝对路径。省略的设置沿用默认目录。
+
+```toml
+language = "zh"
+
+# [session_diagnostics]
+# state_dir = "/absolute/path/to/diagnostics"
+
+# [project_config]
+# home = "/absolute/path/to/project-config"
+```
 
 ### 自动轮次用量提醒
 

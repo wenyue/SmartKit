@@ -4312,7 +4312,7 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
             self.timing, 'acquire_tokscale_evidence'
         ) as acquire, mock.patch.object(
             self.timing, '_timestamp'
-        ) as timestamp, mock.patch.dict('os.environ', SMARTKIT_DIAGNOSTICS_STATE_DIR=self.temp_dir.name), mock.patch('builtins.print') as output:
+        ) as timestamp, mock.patch.object(self.timing.state, 'state_root', return_value=Path(self.temp_dir.name)), mock.patch('builtins.print') as output:
             result = self.timing.main(
                 [
                     'diagnose',
@@ -4333,7 +4333,7 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
         self.assertIn('No saved completed-turn snapshot', output.call_args.args[0])
 
     def manual_snapshot_report(self, client, scope, snapshot, provider=None):
-        with mock.patch.dict('os.environ', SMARTKIT_DIAGNOSTICS_STATE_DIR=self.temp_dir.name):
+        with mock.patch.object(self.timing.state, 'state_root', return_value=Path(self.temp_dir.name)):
             if snapshot is not None:
                 self.timing.state.remember(client, 'session-main', snapshot)
             with mock.patch.object(self.timing, 'acquire_tokscale_evidence', return_value=provider) as acquire, \
@@ -4424,7 +4424,7 @@ class DiagnoseAgentSessionTest(unittest.TestCase):
 
     def test_no_matching_turn_preserves_requested_provider_evidence(self):
         snapshot = {'turn_id': 'alien', 'captured_at': '2026-07-21T11:00:00Z', 'total_tokens': 9876543}
-        with mock.patch.dict('os.environ', SMARTKIT_DIAGNOSTICS_STATE_DIR=self.temp_dir.name):
+        with mock.patch.object(self.timing.state, 'state_root', return_value=Path(self.temp_dir.name)):
             self.timing.state.remember('copilot', 'session-other', snapshot)
         row = dict(self.usage_row(), client='copilot')
         result, rendered = self.manual_snapshot_report('copilot', 'both', None, self.provider_evidence([row]))

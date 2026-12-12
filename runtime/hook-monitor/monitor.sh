@@ -1,19 +1,31 @@
 #!/bin/sh
 # Source from a Hook launcher before its Python preflight; preserve its exit status.
-# Python may be unavailable at preflight. Keep this in sync with hook_language.py.
+# Before Python is available, recognize only a literal top-level language setting.
 smartkit_hook_chinese() {
-    for smartkit_locales in "${SMARTKIT_LANGUAGE-}" "${LC_ALL-}" "${LC_MESSAGES-}" "${LANG-}" "${LANGUAGE-}"; do
-        while [ -n "$smartkit_locales" ]; do
-            case "${smartkit_locales%%:*}" in
-                [zZ][hH]|[zZ][hH][-_.@]*) return 0 ;;
-                [eE][nN]|[eE][nN][-_.@]*) return 1 ;;
-            esac
-            case "$smartkit_locales" in
-                *:*) smartkit_locales=${smartkit_locales#*:} ;;
-                *) break ;;
-            esac
-        done
-    done
+    case "${XDG_CONFIG_HOME-}" in
+        /*) smartkit_config=$XDG_CONFIG_HOME/smartkit/config.toml ;;
+        *) [ -n "${HOME-}" ] || return 1
+           smartkit_config=$HOME/.config/smartkit/config.toml ;;
+    esac
+    [ -f "$smartkit_config" ] && [ -r "$smartkit_config" ] || return 1
+    while read -r smartkit_line || [ -n "$smartkit_line" ]; do
+        case "$smartkit_line" in
+            ''|'#'*) continue ;;
+            '['*|*'"""'*|*"'''"*) return 1 ;;
+            language*=*)
+                smartkit_key=${smartkit_line%%=*}
+                smartkit_value=${smartkit_line#*=}
+                smartkit_value=${smartkit_value%%#*}
+                smartkit_key=${smartkit_key%"${smartkit_key##*[![:space:]]}"}
+                [ "$smartkit_key" = language ] || continue
+                smartkit_value=${smartkit_value#"${smartkit_value%%[![:space:]]*}"}
+                smartkit_value=${smartkit_value%"${smartkit_value##*[![:space:]]}"}
+                case "$smartkit_value" in
+                    '"zh"'|"'zh'") return 0 ;;
+                    *) return 1 ;;
+                esac ;;
+        esac
+    done < "$smartkit_config"
     return 1
 }
 

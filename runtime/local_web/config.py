@@ -9,9 +9,9 @@ import sys
 from typing import Optional, Tuple
 from urllib.parse import urlsplit
 
-from project_state.structured import StructuredConfigError, parse_document
+from project_state import user_config
 
-from . import HOST, PORT as DEFAULT_PORT, storage
+from . import HOST, PORT as DEFAULT_PORT
 
 
 @dataclass(frozen=True)
@@ -99,22 +99,7 @@ def _proxy_token(path: Path) -> bytes:
 
 def load() -> LocalWebConfig:
     """Load one settings snapshot. Use defaults only for absent data."""
-    if sys.platform == "win32":
-        directory = storage._windows_local_appdata()
-    else:
-        configured = Path(os.environ.get("XDG_CONFIG_HOME", ""))
-        directory = configured if configured.is_absolute() else Path.home() / ".config"
-    path = directory / "smartkit" / "config.toml"
-    try:
-        content = path.read_bytes()
-    except FileNotFoundError:
-        content = b""
-    try:
-        document = parse_document(content, "toml")
-    except (StructuredConfigError, UnicodeDecodeError):
-        # Parser errors may contain values from the configuration file.
-        raise ValueError(f"Invalid TOML in {path}: check the UTF-8 configuration syntax") from None
-
+    path, document = user_config.load()
     web = document.get("local_web", {})
     if not isinstance(web, dict):
         raise ValueError(f"Expected a [local_web] table in {path}")

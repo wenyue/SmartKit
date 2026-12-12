@@ -38,10 +38,13 @@ class SessionGateIntegration(unittest.TestCase):
         self.root = Path(tmp.name)
         self.data = self.root / 'state'
         self.exporter = self.root / 'otel.jsonl'
+        settings = self.root / 'smartkit/config.toml'
+        settings.parent.mkdir()
+        settings.write_text('[session_diagnostics]\nstate_dir = ' + json.dumps(str(self.data / 'session-diagnostics')),
+                            encoding='utf-8')
         env = patch.dict(os.environ, {
             'PLUGIN_DATA': str(self.data), 'PLUGIN_ROOT': str(ROOT),
-            'SMARTKIT_DIAGNOSTICS_STATE_DIR': str(self.data / 'session-diagnostics'),
-            'COPILOT_OTEL_FILE_EXPORTER_PATH': str(self.exporter), 'LC_ALL': 'en_US.UTF-8', 'SMARTKIT_LANGUAGE': '',
+            'COPILOT_OTEL_FILE_EXPORTER_PATH': str(self.exporter), 'XDG_CONFIG_HOME': tmp.name, 'LOCALAPPDATA': tmp.name,
         })
         env.start()
         self.addCleanup(env.stop)
@@ -123,9 +126,8 @@ class SessionGateIntegration(unittest.TestCase):
         with patch.object(provider, 'acquire_tokscale_evidence') as price:
             for client in CLIENTS:
                 for amount in (LIMIT - 1, LIMIT):
-                    with self.subTest(client=client, amount=amount), patch.dict(os.environ, {
-                        'SMARTKIT_DIAGNOSTICS_STATE_DIR': str(self.data / str(amount)),
-                    }):
+                    with self.subTest(client=client, amount=amount), patch.object(
+                            dispatch.state, 'state_root', return_value=self.data / str(amount)):
                         self.assertFalse(self.run_event(client, self.native_stop(client, amount)))
                 payload = self.native_stop(client, LIMIT + 1)
                 child = dict(payload, agent_id='child-review', agentId='child-review')
@@ -193,7 +195,7 @@ class SessionGateIntegration(unittest.TestCase):
         self.assertIn('Tool calls completed 0, failed 0', dispatch.check_stop('codex', payload))
         rows.insert(-1, dict(type='response_item', payload=dict(type='future_tool_call')))
         write_records(path, rows)
-        with patch.dict(os.environ, SMARTKIT_DIAGNOSTICS_STATE_DIR=str(self.data / 'unknown')):
+        with patch.object(dispatch.state, 'state_root', return_value=self.data / 'unknown'):
             self.assertIn('Tool calls completed -\n\n', dispatch.check_stop('codex', payload))
 
     def test_chinese_notice_uses_all_input_and_labels_partial_tool_counts(self):
@@ -219,9 +221,10 @@ class SessionGateIntegration(unittest.TestCase):
                          '**本轮用量 20,000,001 token**\n工具调用完成 -\n\n' + hint)
         self.assertIn('工具调用至少完成 1,234 次\n\n', dispatch.report.usage_summary(
             {'total_tokens': LIMIT + 1, 'minimum_completed_tools': 1234}, chinese=True))
-        with patch.dict(os.environ, LC_ALL='zh_CN.UTF-8'):
-            native = self.native_stop('codex', LIMIT + 1)
-            self.assertTrue(self.run_event('codex', native)['systemMessage'].startswith('**本轮用量 '))
+        settings = self.root / 'smartkit/config.toml'
+        settings.write_text('language = "zh"\n' + settings.read_text(encoding='utf-8'), encoding='utf-8')
+        native = self.native_stop('codex', LIMIT + 1)
+        self.assertTrue(self.run_event('codex', native)['systemMessage'].startswith('**本轮用量 '))
 
     def test_cursor_snapshot_follows_stop_observations_including_missing_counts(self):
         original = self.native_stop('cursor', LIMIT + 1)

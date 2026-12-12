@@ -32,11 +32,16 @@ class RepositoryValidationTests(unittest.TestCase):
             with self.subTest(entry=value), self.assertRaises(ValueError):
                 repository.validate_entry(value)
         persistent = Path.home() / 'project-config-test-state'
-        with mock.patch.dict(os.environ, {'SMARTKIT_PROJECT_CONFIG_HOME': str(persistent)}):
-            self.assertEqual(repository.state_root(), persistent)
-        if os.name != 'nt':
-            with mock.patch.dict(os.environ, {'SMARTKIT_PROJECT_CONFIG_HOME': '', 'XDG_DATA_HOME': 'relative-cache'}):
-                self.assertEqual(repository.state_root(), Path.home() / '.local' / 'share' / 'smartkit' / 'project-config')
+        with tempfile.TemporaryDirectory() as directory:
+            settings = Path(directory) / 'smartkit/config.toml'
+            settings.parent.mkdir()
+            with mock.patch.dict(os.environ, XDG_CONFIG_HOME=directory, LOCALAPPDATA=directory,
+                                 XDG_DATA_HOME='relative-cache'):
+                if os.name != 'nt':
+                    self.assertEqual(repository.state_root(),
+                                     Path.home() / '.local' / 'share' / 'smartkit' / 'project-config')
+                settings.write_text('[project_config]\nhome = ' + json.dumps(str(persistent)), encoding='utf-8')
+                self.assertEqual(repository.state_root(), persistent)
 
     def test_https_repository_identity_preserves_legacy_storage_and_separates_hosts(self):
         schema = json.loads((ROOT / 'setup-assets/catalog/project-config.schema.json').read_text())
@@ -80,12 +85,15 @@ class RepositoryGitTests(unittest.TestCase):
         self.author = self.root / 'author'
         self.config = self.root / 'gitconfig'
         self.environment = mock.patch.dict(os.environ, {
-            'SMARTKIT_PROJECT_CONFIG_HOME': str(self.root / 'state'),
+            'XDG_CONFIG_HOME': str(self.root), 'LOCALAPPDATA': str(self.root),
             'GIT_CONFIG_GLOBAL': str(self.config),
             'GIT_CONFIG_NOSYSTEM': '1',
             'GIT_AUTHOR_NAME': 'Test User', 'GIT_AUTHOR_EMAIL': 'test@example.com',
             'GIT_COMMITTER_NAME': 'Test User', 'GIT_COMMITTER_EMAIL': 'test@example.com',
         })
+        settings = self.root / 'smartkit/config.toml'
+        settings.parent.mkdir()
+        settings.write_text('[project_config]\nhome = ' + json.dumps(str(self.root / 'state')), encoding='utf-8')
         self.environment.start()
         self.addCleanup(self.environment.stop)
         self.git(self.root, 'config', '--global', 'url.' + self.remote.as_uri() + '.insteadOf', 'https://github.com/alice/config.git')
