@@ -38,6 +38,10 @@ python "<local_web>" --help
 python "<local_web>" diff --input "<batch.json>"
 ```
 
+For remote diff links, including repair batches, check the effective destination against the user's explicit permission available in the current context. Reuse it across projects, PRs and files within its scope without asking again. A configured URL alone grants no permission. Keep one-time approvals limited to the approved batch. Ask only for missing permission, including when a new destination or wider scope falls outside the existing grant.
+
+When the host requires approval, state the service address, the files or batch, the review purpose and the user permission that covers this operation. Keep credentials private and respect host decisions and project access restrictions.
+
 Run `local_web` with the user's configuration. If the configured remote preview fails, report the failure and any confirmed cause. Override the configured mode with `--local` only if the tool supports it and the user explicitly requests a loopback link.
 
 Supply each file's full repository-relative `path` with forward slashes and omit `title`. Capture index-based local links with the snapshot. Fixed comparisons supply the verified before commit, existing blob, or genuine absence and rename paths.
