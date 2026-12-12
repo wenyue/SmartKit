@@ -25,9 +25,9 @@ if ($pythonReady) {
     exit $status
 }
 
-[Console]::Error.WriteLine(
-    'ERROR: Python 3.8 or newer is required; checked python.'
-)
+$message = 'ERROR: Python 3.8 or newer is required; checked python.'
+if ($args.Count -gt 0 -and $args[0] -eq 'hook') { $message = Get-SmartKitPythonError }
+[Console]::Error.WriteLine($message)
 if ($args.Count -gt 0 -and $args[0] -eq 'hook') {
     $harness = $null
     $delivery = 'native'
@@ -39,7 +39,6 @@ if ($args.Count -gt 0 -and $args[0] -eq 'hook') {
             $delivery = $args[$index + 1]
         }
     }
-    $message = 'ERROR: Python 3.8 or newer is required; checked python.'
     if ($harness -eq 'codex') {
         @{ continue = $true; systemMessage = $message } |
             ConvertTo-Json -Compress | Write-Output

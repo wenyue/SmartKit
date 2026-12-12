@@ -15,6 +15,10 @@ then
     exit $?
 fi
 
-echo 'ERROR: Python 3.8 or newer is required; checked python.' >&2
+message='ERROR: Python 3.8 or newer is required; checked python.'
+if [ "${1:-}" = hook ]; then
+    message=$(smartkit_hook_python_error)
+fi
+printf '%s\n' "$message" >&2
 [ "${1:-}" != hook ] || exit 0
 exit 2

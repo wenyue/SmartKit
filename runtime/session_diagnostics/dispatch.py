@@ -6,23 +6,16 @@ from __future__ import annotations
 import argparse
 import importlib
 import json
-import os
 import sqlite3
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from hook_language import chinese, text
 from session_diagnostics import provider, report, state
 
 
 THRESHOLD = 20_000_000
-
-
-def _chinese():
-    for key in ('LC_ALL', 'LC_MESSAGES', 'LANG', 'LANGUAGE'):
-        if os.environ.get(key):
-            return os.environ[key].lower().startswith('zh')
-    return False
 
 
 def _completed(client, payload):
@@ -65,7 +58,7 @@ def check_stop(client: str, payload: dict) -> str:
     # Cursor's only Stop message starts another turn; keep its counters for manual diagnosis.
     if counts['total_tokens'] <= THRESHOLD or client == 'cursor':
         return ''
-    message = report.usage_summary(counts, chinese=_chinese())
+    message = report.usage_summary(counts, chinese=chinese())
     return message if state.claim_notice(client, session_id, evidence['turn_id']) else ''
 
 
@@ -84,7 +77,7 @@ def main(argv=None):
             try:
                 reply = delivery(plugin_root(), payload, 'stop', args.harness)
             except RuleConfigError as error:
-                print(f'ERROR: {error}', file=sys.stderr)
+                print(text(f'ERROR: {error}', f'错误：{error}'), file=sys.stderr)
                 return 2
         message = check_stop(args.harness, payload)
         if message:

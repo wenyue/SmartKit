@@ -1,3 +1,10 @@
+❓ **Q{question_number}** - **Apply the updates and maintenance listed above?**
+A. Perform the listed actions.
+B. Leave the issues unresolved and resume the original task after the remaining checks.
+➡️ Choose A to address the reported issues.
+
+<!-- zh -->
+
 ❓ **Q{question_number}** - **是否执行上述更新与维护？**：请确认上面列出的操作。
 A．执行列出的操作。
 B．不执行，保留未解决项，完成后续检查问题后继续原任务。

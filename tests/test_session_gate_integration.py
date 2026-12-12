@@ -41,7 +41,7 @@ class SessionGateIntegration(unittest.TestCase):
         env = patch.dict(os.environ, {
             'PLUGIN_DATA': str(self.data), 'PLUGIN_ROOT': str(ROOT),
             'SMARTKIT_DIAGNOSTICS_STATE_DIR': str(self.data / 'session-diagnostics'),
-            'COPILOT_OTEL_FILE_EXPORTER_PATH': str(self.exporter), 'LC_ALL': 'C',
+            'COPILOT_OTEL_FILE_EXPORTER_PATH': str(self.exporter), 'LC_ALL': 'en_US.UTF-8', 'SMARTKIT_LANGUAGE': '',
         })
         env.start()
         self.addCleanup(env.stop)

@@ -21,9 +21,8 @@ if ($pythonReady) {
     exit $LASTEXITCODE
 }
 
-[Console]::Error.WriteLine(
-    'ERROR: Python 3.8 or newer is required; checked python.'
-)
+$message = Get-SmartKitPythonError
+[Console]::Error.WriteLine($message)
 exit 2
 }
 finally {

@@ -160,7 +160,11 @@ Agent 通常会在工作过程中自行选用这些辅助 Skill。用户也可�
 
 例子：“用 `write-rules-and-skills` 编写一条项目 Rule，要求在替换已有导出文件前核对导出记录。”
 
-## 自动轮次用量提醒
+## Hook 提示
+
+在启动客户端的环境中设置 `SMARTKIT_LANGUAGE=zh` 或 `SMARTKIT_LANGUAGE=en`，可以选择简体中文或英文。未指定时，SmartKit 依次读取 `LC_ALL`、`LC_MESSAGES`、`LANG` 和 `LANGUAGE`，采用首个支持的语言。无法判断时默认使用简体中文。修改后请重启客户端。
+
+### 自动轮次用量提醒
 
 已完成的一轮用量超过 2000 万 token 时，Codex 和 Qoder CLI 会显示一次用量摘要，GitHub Copilot CLI 会在时间线中显示摘要。Cursor 会保留可用的轮次计数，供手动诊断时查阅。
 

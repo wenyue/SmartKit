@@ -160,7 +160,11 @@ Describe the job, readers, and constraints to write or revise one reusable Rule 
 
 Example: “Use `write-rules-and-skills` to write a project Rule requiring verification of exported records before replacing an existing export.”
 
-## Automatic turn usage reminders
+## Hook messages
+
+Set `SMARTKIT_LANGUAGE=en` or `SMARTKIT_LANGUAGE=zh` in the environment that starts your client to choose English or Simplified Chinese. Otherwise SmartKit uses the first supported language in `LC_ALL`, `LC_MESSAGES`, `LANG` or `LANGUAGE`, defaulting to Simplified Chinese. Restart the client after changing its environment.
+
+### Automatic turn usage reminders
 
 When a completed turn exceeds 20 million tokens, Codex and Qoder CLI show one usage summary. GitHub Copilot CLI shows it in the timeline. Cursor retains the available turn counters for manual diagnosis.
 

@@ -519,6 +519,7 @@ class DailyConsentTests(unittest.TestCase):
             state = root / 'cache' / c._project_cache_key(root) / 'codex.json'
             self.assertEqual(json.loads(state.read_text(encoding='utf-8'))['outcome'], 'error')
 
+    @mock.patch.dict(os.environ, SMARTKIT_LANGUAGE='zh')
     def test_native_and_agent_messages_deliver_one_question_and_selected_prompt(self):
         c = self.checker
         choice = c.Finding("local-web-autostart-choice", "Local Web", "undecided", "ask",
