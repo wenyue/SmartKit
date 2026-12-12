@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Review for Humans
 
-Help the reader decide whether a change solves the right problem, whether its implementation earns its cost, and what to do next. Pin the evidence, explain one complete group of files, then act on the user's choice. The review request authorizes evidence capture, link preparation, and necessary source comments under the conditions below. Other repairs, delivery, and advancement require the user to select the action.
+Help the reader decide whether a change solves the right problem, whether its implementation earns its cost, and what to do next. Pin the evidence, explain one complete group of files, then act on the user's choice. The review request authorizes evidence capture, local link preparation and necessary source comments under the conditions below. Authenticated owner links also need permission for the destination. Other repairs, delivery, and advancement require the user to select the action.
 
 ## Fix the comparison and reading order
 
@@ -35,8 +35,13 @@ For SmartKit diff links, resolve `local_web` from loaded SmartKit resources and 
 
 ```text
 python "<local_web>" --help
+python "<local_web>" status
 python "<local_web>" diff --input "<batch.json>"
 ```
+
+Check `status` before each batch, including repairs. For loopback links, including an explicit `--local` request, skip the owner permission steps. For authenticated owner links, if `config.review_diff_authorized` is true and the request falls within the user's standing permission, add `--require-review-grant "<config.base_url>"` to `diff` using the exact reported URL. Reuse that permission across eligible projects, PRs and files without asking again. If the check fails, refresh status and resolve the changed permission before proceeding. Never drop the guard to retry a failed grant.
+
+Without a matching standing grant, reuse any explicit permission covering this batch and destination. If permission is missing, ask once for the uncovered scope. Offer the choice of this batch only or future review diffs across eligible projects at that exact address. Only an explicit choice to save the latter permits setting `local_web.review_diff_base_url` in the user configuration identified by `status`. Preserve other settings and verify the grant before use. Respect refusals and narrower limits.
 
 Run `local_web` with the user's configuration. If the configured remote preview fails, report the failure and any confirmed cause. Override the configured mode with `--local` only if the tool supports it and the user explicitly requests a loopback link.
 
