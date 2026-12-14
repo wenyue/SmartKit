@@ -315,7 +315,7 @@
           "source_path": "skills/engineering/domain-modeling",
           "destination": "skills/domain-modeling",
           "files": {
-            "ADR-FORMAT.md": "46d1e3339fc7359a2f7dd11935a6ad9d9f0f1cceaffab05f5c2c0786892a524f",
+            "ADR-FORMAT.md": "4182c659e5c9a68b80cb211788aa6809786f6d4ff13b5d9d9d1a15d0f0d2ce21",
             "GLOSSARY-FORMAT.md": "a7eaed0b6a2c866704d2a9f471bca9f8d94254a8c06b90d69808901f6031a012",
             "SKILL.md": "7b925d7b1e341a2eeae33ad68a8a8c0ab889a38ddd22a7598e4c240e5a7556a3",
             "agents/openai.yaml": "52164b0649437b2e15bb41fa28712edef85693135924a6e987f6529cf82e0b9d",
@@ -324,7 +324,7 @@
           "patches": [
             {
               "path": "vendor/patches/mattpocock/domain-modeling.patch",
-              "sha256": "c90b5ad8af8f3090674a789ad3ffc8b2e4bdacecc5e3fac4db6b8d98f1fbf82c"
+              "sha256": "34c1623ea803a874c5b637fc67f3427e3ac0ded2de97a0a44558d3d2c80b8970"
             },
             {
               "path": "vendor/patches/mattpocock/domain-modeling.openai.patch",
