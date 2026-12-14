@@ -644,7 +644,8 @@ class RecommendedToolCheckerTest(unittest.TestCase):
 
     def test_unset_capacity_is_a_notice_without_maintenance(self):
         checker = self.checker
-        with tempfile.TemporaryDirectory() as directory, mock.patch.dict(os.environ, CODEX_HOME=directory), \
+        with tempfile.TemporaryDirectory() as directory, mock.patch.dict(
+                os.environ, LC_ALL='C', CODEX_HOME=directory, XDG_CONFIG_HOME=directory, LOCALAPPDATA=directory), \
                 mock.patch.object(checker, '_run_command', return_value='multi_agent deprecated true'), \
                 mock.patch.object(checker, '_start_latest_smartkit_version_fetch', return_value=lambda: None), \
                 mock.patch.object(checker, 'check_mcp_readiness', return_value=[]), \
@@ -1865,7 +1866,7 @@ class PythonLauncherContractTest(unittest.TestCase):
                 candidate = executable_root / name
                 candidate.write_text('#!/bin/sh\nexit 1\n', encoding='utf-8')
                 candidate.chmod(0o755)
-            environment = dict(os.environ)
+            environment = dict(os.environ, LC_ALL='C')
             environment['PATH'] = str(executable_root)
             environment.update(XDG_CONFIG_HOME=str(executable_root), LOCALAPPDATA=str(executable_root))
 
@@ -1942,7 +1943,7 @@ class PythonLauncherContractTest(unittest.TestCase):
                                     'echo forwarded\nexit 7\n'
                                 )
                                 candidate.chmod(0o755)
-                        environment = dict(os.environ, PATH=str(root), DECOY_MARKER=str(marker),
+                        environment = dict(os.environ, LC_ALL='C', PATH=str(root), DECOY_MARKER=str(marker),
                                            XDG_CONFIG_HOME=str(root), LOCALAPPDATA=str(root))
                         result = subprocess.run(command + ['--help'], env=environment, cwd=root,
                                                 capture_output=True, text=True)
