@@ -7,6 +7,8 @@ description: 编写、修订 Rule 与 Agent Skill，或维护其简体中文镜�
 
 编写和修订英文指导时，Author 和 Quality Reviewer 都须遵循 **`smartkit:writing-for-agents`**。Author 据此设计读者完成任务的路径，Quality 据此独立判断这条路径是否可用。指导以够用为度：在日常使用中，具备相应能力的读者应当几乎都能准确、一致地理解要点。即使需要多写几句，也要保留已接受的结果、会影响决策的边界，以及读者理解它们所需的解释。
 
+Candidate 和镜像映射都只涵盖归该 Rule 或 Skill 所有的文件。Skill 的 `AUTHORING.md` 属于它的配套 Markdown 文档。即使 Rule 或 Skill 链接到项目 ADR，或两者在同一次变更中修订，项目 ADR 也不纳入 Candidate 或镜像映射。
+
 如果只需维护已定稿英文源文件的镜像，直接参见[镜像维护](#maintain-mirrors-of-final-english-sources)。本工作流不授予任何下游发布、安装、范围外翻译、提交或其他权限。
 
 ## 确立一个 Candidate 及其设计
