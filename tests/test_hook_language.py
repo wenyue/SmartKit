@@ -25,14 +25,14 @@ from readiness_messages import translated
 from session_diagnostics import dispatch
 
 CONFIGS = (
-    (None, False),
-    ('', False),
+    (None, True),
+    ('', True),
     ('language = "zh"', True),
     ("  language='zh' # Chinese\n[local_web]\nport = 12345", True),
     ('language = "en"', False),
     ('language = "fr"', False),
     ('language = true', False),
-    ('# language = "zh"\n[local_web]\nlanguage = "zh"', False),
+    ('# language = "zh"\n[local_web]\nlanguage = "zh"', True),
     ('language = "unterminated', False),
 )
 
@@ -61,6 +61,19 @@ class HookLanguageTest(unittest.TestCase):
                 self.configure(content)
                 self.assertIs(hook_language.chinese(), expected)
                 self.assertEqual(self.config.exists(), content is not None)
+
+    def test_system_message_locale_precedence(self):
+        for override, messages, lang, expected in (
+            ('C', 'zh_CN', 'zh_CN', False),
+            ('', 'zh-Hans', 'en_US', True),
+            ('', 'en_US', 'zh_CN', False),
+            ('', '', 'ZH_tw.UTF-8', True),
+            ('', '', 'zhx', False),
+            ('', '', 'fr_FR', False),
+        ):
+            with self.subTest(override=override, messages=messages, lang=lang), patch.dict(
+                    os.environ, LC_ALL=override, LC_MESSAGES=messages, LANG=lang):
+                self.assertIs(hook_language.chinese(), expected)
 
     def test_user_settings_share_one_read_only_config(self):
         content = 'language = "zh"\n[local_web]\nport = 12345\n'
@@ -96,10 +109,11 @@ class HookLanguageTest(unittest.TestCase):
         result = tools.HookResult(True, findings)
         evidence = dict(session_id='s', turn_id='t', total_tokens=dispatch.THRESHOLD + 1, tools=[])
         for language, question, issue, usage in (
+            (None, '是否执行上述更新与维护', '未安装此工具', '工具调用完成 0 次'),
             ('zh', '是否执行上述更新与维护', '未安装此工具', '工具调用完成 0 次'),
             ('en', 'Apply the updates', 'is not installed', 'Tool calls completed 0'),
         ):
-            self.configure(f'language = "{language}"')
+            self.configure(None if language is None else f'language = "{language}"')
             with self.subTest(language=language):
                 for client in ('codex', 'qoder', 'cursor', 'copilot'):
                     with self.subTest(language=language, client=client):

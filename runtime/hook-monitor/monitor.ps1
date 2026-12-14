@@ -9,7 +9,8 @@ function Test-SmartKitHookChinese {
             if ($directory -notlike '/*') { $directory = Join-Path $HOME '.config' }
         }
         $file = Join-Path $directory 'smartkit/config.toml'
-        foreach ($line in [IO.File]::ReadLines($file)) {
+        $lines = if ([IO.File]::Exists($file)) { [IO.File]::ReadLines($file) }
+        foreach ($line in $lines) {
             if ($line -match '^\s*#') { continue }
             if ($line -match '^\s*\[|"{3}|\x27{3}') { break }
             if ($line -cmatch '^\s*language\s*=') {
@@ -17,7 +18,10 @@ function Test-SmartKitHookChinese {
             }
         }
     } catch { return $false }
-    return $false
+    foreach ($locale in $env:LC_ALL, $env:LC_MESSAGES, $env:LANG) {
+        if ($locale) { return $locale -match '^zh($|[-_.@])' }
+    }
+    return [Globalization.CultureInfo]::CurrentUICulture.TwoLetterISOLanguageName -eq 'zh'
 }
 
 function Get-SmartKitPythonError {

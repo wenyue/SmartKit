@@ -162,7 +162,7 @@ Example: “Use `write-rules-and-skills` to write a project Rule requiring verif
 
 ## SmartKit user settings
 
-Hook messages default to English. To use Simplified Chinese, put `language = "zh"` before the first table (including `[local_web]`) in your SmartKit `config.toml`. Use `"en"` to select English explicitly.
+Hook messages follow the system language by default. Chinese locales use Simplified Chinese. Other or unknown locales use English. To override this, set `language = "zh"` or `language = "en"` before the first table in your SmartKit `config.toml`.
 
 - Linux and macOS use `~/.config/smartkit/config.toml` or `$XDG_CONFIG_HOME/smartkit/config.toml` when the base directory is absolute.
 - Windows uses `%LOCALAPPDATA%\smartkit\config.toml`.

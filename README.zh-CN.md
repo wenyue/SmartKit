@@ -162,7 +162,7 @@ Agent 通常会在工作过程中自行选用这些辅助 Skill。用户也可�
 
 ## SmartKit 用户设置
 
-Hook 提示默认使用英文。要使用简体中文，请在 SmartKit 的 `config.toml` 中，将 `language = "zh"` 写在第一个表头（包括 `[local_web]`）之前。也可以用 `"en"` 明确选择英文。
+Hook 提示默认跟随系统语言。中文环境使用简体中文，其他语言或无法识别时使用英文。要固定语言，请在 SmartKit 的 `config.toml` 第一个表头之前写入 `language = "zh"` 或 `language = "en"`。
 
 - Linux 和 macOS 使用 `~/.config/smartkit/config.toml`。如果 `$XDG_CONFIG_HOME` 是绝对路径，则使用 `$XDG_CONFIG_HOME/smartkit/config.toml`。
 - Windows 使用 `%LOCALAPPDATA%\smartkit\config.toml`。

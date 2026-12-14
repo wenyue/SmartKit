@@ -21,7 +21,7 @@ class PluginRuleContractTest(unittest.TestCase):
         self.state_root = Path(self.temporary.name) / 'state'
 
     def run_raw_dispatch(self, harness, event, payload, *, root=ROOT, cwd=ROOT, dispatcher=None):
-        environment = dict(os.environ, XDG_CONFIG_HOME=self.temporary.name, LOCALAPPDATA=self.temporary.name)
+        environment = dict(os.environ, LC_ALL='C', XDG_CONFIG_HOME=self.temporary.name, LOCALAPPDATA=self.temporary.name)
         environment['PLUGIN_DATA'] = str(self.state_root)
         environment['PLUGIN_ROOT'] = str(root)
         return subprocess.run(

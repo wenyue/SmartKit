@@ -41,7 +41,7 @@ class LocalWebConfigCliTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.home = Path(temporary.name).resolve()
         self.entry = ENTRY
-        self.env = dict(os.environ, HOME=str(self.home), USERPROFILE=str(self.home),
+        self.env = dict(os.environ, LC_ALL='C', HOME=str(self.home), USERPROFILE=str(self.home),
                         XDG_CONFIG_HOME=str(self.home / 'config'), XDG_CACHE_HOME=str(self.home / 'cache'),
                         XDG_STATE_HOME=str(self.home / 'state'), LOCALAPPDATA=str(self.home / 'local'))
         for key in ("CODEX_HOME", "COPILOT_HOME", "QODER_CONFIG_DIR", "CODEX_THREAD_ID"):

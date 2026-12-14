@@ -39,7 +39,7 @@ class SessionGateIntegration(unittest.TestCase):
         self.data = self.root / 'state'
         self.exporter = self.root / 'otel.jsonl'
         env = patch.dict(os.environ, {
-            'XDG_STATE_HOME': str(self.data),
+            'LC_ALL': 'C', 'XDG_STATE_HOME': str(self.data),
             'PLUGIN_DATA': str(self.data), 'PLUGIN_ROOT': str(ROOT),
             'COPILOT_OTEL_FILE_EXPORTER_PATH': str(self.exporter), 'XDG_CONFIG_HOME': tmp.name, 'LOCALAPPDATA': tmp.name,
         })
