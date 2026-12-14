@@ -21,13 +21,17 @@ Begin each intent section with `⇄`, one ASCII space, and one of the six intent
 | Suggestion | An option for the recipient to consider, with the evidence or concern behind it. Use this keyword for actions you propose yourself, including ways to implement a decision when the user left the method open. The recipient weighs the option against its task, current work, and authorization and decides whether to use it. |
 | Update | What happened or was observed, where and when it was checked if relevant, and any material uncertainty. Distinguish a plan, an attempt, a reported result, and a verified result. The recipient relies on the update only as far as its evidence supports. |
 | Question | The specific point you need clarified and the context the recipient needs to answer it. Distinguish observations from inferences. |
-| Restate | **Optional response marker.** If checking understanding could catch a material mismatch, add a blank line and put `⇄ Restate` alone on the last line. It asks only for a brief progress update covering the recipient's understanding of the goal, scope, authorization boundaries, and completion conditions. The recipient then takes the next clear, authorized action in the same turn. Use the marker with or without a handoff document. |
+| Restate | **Response marker.** When requesting a restatement, add a blank line and put `⇄ Restate` alone on the last line. It asks only for a brief progress update covering the recipient's understanding of the goal, scope, authorization boundaries, and completion conditions. The recipient then takes the next clear, authorized action in the same turn. Use the marker with or without a handoff document. |
 
 If a consequential point turns on the wording, provide a brief excerpt separately when needed and authorized.
 
 Use a supported channel and share only what is authorized for that destination. If a needed source is inaccessible to the recipient, say so. If you lack the channel or permission to send an originating message, leave delivery pending and identify the missing prerequisite.
 
-When a requested or unsolicited restatement is visible in the receiving session, check it while the recipient continues authorized work. Correct material mismatches promptly and read back the recipient's updated understanding.
+### Close consequential handoffs
+
+When independent sessions are editing the same resource, or a new user decision changes active work, send the updated plan to each affected session. State what changed, what must stay true, which earlier decision it supersedes if any, who owns execution, what evidence will establish completion, and the current version or state when it matters. Keep any user authorization in its own intent section; coordination does not grant permission.
+
+Add `⇄ Restate` when a missed detail could cause conflicting writes, a mistaken assumption about permission, or a materially different outcome. Routine updates and low-impact handoffs do not require it. Read the recipient's restatement, correct material mismatches, and read back the revised understanding. A receipt is not alignment. Pause only actions that depend on resolving the mismatch; unaffected authorized work continues.
 
 ### Prepare a handoff document
 
@@ -51,17 +55,17 @@ Before sending the reference, verify the recipient can open the document. A temp
 > ⇄ Suggestion\
 > An import using the existing sample spreadsheet could reveal column shifts because the importer reads fields by position.
 
-A short handoff can relay the decision and authorization inline and ask for a restatement.
+A migration and a cleanup session both touch the same data. Send the new decision to both, with the responsibilities and authorization applicable to each. The message to the migration session is:
 
 > ⇄ Decision\
-> The user directed the maintenance session to change the default page size from 10 to 20. The change is done when the new default passes its local test.
+> The migration session owns moving all historical records. Cleanup owns the per-account view, which shows the latest five records; older records still migrate. This replaces the earlier plan to move only recent records. Completion requires matching per-account source and destination counts and a check that the view shows the latest five.
 >
 > ⇄ Authorization\
-> May edit the default and run the local test. No deployment.
+> May change and test the migration locally. No deployment or deletion.
 >
 > ⇄ Restate
 
-The recipient can post “I’ll change only the default page size from 10 to 20. I’m authorized to edit and run the local test, and the work is done when that test passes.” Then they can inspect the setting in the same turn.
+If the migration session says it will copy only the latest five, correct that mismatch and read back the revised reply before any action that depends on it. A routine update such as “The local migration fixtures are ready” needs no restatement.
 
 ## Interpret the message and decide independently
 
@@ -75,7 +79,7 @@ If a message is stale or duplicates completed work, account for the material dif
 
 ## Reply in the receiving session
 
-When asked to restate, briefly explain the goal, scope, authorization boundaries, and completion conditions in your own words in a progress update in your session. Then take the next clear, authorized action in the same turn while the sender checks your understanding. You can also restate when it would help catch a material mismatch. Use natural language without a response label.
+When asked to restate, briefly explain the goal, scope, constraints that must stay true, ownership, authorization boundaries, and completion evidence, and flag any conflict in your own words in a progress update in your session. Then take the next clear, authorized action in the same turn while the sender checks your understanding. You can also restate when it would help catch a material mismatch. Use natural language without a response label.
 
 Continue an active task in the same turn. When a follow-up needs a reply, answer it briefly in a progress update, then take the next clear, authorized step. If no reply is needed, take that step without a separate acknowledgment.
 
