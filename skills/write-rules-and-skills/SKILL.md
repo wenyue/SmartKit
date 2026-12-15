@@ -7,6 +7,8 @@ description: Write and revise Rules and Agent Skills, or maintain their Simplifi
 
 For English authoring and revision, the Author and the Quality Reviewer each apply **`smartkit:writing-for-agents`**. It guides how the Author designs the reader's path through the task and how Quality independently assesses that path. Aim for the minimum guidance that makes ordinary capable readers very likely to share the intended understanding in normal use. Preserve accepted outcomes, consequential boundaries, and the explanations readers need even when they take more words.
 
+Limit Candidates and mirror mappings to files owned by the Rule or Skill. A Skill's `AUTHORING.md` counts as supporting Markdown. Project ADRs stay outside both scopes even when the Rule or Skill links to them or you revise them in the same change.
+
 For requests limited to mirrors of final English sources, go directly to [mirror maintenance](#maintain-mirrors-of-final-english-sources). This workflow grants no downstream publishing, installation, out-of-scope translation, commit, or other authority.
 
 ## Establish one Candidate and its design
