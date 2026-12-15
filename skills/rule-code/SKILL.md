@@ -50,6 +50,8 @@ Keep side effects, failure modes, retries, fallbacks, and lifecycle transitions 
 
 Keep code of the same kind consistent in organization and style. Use the codebase's existing implementations and project conventions as references for clarity, cohesion, and visual appeal.
 
+When adding or changing a function, variable, or other declaration, check its placement within its scope. Group related declarations and use a consistent relative order for corresponding operations. Where practical, match declaration order between public interfaces and their internal implementations and across comparable implementations. Preserve initialization dependencies and runtime behavior when reordering declarations.
+
 If comparable implementations are inconsistent or absent, follow an established project convention where one exists; otherwise choose a cohesive style that fits the surrounding code. A more specific rule or an explicitly approved design can justify deliberate departures.
 
 ## Resolve diagnostics before considering suppression
