@@ -1,10 +1,10 @@
 # Report Format
 
-The [Skill entry](../SKILL.md) owns assessment, findings, identities, progress, actions, and decisions. This reference owns how to present them: scope, file blocks, explanation depth, closing, and menus. Ordinary, supplementary, repair, and selected-O reports share this layout. The entry's scenario examples illustrate its use; their fictional paths, source, checks, and results establish no execution evidence.
+The [Skill entry](../SKILL.md) owns assessment, findings, identities, progress, actions, and decisions. This reference owns how to present them: scope, file blocks, explanation depth, closing, and menus. Ordinary, supplementary, repair, and selected-O reports share this layout for non-test changes. For the final test review and test fixes, use only the menu rendering below. The entry's scenario examples illustrate its use; their fictional paths, source, checks, and results establish no execution evidence.
 
 ## Establish the report's scope
 
-Open the first ordinary group with the review target, the comparison, the eligible file count, and applicable exclusions. Mention relevant test files as behavior evidence. Identify the selected workspace or fixed snapshot mode. Include relevant facts already verified about environment readiness and Git state, including preservation of the original checkout when a separate workspace was prepared.
+Open the first ordinary group with the review target, the comparison, the eligible non-test file count, and applicable exclusions. Mention relevant test files as behavior evidence. Identify the selected workspace or fixed snapshot mode. Include relevant facts already verified about environment readiness and Git state, including preservation of the original checkout when a separate workspace was prepared.
 
 Before the first file block, add a standalone level-two Markdown section titled “Change Overview” in the report language. Explain the concrete problem, what changes, and the intended result for users or callers so a reader new to the project can follow. Use everyday language and enough context to connect those points. Choose paragraphs, bulleted lists, or numbered lists according to what makes the explanation clearest. Put the summary of review findings in the closing.
 
@@ -162,7 +162,7 @@ In this example, Pass is recommended and another group remains.
 - A. **Pass** (recommended): Prepare and complete applicable delivery, then review the next group.
 - B. **Continue**: Review the next group without delivery.
 
-Use the same rendering for workspace menus. Use Continue for read-only advancement to the next group and Finish at scope end.
+Use the same rendering for workspace and test review menus.
 
 ## Check the report before sending
 

@@ -2,7 +2,7 @@
 
 这份虚构报告展示了 PR 审阅的首个主分组，也是唯一一组。文件路径、链接、代码片段和证据均来自一个虚构的文件上传应用。
 
-PR #42 的审阅版本为 `0123456` → `89abcde`。排除测试和已标为 Viewed 的文件后，共有两个生产文件纳入审阅。一个有改动的[测试文件](https://example.test/repo/blob/89abcde/tests/uploads/upload_controller.test.ts)为逐文件显示结果和重试单个失败文件提供证据。所选工作区 `/projects/uploader/.worktrees/pr-42` 已安装项目依赖，Git 状态干净。原检出目录的分支、索引和本地改动均与创建工作区前一致。
+PR #42 的审阅版本为 `0123456` → `89abcde`。排除已标为 Viewed 的文件后，主分组有两个生产文件，最后另审一个有改动的[测试文件](https://example.test/repo/blob/89abcde/tests/uploads/upload_controller.test.ts)。该文件为逐文件显示结果和重试单个失败文件提供证据。所选工作区 `/projects/uploader/.worktrees/pr-42` 已安装项目依赖，Git 状态干净。原检出目录的分支、索引和本地改动均与创建工作区前一致。
 
 ## 改动概览
 

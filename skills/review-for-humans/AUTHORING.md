@@ -20,7 +20,7 @@ One complete group report and one complete multi-file repair demonstrate the sha
 
 ## Separate progress, coverage, and effects
 
-Main progress follows the fixed comparison. Delivery can require more non-test review without changing that sequence, while tests remain within inventory/checks rather than semantic coverage. Viewed depends on complete PR-file assessment, not displayed progress or successful checks. Keeping these scopes distinct prevents full-workspace delivery from marking partially reviewed files or losing undisplayed evidence.
+Main progress tracks non-test files in the fixed comparison. Reserving tests for a single final review keeps them out of the group reports without losing them when earlier delivery clears the diff. Delivery can require more non-test review and still inventories and checks tests independently of that final review. Viewed depends on complete PR-file assessment, not displayed progress or successful checks. Keeping these scopes distinct prevents full-workspace delivery from marking partially reviewed files or losing undisplayed evidence.
 
 Existing finding IDs remain stable through repair, while additional separately explained M changes consume the next unused IDs. Their relationship belongs in the repair introduction, not repeated item labels or a second numbering system. Consequently, the highest M ID is not a main-progress count. Selected-O supporting files use file explanations rather than new M IDs or invented incidental observations, preserving the separate scope the user selected.
 

@@ -20,7 +20,7 @@ python "<skill-root>/scripts/complete_review.py" snapshot --pull-request owner/r
 
 Select `UNVIEWED` and `DISMISSED` paths from evidence for the selected version, including for historical comparisons. With `snapshot.json`, match its viewer and base/head to the intended review before using `candidate_paths`. Approval, comments, and earlier chat display cannot establish file states.
 
-If the user asks to include viewed files, select all paths from the verified comparison. A matching current `snapshot.json` supplies these paths in the full `files` map. Apply the project's test-file exclusions with or without the Viewed filter.
+If the user asks to include viewed files, select all paths from the verified comparison. A matching current `snapshot.json` supplies these paths in the full `files` map. With or without this filter, retain eligible tests for the entry's final test review.
 
 If complete Viewed filtering remains unavailable after authorized acquisition, first ask directly for any genuinely needed user fact. Otherwise, when fixed comparison evidence is ready, ask directly whether the user wants to review all otherwise eligible files without the Viewed filter. Proceed with that broader scope only after an explicit choice; never fabricate historical or current Viewed states.
 

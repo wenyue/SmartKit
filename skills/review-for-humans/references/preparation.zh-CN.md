@@ -20,7 +20,7 @@ python "<skill-root>/scripts/complete_review.py" snapshot --pull-request owner/r
 
 从所选版本的证据中选取状态为 `UNVIEWED` 和 `DISMISSED` 的路径，历史比较同样适用。使用 `snapshot.json` 时，先核对其中的查看者及 base/head 是否与本次审查目标一致，再使用 `candidate_paths`。审批、评论和先前在聊天中展示过的内容都无法证明文件状态。
 
-用户要求包含已查看文件时，选取已验证比较中的全部路径。若当前的 `snapshot.json` 与比较匹配，完整的 `files` 映射包含这些路径。无论是否启用 Viewed 筛选，都应用项目的测试文件排除规则。
+用户要求包含已查看文件时，选取已验证比较中的全部路径。若当前的 `snapshot.json` 与比较匹配，完整的 `files` 映射包含这些路径。无论是否启用 Viewed 筛选，都按入口要求保留符合条件的测试，留到最后审查。
 
 已授权获取后，完整 Viewed 筛选仍不可用时，先直接询问真正必要的用户事实。否则，固定比较证据就绪时，直接询问用户是否愿意不按 Viewed 筛选，审查所有其他符合条件文件。只有明确选择后才采用这个更大范围；不虚构历史或当前 Viewed 状态。
 
