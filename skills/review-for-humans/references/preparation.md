@@ -49,7 +49,7 @@ Differing live links require verified fixed evidence and explicit disclosure. Th
 
 If repository, branch, and version already match, proceed without another alignment choice. An explicitly selected fixed comparison also needs no local alignment. Preserve earlier workspace and view choices; only changed facts or a new task requirement reopen their affected parts.
 
-Otherwise inspect the available routes before offering them. These actions prepare a workspace or comparison; none delivers changes or advances a review group.
+Otherwise inspect the available routes before offering them. For external previews, introduce the first menu with the notice described in “Provide links to the assessed version” in the Skill entry. These actions prepare a workspace or comparison; none delivers changes or advances a review group.
 
 | Action | Applicable route and required disclosure |
 | --- | --- |

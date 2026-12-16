@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Review for Humans
 
-Help the reader decide whether a change solves the right problem, whether its implementation earns its cost, and what to do next. Pin the evidence, explain one complete group of files, then act on the user's choice. The review request authorizes evidence capture, link preparation, and necessary source comments under the conditions below. Other repairs, delivery, and advancement require the user to select the action.
+Help the reader decide whether a change solves the right problem, whether its implementation earns its cost, and what to do next. Pin the evidence, explain one complete group of files, then act on the user's choice. The review request authorizes evidence capture and necessary source comments under the conditions below. Other repairs, delivery, and advancement require the user to select the action.
 
 ## Fix the comparison and reading order
 
@@ -35,14 +35,13 @@ For SmartKit diff links, resolve `local_web` from loaded SmartKit resources and 
 
 ```text
 python "<local_web>" --help
+python "<local_web>" status
 python "<local_web>" diff --input "<batch.json>"
 ```
 
-The review request authorizes preparing diff links through the configured `local_web` preview, including remote previews, for all review and repair batches within scope. Do not ask the user to confirm the preview address, files, or audience separately. Follow host approval requirements and project access restrictions. Keep credentials private and preserve the service's authentication and access controls.
+Determine the effective link address before offering the first workspace choice or generating diff links, whichever comes first. Use `status` to find the config file and check only whether `local_web.proxy_token_file` is set. With this owner proxy, links default to the reported `base_url`. Without it, links use loopback even if `base_url` is set. Loopback previews need no question. Respect project access restrictions, keep credentials private and preserve authentication and access controls.
 
-In the **first host approval request**, explain how the user's request and this Skill authorize the specific review or repair preview. State its purpose, configured destination, batch and files, and confirm that authentication and audience stay unchanged. Describe the verified mode’s data flow at generation and on access. For remote previews, `local_web` caches the worktree baseline or both snapshot versions locally and issues a signed link without uploading source. On access, the private diff is served through the configured proxy only after owner authentication. For worktree comparisons, the local service reads the live side from disk at that time. Loopback mode generates a self-contained link to the local service.
-
-Honor any refusal. Check its stated reason against the configuration, tool behavior and permissions. Report evidence of a mistaken technical assumption or identify the missing permission. Never bypass a refusal.
+For an external address, introduce the first workspace menu with the actual address and explain that only the authenticated owner can view the source diffs. Tell the user that choosing any route means they agree to preview those diffs at that address for all batches of this review and its subsequent repairs. If no route choice is needed or the user chose before seeing the notice, give the same address, access conditions and scope, ask once and wait for agreement before generating the first external link. Do not ask again within the agreed scope.
 
 Run `local_web` with the user's configuration. If the configured remote preview fails, report the failure and any confirmed cause. Override the configured mode with `--local` only if the tool supports it and the user explicitly requests a loopback link.
 
