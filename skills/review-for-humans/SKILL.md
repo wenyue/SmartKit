@@ -39,9 +39,12 @@ python "<local_web>" status
 python "<local_web>" diff --input "<batch.json>"
 ```
 
-Determine the effective link address before offering the first workspace choice or generating diff links, whichever comes first. Use `status` to find the config file and check only whether `local_web.proxy_token_file` is set. With this owner proxy, links default to the reported `base_url`. Without it, links use loopback even if `base_url` is set. Loopback previews need no question. Respect project access restrictions, keep credentials private and preserve authentication and access controls.
+Before offering workspace routes or generating diff links, check the effective preview address using `status` and the config file. Links use `base_url` only when `local_web.proxy_token_file` is set. Otherwise they use loopback.
 
-For an external address, introduce the first workspace menu with the actual address and explain that only the authenticated owner can view the source diffs. Tell the user that choosing any route means they agree to preview those diffs at that address for all batches of this review and its subsequent repairs. If no route choice is needed or the user chose before seeing the notice, give the same address, access conditions and scope, ask once and wait for agreement before generating the first external link. Do not ask again within the agreed scope.
+- **Loopback** needs no confirmation.
+- For **external previews**, give the actual address before listing workspace options for the first time. Explain that only the authenticated owner has access and that choosing any route means agreeing to preview source diffs there for this review and subsequent repairs. If no choice is needed or the user chose before seeing the notice, give the same notice and obtain consent once before generating the first external link.
+
+Do not ask again within the agreed scope.
 
 Run `local_web` with the user's configuration. If the configured remote preview fails, report the failure and any confirmed cause. Override the configured mode with `--local` only if the tool supports it and the user explicitly requests a loopback link.
 
