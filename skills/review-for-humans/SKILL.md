@@ -21,13 +21,13 @@ For a PR or remote-aligned branch, read [Preparation](references/preparation.md)
 
 Honor explicit alternative comparisons and historical versions. PR and branch comparisons exclude local uncommitted changes unless requested. For local review, exclude staged-only files, assess only the unstaged part of partially staged files, and recognize a worktree reversal of staged content as an unstaged change. Include untracked additions only when explicitly requested. These defaults prevail over different defaults in other review guidance.
 
-Use the repository's test classification to skip semantic review of test code, including unit, integration, and end-to-end tests, in main review, supplementary review, and repair re-review. Consult relevant tests as evidence. Apply the test exclusion and the selected-file, Viewed, and local filters before counting files, change items, or progress. The delivery guide separately accounts for the complete submitted and outgoing scope. Review filters never narrow a commit or its required checks.
+Apply the selected-file, Viewed, and local filters first. Use the repository's classification to reserve all eligible test changes, including unit, integration, and end-to-end tests, for one final test review. Only non-test changes enter main groups, file and item counts, and progress. Consult relevant tests as evidence throughout. Delivery still covers the full submitted and outgoing scope and its required checks. Earlier delivery can include tests without first reviewing them.
 
 Use source, test definitions, and existing valid results for read-only review and Viewed-only recording. Run unit tests or complete change-set verification when the user requests them or applicable project requirements call for them. Edits follow the repair procedure below. When execution evidence is missing, identify the affected judgments and continue independently supported assessment.
 
 Order files like GitHub's directory tree: recursively list changed files in subdirectories before direct files, preserving observed sibling order or otherwise sorting sibling directories and direct files by name. Thus `src/z/api.dart` precedes `src/a.dart`. Retain the ordered eligible list, pinned commits, complete before/after content, and PR viewer/filter evidence. For local review retain the original index baseline even when another before version is selected.
 
-State the comparison and exclusions before the first group. Empty scope ends without a progress fraction. Known files with incomplete evidence remain in the total; identify what is missing and pause the affected assessment instead of treating unseen content as clean.
+State the comparison, exclusions, and any reserved tests up front. If only tests remain, go straight to test review. If neither set has changes, finish. Omit the progress fraction in both cases. Keep known files with incomplete evidence in their respective sets, identify what is missing, and pause the affected assessment.
 
 ### Provide links to the assessed version
 
@@ -52,7 +52,7 @@ Verify that the link serves the intended comparison. If this environment cannot 
 
 ## Judge the need and what changed for callers
 
-Read the whole scoped change and enough surrounding code to assess every eligible change on both reasonableness and elegance. Include documentation, translations, and minor edits even when they need no separate explanation.
+Read the whole scoped change and enough surrounding code to assess every eligible non-test change on both reasonableness and elegance. Include documentation, translations, and minor edits even when they need no separate explanation.
 
 ### Establish what the change must provide or preserve
 
@@ -88,13 +88,13 @@ If missing evidence could change a judgment, mark the affected axis **Uncertain*
 
 ## Explain one complete group
 
-Read [Report Format](references/report-format.md) in full before the first report or action menu. Apply it to ordinary, supplementary, repair, and selected-O reports. Reuse its complete current content, restore it when missing, including after compaction, and reload it when it changes. It owns the opening change overview, file blocks, change labels and explanation depth, closing disclosures, and menu rendering.
+Read [Report Format](references/report-format.md) in full before the first report or action menu. Apply it to ordinary, supplementary, repair, and selected-O reports. For test review and test fixes, apply only its menu conventions. Reuse its complete current content, restore it when missing, including after compaction, and reload it when it changes. It owns the opening change overview, file blocks, change labels and explanation depth, closing disclosures, and menu rendering.
 
 Give displayed changes continuous M IDs across files and groups. Each ID belongs to one file only. Within a file, combine steps that produce one effect and give changes with independent effects separate IDs. When one logical change spans multiple files, explain each file’s contribution under its own ID and connect related contributions with file links or M references. One localization file still counts as one change item. Minor accompanying edits without findings may stay in the overview or be omitted from explanation while remaining assessed. Preserve an existing item’s file and ID through supplementary review and repair. Separately explained supporting changes take the next unused M IDs and retain their relationship to the original.
 
 Size main groups internally. A straightforward change needing a short explanation counts as 1 unit, one needing more detail counts as 2. Finish the complete file that brings the group to at least 20 units, reset the count for the next group, and show the shorter remainder at scope end. A request to expand an explanation does not resize the group.
 
-Report the cumulative displayed main files out of eligible files, counting each once, and the actual cumulative number of displayed main change items. Supplementary items, repair items, and incidental observations add no main units or progress. Keep the fixed evidence, group membership, judgments, findings, decisions, next position, and next M ID across replies. Totals change only with scope. A newly clean worktree cannot erase eligible undisplayed changes, and review progress alone establishes neither delivery nor Viewed status.
+Report the cumulative displayed main files out of eligible non-test files, counting each once, and the actual cumulative number of displayed main change items. Supplementary items, repair items, and incidental observations add no main units or progress. Keep the fixed evidence, group membership, judgments, findings, decisions, next position, and next M ID across replies. Totals change only with scope. A newly clean worktree cannot erase eligible undisplayed changes, and review progress alone establishes neither delivery nor Viewed status.
 
 ### Report a genuinely independent observation
 
@@ -112,11 +112,11 @@ Whenever the next review action is the user's to choose, give them a current men
 
 After displaying the complete group, include unresolved items from earlier groups. Close with conclusions, actual checks and limitations, pending unreasonable IDs with severity and impact, accepted trade-offs, and optional remedies and benefits. A completed, checked and re-reviewed repair uses the same decision here unless delivery or another compound action is already pending.
 
-Pass and Continue/Finish both need current version and correctness evidence, successful checks required for the current review or repair, including those explicitly requested for either, completed affected re-review, and resolution or explicit retention of pending unreasonable findings. Elegance uncertainty alone can travel as a warning. Optional improvements and unselected O advice remain optional. Investigate derivable facts first. State any fact or permission needed only for an optional action in that option. If the user selects it, ask only for what is still missing after applying their choice. If no action is available, ask for the user-owned input that would unblock it or explain the verified blocker.
+Pass and read-only advancement both need current version and correctness evidence, successful checks required for the current review or repair, including those explicitly requested for either, completed affected re-review, and resolution or explicit retention of pending unreasonable findings. Elegance uncertainty alone can travel as a warning. Optional improvements and unselected O advice remain optional. Investigate derivable facts first. State any fact or permission needed only for an optional action in that option. If the user selects it, ask only for what is still missing after applying their choice. If no action is available, ask for the user-owned input that would unblock it or explain the verified blocker.
 
-When advancement is available and delivery effects remain, read [Delivery](references/delivery.md). Proactively offer **Pass** alongside Continue/Finish when delivery scope is settled. Describe the selected workspace, applicable full-workspace commit, outgoing publication, Viewed effects, and subsequent advancement as supported by known conditions. **Pass** starts delivery preparation, including outstanding coverage and checks that apply only to delivery.
+When advancement is available and delivery effects remain, read [Delivery](references/delivery.md). Proactively offer **Pass** alongside the read-only choice when delivery scope is settled. Describe the selected workspace, applicable full-workspace commit, outgoing publication, Viewed effects, and subsequent advancement as supported by known conditions. **Pass** starts delivery preparation, including outstanding coverage and checks that apply only to delivery.
 
-If **Pass** is unavailable, explain the concrete reason and offer the other applicable actions, including read-only Continue/Finish when review can advance.
+If **Pass** is unavailable, explain the concrete reason and offer the other applicable actions, including the read-only choice when review can advance.
 
 | Current situation | Recommended action | Choices, in order |
 | --- | --- | --- |
@@ -125,7 +125,7 @@ If **Pass** is unavailable, explain the concrete reason and offer the other appl
 | Only optional improvements are offered | **Optimize** | **Optimize**; **Pass**; **Continue** |
 | No outstanding finding or improvement is offered | **Pass** | **Pass**; **Continue** |
 
-List the applicable standard actions in the order for the current stage, with its recommendation first. Then append any other concrete action worth offering that serves a distinct purpose or has a materially different effect in this decision. Use Finish at scope end and state the purpose and next position of Continue. The improvement rows can include selectable O improvements under their separate scope. Preparation owns the corresponding workspace-choice table.
+List the applicable standard actions in the order for the current stage, with its recommendation first. Then append any other concrete action worth offering that serves a distinct purpose or has a materially different effect in this decision. State where Continue leads. At the last main group, replace Continue with **Review test code** if tests are reserved, or **Finish** otherwise. Pass leads to the same destination after applicable delivery. The improvement rows can include selectable O improvements under their separate scope. Preparation owns the corresponding workspace-choice table.
 
 Render one option per applicable action type with consecutive letters and the recommendation at A. In each option name its default IDs, consequences, and effects. Consolidate available M and O remedies under Fix or Optimize while making clear which O items would require explicit selection. Offer Optimize only for a concrete, disclosed outstanding improvement. Recommendations and sole options do not select themselves.
 
@@ -137,11 +137,21 @@ Read letters case-insensitively against the latest applicable menu. Clear natura
 - **Optimize** implements selected optional improvements while preserving supported behavior and contracts. Without a clear menu scope, bare Optimize covers all displayed outstanding optional M improvements, including earlier groups. **Fix and optimize** explicitly selects both remedy sets and is available in natural language.
 - **Ignore** records explicitly selected items, their consequences, and the user's acceptance or decline. Clear natural-language retention suffices. Clarify ambiguous items or intent. Before closing an accepted trade-off, apply the source-comment check below. A retained item ceases to be outstanding while its assessed content and effects remain unchanged. Its judgment stands; the same accepted burden needs no fresh optimization request. Ignore alone neither advances nor waives checks.
 - **Pass** prepares and completes applicable delivery, then advances or finishes under Delivery's completion and concurrency rules. Its selection explicitly retains only assessed optional items named in that choice. A request to **deliver** or **only deliver** selects the same delivery while preserving the current review position unless continuation is also selected. Delivery alone needs no routine menu entry. Neither action authorizes PR approval or merging.
-- **Continue** advances the fully displayed group without delivery. **Finish** ends the fully displayed review without delivery. Optional items may remain deferred without being declined.
+- **Continue** advances to the next main group and **Review test code** starts the final test review, both without delivery. **Finish** ends the fully displayed review without delivery. Optional items may remain deferred without being declined.
 
 In a review decision, “keep as is” means keep the behavior; it does not prohibit a necessary source comment. When the user accepts a reviewed trade-off or supplies a fact that establishes why existing behavior matters, consider what a maintainer could miss from the code and its documentation. If a verified constraint or material consequence needs explanation, add a comment beside the affected code using the repair procedure below, even while a menu choice is pending. This authorizes only the necessary explanation. Do not reopen the decision if the accepted behavior and consequences are unchanged. If the review is explicitly read-only or the user prohibits edits, record the missing explanation without editing. Clarify only if the context leaves the intended edit scope genuinely unclear.
 
 Act on a ready selection without routine reconfirmation. A question, recommendation, or disagreement grants no new authority. Honor an explicit change of request, pause, or stop, and report completed and residual work when stopping. The user can stop or cancel without a menu option.
+
+## Review test code once
+
+Review all reserved test changes together against the saved comparison, even after a commit clears the local diff. Account separately for relevant repairs. Check what each test actually exercises, whether its setup, mocks, timing, and assertions would expose the failure it claims to catch, and whether its coverage justifies its upkeep.
+
+Briefly state the scope, actual checks, and limitations. Report concrete issues in plain language with their locations, effects, and suggested fixes. Omit file blocks, M/O IDs, verdict labels, and estimates for tests and their repairs.
+
+If issues remain, ask whether to **Fix** (recommended) or **Ignore** the described test issues. Keep this choice separate from earlier items. Apply the selection only to the issues the user chooses. For Fix, follow the repair procedure below, re-review the changed tests and affected context, and briefly report the result without restarting test review. Any non-test edits still require their usual coverage and report.
+
+When no test issues remain open, including after explicit retention, confirm required checks and evidence are complete. Apply [Delivery](references/delivery.md) to any remaining effects, including Viewed for fully reviewed PR files. Complete pending selections within their disclosed scope. Offer **Pass** and **Finish** as applicable if further delivery needs a decision. Otherwise finish without another question.
 
 ## Check a selected repair before resuming
 
@@ -157,9 +167,9 @@ When any repair touches a PR file not yet fully reviewed, read [Delivery](refere
 
 Run required checks on the repaired contents through the project's supported verification methods. Generate the repair diff links. Before reporting, verify the two sides each link serves against the captured pre-edit contents and the re-reviewed repaired contents, including an absent side. Reuse an original review link only if it still serves that exact pair. If the pair cannot be verified, preserve the available evidence and follow the unavailable-link rule above. Reuse complete applicable guidance and retain supporting records, including full logs where available. Reuse evidence only while valid for the exact contents, dependencies, and effects; it cannot waive a required check. Pinned PR evidence describes the fixed comparison. Establish unpublished repairs separately.
 
-Independently re-review every changed non-test file, including necessary supporting and unexpected changes, and affected previously reviewed parts. Tests retain their evidence and required-check role. Give the repair its own reply covering every changed non-test file under Report Format, apart from unseen main files and without recounting main progress. A repair or optimization is complete only when checks and affected re-review confirm it. A failed or unavailable required check leaves dependent work incomplete.
+Independently re-review every changed non-test file, including necessary supporting and unexpected changes, and affected previously reviewed parts. Keep tests as evidence. For repairs in the final test review, also apply its targeted re-review and reporting instructions. Give the repair its own reply covering every changed non-test file under Report Format, apart from unseen main files and without recounting main progress. A repair or optimization is complete only when checks and affected re-review confirm it. A failed or unavailable required check leaves dependent work incomplete.
 
-A single Fix, Optimize, or Ignore ends at the updated decision. If another effect was explicitly selected, continue its remaining authorized work after any required checks, dedicated repair report, and re-review. For pending delivery, use the decision below.
+After a standalone Fix, Optimize, or Ignore, return to the applicable group or test decision. If another effect was explicitly selected, continue its remaining authorized work after any required checks, dedicated repair report, and re-review. For pending delivery, use the decision below.
 
 ## Complete a selected delivery
 
@@ -176,7 +186,7 @@ Pause writes for any unresolved unreasonable finding in required coverage, inclu
 
 Any additional option must help resolve the pending delivery decision and preserve the original selection and its prerequisites. Fix or Optimize may resolve only some items. After checks, dedicated report, and re-review, use this table for any remaining decisions. Once findings and prerequisites are resolved, complete the original Pass or only-deliver without asking again or substituting Continue/Finish.
 
-Preserve confirmed effects and ask for a concrete decision about changed effects outside existing authority. After applicable commit and publication complete, Pass can start the saved next group read-only while only Viewed remains, following Delivery's version and process rules. Only-deliver stays at the saved position unless continuation was selected. Report confirmed, unknown, and remaining effects, preserving incomplete delivery and its intent for supported resume.
+Preserve confirmed effects and ask for a concrete decision about changed effects outside existing authority. After applicable commit and publication complete, Pass can start the saved next group or final test review read-only while only Viewed remains, following Delivery's version and process rules. Only-deliver stays at the saved position unless continuation was selected. Report confirmed, unknown, and remaining effects, preserving incomplete delivery and its intent for supported resume.
 
 ## Worked examples
 

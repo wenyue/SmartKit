@@ -12,4 +12,4 @@ The user chooses Create. After creation returns `ready`, verify the pinned commi
 
 ## When the Viewed filter is unavailable
 
-The fixed comparison is available, but authorized acquisition cannot establish complete Viewed states and needs no further user facts. Ask whether to review all otherwise eligible non-test files. If the user keeps the filter, preserve the fixed comparison and leave the filtered review pending until complete Viewed evidence is available.
+The fixed comparison is available, but authorized acquisition cannot establish complete Viewed states and needs no further user facts. Ask whether to review all otherwise eligible files, including tests. If the user keeps the filter, preserve the fixed comparison and leave the filtered review pending until complete Viewed evidence is available.
