@@ -443,6 +443,11 @@ class LocalWebConfigCliTests(unittest.TestCase):
         native_html = urlsplit(native)
         self.assertEqual(self.request(port, "/diff/html?" + native_html.query)[0], 200)
         snapshot = self.output("diff", "--input", "-", payload=dict(batch, view="snapshot"))[0]["url"]
+        for url in (live, snapshot):
+            artifact_id = urlsplit(url).path.rsplit("/", 1)[-1].split(".", 1)[0]
+            metadata = self.home / "cache/smartkit/local-web/artifacts" / artifact_id / "files/.artifact.json"
+            record = json.loads(metadata.read_text(encoding="utf-8"))
+            self.assertEqual(record["expires_at"] - record["created_at"], 7 * 24 * 60 * 60)
         outside_review = self.cli("diff", "--input", "-", payload=dict(batch, repo=str(sibling)))
         self.assertEqual(outside_review.returncode, 1)
         self.assertIn("outside local_web.preview_roots", outside_review.stderr)
@@ -527,6 +532,13 @@ class LocalWebConfigCliTests(unittest.TestCase):
         raw_cache.symlink_to(outside)
         self.assertEqual(open_link(raw_preview, signed_in)[0], 409)
         self.assertIn(b"later&nbsp;working&nbsp;copy", open_link(live, signed_in)[1])
+        fixed_url = f"https://github.com/fixture/repo/blob/{head}/sample.txt".encode()
+        self.assertIn(fixed_url, open_link(snapshot, signed_in)[1])
+        self.assertNotIn(fixed_url, open_link(auto, signed_in)[1])
+        self.assertNotIn("在 GitHub 查看".encode(), open_link(live, signed_in)[1])
+        (link / "sample.txt").write_bytes(b"local edit\n")
+        self.assertIn(fixed_url, open_link(auto, signed_in)[1])
+        (link / "sample.txt").write_bytes(b"later working copy\n")
         self.assertIn(b"later&nbsp;working&nbsp;copy", open_link(auto, signed_in)[1])
         self.assertNotIn(b"outside&nbsp;comparison", open_link(auto, signed_in)[1])
         self.assertIn(b"local&nbsp;edit", open_link(snapshot, signed_in)[1])

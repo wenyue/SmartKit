@@ -182,7 +182,7 @@ The review Skill owns lettered checkout/sync choices and verification of authori
 effects; neither inspection nor browser opening performs those effects.
 Output: per-file id, title, url, markdown. url and markdown identify the same
 configured /diff entry (loopback by default). Use that entry for every filename link; local_web owns
-VS Code detection and GitHub/HTML fallback when the browser opens it.
+VS Code detection and HTML fallback when the browser opens it.
 Alternate viewer destinations remain inside local_web's pages and responses.
 No legacy localhost-link formats or alternative output fields are maintained.
 Loopback links remain self-contained. Owner links use an authenticated browser
@@ -198,8 +198,9 @@ Otherwise, the CLI receives a private temporary copy of the pinned blob.
 Live worktree files remain the right side; absent sides use empty temporary files.
 Snapshot comparisons materialize both sides without opening a worktree folder.
 Live VS Code may show unsaved editor contents; live HTML reads the on-disk file.
-Only the native loopback page tries VS Code. The web fallback opens an
-equivalent fixed GitHub comparison when available, otherwise the HTML diff.
+Only the native loopback page tries VS Code. If VS Code is unavailable
+or launch fails, open the SmartKit HTML diff. It offers a GitHub link when
+the displayed content matches a fixed published comparison.
 A dispatched request tries to close the tab;
 if browser policy blocks closing, the page keeps manual fallback links.
 Explicit HTML stays in the browser. CLI exit does not prove editor display.
@@ -248,7 +249,7 @@ host used by active chats. Login registration uses a stable user-local launcher;
 session Hooks refresh only its owned plugin pointer without re-enabling OS entries.
 URL clicks cannot start a stopped host. Diff URLs
 need no reissuing after restart but require the same worktree and Git object.
-Owner review locations retire after 24 hours. Their cached fixed baselines and
+Owner review locations expire after seven days. Their cached fixed baselines and
 snapshots do not track subsequent changes. Live locations also bind directory
 identity. Preview artifacts and canonical/project records have independent lifetimes.
 Failures print diagnostics and exit 1; hook failures exit 0 to preserve sessions.

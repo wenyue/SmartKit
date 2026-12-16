@@ -116,7 +116,8 @@ def render_unavailable(fields: Mapping[str, str], message: str, destination: Opt
                 label="文件对比", compact=True)
 
 
-def published_snapshot(target: Target) -> Optional[Comparison]:
+def published_snapshot(target: Target, *, checkout_fd: Optional[int] = None,
+                       limit: Optional[int] = None) -> Optional[Comparison]:
     """Identify the fixed comparison to which a live file could safely fall back."""
     if not target.head:
         return None
@@ -124,7 +125,7 @@ def published_snapshot(target: Target) -> Optional[Comparison]:
     if not published_destination(snapshot.fields()):
         return None
     try:
-        fixed = read_comparison(snapshot)
+        fixed = read_comparison(snapshot, checkout_fd=checkout_fd, limit=limit)
         return fixed if fixed.before != fixed.after or target.base_path else None
     except (OSError, ValueError):
         return None
@@ -234,7 +235,12 @@ def links(batch: object, *, local_only: bool = False, harness: Optional[Harness]
 def render_diff(comparison: Comparison) -> bytes:
     target = comparison.target
     right = "固定 PR head" if target.view == "snapshot" else "当前工作区"
-    return diff_html.render(target.path, comparison.before, comparison.after, right, target_description(target))
+    fixed = comparison if target.view == "snapshot" else published_snapshot(target)
+    github = None
+    if fixed and fixed.after == comparison.after:
+        github = published_destination(fixed.target.fields())
+    return diff_html.render(target.path, comparison.before, comparison.after, right, target_description(target),
+                            github=github)
 
 
 def target_description(target: Target) -> str:
@@ -284,8 +290,7 @@ async function requestDiff() {
     if (!response.ok) throw new Error(result.message);
     status.textContent=result.message;
     if (result.url) {
-        if (new URL(result.url, location.href).origin === location.origin) location.replace(result.url);
-        else { history.replaceState({webFallback:true}, ""); location.assign(result.url); }
+        location.replace(result.url);
     } else if (result.viewer==="vscode") {
         title.textContent="已发送打开请求";
         openLabel.textContent="已发送请求";
@@ -316,10 +321,7 @@ async function openDiff() {
 }
 
 openButton.addEventListener("click",openDiff);
-function returning() {return history.state?.webFallback === true;}
-if (returning()) { location.replace(document.querySelector(".actions a").href); }
-window.addEventListener("pageshow",()=>{ if(returning()) location.replace(document.querySelector(".actions a").href); });
-if (automatic && !returning()) {
+if (automatic) {
     document.addEventListener("prerenderingchange",openDiff);
     document.addEventListener("visibilitychange",openDiff);
     openDiff();
@@ -448,12 +450,6 @@ def open_editor(target: Target, *, origin: Optional[str] = None) -> Dict[str, st
         if len(resolution.targets) > 1:
             return {"viewer": "web", "url": target.url(origin=origin), "message": "请选择要查看的工作区。"}
         target = resolution.targets[0]
-    def web_fallback() -> str:
-        if target.view == "snapshot" or (target.head and matches_published_comparison(target)):
-            url = published_destination(replace(target, view="snapshot").fields())
-            if url:
-                return url
-        return target.url(html_only=True, origin=origin)
 
     try:
         comparison = read_comparison(target)
@@ -463,7 +459,8 @@ def open_editor(target: Target, *, origin: Optional[str] = None) -> Dict[str, st
         raise
     launcher = find_vscode()
     if launcher is None:
-        return {"viewer": "web", "url": web_fallback(), "message": "未找到 VS Code，正在打开网页 diff。"}
+        return {"viewer": "web", "url": target.url(html_only=True, origin=origin),
+                "message": "未找到 VS Code，正在打开网页 diff。"}
     suffix = Path(target.path).suffix
     try:
         environment = _editor_environment()
@@ -514,5 +511,6 @@ def open_editor(target: Target, *, origin: Optional[str] = None) -> Dict[str, st
         if status not in (None, 0):
             raise OSError("VS Code launcher exited with status " + str(status))
     except (OSError, ValueError) as error:
-        return {"viewer": "web", "url": web_fallback(), "message": "VS Code 比较结果未确认，正在打开网页 diff：" + str(error)}
+        return {"viewer": "web", "url": target.url(html_only=True, origin=origin),
+                "message": "VS Code 比较结果未确认，正在打开网页 diff：" + str(error)}
     return {"viewer": "vscode", "message": "已向 VS Code 发送 diff 请求；如果未显示，请使用网页入口。"}

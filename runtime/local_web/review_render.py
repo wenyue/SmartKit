@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import base64
+from dataclasses import replace
 import hashlib
 import json
 import os
@@ -14,7 +15,8 @@ from typing import Optional
 
 from . import preview_paths
 from .apps.comparisons import target_from_query
-from .apps.diff_html import render
+from .apps.diff import published_destination
+from .apps.diff_html import content_id, render
 
 
 _MAX_FILE = 256 * 1024
@@ -55,9 +57,13 @@ def _render(request: bytes) -> bytes:
     if len(request) > _MAX_REQUEST:
         raise ValueError("Oversize renderer request")
     pairs = json.loads(request, object_pairs_hook=tuple)
-    if not isinstance(pairs, tuple) or len(pairs) not in (5, 6):
+    if not isinstance(pairs, tuple) or len(pairs) not in (5, 6, 7):
         raise ValueError("Invalid renderer request")
     fields = dict(pairs)
+    published_id = fields.pop("published_id", None)
+    if published_id is not None and ("after" in fields or not isinstance(published_id, str)
+                                     or not re.fullmatch(r"absent|[a-f0-9]{64}", published_id)):
+        raise ValueError("Invalid published content identifier")
     if set(fields) not in ({"query", "dev", "ino", "before", "after"},
                            {"query", "dev", "ino", "before", "root", "anchor"}):
         raise ValueError("Invalid renderer request")
@@ -100,7 +106,11 @@ def _render(request: bytes) -> bytes:
     for lines in (old_lines, new_lines):
         if len(lines) > _MAX_LINES or any(len(line) > _MAX_LINE for line in lines):
             raise ValueError("Comparison exceeds line limits")
-    page = render(target.path, before, after, "固定 PR head" if target.view == "snapshot" else "当前工作区")
+    github = None
+    if target.view == "snapshot" or published_id == content_id(after):
+        github = published_destination(replace(target, view="snapshot").fields())
+    page = render(target.path, before, after, "固定 PR head" if target.view == "snapshot" else "当前工作区",
+                  github=github)
     if len(page) > _MAX_HTML:
         raise ValueError("Rendered comparison exceeds output limit")
     return page

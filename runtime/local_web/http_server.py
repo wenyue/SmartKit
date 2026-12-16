@@ -15,7 +15,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 from . import HOST, SERVICE_SCHEMA, config
 from . import artifacts, owner_login
-from .apps import diff, status
+from .apps import diff, diff_html, status
 from .apps.comparisons import ForeignWorktree
 
 
@@ -28,7 +28,7 @@ class WebHandler(BaseHTTPRequestHandler):
         pass
 
     def respond(self, code: int, body: bytes, content_type: str = "text/plain; charset=utf-8", *, preview: bool = False, interactive: bool = False,
-                login_form: bool = False, retry_after: Optional[int] = None) -> None:
+                diff_page: bool = False, login_form: bool = False, retry_after: Optional[int] = None) -> None:
         self.send_response(code)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
@@ -44,6 +44,8 @@ class WebHandler(BaseHTTPRequestHandler):
             policy = "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'"
         elif interactive:
             policy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'"
+        elif diff_page:
+            policy = f"default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-{diff_html.SCRIPT_HASH}'"
         elif login_form:
             policy = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-"
                       + owner_login.FORM_SCRIPT_HASH + "'")
@@ -237,7 +239,7 @@ class WebHandler(BaseHTTPRequestHandler):
                     logging.getLogger("smartkit.local_web").warning("Owner review could not be rendered: %s", type(error).__name__)
                     self.respond(409, b"Review source changed or is unavailable")
                 else:
-                    self.respond(200, content, "text/html; charset=utf-8")
+                    self.respond(200, content, "text/html; charset=utf-8", diff_page=True)
                 return
             if local and path in ("/diff", "/diff/html"):
                 # Only an explicit top-level browser navigation may leave the local service.
@@ -272,7 +274,8 @@ class WebHandler(BaseHTTPRequestHandler):
                     self.send_header("Content-Length", "0")
                     self.end_headers()
                     return
-                self.respond(200, page.content, "text/html; charset=utf-8", interactive=path == "/diff")
+                self.respond(200, page.content, "text/html; charset=utf-8", interactive=path == "/diff",
+                             diff_page=path == "/diff/html")
                 return
             if path.startswith("/preview/"):
                 parts = path.split("/", 3)

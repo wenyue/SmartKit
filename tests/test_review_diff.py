@@ -1,4 +1,6 @@
 """Exercise live Git comparisons without link registrations or baseline writes."""
+import base64
+import hashlib
 import json
 import io
 import html
@@ -113,6 +115,26 @@ class TargetValidationTests(unittest.TestCase):
         self.assertIn("CRLF 1", output)
         with self.assertRaises(UnicodeDecodeError):
             diff.render_diff(diff.Comparison(self.target, b"\xff", b"x", self.file))
+
+    def test_diff_marks_complete_tokens(self):
+        comparison = diff.Comparison(self.target, b"  await writer.free();", b"  await ownedWriter?.free();", self.file)
+        output = diff.render_diff(comparison).decode()
+        self.assertIn("<mark>writer</mark>", output)
+        self.assertIn("<mark>ownedWriter</mark><mark>?</mark>", output)
+        unrelated = diff.Comparison(self.target, b"           return false", b"           print(value)", self.file)
+        self.assertNotIn("<mark>", diff.render_diff(unrelated).decode())
+
+    def test_diff_folds_only_context_beyond_five_lines_and_keeps_both_line_numbers(self):
+        context = "".join(f"line {i}\n" for i in range(12)).encode()
+        comparison = diff.Comparison(self.target, b"old\n" + context + b"end",
+                                     b"new\nextra\n" + context + b"done", self.file)
+        output = diff.render_diff(comparison).decode()
+        folded = output.split('<details class="fold">')[1].split("</details>")[0]
+        self.assertEqual(folded.count('class="pair context"'), 2)
+        self.assertIn('aria-label="修改前第 7 行"', folded)
+        self.assertIn('aria-label="修改后第 9 行"', folded)
+        self.assertIn('class="plus">+3', output)
+        self.assertIn('class="minus">−2', output)
 
     def test_pr_context_requires_fixed_head_github_and_safe_before_path(self):
         fields = dict(repo=str(self.repo), path=self.name, base=self.context.base, head=self.head, github=self.github)
@@ -711,7 +733,10 @@ class PrDiffTests(DiffFixture, unittest.TestCase):
         with self.editor_dispatch() as launch, patch.object(artifacts, "create_artifact") as capture:
             launch.side_effect = OSError("launcher failed")
             result = diff.open_editor(target)
-        self.assertEqual(result["url"], diff.published_destination(target.fields()))
+        self.assertEqual(result["url"], target.url(html_only=True))
+        page = diff.render_page(target, html_only=True).content
+        self.assertIn(diff.published_destination(target.fields()).encode(), page)
+        self.assertIn("在 GitHub 查看".encode(), page)
         capture.assert_not_called()
         launch.assert_called_once()
 
@@ -773,10 +798,11 @@ class PrDiffTests(DiffFixture, unittest.TestCase):
         context = replace(self.context, view="worktree")
         self.assertFalse(self.prepare(context).published)
 
-    def test_editor_fallback_rechecks_the_live_file_after_link_creation(self):
+    def test_html_rechecks_the_live_file_after_link_creation(self):
         target = self.prepare()
         self.assertTrue(target.published)
         self.file.write_text("a new unpushed edit")
+        self.assertNotIn("在 GitHub 查看".encode(), diff.render_page(target, html_only=True).content)
         with patch.object(diff, "find_vscode", return_value=None):
             self.assertEqual(diff.open_editor(target)["url"], target.url(html_only=True))
 
@@ -799,7 +825,9 @@ class PrDiffTests(DiffFixture, unittest.TestCase):
         self.assertNotEqual(file_uri_path(command[-1]), self.file)
         self.assertEqual(command[-6:-4], ["--reuse-window", "--diff"])
         with patch.object(diff, "find_vscode", return_value=None):
-            self.assertEqual(diff.open_editor(target)["url"], diff.published_destination(target.fields()))
+            self.assertEqual(diff.open_editor(target)["url"], target.url(html_only=True))
+        self.assertIn(diff.published_destination(target.fields()).encode(),
+                      diff.render_page(target, html_only=True).content)
 
     def test_linked_detached_checkout_is_found_and_binding_survives_later_commits(self):
         self.run_git("checkout", "--detach", self.before)
@@ -1217,8 +1245,11 @@ class DiffHttpTests(DiffFixture, unittest.TestCase):
         url = self.target.url(html_only=True)
         self.assertEqual(self.request(url)[0], 200)
         self.file.write_bytes(b"latest\n")
-        code, _, content = self.request(url)
+        code, headers, content = self.request(url)
         self.assertEqual(code, 200)
+        script = content.split(b"<script>")[1].split(b"</script>")[0]
+        digest = base64.b64encode(hashlib.sha256(script).digest()).decode()
+        self.assertIn(f"script-src 'sha256-{digest}'", headers["Content-Security-Policy"])
         self.assertIn(b"latest", content)
         self.assertIn(b"baseline", content)
         self.assertEqual(self.request(url, headers={"Host": "evil.example"})[0], 403)

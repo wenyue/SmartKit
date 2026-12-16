@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import base64
 from contextlib import contextmanager
-from datetime import timedelta
 import hashlib
 import hmac
 import html
@@ -25,6 +24,8 @@ from project_state.models import Harness
 
 from . import artifacts, preview_paths, preview_trust
 from .apps.comparisons import Target, pin_baseline, read_comparison, target_from_query
+from .apps.diff import published_snapshot
+from .apps.diff_html import content_id
 from .apps.presentation import page
 from .config import LocalWebConfig
 
@@ -115,6 +116,9 @@ def capture(target: Target, access: preview_trust.PreviewAccess) -> Tuple[Target
         identity = preview_paths.identity(checkout)
         target = pin_baseline(target, checkout_fd=checkout)
         comparison = read_comparison(target, checkout_fd=checkout, limit=_MAX_BASELINE)
+        fixed = None
+        if target.view == "worktree":
+            fixed = published_snapshot(target, checkout_fd=checkout, limit=_MAX_BASELINE)
         current = target.repo.stat()
         if identity != (current.st_dev, current.st_ino):
             raise ValueError("The worktree changed during review link generation")
@@ -122,6 +126,8 @@ def capture(target: Target, access: preview_trust.PreviewAccess) -> Tuple[Target
         if target.view == "snapshot":
             record["after"] = _encode(comparison.after)
         else:
+            if fixed is not None:
+                record["published_id"] = content_id(fixed.after)
             record.update(root=str(root), anchor=preview_paths.identity(anchor), checkout=identity,
                           harness=access.harness, trust_config=str(access.config_path) if access.config_path else None)
             # Pinning a staged change can drop the rename source from the public query.
@@ -141,7 +147,7 @@ def issue(target: Target, targets: Sequence[Target], settings: LocalWebConfig,
     content = json.dumps(record).encode("ascii")
     if len(content) > _MAX_RECORD:
         raise ValueError("Review location exceeds the cache record limit")
-    artifact = artifacts.create_artifact({_NAME: content}, retention=timedelta(days=1))
+    artifact = artifacts.create_artifact({_NAME: content})
     return f"{settings.base_url}/diff/{artifact.id}.{_seal(artifact.id, settings)}"
 
 
@@ -174,6 +180,7 @@ def render(identity: str, signature: str, settings: LocalWebConfig) -> bytes:
         raise ValueError("Review rendering is busy")
     try:
         return _render_in_worker(record["query"], *record.get("checkout", (0, 0)), record["before"],
-                                 **{name: record[name] for name in ("root", "anchor", "after") if name in record})
+                                 **{name: record[name] for name in ("root", "anchor", "after", "published_id")
+                                    if name in record})
     finally:
         _RENDER_SLOTS.release()
