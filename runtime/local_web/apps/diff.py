@@ -406,6 +406,11 @@ def _windows_cli_entry(launcher: Path) -> Path:
 def _editor_environment() -> Dict[str, str]:
     environment = dict(os.environ)
     environment.pop("ELECTRON_RUN_AS_NODE", None)
+    # VS Code can drop empty values before extensions run Git. An inherited
+    # count with even one missing value prevents repository discovery.
+    for name in tuple(environment):
+        if re.fullmatch(r"GIT_CONFIG_(?:COUNT|(?:KEY|VALUE)_[0-9]+)", name):
+            del environment[name]
     if not sys.platform.startswith("linux") or environment.get("DISPLAY") or environment.get("WAYLAND_DISPLAY"):
         return environment
 

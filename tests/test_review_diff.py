@@ -642,6 +642,23 @@ class PrDiffTests(DiffFixture, unittest.TestCase):
         self.assertEqual(json.loads(urllib.parse.unquote(before.query)), {"path": str(self.file), "ref": self.before})
         self.assertEqual(command[-1], self.file.as_uri())
 
+    def test_native_diff_keeps_process_git_overrides_out_of_the_editor(self):
+        target = self.prepare()
+        overrides = {
+            "GIT_CONFIG_COUNT": "2",
+            "GIT_CONFIG_KEY_0": "review.empty", "GIT_CONFIG_VALUE_0": "",
+            "GIT_CONFIG_KEY_1": "review.other", "GIT_CONFIG_VALUE_1": "temporary",
+        }
+        global_config = str(self.base / "user.gitconfig")
+        with patch.dict(os.environ, overrides, GIT_CONFIG_GLOBAL=global_config), self.editor_dispatch() as launch:
+            result = diff.open_editor(target)
+            self.assertEqual(result["viewer"], "vscode")
+            environment = launch.call_args.kwargs["env"]
+            self.assertFalse(overrides.keys() & environment.keys())
+            self.assertEqual(environment["GIT_CONFIG_GLOBAL"], global_config)
+            for key, value in overrides.items():
+                self.assertEqual(os.environ[key], value)
+
     def test_linked_checkout_is_explicitly_targeted_with_its_live_file(self):
         for name in (self.repo / ".worktrees" / "nested review", self.base / "external review"):
             with self.subTest(path=name):
