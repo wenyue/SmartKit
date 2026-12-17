@@ -7,12 +7,12 @@ from pathlib import Path
 
 from project_state import config_backup as backup
 
-from . import project_configuration as config
-from . import repository
-from .catalog import parse_maintenance
-from .models import DesiredFile
-from .planner import build_plan
-from .transaction import apply_plan
+from project_config import project_configuration as config
+from project_config import repository
+from project_config.catalog import parse_maintenance
+from project_config.models import DesiredFile
+from project_config.planner import build_plan
+from project_config.transaction import apply_plan
 
 
 def migrate(target: Path, directory: str, accept: str | None, *, git_root: Path | None) -> dict:

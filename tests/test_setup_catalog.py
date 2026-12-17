@@ -814,10 +814,10 @@ class SetupMigrationTest(unittest.TestCase):
                 for guide in (
                     None,
                     'references/migrations.md#project-refresh-and-version-baseline',
-                    'references/migrations/1.2.20.md',
-                    'references/migrations/1.2.19.md#section',
-                    '../migrations/1.2.19.md',
-                    '/references/migrations/1.2.19.md',
+                    'references/migrations/1_2_20.md',
+                    'references/migrations/1_2_19.md#section',
+                    '../migrations/1_2_19.md',
+                    '/references/migrations/1_2_19.md',
                 ):
                     with self.subTest(guide=guide):
                         declarations.write_text(json.dumps({'migrations': [
@@ -833,9 +833,9 @@ class SetupMigrationTest(unittest.TestCase):
             declarations = source / 'setup-assets/catalog/migrations.json'
             declarations.parent.mkdir(parents=True)
             declarations.write_text(json.dumps({'migrations': [
-                {'version': '1.2.19', 'guide': 'references/migrations/1.2.19.md'},
+                {'version': '1.2.19', 'guide': 'references/migrations/1_2_19.md'},
             ]}), encoding='utf-8')
-            guide = source / 'skills/setup-project-agents/references/migrations/1.2.19.md'
+            guide = source / 'skills/setup-project-agents/references/migrations/1_2_19.md'
             guide.parent.mkdir(parents=True)
             with mock.patch('project_state.migrations.load_catalog', return_value=load_catalog(REPO_ROOT)):
                 for content in (None, b'\xff'):
@@ -844,6 +844,13 @@ class SetupMigrationTest(unittest.TestCase):
                             guide.write_bytes(content)
                         with self.assertRaisesRegex(ContractError, 'guide is unavailable'):
                             load_migrations(source)
+
+    def test_only_the_declared_executable_is_eligible(self):
+        from project_state.migrations import applicable_migrations
+        selected = applicable_migrations(REPO_ROOT, '1.2.9')
+        self.assertEqual([x.version for x in selected if x.script], ['1.2.35'])
+        self.assertEqual([x.version for x in selected[:2]], ['1.2.19', '1.2.20'])
+        self.assertFalse(applicable_migrations(REPO_ROOT, '1.2.35'))
 
     def test_release_declarations_select_all_crossed_migrations_not_every_new_version(self):
         from project_state.migrations import applicable_migrations, load_migrations, version_key

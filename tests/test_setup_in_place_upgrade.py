@@ -223,6 +223,42 @@ class InPlaceUpgradeTest(unittest.TestCase):
         self.assertEqual((asset['source'], asset['source_path']), (repository, source_path))
         self.assertIn('New upstream content.', installed.read_text(encoding='utf-8'))
 
+    def test_public_setup_inspects_migrates_and_returns_to_regular_upgrade(self):
+        from project_config import repository
+        config = workflow.project_configuration
+        home = self.target.parent / 'migration-storage'
+        with mock.patch.dict(os.environ, project_config_environment(home)):
+            old = {'mode': 'repository', 'repository': 'review/config', 'branch': 'main', 'entry': 'old-slug'}
+            self.config.write_text(json.dumps({'setupVersion': '1.2.34', 'maintenance': old}), encoding='utf-8')
+            checkout = repository._checkout_path('review/config', 'main')
+            checkout.mkdir(parents=True)
+            fixtures.run_git(checkout, 'init', '--quiet')
+            fixtures.run_git(checkout, 'checkout', '--quiet', '-b', 'main')
+            fixtures.run_git(checkout, 'remote', 'add', 'origin', 'https://github.com/review/config.git')
+            (checkout / '.git/smartkit-project-config.json').write_text(json.dumps({
+                'repository': 'review/config', 'branch': 'main'}), encoding='utf-8')
+            entry = checkout / 'actual-directory'
+            entry.mkdir()
+            (entry / 'manifest.json').write_bytes(config._json({'files': [], 'directories': []}))
+            def inspect():
+                out = StringIO()
+                with redirect_stdout(out):
+                    self.assertEqual(workflow.main(['inspect', '--target', str(self.target)]), 0, out.getvalue())
+                return json.loads(out.getvalue())
+            original = self.snapshot()
+            first = inspect()
+            self.assertEqual(first['migration_decision'], 'choose_repository_relative_directory')
+            self.assertEqual(first['migrations']['entries'][0]['script'], 'references/migrations/1_2_35.py')
+            args = ('--migration-entry-directory', 'actual-directory')
+            preview = self.upgrade(*args)
+            self.assertEqual(preview['phase'], 'upgrade-migration')
+            self.assertEqual(original, self.snapshot())
+            self.assertEqual(self.upgrade(*args, '--accept-migration-plan', preview['fingerprint'])['status'], 'migrated')
+            final = inspect()
+            self.assertNotIn('migration_decision', final)
+            self.assertEqual(final['next_command'], 'upgrade')
+            self.assertEqual(self.upgrade()['phase'], 'upgrade')
+
     def test_repository_mode_uses_bound_source_and_records_final_agreement(self):
         from project_config import repository
 

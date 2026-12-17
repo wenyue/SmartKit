@@ -17,7 +17,7 @@ from project_state.models import Catalog
 from project_state.paths import confined_target
 
 from . import project_configuration as configuration
-from . import binding_migration, repository
+from . import repository
 from .catalog import load_project_config, parse_maintenance
 from .models import DesiredFile
 from .ownership import load_ownership
@@ -36,7 +36,6 @@ def add_arguments(parser: argparse.ArgumentParser, *, include_sync: bool = False
         ('inspect', 'Show backup binding, scope and source/target differences without fetching'),
         ('reconcile', 'Classify changes since synchronization; optionally plan an accepted local save'),
         ('bind', 'Record a chosen mode; connect/create private source and explicitly import selected files'),
-        ('migrate-binding', 'Preview or apply a reviewed repository-binding migration'),
         ('update', 'Fetch and safely fast-forward the persistent source before editing'),
         ('apply', 'Restore complete backup files; no MCP generation or full setup'),
         ('adopt', 'Back up selected complete target files/directories into the source'),
@@ -58,9 +57,6 @@ def add_arguments(parser: argparse.ArgumentParser, *, include_sync: bool = False
             command.add_argument('--create-repository', action='store_true', help='Record existing user authorization to create this named private repository')
             command.add_argument('--file', action='append', default=[], help='Target-relative file or directory to back up; repeat. Omit to select existing default configuration paths')
             command.add_argument('--replace-binding', action='store_true', help='Record an explicit maintenance-mode/source switch; current source must converge first')
-        if name == 'migrate-binding':
-            command.add_argument('--entry-directory', required=True)
-            command.add_argument('--accept-plan')
         if name == 'apply':
             command.add_argument('--accept-existing', help='Exact inspect fingerprint accepting all proposed source/target differences')
             command.add_argument('--auto-sync', choices=('on', 'off'), help='Record local permission for future session update/restore; default off')
@@ -447,8 +443,6 @@ def run(args: argparse.Namespace) -> int:
         command = args.configuration_command
         if command == 'bind':
             result = _bind(args, catalog)
-        elif command == 'migrate-binding':
-            result = binding_migration.migrate(target, args.entry_directory, args.accept_plan, git_root=_git_root(target))
         elif command == 'inspect':
             result = configuration.inspect(target)
         elif command == 'reconcile':

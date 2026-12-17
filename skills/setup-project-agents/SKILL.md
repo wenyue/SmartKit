@@ -25,6 +25,11 @@ If the outcome is open, inspect setup and the maintenance binding before any fet
 
 ```text
 python "<skill-root>/scripts/workflow.py" inspect --target "<target-root>"
+```
+
+If Setup inspection returns `migration_decision: choose_repository_relative_directory`, handle it **before** ordinary maintenance or upgrade. Confirm the exact directory on the verified repository and branch with the user; if Matt context is missing, follow [project context](references/confirm-project-context.md) with its usual authority. Preview using `python "<skill-root>/scripts/workflow.py" upgrade --target "<target-root>" --migration-entry-directory "<confirmed-directory>"` without an acceptance flag. Review the proposed paths and fingerprint. Only with approval, repeat that exact command with `--accept-migration-plan "<fingerprint>"`. Run Setup inspection again and continue the normal route only when the decision is cleared. Otherwise, use maintenance inspection when the chosen operation needs it:
+
+```text
 python "<maintain>" inspect --target "<target-root>"
 ```
 

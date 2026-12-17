@@ -17,6 +17,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'skills/maintain-project-config/scripts'))
+sys.path.insert(0, str(ROOT / 'skills/setup-project-agents/scripts'))
 from project_config import repository
 from project_config import project_configuration as configuration
 from project_config import project_configuration_cli as cli
@@ -291,12 +292,19 @@ class RepositoryGitTests(unittest.TestCase):
             'sourceManifest': manifest, 'sourceFingerprint': configuration.backup.fingerprint(manifest, {}),
             'appliedPaths': [], 'automatic': False,
         }))
-        args = ('migrate-binding', '--entry-directory', 'new-directory')
+        import workflow
+        def migrate(*options, status=0):
+            out, err = io.StringIO(), io.StringIO()
+            args = ['upgrade', '--target', str(target), '--migration-entry-directory', 'new-directory']
+            with mock.patch.object(workflow, 'project_setup_version', return_value=workflow.SetupVersion('1.2.34')), \
+                    mock.patch.object(workflow, '_require_matt_context'), redirect_stdout(out), redirect_stderr(err):
+                self.assertEqual(workflow.main([*args, *options]), status, err.getvalue())
+            return err.getvalue() if status else json.loads(out.getvalue())
         before = (config_path.read_bytes(), receipt.read_bytes())
         wiki = git_root / configuration.backup.WIKI_SYNC_PATH
         wiki.parent.mkdir()
         wiki.write_text('{}', encoding='utf-8')
-        self.assertIn('independent OpenWiki receipt', self.run_maintenance(target, *args, status=2))
+        self.assertIn('independent OpenWiki receipt', migrate(status=2))
         self.assertEqual(wiki.read_text(encoding='utf-8'), '{}')
         owner = {'mode': 'repository', 'repository': 'alice/config', 'branch': 'main',
                  'entryDirectory': 'other-project'}
@@ -310,16 +318,16 @@ class RepositoryGitTests(unittest.TestCase):
             'appliedPaths': [], 'automatic': False,
         }))
         other_before = wiki.read_bytes()
-        preview = self.run_maintenance(target, *args)
+        preview = migrate()
         self.assertEqual(preview['status'], 'preview')
-        self.assertIn('preview no longer matches', self.run_maintenance(
-            target, *args, '--accept-plan', 'incorrect', status=2))
+        self.assertIn('preview no longer matches', migrate(
+            '--accept-migration-plan', 'incorrect', status=2))
         self.assertEqual((config_path.read_bytes(), receipt.read_bytes()), before)
-        self.assertEqual(self.run_maintenance(target, *args, '--accept-plan', preview['fingerprint'])['status'], 'migrated')
+        self.assertEqual(migrate('--accept-migration-plan', preview['fingerprint'])['status'], 'migrated')
         selected = json.loads(config_path.read_bytes())['maintenance']
         self.assertNotIn('entry', selected)
         self.assertEqual(json.loads(receipt.read_bytes())['binding'], selected)
-        self.assertEqual(self.run_maintenance(target, *args)['status'], 'already-migrated')
+        self.assertEqual(migrate()['status'], 'already-migrated')
         self.assertEqual(wiki.read_bytes(), other_before)
 
     def test_checkout_reuses_verified_private_personal_repository_and_refuses_drift(self):

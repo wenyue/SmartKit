@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import re
+import runpy
 import shutil
 import stat
 import subprocess
@@ -256,6 +257,27 @@ def _require_matt_context(target: Path) -> None:
     )
 
 
+def _migration_details(item) -> dict:
+    result = {'version': item.version, 'guide': item.guide}
+    if item.script is not None:
+        result['script'] = item.script
+    return result
+
+
+def _run_upgrade_migration(target: Path, source: Path, directory: str, accept: str | None) -> dict:
+    baseline = project_setup_version(target, source)
+    if not isinstance(baseline, SetupVersion):
+        raise ValueError('an initialized project with a verified setup version is required')
+    executable = [item for item in applicable_migrations(source, baseline.version) if item.script]
+    if len(executable) != 1 or executable[0].version != '1.2.35':
+        raise ValueError('no matching executable setup migration')
+    item = executable[0]
+    path = confined_target(source / 'skills/setup-project-agents', PurePosixPath(item.script))
+    handler = runpy.run_path(str(path))['migrate']
+    result = handler(target, directory, accept, git_root=project_configuration_cli._git_root(target))
+    return {'phase': 'upgrade-migration', 'version': item.version, **result}
+
+
 def _upgrade(
     target: Path, source: Path, outputs: Sequence[str], finish: str | None = None,
 ) -> int:
@@ -324,7 +346,7 @@ def _start(args: argparse.Namespace) -> int:
             'setup_version': setup_version,
             'target_setup_version': load_catalog(source).plugin_version,
             'migrations': [
-                {'version': item.version, 'guide': item.guide} for item in migrations
+                _migration_details(item) for item in migrations
             ],
         })
         return 0
@@ -377,7 +399,7 @@ def _inspect(args: argparse.Namespace) -> int:
             'status': 'initialized' if isinstance(setup, SetupVersion) else setup.value,
             'loaded_source_version': catalog.plugin_version,
             'setup_required': not isinstance(setup, SetupVersion) or bool(selected),
-            'entries': [{'version': item.version, 'guide': item.guide} for item in selected],
+            'entries': [_migration_details(item) for item in selected],
         }
 
     check('migrations', migrations)
@@ -392,6 +414,17 @@ def _inspect(args: argparse.Namespace) -> int:
     in_place = isinstance(migration_state, dict) and migration_state.get('status') == 'initialized'
     result['next_command'] = 'upgrade' if in_place else 'start'
     check('matt', matt)
+    if in_place and any('script' in item for item in migration_state['entries']):
+        config_path = confined_target(target, PurePosixPath('.agents/config.json'))
+        try:
+            old = json.loads(config_path.read_text(encoding='utf-8')).get('maintenance')
+            if isinstance(old, dict) and old.get('mode') == 'repository' and 'entry' in old:
+                result['migration_decision'] = 'choose_repository_relative_directory'
+                result['errors'] = errors
+                _emit(result)
+                return 2 if errors else 0
+        except (OSError, ValueError) as error:
+            errors.append(str(error))
 
     def configuration() -> dict[str, object]:
         config = inspect_project(target, catalog=catalog).config
@@ -740,6 +773,8 @@ def build_parser() -> argparse.ArgumentParser:
     codegraph.add_argument('--approved', action='store_true', help='Record existing authorization for installation, indexing and startup')
     upgrade = phases.add_parser('upgrade', help='Preview or finish an in-place migration using the installed SmartKit release', allow_abbrev=False)
     upgrade.add_argument('--target', type=Path, required=True)
+    upgrade.add_argument('--migration-entry-directory', metavar='PATH')
+    upgrade.add_argument('--accept-migration-plan', metavar='FINGERPRINT')
     upgrade.add_argument('--output', action='append', default=[], metavar='PATH',
                          help='Repeat for every blueprint entry, its .zh-CN.md mirror, and any Skill resources')
     upgrade.add_argument('--finish', metavar='FINGERPRINT',
@@ -801,6 +836,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.phase == 'inspect':
         return _inspect(args)
     if args.phase == 'upgrade':
+        if args.migration_entry_directory is not None or args.accept_migration_plan is not None:
+            try:
+                if not args.migration_entry_directory or args.finish is not None or args.output:
+                    raise ValueError('select a migration directory separately from generated outputs and final setup')
+                _require_matt_context(args.target.absolute())
+                _emit(_run_upgrade_migration(args.target.absolute(), Path(__file__).resolve().parents[3],
+                                             args.migration_entry_directory, args.accept_migration_plan))
+                return 0
+            except (OSError, ValueError, TransactionError, subprocess.TimeoutExpired) as error:
+                print(f'ERROR: {error}', file=sys.stderr)
+                return 2
         return _upgrade(args.target.absolute(), Path(__file__).resolve().parents[3], args.output, args.finish)
     if args.phase == 'start':
         return _start(args)
