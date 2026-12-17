@@ -441,6 +441,19 @@ class ProjectConfigurationTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.module.inspect(self.target)
 
+    def test_inspect_reports_non_object_receipt_without_replacing_it(self):
+        from contextlib import redirect_stderr
+        from io import StringIO
+        import maintain
+
+        self.initialize()
+        receipt = self.target / self.module.STATE
+        receipt.write_bytes(b'[]')
+        with redirect_stderr(StringIO()) as errors:
+            self.assertEqual(maintain.main(['inspect', '--target', str(self.target)]), 2)
+        self.assertIn(f'{self.module.STATE} must contain an object', errors.getvalue())
+        self.assertEqual(receipt.read_bytes(), b'[]')
+
     def test_invalid_receipt_is_refused_and_established_empty_scope_can_expand(self):
         self.initialize()
         self.write(self.target, '.agents/project-config-sync.json', '{}')

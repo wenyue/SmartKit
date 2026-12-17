@@ -10,7 +10,9 @@
 
 修改 setup 时，必须保留 [Setup Project Agents](../../skills/setup-project-agents/SKILL.zh-CN.md) 定义的所有权和冲突边界。
 
-淘汰当前契约时，一并移除其实现、文档、测试和处理逻辑。仅在已接受的当前契约要求时保留或添加兼容行为。
+只考虑从 SmartKit `1.2.30` 及后续版本升级的情况。向后兼容仅通过 Setup 迁移处理。除这些迁移外，代码、Skill 和 Rule 只遵循 SmartKit 当前的契约。
+
+淘汰当前契约时，一并移除其实现、文档、测试和处理逻辑。
 
 ## 通过受支持的插件路径复用资源
 

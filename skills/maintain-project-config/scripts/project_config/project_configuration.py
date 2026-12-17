@@ -207,14 +207,11 @@ def _read_snapshot(entry: Path, *, wiki: bool) -> tuple[dict, dict[str, bytes]]:
 
 
 def _state(target: Path, entry: Path, *, wiki_root: Path | None) -> dict:
-    selected = binding_document(binding(target))
+    current = binding(target)
     path = backup.WIKI_SYNC_PATH if wiki_root else STATE
     receipt_root = wiki_root or target
-    raw = _read(receipt_root, path)
-    if raw is not None:
-        receipt_binding = json.loads(raw).get('binding')
-        if parse_maintenance(receipt_binding) == binding(target):
-            selected = receipt_binding
+    receipt_binding = _document(receipt_root, path, missing=True).get('binding')
+    selected = receipt_binding if parse_maintenance(receipt_binding) == current else binding_document(current)
     state = backup.read_receipt(receipt_root, selected, path=path)
     if state is not None:
         if wiki_root and (state['source'] != str(entry) or state['automatic'] or any(
