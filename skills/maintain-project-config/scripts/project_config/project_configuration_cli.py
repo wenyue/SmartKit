@@ -17,7 +17,7 @@ from project_state.models import Catalog
 from project_state.paths import confined_target
 
 from . import project_configuration as configuration
-from . import repository
+from . import binding_migration, repository
 from .catalog import load_project_config, parse_maintenance
 from .models import DesiredFile
 from .ownership import load_ownership
@@ -36,6 +36,7 @@ def add_arguments(parser: argparse.ArgumentParser, *, include_sync: bool = False
         ('inspect', 'Show backup binding, scope and source/target differences without fetching'),
         ('reconcile', 'Classify changes since synchronization; optionally plan an accepted local save'),
         ('bind', 'Record a chosen mode; connect/create private source and explicitly import selected files'),
+        ('migrate-binding', 'Preview or apply a reviewed repository-binding migration'),
         ('update', 'Fetch and safely fast-forward the persistent source before editing'),
         ('apply', 'Restore complete backup files; no MCP generation or full setup'),
         ('adopt', 'Back up selected complete target files/directories into the source'),
@@ -52,12 +53,14 @@ def add_arguments(parser: argparse.ArgumentParser, *, include_sync: bool = False
                                  help='local: project shared; local-only: this machine only; repository: separate configuration repository')
             command.add_argument('--repository', help='Personal private GitHub owner/repo (github.com) or full HTTPS repository URL (including Enterprise)')
             command.add_argument('--branch', help='Explicit branch; confirm the remote default if desired')
-            command.add_argument('--entry', help='Project identity; does not select a directory')
             command.add_argument('--entry-directory', help='Required repository-relative configuration directory')
             command.add_argument('--initialize-entry', action='store_true', help='Authorize importing local files into the selected new empty directory')
             command.add_argument('--create-repository', action='store_true', help='Record existing user authorization to create this named private repository')
             command.add_argument('--file', action='append', default=[], help='Target-relative file or directory to back up; repeat. Omit to select existing default configuration paths')
             command.add_argument('--replace-binding', action='store_true', help='Record an explicit maintenance-mode/source switch; current source must converge first')
+        if name == 'migrate-binding':
+            command.add_argument('--entry-directory', required=True)
+            command.add_argument('--accept-plan')
         if name == 'apply':
             command.add_argument('--accept-existing', help='Exact inspect fingerprint accepting all proposed source/target differences')
             command.add_argument('--auto-sync', choices=('on', 'off'), help='Record local permission for future session update/restore; default off')
@@ -227,16 +230,18 @@ def sync_git_exclusions(target: Path, catalog: Catalog, paths: list[str] | None 
 def _bind(args: argparse.Namespace, catalog: Catalog) -> dict:
     target = args.target.absolute()
     if args.mode in {'local', 'local-only'}:
-        if args.repository or args.branch or args.entry or args.entry_directory is not None or args.file or args.create_repository or args.initialize_entry:
+        if args.repository or args.branch or args.entry_directory is not None or args.file or args.create_repository or args.initialize_entry:
             raise ValueError('local and local-only modes do not accept repository arguments')
         selected = {'mode': args.mode}
     else:
         selected = {'mode': 'repository', 'repository': args.repository, 'branch': args.branch,
-                    'entry': args.entry, 'entryDirectory': args.entry_directory}
+                    'entryDirectory': args.entry_directory}
     selected_binding = parse_maintenance(selected)
     current = configuration._document(target, configuration.CONFIG, missing=True)
+    selected = configuration.binding_document(selected_binding)
     previous = current.get('maintenance')
-    switching = previous is not None and previous != selected
+    previous_binding = parse_maintenance(previous)
+    switching = previous_binding is not None and previous_binding != selected_binding
     if switching and not args.replace_binding:
         raise ValueError('maintenance binding already exists; an explicit switch requires --replace-binding')
     exclude_local(target, [], enabled=False, check_only=True)
@@ -255,7 +260,11 @@ def _bind(args: argparse.Namespace, catalog: Catalog) -> dict:
             if previous['mode'] == 'repository':
                 path = backup.WIKI_SYNC_PATH
                 wiki_receipt = backup.read_file(git_root, path)
-                if wiki_receipt is not None and backup.read_object(git_root, path).get('binding') == previous:
+                wiki_binding = (parse_maintenance(backup.read_object(git_root, path).get('binding'))
+                                if wiki_receipt is not None else None)
+                if wiki_receipt is not None and (wiki_binding is None or wiki_binding.mode != 'repository'):
+                    raise ValueError('OpenWiki synchronization receipt has no verified repository binding')
+                if wiki_binding == previous_binding:
                     configuration.require_converged(target, wiki_root=git_root)
                     plan_root = git_root
                     prefix = PurePosixPath(target.resolve().relative_to(git_root).as_posix())
@@ -264,7 +273,7 @@ def _bind(args: argparse.Namespace, catalog: Catalog) -> dict:
     result = {'mode': args.mode}
     if args.mode == 'repository':
         root = repository.checkout(args.repository, args.branch, create=args.create_repository)
-        initialize = args.initialize_entry or args.create_repository
+        initialize = args.initialize_entry
         _, entry = configuration.resolve_entry(root, selected_binding, allow_initialize=initialize)
         if initialize and not (entry / 'manifest.json').exists():
             entry.mkdir(parents=True, exist_ok=True)
@@ -279,7 +288,7 @@ def _bind(args: argparse.Namespace, catalog: Catalog) -> dict:
         raise ValueError('project config changed while binding was prepared; source work is retained')
     if prefix.parts and backup.read_file(plan_root, backup.WIKI_SYNC_PATH) != wiki_receipt:
         raise ValueError('OpenWiki receipt changed while binding was prepared; source work is retained')
-    current['maintenance'] = selected
+    current['maintenance'] = previous if previous is not None and not switching else selected
     plan = build_plan(plan_root, [DesiredFile(prefix / configuration.CONFIG, configuration._json(current))],
                       delete_paths=deletes)
     apply_plan(plan_root, plan)
@@ -438,6 +447,8 @@ def run(args: argparse.Namespace) -> int:
         command = args.configuration_command
         if command == 'bind':
             result = _bind(args, catalog)
+        elif command == 'migrate-binding':
+            result = binding_migration.migrate(target, args.entry_directory, args.accept_plan, git_root=_git_root(target))
         elif command == 'inspect':
             result = configuration.inspect(target)
         elif command == 'reconcile':

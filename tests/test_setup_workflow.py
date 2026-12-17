@@ -446,7 +446,7 @@ class SetupWorkflowTest(unittest.TestCase):
                     target = root / str(fail_backup) / 'target'
                     target.mkdir(parents=True)
                     self.write_matt_context(target)
-                    binding = {'mode': 'repository', 'repository': 'review/config', 'branch': 'main', 'entry': 'app', 'entryDirectory': 'projects/app'}
+                    binding = {'mode': 'repository', 'repository': 'review/config', 'branch': 'main', 'entryDirectory': 'projects/app'}
                     config_path = target / '.agents/config.json'
                     config_path.parent.mkdir()
                     config_path.write_text(json.dumps({'maintenance': binding, 'setupVersion': '1.2.22'}), encoding='utf-8')

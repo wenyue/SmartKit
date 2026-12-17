@@ -21,6 +21,7 @@ from project_state.catalog import (
 from project_state.models import Catalog, ContractError, Harness
 from project_state.sources import ExternalContractError, validate_ref
 
+from .repository import canonical_repository
 from .models import (
     CodexAgentConfig,
     CopilotAgentConfig,
@@ -489,10 +490,10 @@ def parse_maintenance(value: object) -> MaintenanceConfig | None:
         raise ContractError('maintenance must be an object')
     if value in ({'mode': 'local'}, {'mode': 'local-only'}):
         return MaintenanceConfig(value['mode'])
-    required = {'mode', 'repository', 'branch', 'entry', 'entryDirectory'}
+    required = {'mode', 'repository', 'branch', 'entryDirectory'}
     if set(value) != required or value.get('mode') != 'repository':
         raise ContractError('maintenance requires local, local-only, or a complete repository binding')
-    repository, branch, entry = value['repository'], value['branch'], value['entry']
+    repository, branch = value['repository'], value['branch']
     repository_pattern = (r'(?:https://[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?'
                           r'(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*/)?'
                           r'[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?/[A-Za-z0-9][A-Za-z0-9_.-]*')
@@ -504,14 +505,11 @@ def parse_maintenance(value: object) -> MaintenanceConfig | None:
             or any(part in {'', '.', '..'} or part.startswith('.') or part.endswith('.lock') for part in branch.split('/'))
             or '..' in branch or branch.endswith('.')):
         raise ContractError('maintenance branch must be a safe branch name')
-    if not isinstance(entry, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]*', entry):
-        raise ContractError('maintenance entry must be a single project slug')
-    safe_relative(entry, 'maintenance entry')
     directory = value['entryDirectory']
     if not isinstance(directory, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*)*', directory):
         raise ContractError('maintenance entryDirectory must contain portable relative directory names')
     safe_relative(directory, 'maintenance entryDirectory')
-    return MaintenanceConfig('repository', repository, branch, entry, directory)
+    return MaintenanceConfig('repository', canonical_repository(repository), branch, directory)
 
 
 SETTING_PATHS = frozenset({'.codex/config.toml', '.cursor/cli.json'})

@@ -25,7 +25,7 @@ from project_config.catalog import parse_maintenance
 
 class RepositoryValidationTests(unittest.TestCase):
     def test_entry_directory_is_required_and_independent_of_project_identity(self):
-        baseline = {'mode': 'repository', 'repository': 'alice/config', 'branch': 'main', 'entry': 'app'}
+        baseline = {'mode': 'repository', 'repository': 'alice/config', 'branch': 'main'}
         with self.assertRaises(ValueError):
             parse_maintenance(baseline)
         schema = json.loads((ROOT / 'setup-assets/catalog/project-config.schema.json').read_text())
@@ -34,7 +34,7 @@ class RepositoryValidationTests(unittest.TestCase):
             binding = dict(baseline, entryDirectory=path)
             with self.subTest(path=path):
                 self.assertIsNotNone(re.fullmatch(pattern, path))
-                self.assertEqual(configuration.binding_document(parse_maintenance(binding)), binding)
+                self.assertEqual(configuration.binding_document(parse_maintenance(binding)), dict(binding, repository='https://github.com/alice/config'))
                 self.assertEqual(configuration.entry_prefix(parse_maintenance(binding)).as_posix(), path)
         for path in (None, '', '/app', '../app', 'dirs//app', 'dirs/.git/app', 'NUL'):
             with self.subTest(path=path), self.assertRaises(ValueError):
@@ -45,16 +45,12 @@ class RepositoryValidationTests(unittest.TestCase):
     def test_validates_identifiers_and_persistent_storage(self):
         self.assertEqual(repository.validate_repository('alice/project-config'), 'alice/project-config')
         self.assertEqual(repository.validate_branch('config/main'), 'config/main')
-        self.assertEqual(repository.validate_entry('my.app-2'), 'my.app-2')
         for value in ('alice/config.git', '-alice/config', 'a/b/c', None):
             with self.subTest(repository=value), self.assertRaises(ValueError):
                 repository.validate_repository(value)
         for value in ('--help', 'main\n', 'a..b', '@{-1}', '', None):
             with self.subTest(branch=value), self.assertRaises(ValueError):
                 repository.validate_branch(value)
-        for value in ('..', '.', '../config', '-config', '', None):
-            with self.subTest(entry=value), self.assertRaises(ValueError):
-                repository.validate_entry(value)
         if os.name != 'nt':
             with mock.patch.dict(os.environ, XDG_DATA_HOME='relative-cache'):
                 self.assertEqual(repository.state_root(),
@@ -193,8 +189,13 @@ class RepositoryGitTests(unittest.TestCase):
         self.git(self.author, 'push', 'origin', 'main')
         target = self.root / 'target'
         self.git(self.root, 'init', str(target))
-        args = ('--mode', 'repository', '--repository', 'alice/config', '--branch', 'main', '--entry', 'app')
+        args = ('--mode', 'repository', '--repository', 'alice/config', '--branch', 'main')
         bound = self.run_maintenance(target, 'bind', *args, '--entry-directory', 'app')
+        same = self.run_maintenance(target, 'bind', '--mode', 'repository', '--repository',
+                                    'https://github.com/alice/config.git', '--branch', 'main',
+                                    '--entry-directory', 'app')
+        self.assertEqual(same['source'], bound['source'])
+        self.assertEqual(configuration.binding(target).repository, 'https://github.com/alice/config')
         managed = Path(bound['source'])
         self.assertEqual(managed, self.connect() / 'app')
         before_apply = self.run_maintenance(target, 'inspect')
@@ -240,14 +241,14 @@ class RepositoryGitTests(unittest.TestCase):
         checkout = self.connect()
         target = self.root / 'business'
         self.git(self.root, 'init', str(target))
-        args = ('--mode', 'repository', '--repository', 'alice/config', '--branch', 'main', '--entry', 'app',
+        args = ('--mode', 'repository', '--repository', 'alice/config', '--branch', 'main',
                 '--entry-directory', 'settings/app')
         candidate = checkout / 'settings/app'
         self.assertIn('maintenance entryDirectory', self.run_maintenance(target, 'bind', *args[:-2], status=2))
         with self.assertRaisesRegex(ValueError, 'regular manifest'):
             configuration.resolve_entry(checkout, parse_maintenance({
                 'mode': 'repository', 'repository': 'alice/config', 'branch': 'main',
-                'entry': 'app', 'entryDirectory': 'settings/app'}))
+                'entryDirectory': 'settings/app'}))
         self.assertIn('regular manifest', self.run_maintenance(target, 'bind', *args, status=2))
         self.assertIn('regular manifest', self.run_maintenance(
             target, 'bind', *args, '--file', '.agents/config.json', status=2))
@@ -270,6 +271,56 @@ class RepositoryGitTests(unittest.TestCase):
         if os.name != 'nt':
             (checkout / 'linked').symlink_to(candidate, target_is_directory=True)
             self.assertIn('symlink', self.run_maintenance(target, 'bind', *args[:-1], 'linked', status=2))
+
+    def test_migrate_binding_requires_review_and_keeps_agreed_scope(self):
+        checkout = self.connect()
+        git_root = self.root / 'migration-root'
+        self.git(self.root, 'init', str(git_root))
+        target = git_root / 'nested'
+        config_path = target / '.agents/config.json'
+        config_path.parent.mkdir(parents=True)
+        old = {'mode': 'repository', 'repository': 'alice/config', 'branch': 'main', 'entry': 'arbitrary'}
+        config_path.write_bytes(configuration._json({'maintenance': old}))
+        source = checkout / 'new-directory'
+        source.mkdir()
+        manifest = {'files': [], 'directories': []}
+        (source / 'manifest.json').write_bytes(configuration._json(manifest))
+        receipt = target / configuration.STATE
+        receipt.write_bytes(configuration._json({
+            'binding': old, 'source': str(checkout / 'old-directory'),
+            'sourceManifest': manifest, 'sourceFingerprint': configuration.backup.fingerprint(manifest, {}),
+            'appliedPaths': [], 'automatic': False,
+        }))
+        args = ('migrate-binding', '--entry-directory', 'new-directory')
+        before = (config_path.read_bytes(), receipt.read_bytes())
+        wiki = git_root / configuration.backup.WIKI_SYNC_PATH
+        wiki.parent.mkdir()
+        wiki.write_text('{}', encoding='utf-8')
+        self.assertIn('independent OpenWiki receipt', self.run_maintenance(target, *args, status=2))
+        self.assertEqual(wiki.read_text(encoding='utf-8'), '{}')
+        owner = {'mode': 'repository', 'repository': 'alice/config', 'branch': 'main',
+                 'entryDirectory': 'other-project'}
+        (git_root / configuration.CONFIG).write_bytes(configuration._json({'maintenance': owner}))
+        owner_dir = checkout / 'other-project'
+        owner_dir.mkdir()
+        (owner_dir / 'manifest.json').write_bytes(configuration._json(manifest))
+        wiki.write_bytes(configuration._json({
+            'binding': owner, 'source': str(owner_dir / 'wiki'),
+            'sourceManifest': manifest, 'sourceFingerprint': configuration.backup.fingerprint(manifest, {}),
+            'appliedPaths': [], 'automatic': False,
+        }))
+        other_before = wiki.read_bytes()
+        preview = self.run_maintenance(target, *args)
+        self.assertEqual(preview['status'], 'preview')
+        self.assertIn('preview no longer matches', self.run_maintenance(
+            target, *args, '--accept-plan', 'incorrect', status=2))
+        self.assertEqual((config_path.read_bytes(), receipt.read_bytes()), before)
+        self.assertEqual(self.run_maintenance(target, *args, '--accept-plan', preview['fingerprint'])['status'], 'migrated')
+        selected = json.loads(config_path.read_bytes())['maintenance']
+        self.assertNotIn('entry', selected)
+        self.assertEqual(json.loads(receipt.read_bytes())['binding'], selected)
+        self.assertEqual(self.run_maintenance(target, *args)['status'], 'already-migrated')
+        self.assertEqual(wiki.read_bytes(), other_before)
 
     def test_checkout_reuses_verified_private_personal_repository_and_refuses_drift(self):
         path = self.connect()

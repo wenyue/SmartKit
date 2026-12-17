@@ -32,7 +32,6 @@
             "mode",
             "repository",
             "branch",
-            "entry",
             "entryDirectory"
           ],
           "properties": {
@@ -48,10 +47,6 @@
             "branch": {
               "type": "string",
               "minLength": 1
-            },
-            "entry": {
-              "type": "string",
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
             },
             "entryDirectory": {
               "type": "string",

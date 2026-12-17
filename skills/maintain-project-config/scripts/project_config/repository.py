@@ -17,7 +17,6 @@ from typing import Callable, Optional, Sequence
 
 _REPOSITORY = re.compile(r'[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?/[A-Za-z0-9][A-Za-z0-9._-]*\Z')
 _HOST = r'[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*'
-_ENTRY = re.compile(r'[A-Za-z0-9][A-Za-z0-9._-]*\Z')
 
 
 def _run(arguments: Sequence[str], *, cwd: Optional[Path] = None, host: str = 'github.com') -> subprocess.CompletedProcess:
@@ -83,10 +82,9 @@ def validate_branch(value: object) -> str:
     return value
 
 
-def validate_entry(value: object) -> str:
-    if not isinstance(value, str) or not _ENTRY.fullmatch(value):
-        raise ValueError('entry must be a single project slug')
-    return value
+def canonical_repository(value: object) -> str:
+    host, name = _repository_parts(value)
+    return f'https://{host}/{name}'.casefold()
 
 
 def state_root() -> Path:

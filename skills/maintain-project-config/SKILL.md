@@ -30,17 +30,19 @@ python "<maintain>" inspect --target "<target-root>"
 | This machine only | `local-only` | In the project with local Git exclusions. |
 | Separate configuration repository | `repository` | In the project with local exclusions, backed up in a personal private GitHub repository. |
 
-Bind the chosen mode. A repository binding identifies one personal private repository, branch, project identity, and exact configuration directory. Confirm all four. Use Git and `gh` authenticated as the personal owner on the matching GitHub or GitHub Enterprise host. Specify `owner/repository` for github.com or a credential-free HTTPS URL for the selected host. Creating the named repository requires explicit permission for `--create-repository`. The `bind` and `publish` commands check ownership and privacy. A successful `update` verifies checkout and fetch; verify ownership or privacy separately if still uncertain.
+Bind the chosen mode. A repository binding identifies one personal private repository, branch and exact configuration directory. Confirm all three. Use Git and `gh` authenticated as the personal owner on the matching GitHub or GitHub Enterprise host. Specify `owner/repository` for github.com or a credential-free HTTPS URL for the selected host. Creating the named repository requires explicit permission for `--create-repository`. The `bind` and `publish` commands check ownership and privacy. A successful `update` verifies checkout and fetch; verify ownership or privacy separately if still uncertain.
 
 ```text
 python "<maintain>" bind --target "<target-root>" --mode local
 python "<maintain>" bind --target "<target-root>" --mode local-only
-python "<maintain>" bind --target "<target-root>" --mode repository --repository "<repository>" --branch "<branch>" --entry "<entry>" --entry-directory "<relative-directory>"
+python "<maintain>" bind --target "<target-root>" --mode repository --repository "<repository>" --branch "<branch>" --entry-directory "<relative-directory>"
 ```
 
-Before running `bind`, confirm `--entry` as the project identity and pass the exact repository-relative `--entry-directory "<relative-directory>"` (stored as `maintenance.entryDirectory`). Connect to an existing regular `manifest.json`, or explicitly authorize initializing a new empty directory with selected or default local files. Never infer the directory from the project identity. A backed-up `.agents/config.json`, when present, must declare the same binding.
+Before running `bind`, confirm and pass the exact repository-relative `--entry-directory "<relative-directory>"` (stored as `maintenance.entryDirectory`). Connect to an existing regular `manifest.json`, or explicitly authorize initializing a new empty directory with selected or default local files. Never infer the directory from the project identity. A backed-up `.agents/config.json`, when present, must declare the same binding.
 
-Verify the selected manifest in the state the command will use after refresh. On a fresh clone, check the selected remote branch. With an existing persistent source checkout, verify the entry there, including accepted unpublished work. Ordinary `bind` stops if the manifest is missing. For an authorized first import, pass `--initialize-entry`; explicit authorization to create the named repository via `--create-repository` also permits its initial backup. For an intended new import, use the [initial import](#initial-import) procedure below. Use `--replace-binding` only for an accepted switch after resolving outstanding differences, including any Git-root Wiki owned by a nested project. Preserve existing work and entries.
+Verify the selected manifest in the state the command will use after refresh. On a fresh clone, check the selected remote branch. With an existing persistent source checkout, verify the entry there, including accepted unpublished work. Ordinary `bind` stops if the manifest is missing. For an authorized first import, pass `--initialize-entry`; `--create-repository` alone never imports local files. For an intended new import, use the [initial import](#initial-import) procedure below. Use `--replace-binding` only for an accepted switch after resolving outstanding differences, including any Git-root Wiki owned by a nested project. Preserve existing work and entries.
+
+For a binding from an older release, follow the [1.2.35 migration](../setup-project-agents/references/migrations/1.2.35.md) before using normal maintenance.
 
 ### Complete contents and Git treatment
 

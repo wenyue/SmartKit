@@ -26,7 +26,7 @@ class ProjectConfigurationTest(unittest.TestCase):
         self.entry = self.root / 'entry'
         self.target.mkdir()
         self.entry.mkdir()
-        self.binding = {'mode': 'repository', 'repository': 'user/config', 'branch': 'main', 'entry': 'app', 'entryDirectory': 'projects/app'}
+        self.binding = {'mode': 'repository', 'repository': 'user/config', 'branch': 'main', 'entryDirectory': 'projects/app'}
         self.write(self.target, '.agents/config.json', json.dumps({'maintenance': self.binding, 'setupVersion': '1.2.21'}))
         self.resolve = mock.patch.object(self.module, 'entry_root', return_value=self.entry)
         self.resolve.start()
@@ -670,7 +670,7 @@ class ProjectConfigurationTest(unittest.TestCase):
                         mock.patch.object(cli, 'sync_git_exclusions', return_value=[]):
                     with redirect_stdout(StringIO()):
                         status = maintain.main(['bind', '--target', str(target), '--mode', 'repository',
-                            '--repository', 'alice/config', '--branch', 'main', '--entry', 'app', '--entry-directory', 'projects/app', '--initialize-entry', *extra])
+                            '--repository', 'alice/config', '--branch', 'main', '--entry-directory', 'projects/app', '--initialize-entry', *extra])
                 self.assertEqual(status, 0)
                 source = checkout / 'projects/app'
                 self.assertEqual((source / 'files/.agents/config.json').read_bytes(),
@@ -1100,7 +1100,7 @@ class ProjectConfigurationTest(unittest.TestCase):
             self.assertEqual(code, 0, err.getvalue())
             return json.loads(out.getvalue())
         result = command('bind', '--mode', 'repository', '--repository', repository, '--branch', 'main',
-                         '--entry', 'app', '--entry-directory', 'projects/app', '--initialize-entry', '--file', '.agents/rules/personal.md')
+                         '--entry-directory', 'projects/app', '--initialize-entry', '--file', '.agents/rules/personal.md')
         entry = Path(result['source'])
         command('apply')
         helper = SetupCliTest()
@@ -1258,7 +1258,7 @@ class MaintenanceModeTest(unittest.TestCase):
             self.assertEqual(code, 0, error)
             return result
 
-        result = self.bind('repository', '--repository', 'alice/config', '--branch', 'main', '--entry', 'app', '--entry-directory', 'projects/app', '--initialize-entry')
+        result = self.bind('repository', '--repository', 'alice/config', '--branch', 'main', '--entry-directory', 'projects/app', '--initialize-entry')
         entry = Path(result['source'])
         command('apply')
         command('publish', '--path', 'projects/app/manifest.json', '--path', 'projects/app/files/AGENTS.md',
@@ -1331,8 +1331,19 @@ class MaintenanceModeTest(unittest.TestCase):
         self.assertEqual((root_wiki / 'quickstart.md').read_text(), '# Root wiki\n')
         self.assertEqual((self.root / 'business.txt').read_text(), 'Preserve\n')
         self.assertEqual(command('inspect')['changes'], [])
+        # A historically saved short spelling and a canonical Wiki receipt are the same owner.
+        target_config = self.target / '.agents/config.json'
+        raw = json.loads(target_config.read_bytes())
+        raw['maintenance']['repository'] = 'alice/config'
+        target_config.write_text(json.dumps(raw), encoding='utf-8')
+        source_config = entry / 'files/.agents/config.json'
+        source_config.write_bytes(target_config.read_bytes())
+        command('apply', '--accept-existing', command('inspect')['fingerprint'])
+        wiki_path = self.root / '.agents/openwiki-config-sync.json'
+        self.assertEqual(json.loads(wiki_path.read_bytes())['binding']['repository'],
+                         'https://github.com/alice/config')
         new_binding = self.bind('repository', '--repository', 'alice/config', '--branch', 'main',
-                                '--entry', 'app-next', '--entry-directory', 'projects/app-next', '--initialize-entry', '--replace-binding')
+                                '--entry-directory', 'projects/app-next', '--initialize-entry', '--replace-binding')
         self.assertFalse((self.root / '.agents/openwiki-config-sync.json').exists())
         self.assertEqual((root_wiki / 'quickstart.md').read_text(), '# Root wiki\n')
         self.assertEqual((entry / 'wiki/files/openwiki/quickstart.md').read_text(), '# Root wiki\n')
@@ -1350,7 +1361,7 @@ class MaintenanceModeTest(unittest.TestCase):
             self.assertEqual(code, 0, error)
             return result
 
-        result = self.bind('repository', '--repository', 'alice/config', '--branch', 'main', '--entry', 'app', '--entry-directory', 'projects/app', '--initialize-entry')
+        result = self.bind('repository', '--repository', 'alice/config', '--branch', 'main', '--entry-directory', 'projects/app', '--initialize-entry')
         entry = Path(result['source']) / 'wiki'
         command('apply')
         command('wiki', 'prepare')

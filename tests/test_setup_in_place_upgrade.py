@@ -231,7 +231,7 @@ class InPlaceUpgradeTest(unittest.TestCase):
         with mock.patch.dict(os.environ, project_config_environment(home)):
             binding = {
                 'mode': 'repository', 'repository': 'review/config',
-                'branch': 'main', 'entry': 'app', 'entryDirectory': 'projects/app',
+                'branch': 'main', 'entryDirectory': 'projects/app',
             }
             self.config.write_text(json.dumps({
                 'setupVersion': '1.2.32', 'maintenance': binding,

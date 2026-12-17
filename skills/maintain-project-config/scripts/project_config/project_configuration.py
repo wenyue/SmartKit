@@ -137,7 +137,7 @@ def binding_document(value: MaintenanceConfig) -> dict:
 
 
 def entry_prefix(value: MaintenanceConfig) -> PurePosixPath:
-    if value.mode != 'repository' or value.entry is None or value.entry_directory is None:
+    if value.mode != 'repository' or value.entry_directory is None:
         raise ValueError('project needs an explicit repository entryDirectory')
     return PurePosixPath(value.entry_directory)
 
@@ -177,9 +177,8 @@ def require_backup_binding(files: Mapping[str, bytes], selected: MaintenanceConf
     document = json.loads(files[str(CONFIG)])
     source = parse_maintenance(document.get('maintenance')) if isinstance(document, dict) else None
     if (source is None or source.mode != 'repository' or source.branch != selected.branch
-            or source.entry != selected.entry or source.entry_directory != selected.entry_directory
-            or repository.validate_repository(source.repository).casefold()
-            != repository.validate_repository(selected.repository).casefold()):
+            or source.entry_directory != selected.entry_directory
+            or source.repository != selected.repository):
         raise ValueError('backed-up .agents/config.json must retain the selected maintenance binding')
 
 
@@ -210,7 +209,13 @@ def _read_snapshot(entry: Path, *, wiki: bool) -> tuple[dict, dict[str, bytes]]:
 def _state(target: Path, entry: Path, *, wiki_root: Path | None) -> dict:
     selected = binding_document(binding(target))
     path = backup.WIKI_SYNC_PATH if wiki_root else STATE
-    state = backup.read_receipt(wiki_root or target, selected, path=path)
+    receipt_root = wiki_root or target
+    raw = _read(receipt_root, path)
+    if raw is not None:
+        receipt_binding = json.loads(raw).get('binding')
+        if parse_maintenance(receipt_binding) == binding(target):
+            selected = receipt_binding
+    state = backup.read_receipt(receipt_root, selected, path=path)
     if state is not None:
         if wiki_root and (state['source'] != str(entry) or state['automatic'] or any(
                 not _wiki_path(_source_path(value)) for value in state['appliedPaths'])):
