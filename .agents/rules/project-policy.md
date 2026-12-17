@@ -10,7 +10,9 @@ Deliver and expose surfaces only through declared owners and routes. Public mani
 
 Changes to setup must preserve the ownership and conflict boundaries in [Setup Project Agents](../../skills/setup-project-agents/SKILL.md).
 
-When retiring a current contract, remove its implementation, documentation, tests, and handling together. Retain or add compatibility only when an accepted current contract requires it.
+Consider upgrades only from SmartKit `1.2.30` or later. Handle backward compatibility exclusively through Setup migrations. Outside those migrations, target only current SmartKit contracts in code, Skills, and Rules.
+
+When retiring a current contract, remove its implementation, documentation, tests, and handling together.
 
 ## Reuse resources through supported plugin routes
 

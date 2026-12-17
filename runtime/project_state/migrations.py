@@ -17,6 +17,7 @@ from .paths import confined_target
 class Migration:
     version: str
     guide: str
+    script: str | None = None
 
 
 class SetupStatus(Enum):
@@ -56,20 +57,27 @@ def load_migrations(source_root: Path) -> tuple[Migration, ...]:
     current = version_key(load_catalog(source_root).plugin_version)
     previous = None
     for entry in entries:
-        if not isinstance(entry, dict) or set(entry) != {'version', 'guide'}:
+        if not isinstance(entry, dict) or set(entry) not in ({'version', 'guide'}, {'version', 'guide', 'script'}):
             raise ContractError('project migration must contain version and guide')
         key = version_key(entry['version'])
         if key > current or (previous is not None and key <= previous):
             raise ContractError('project migrations must be ordered unique released versions')
         guide = entry['guide']
-        expected_guide = f"references/migrations/{entry['version']}.md"
+        stem = entry['version'].replace('.', '_')
+        expected_guide = f'references/migrations/{stem}.md'
         if not isinstance(guide, str) or guide != expected_guide:
             raise ContractError(f'project migration guide must reference {expected_guide}')
         try:
             (source_root / 'skills/setup-project-agents' / guide).read_text(encoding='utf-8')
         except (OSError, UnicodeDecodeError) as error:
             raise ContractError('project migration guide is unavailable') from error
-        result.append(Migration(entry['version'], guide))
+        script = entry.get('script')
+        if 'script' in entry:
+            if entry['version'] != '1.2.35' or script != 'references/migrations/1_2_35.py':
+                raise ContractError('unknown executable migration declaration')
+            if not confined_target(source_root / 'skills/setup-project-agents', PurePosixPath(script)).is_file():
+                raise ContractError('project migration script is unavailable')
+        result.append(Migration(entry['version'], guide, script))
         previous = key
     return tuple(result)
 

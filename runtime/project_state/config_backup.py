@@ -149,8 +149,9 @@ def read_receipt(target: Path, selected: dict, *, path: PurePosixPath = SYNC_PAT
         raise ValueError('invalid configuration source fingerprint')
     for value in state['appliedPaths']:
         backup_path(value)
-    if 'sourceManifest' in state:
-        if not isinstance(state['sourceManifest'], dict):
-            raise ValueError('invalid synchronized configuration manifest')
-        manifest_paths(state['sourceManifest'])
+    if 'sourceManifest' not in state:
+        raise ValueError('existing synchronization record lacks sourceManifest; explicitly review the binding and re-establish its baseline before synchronization')
+    if not isinstance(state['sourceManifest'], dict):
+        raise ValueError('invalid synchronized configuration manifest')
+    manifest_paths(state['sourceManifest'])
     return state

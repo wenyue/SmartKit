@@ -179,6 +179,8 @@ def target_from_fields(fields: Mapping[str, str]) -> Target:
     if github:
         github_pr_repository(github)
     head = fields.get("head")
+    if github and not head:
+        raise ValueError("PR comparison requires a fixed head commit OID")
     if head and (re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", head) is None or not github or base == "index"):
         raise ValueError("PR head needs a full commit OID, github URL, and a fixed baseline")
     validate_pr_source(fields.get("branch"), fields.get("source_repository"))

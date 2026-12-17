@@ -12,7 +12,7 @@ from pathlib import Path, PurePosixPath
 from typing import Mapping, Sequence
 
 from project_state import config_backup as backup
-from project_state.paths import confined_target
+from project_state.paths import confined_target, is_link_like
 
 from . import repository
 from .catalog import parse_maintenance
@@ -130,18 +130,56 @@ def binding(target: Path) -> MaintenanceConfig | None:
 
 
 def binding_document(value: MaintenanceConfig) -> dict:
-    return {key: item for key, item in asdict(value).items() if item is not None}
+    data = {key: item for key, item in asdict(value).items() if item is not None}
+    if value.entry_directory is not None:
+        data['entryDirectory'] = data.pop('entry_directory')
+    return data
+
+
+def entry_prefix(value: MaintenanceConfig) -> PurePosixPath:
+    if value.mode != 'repository' or value.entry_directory is None:
+        raise ValueError('project needs an explicit repository entryDirectory')
+    return PurePosixPath(value.entry_directory)
+
+
+def resolve_entry(checkout: Path, value: MaintenanceConfig, *,
+                  allow_initialize: bool = False) -> tuple[PurePosixPath, Path]:
+    """Resolve the selected directory only; initialization is restricted to bind."""
+    checkout = checkout.absolute()
+    prefix = entry_prefix(value)
+    entry = confined_target(checkout, prefix)
+    current = entry
+    while current != checkout:
+        marker = current / '.git'
+        if is_link_like(marker) or marker.exists():
+            raise ValueError('configuration directory must stay in the bound checkout')
+        current = current.parent
+    manifest = confined_target(entry, PurePosixPath('manifest.json'))
+    if not manifest.is_file() and (not allow_initialize or manifest.exists()):
+        raise ValueError('configured directory requires a regular manifest.json')
+    return prefix, entry
 
 
 def entry_root(target: Path) -> Path:
     value = binding(target)
     if value is None or value.mode != 'repository':
         raise ValueError('project has no repository maintenance binding; bind the selected source first')
-    return confined_target(repository.open_checkout(value.repository, value.branch), PurePosixPath('projects') / value.entry)
+    return resolve_entry(repository.open_checkout(value.repository, value.branch), value)[1]
 
 
 def _source_path(value: str) -> PurePosixPath:
     return backup.backup_path(value)
+
+
+def require_backup_binding(files: Mapping[str, bytes], selected: MaintenanceConfig) -> None:
+    if str(CONFIG) not in files:
+        return
+    document = json.loads(files[str(CONFIG)])
+    source = parse_maintenance(document.get('maintenance')) if isinstance(document, dict) else None
+    if (source is None or source.mode != 'repository' or source.branch != selected.branch
+            or source.entry_directory != selected.entry_directory
+            or source.repository != selected.repository):
+        raise ValueError('backed-up .agents/config.json must retain the selected maintenance binding')
 
 
 def _read(root: Path, path: PurePosixPath) -> bytes | None:
@@ -169,9 +207,12 @@ def _read_snapshot(entry: Path, *, wiki: bool) -> tuple[dict, dict[str, bytes]]:
 
 
 def _state(target: Path, entry: Path, *, wiki_root: Path | None) -> dict:
-    selected = binding_document(binding(target))
+    current = binding(target)
     path = backup.WIKI_SYNC_PATH if wiki_root else STATE
-    state = backup.read_receipt(wiki_root or target, selected, path=path)
+    receipt_root = wiki_root or target
+    receipt_binding = _document(receipt_root, path, missing=True).get('binding')
+    selected = receipt_binding if parse_maintenance(receipt_binding) == current else binding_document(current)
+    state = backup.read_receipt(receipt_root, selected, path=path)
     if state is not None:
         if wiki_root and (state['source'] != str(entry) or state['automatic'] or any(
                 not _wiki_path(_source_path(value)) for value in state['appliedPaths'])):
@@ -228,15 +269,7 @@ def _observe(target: Path, *, wiki_root: Path | None = None) -> tuple[Path, dict
     paths.update(backup.collect(local_root, manifest))
     current = {path: _read(local_root, _source_path(path)) for path in paths}
     target_config = _document(target, CONFIG, missing=True)
-    if str(CONFIG) in files:
-        source_config = json.loads(files[str(CONFIG)])
-        source_binding = parse_maintenance(source_config.get('maintenance')) if isinstance(source_config, dict) else None
-        selected = binding(target)
-        if (source_binding is None or source_binding.mode != 'repository'
-                or source_binding.branch != selected.branch or source_binding.entry != selected.entry
-                or repository.validate_repository(source_binding.repository).casefold()
-                != repository.validate_repository(selected.repository).casefold()):
-            raise ValueError('backed-up .agents/config.json must retain the selected maintenance binding')
+    require_backup_binding(files, binding(target))
     conflicts, changes, diffs = [], [], {}
     for path, actual in sorted(current.items()):
         desired = files.get(path)
@@ -406,7 +439,7 @@ def adopt(target: Path, paths: Sequence[str], *,
     deletes = [prefix / 'files' / path for path in previous - files.keys()]
     source_root = entry.parent if wiki_root else entry
     plan = build_plan(source_root, desired, delete_paths=deletes)
-    source_prefix = PurePosixPath('projects') / state['binding']['entry']
+    source_prefix = entry_prefix(parse_maintenance(state['binding']))
     source_changes = {str(source_prefix / change.path): _digest(change.content)
                       for change in plan.changes if change.kind is not ChangeKind.UNCHANGED}
     fingerprint = _digest(_json({'inspection': report['fingerprint'], 'source_changes': source_changes}))

@@ -1,6 +1,6 @@
 # Project Migrations
 
-Version-specific migration guides live in `migrations/`, beside this file, with one `<version>.md` file per release that requires migration. Read the applicable guides from the implementation performing this configuration operation before authoring project content. The machine-readable declarations in `setup-assets/catalog/migrations.json` identify releases that require project changes; a newer SmartKit release alone does not require migration. Apply every entry after the project's successful `setupVersion` through the selected source release, in order, in one full setup. No intermediate plugin installation is needed.
+Version-specific migration guides live in `migrations/`, beside this file, with one guide such as `1_2_35.md` (replace version dots with underscores in the filename only) per release that requires migration. Read the applicable guides from the implementation performing this configuration operation before authoring project content. The machine-readable declarations in `setup-assets/catalog/migrations.json` identify releases that require project changes; a newer SmartKit release alone does not require migration. Apply every entry after the project's successful `setupVersion` through the selected source release, in order, in one full setup. No intermediate plugin installation is needed.
 
 ## Gate setup by declared migrations
 

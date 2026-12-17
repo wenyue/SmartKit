@@ -42,7 +42,7 @@ class ConfigurationBackupHookTest(unittest.TestCase):
         self.write(self.target, '.cursor/mcp.json', content)
         state = {'binding': self.binding, 'source': str(self.entry),
                  'sourceFingerprint': backup.fingerprint(manifest, {'.cursor/mcp.json': content}),
-                 'appliedPaths': ['.cursor/mcp.json'], 'automatic': automatic}
+                 'sourceManifest': manifest, 'appliedPaths': ['.cursor/mcp.json'], 'automatic': automatic}
         self.write(self.target, str(backup.SYNC_PATH), json.dumps(state).encode())
 
     def test_new_checkout_is_silent_without_discovery_or_writes(self):

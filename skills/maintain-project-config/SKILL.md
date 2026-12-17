@@ -30,15 +30,19 @@ python "<maintain>" inspect --target "<target-root>"
 | This machine only | `local-only` | In the project with local Git exclusions. |
 | Separate configuration repository | `repository` | In the project with local exclusions, backed up in a personal private GitHub repository. |
 
-Bind the chosen mode. A repository binding identifies one personal private repository, branch, and project entry. Confirm all three. Use Git and `gh` authenticated as the personal owner on the matching GitHub or GitHub Enterprise host. Specify `owner/repository` for github.com or a credential-free HTTPS URL for the selected host. Creating the named repository requires explicit permission for `--create-repository`. The `bind` and `publish` commands check ownership and privacy. A successful `update` verifies checkout and fetch; verify ownership or privacy separately if still uncertain.
+Bind the chosen mode. A repository binding identifies one personal private repository, branch and exact configuration directory. Confirm all three. Use Git and `gh` authenticated as the personal owner on the matching GitHub or GitHub Enterprise host. Specify `owner/repository` for github.com or a credential-free HTTPS URL for the selected host. Creating the named repository requires explicit permission for `--create-repository`. The `bind` and `publish` commands check ownership and privacy. A successful `update` verifies checkout and fetch; verify ownership or privacy separately if still uncertain.
 
 ```text
 python "<maintain>" bind --target "<target-root>" --mode local
 python "<maintain>" bind --target "<target-root>" --mode local-only
-python "<maintain>" bind --target "<target-root>" --mode repository --repository "<repository>" --branch "<branch>" --entry "<entry>"
+python "<maintain>" bind --target "<target-root>" --mode repository --repository "<repository>" --branch "<branch>" --entry-directory "<relative-directory>"
 ```
 
-Distinguish connecting to an existing entry from importing into a new one *before* running `bind`. For a connection, verify `projects/<entry>/manifest.json` in the state the command will use after refresh. On a fresh clone, check the selected remote branch. With an existing persistent source checkout, verify the entry there, including accepted unpublished work. If the entry is missing or unverified, stop the connection: the same command could import local files. For an intended new import, use the [initial import](#initial-import) procedure below. Use `--replace-binding` only for an accepted switch after resolving outstanding differences, including any Git-root Wiki owned by a nested project. Preserve existing work and entries.
+Before running `bind`, confirm and pass the exact repository-relative `--entry-directory "<relative-directory>"` (stored as `maintenance.entryDirectory`). Connect to an existing regular `manifest.json`, or explicitly authorize initializing a new empty directory with selected or default local files. Never infer the directory from the project identity. A backed-up `.agents/config.json`, when present, must declare the same binding.
+
+Verify the selected manifest in the state the command will use after refresh. On a fresh clone, check the selected remote branch. With an existing persistent source checkout, verify the entry there, including accepted unpublished work. Ordinary `bind` stops if the manifest is missing. For an authorized first import, pass `--initialize-entry`; `--create-repository` alone never imports local files. For an intended new import, use the [initial import](#initial-import) procedure below. Use `--replace-binding` only for an accepted switch after resolving outstanding differences, including any Git-root Wiki owned by a nested project. Preserve existing work and entries.
+
+For a binding from an older release, follow the [1.2.35 migration](../setup-project-agents/references/migrations/1_2_35.md) before using normal maintenance.
 
 ### Complete contents and Git treatment
 
@@ -123,7 +127,7 @@ When required checks, agreement, and repository access are established, use the 
 
 ```text
 python "<maintain>" publish --target "<target-root>" --plan "<adoption-result.json>" --message "Update project configuration"
-python "<maintain>" publish --target "<target-root>" --path "projects/<entry>/files/.cursor/mcp.json" --message "Update project configuration"
+python "<maintain>" publish --target "<target-root>" --path "<entry-directory>/files/.cursor/mcp.json" --message "Update project configuration"
 python "<maintain>" publish --target "<target-root>" --commit "<verified-commit>"
 ```
 
@@ -164,7 +168,7 @@ Use the bound project as `--target` and establish authority for writes at its Gi
 
 In either local mode, `wiki prepare` establishes the applicable Git treatment and completes maintenance. In repository mode, meet the [repository access requirements](#inspect-or-choose-a-binding) and reuse current verified refresh evidence or run `update` before preparing a new run or planning a save. If refresh fails, preserve both copies and report where maintenance stopped.
 
-A project at its Git root uses its ordinary project snapshot. A nested project uses `projects/<entry>/wiki/` and the Git root's separate `.agents/openwiki-config-sync.json` receipt. Before offering a nested save or saving a finished nested Wiki, establish the backup baseline and require a successful `wiki save` preview for the exact selection. For an existing snapshot, verify the receipt for the selected binding and source so the preview can check that the refreshed backup still matches the last agreement. `source_changed_since_sync` can be false when that receipt is absent. For a first save, verify that the nested snapshot is absent in the refreshed source.
+A project at its Git root uses its ordinary project snapshot. A nested project uses `<entry-directory>/wiki/` under the selected configuration entry and the Git root's separate `.agents/openwiki-config-sync.json` receipt. Before offering a nested save or saving a finished nested Wiki, establish the backup baseline and require a successful `wiki save` preview for the exact selection. For an existing snapshot, verify the receipt for the selected binding and source so the preview can check that the refreshed backup still matches the last agreement. `source_changed_since_sync` can be false when that receipt is absent. For a first save, verify that the nested snapshot is absent in the refreshed source.
 
 If `wiki prepare` reports `needs-choice`, [review the exact differences](#choose-between-differing-copies). Restore-only work offers apply or keep. For other work, offer the choices supported by the observed direction and the operation's authority.
 

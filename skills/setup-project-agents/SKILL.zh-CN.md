@@ -25,6 +25,11 @@ disable-model-invocation: true
 
 ```text
 python "<skill-root>/scripts/workflow.py" inspect --target "<target-root>"
+```
+
+如果 Setup 检查返回 `migration_decision: choose_repository_relative_directory`，先处理这项迁移，再进入常规维护或升级。和用户确认已核仓库及分支中的确切相对目录；缺 Matt 项目上下文时，按[项目上下文](references/confirm-project-context.zh-CN.md)取得原有授权。先运行 `python "<skill-root>/scripts/workflow.py" upgrade --target "<target-root>" --migration-entry-directory "<confirmed-directory>"` 预览，不传接受参数。核对拟改路径和指纹，明确获准后才在同一命令加 `--accept-migration-plan "<fingerprint>"` 执行。重新运行 Setup 检查，确认不再要求这项决定后才继续原流程。其他情况按所选操作需要检查维护状态：
+
+```text
 python "<maintain>" inspect --target "<target-root>"
 ```
 

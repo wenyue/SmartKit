@@ -2,47 +2,52 @@
   "migrations": [
     {
       "version": "1.2.19",
-      "guide": "references/migrations/1.2.19.md"
+      "guide": "references/migrations/1_2_19.md"
     },
     {
       "version": "1.2.20",
-      "guide": "references/migrations/1.2.20.md"
+      "guide": "references/migrations/1_2_20.md"
     },
     {
       "version": "1.2.21",
-      "guide": "references/migrations/1.2.21.md"
+      "guide": "references/migrations/1_2_21.md"
     },
     {
       "version": "1.2.22",
-      "guide": "references/migrations/1.2.22.md"
+      "guide": "references/migrations/1_2_22.md"
     },
     {
       "version": "1.2.24",
-      "guide": "references/migrations/1.2.24.md"
+      "guide": "references/migrations/1_2_24.md"
     },
     {
       "version": "1.2.25",
-      "guide": "references/migrations/1.2.25.md"
+      "guide": "references/migrations/1_2_25.md"
     },
     {
       "version": "1.2.29",
-      "guide": "references/migrations/1.2.29.md"
+      "guide": "references/migrations/1_2_29.md"
     },
     {
       "version": "1.2.30",
-      "guide": "references/migrations/1.2.30.md"
+      "guide": "references/migrations/1_2_30.md"
     },
     {
       "version": "1.2.32",
-      "guide": "references/migrations/1.2.32.md"
+      "guide": "references/migrations/1_2_32.md"
     },
     {
       "version": "1.2.33",
-      "guide": "references/migrations/1.2.33.md"
+      "guide": "references/migrations/1_2_33.md"
     },
     {
       "version": "1.2.34",
-      "guide": "references/migrations/1.2.34.md"
+      "guide": "references/migrations/1_2_34.md"
+    },
+    {
+      "version": "1.2.35",
+      "guide": "references/migrations/1_2_35.md",
+      "script": "references/migrations/1_2_35.py"
     }
   ]
 }

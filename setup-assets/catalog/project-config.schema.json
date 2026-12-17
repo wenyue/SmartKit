@@ -32,7 +32,7 @@
             "mode",
             "repository",
             "branch",
-            "entry"
+            "entryDirectory"
           ],
           "properties": {
             "mode": {
@@ -48,9 +48,10 @@
               "type": "string",
               "minLength": 1
             },
-            "entry": {
+            "entryDirectory": {
               "type": "string",
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+              "description": "Explicit relative directory containing this project's backup manifest in the same repository.",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*(/[A-Za-z0-9][A-Za-z0-9._-]*)*$"
             }
           }
         }

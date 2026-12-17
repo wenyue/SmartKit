@@ -26,7 +26,7 @@ class ProjectConfigurationTest(unittest.TestCase):
         self.entry = self.root / 'entry'
         self.target.mkdir()
         self.entry.mkdir()
-        self.binding = {'mode': 'repository', 'repository': 'user/config', 'branch': 'main', 'entry': 'app'}
+        self.binding = {'mode': 'repository', 'repository': 'user/config', 'branch': 'main', 'entryDirectory': 'projects/app'}
         self.write(self.target, '.agents/config.json', json.dumps({'maintenance': self.binding, 'setupVersion': '1.2.21'}))
         self.resolve = mock.patch.object(self.module, 'entry_root', return_value=self.entry)
         self.resolve.start()
@@ -387,23 +387,23 @@ class ProjectConfigurationTest(unittest.TestCase):
         path.write_text(json.dumps(state))
         previous = path.read_bytes()
         self.write(self.entry, 'files/.agents/rules/personal.md', '# Repository update\n')
-        self.assertEqual(self.module.reconcile(self.target)['status'], 'needs-choice')
+        with self.assertRaisesRegex(ValueError, 'lacks sourceManifest'):
+            self.module.reconcile(self.target)
         self.assertEqual(path.read_bytes(), previous)
-        self.apply_reviewed()
-        self.assertEqual(json.loads(path.read_bytes())['sourceManifest'], self.module.inspect(self.target)['scope'])
 
-    def test_agreement_upgrades_legacy_receipt_without_rewriting_files(self):
+    def test_agreement_does_not_overwrite_existing_obsolete_receipt(self):
         self.initialize()
         path = self.target / self.module.STATE
         state = json.loads(path.read_bytes())
-        state.pop('sourceManifest', None)
+        state.pop('sourceManifest')
         path.write_text(json.dumps(state))
+        before = path.read_bytes()
         rule = self.target / '.agents/rules/personal.md'
-        before = (rule.read_bytes(), rule.stat().st_mtime_ns)
-        self.assertEqual(self.module.reconcile(self.target)['status'], 'in-sync')
-        self.module.apply(self.target)
-        self.assertEqual((rule.read_bytes(), rule.stat().st_mtime_ns), before)
-        self.assertIn('sourceManifest', json.loads(path.read_bytes()))
+        local = rule.read_bytes()
+        with self.assertRaisesRegex(ValueError, 'lacks sourceManifest'):
+            self.module.apply(self.target)
+        self.assertEqual(path.read_bytes(), before)
+        self.assertEqual(rule.read_bytes(), local)
 
     def test_public_apply_refuses_differences_without_writes_and_accepts_reviewed_state(self):
         from contextlib import redirect_stdout, redirect_stderr
@@ -440,6 +440,19 @@ class ProjectConfigurationTest(unittest.TestCase):
             self.write(self.entry, 'manifest.json', json.dumps({'files': [path], 'directories': []}))
             with self.assertRaises(ValueError):
                 self.module.inspect(self.target)
+
+    def test_inspect_reports_non_object_receipt_without_replacing_it(self):
+        from contextlib import redirect_stderr
+        from io import StringIO
+        import maintain
+
+        self.initialize()
+        receipt = self.target / self.module.STATE
+        receipt.write_bytes(b'[]')
+        with redirect_stderr(StringIO()) as errors:
+            self.assertEqual(maintain.main(['inspect', '--target', str(self.target)]), 2)
+        self.assertIn(f'{self.module.STATE} must contain an object', errors.getvalue())
+        self.assertEqual(receipt.read_bytes(), b'[]')
 
     def test_invalid_receipt_is_refused_and_established_empty_scope_can_expand(self):
         self.initialize()
@@ -670,7 +683,7 @@ class ProjectConfigurationTest(unittest.TestCase):
                         mock.patch.object(cli, 'sync_git_exclusions', return_value=[]):
                     with redirect_stdout(StringIO()):
                         status = maintain.main(['bind', '--target', str(target), '--mode', 'repository',
-                            '--repository', 'alice/config', '--branch', 'main', '--entry', 'app', *extra])
+                            '--repository', 'alice/config', '--branch', 'main', '--entry-directory', 'projects/app', '--initialize-entry', *extra])
                 self.assertEqual(status, 0)
                 source = checkout / 'projects/app'
                 self.assertEqual((source / 'files/.agents/config.json').read_bytes(),
@@ -1013,8 +1026,10 @@ class ProjectConfigurationTest(unittest.TestCase):
         from contextlib import redirect_stdout, redirect_stderr
         from io import StringIO
         self.initialize()
+        self.write(self.root, 'projects/app/manifest.json', (self.entry / 'manifest.json').read_text())
         commit = 'a' * 40
         runtime = mock.Mock()
+        runtime.open_checkout.return_value = self.root
         runtime.commit_scope.return_value = commit
         runtime.publish.side_effect = OSError('remote unavailable')
         with mock.patch.object(cli, 'repository', runtime):
@@ -1024,6 +1039,7 @@ class ProjectConfigurationTest(unittest.TestCase):
         self.assertEqual(result, 2)
         self.assertIn(commit, errors.getvalue())
         self.assertIn('remote unavailable', errors.getvalue())
+        runtime.commit_scope.assert_called_once_with(self.root, 'main', ['projects/app/manifest.json'], 'Update source')
         self.assertEqual(self.module.inspect(self.target)['changes'], [])
 
     def test_local_excludes_ignore_inherited_git_routing(self):
@@ -1097,7 +1113,7 @@ class ProjectConfigurationTest(unittest.TestCase):
             self.assertEqual(code, 0, err.getvalue())
             return json.loads(out.getvalue())
         result = command('bind', '--mode', 'repository', '--repository', repository, '--branch', 'main',
-                         '--entry', 'app', '--file', '.agents/rules/personal.md')
+                         '--entry-directory', 'projects/app', '--initialize-entry', '--file', '.agents/rules/personal.md')
         entry = Path(result['source'])
         command('apply')
         helper = SetupCliTest()
@@ -1255,7 +1271,7 @@ class MaintenanceModeTest(unittest.TestCase):
             self.assertEqual(code, 0, error)
             return result
 
-        result = self.bind('repository', '--repository', 'alice/config', '--branch', 'main', '--entry', 'app')
+        result = self.bind('repository', '--repository', 'alice/config', '--branch', 'main', '--entry-directory', 'projects/app', '--initialize-entry')
         entry = Path(result['source'])
         command('apply')
         command('publish', '--path', 'projects/app/manifest.json', '--path', 'projects/app/files/AGENTS.md',
@@ -1328,8 +1344,19 @@ class MaintenanceModeTest(unittest.TestCase):
         self.assertEqual((root_wiki / 'quickstart.md').read_text(), '# Root wiki\n')
         self.assertEqual((self.root / 'business.txt').read_text(), 'Preserve\n')
         self.assertEqual(command('inspect')['changes'], [])
+        # A historically saved short spelling and a canonical Wiki receipt are the same owner.
+        target_config = self.target / '.agents/config.json'
+        raw = json.loads(target_config.read_bytes())
+        raw['maintenance']['repository'] = 'alice/config'
+        target_config.write_text(json.dumps(raw), encoding='utf-8')
+        source_config = entry / 'files/.agents/config.json'
+        source_config.write_bytes(target_config.read_bytes())
+        command('apply', '--accept-existing', command('inspect')['fingerprint'])
+        wiki_path = self.root / '.agents/openwiki-config-sync.json'
+        self.assertEqual(json.loads(wiki_path.read_bytes())['binding']['repository'],
+                         'https://github.com/alice/config')
         new_binding = self.bind('repository', '--repository', 'alice/config', '--branch', 'main',
-                                '--entry', 'app-next', '--replace-binding')
+                                '--entry-directory', 'projects/app-next', '--initialize-entry', '--replace-binding')
         self.assertFalse((self.root / '.agents/openwiki-config-sync.json').exists())
         self.assertEqual((root_wiki / 'quickstart.md').read_text(), '# Root wiki\n')
         self.assertEqual((entry / 'wiki/files/openwiki/quickstart.md').read_text(), '# Root wiki\n')
@@ -1347,7 +1374,7 @@ class MaintenanceModeTest(unittest.TestCase):
             self.assertEqual(code, 0, error)
             return result
 
-        result = self.bind('repository', '--repository', 'alice/config', '--branch', 'main', '--entry', 'app')
+        result = self.bind('repository', '--repository', 'alice/config', '--branch', 'main', '--entry-directory', 'projects/app', '--initialize-entry')
         entry = Path(result['source']) / 'wiki'
         command('apply')
         command('wiki', 'prepare')
