@@ -21,15 +21,16 @@ class SetupCatalogTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'config.json'
             for binding in ({'mode': 'local'}, {'mode': 'local-only'}, {'mode': 'repository', 'repository': 'owner/config',
-                                             'branch': 'main', 'entry': 'app'},
+                                             'branch': 'main', 'entry': 'app', 'entryDirectory': 'projects/app'},
                             {'mode': 'repository', 'repository': 'https://enterprise.example/owner/config.git',
-                             'branch': 'main', 'entry': 'app'}):
+                             'branch': 'main', 'entry': 'app', 'entryDirectory': 'projects/app'}):
                 path.write_text(json.dumps({'maintenance': binding}), encoding='utf-8')
                 config = load_project_config(path, catalog=load_catalog(REPO_ROOT))
                 self.assertEqual(config.maintenance.mode, binding['mode'])
-            for binding in ({'mode': 'other'}, {'mode': 'local', 'entry': 'x'}, {'mode': 'local-only', 'repository': 'owner/config'},
-                            {'mode': 'repository', 'repository': 'owner/config', 'branch': '../x', 'entry': 'a'},
-                            *({'mode': 'repository', 'repository': repo, 'branch': 'main', 'entry': 'a'}
+            for binding in ({'mode': 'repository', 'repository': 'owner/config', 'branch': 'main', 'entry': 'app'},
+                            {'mode': 'other'}, {'mode': 'local', 'entry': 'x'}, {'mode': 'local-only', 'repository': 'owner/config'},
+                            {'mode': 'repository', 'repository': 'owner/config', 'branch': '../x', 'entry': 'a', 'entryDirectory': 'config/a'},
+                            *({'mode': 'repository', 'repository': repo, 'branch': 'main', 'entry': 'a', 'entryDirectory': 'config/a'}
                               for repo in ('https://secret@github.com/a/b',
                                            'https://-enterprise.example/a/b',
                                            'https://enterprise..example/a/b',

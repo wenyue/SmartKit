@@ -24,19 +24,19 @@ from project_config.catalog import parse_maintenance
 
 
 class RepositoryValidationTests(unittest.TestCase):
-    def test_entry_directory_extends_a_repository_binding_without_changing_legacy(self):
+    def test_entry_directory_is_required_and_independent_of_project_identity(self):
         baseline = {'mode': 'repository', 'repository': 'alice/config', 'branch': 'main', 'entry': 'app'}
-        self.assertEqual(configuration.binding_document(parse_maintenance(baseline)), baseline)
-        self.assertEqual(configuration.entry_prefix(parse_maintenance(baseline)).as_posix(), 'projects/app')
+        with self.assertRaises(ValueError):
+            parse_maintenance(baseline)
         schema = json.loads((ROOT / 'setup-assets/catalog/project-config.schema.json').read_text())
         pattern = schema['properties']['maintenance']['oneOf'][1]['properties']['entryDirectory']['pattern']
-        for path in ('app', 'configs/app'):
+        for path in ('app', 'configs/app', 'projects/other'):
             binding = dict(baseline, entryDirectory=path)
             with self.subTest(path=path):
                 self.assertIsNotNone(re.fullmatch(pattern, path))
                 self.assertEqual(configuration.binding_document(parse_maintenance(binding)), binding)
                 self.assertEqual(configuration.entry_prefix(parse_maintenance(binding)).as_posix(), path)
-        for path in (None, '', '/app', '../app', 'dirs//app', 'dirs/.git/app', 'projects/other', 'NUL'):
+        for path in (None, '', '/app', '../app', 'dirs//app', 'dirs/.git/app', 'NUL'):
             with self.subTest(path=path), self.assertRaises(ValueError):
                 parse_maintenance(dict(baseline, entryDirectory=path))
         with self.assertRaises(ValueError):
@@ -185,7 +185,10 @@ class RepositoryGitTests(unittest.TestCase):
         (source / 'manifest.json').write_bytes(configuration._json({
             'files': ['.agents/rules/project.md'], 'directories': [],
         }))
-        self.git(self.author, 'add', 'app')
+        old_layout = self.author / 'projects/app'
+        old_layout.mkdir(parents=True)
+        (old_layout / 'manifest.json').write_text('{"files": [], "directories": []}', encoding='utf-8')
+        self.git(self.author, 'add', 'app', 'projects/app')
         self.git(self.author, 'commit', '-m', 'Root layout')
         self.git(self.author, 'push', 'origin', 'main')
         target = self.root / 'target'
@@ -231,7 +234,7 @@ class RepositoryGitTests(unittest.TestCase):
         self.assertEqual(self.git(self.remote, 'show', 'main:unrelated.txt'), 'initial')
         self.assertEqual(independent.read_text(encoding='utf-8'), 'not part of the backup\n')
         self.assertFalse(self.run_maintenance(target, 'inspect')['changes'])
-        self.assertFalse((managed.parent / 'projects').exists())
+        self.assertFalse((managed.parent / 'projects/app/files').exists())
 
     def test_explicit_entry_preserves_target_when_missing_conflicting_or_unbound(self):
         checkout = self.connect()
@@ -240,19 +243,19 @@ class RepositoryGitTests(unittest.TestCase):
         args = ('--mode', 'repository', '--repository', 'alice/config', '--branch', 'main', '--entry', 'app',
                 '--entry-directory', 'settings/app')
         candidate = checkout / 'settings/app'
-        self.assertIn('does not support creating', self.run_maintenance(
-            target, 'bind', *args, '--create-repository', status=2))
-        self.assertIn('existing manifest', self.run_maintenance(target, 'bind', *args, status=2))
+        self.assertIn('maintenance entryDirectory', self.run_maintenance(target, 'bind', *args[:-2], status=2))
+        with self.assertRaisesRegex(ValueError, 'regular manifest'):
+            configuration.resolve_entry(checkout, parse_maintenance({
+                'mode': 'repository', 'repository': 'alice/config', 'branch': 'main',
+                'entry': 'app', 'entryDirectory': 'settings/app'}))
+        self.assertIn('regular manifest', self.run_maintenance(target, 'bind', *args, status=2))
+        self.assertIn('regular manifest', self.run_maintenance(
+            target, 'bind', *args, '--file', '.agents/config.json', status=2))
         self.assertFalse(candidate.exists())
         self.assertFalse((target / '.agents/config.json').exists())
         candidate.mkdir(parents=True)
         manifest = '{"files": [], "directories": []}'
         (candidate / 'manifest.json').write_text(manifest, encoding='utf-8')
-        other = checkout / 'projects/app'
-        other.mkdir(parents=True)
-        (other / 'manifest.json').write_text(manifest, encoding='utf-8')
-        self.assertIn('legacy project entry', self.run_maintenance(target, 'bind', *args, status=2))
-        (other / 'manifest.json').unlink()
         (candidate / 'manifest.json').write_text(
             '{"files": [".agents/config.json"], "directories": []}', encoding='utf-8')
         managed_config = candidate / 'files/.agents/config.json'

@@ -137,30 +137,26 @@ def binding_document(value: MaintenanceConfig) -> dict:
 
 
 def entry_prefix(value: MaintenanceConfig) -> PurePosixPath:
-    if value.mode != 'repository' or value.entry is None:
-        raise ValueError('project has no repository maintenance binding; bind the selected source first')
-    if value.entry_directory is not None:
-        return PurePosixPath(value.entry_directory)
-    return PurePosixPath('projects') / value.entry
+    if value.mode != 'repository' or value.entry is None or value.entry_directory is None:
+        raise ValueError('project needs an explicit repository entryDirectory')
+    return PurePosixPath(value.entry_directory)
 
 
-def resolve_entry(checkout: Path, value: MaintenanceConfig) -> tuple[PurePosixPath, Path]:
-    """Resolve only the configured directory in the verified checkout, without fallback."""
+def resolve_entry(checkout: Path, value: MaintenanceConfig, *,
+                  allow_initialize: bool = False) -> tuple[PurePosixPath, Path]:
+    """Resolve the selected directory only; initialization is restricted to bind."""
     checkout = checkout.absolute()
     prefix = entry_prefix(value)
     entry = confined_target(checkout, prefix)
-    if value.entry_directory is not None:
-        legacy = PurePosixPath('projects') / value.entry
-        if not confined_target(entry, PurePosixPath('manifest.json')).is_file():
-            raise ValueError('configured directory requires an existing manifest.json')
-        if prefix != legacy and confined_target(checkout, legacy / 'manifest.json').exists():
-            raise ValueError('the legacy project entry is also present; choose one configuration directory')
-        current = entry
-        while current != checkout:
-            marker = current / '.git'
-            if is_link_like(marker) or marker.exists():
-                raise ValueError('configuration directory must stay in the bound checkout')
-            current = current.parent
+    current = entry
+    while current != checkout:
+        marker = current / '.git'
+        if is_link_like(marker) or marker.exists():
+            raise ValueError('configuration directory must stay in the bound checkout')
+        current = current.parent
+    manifest = confined_target(entry, PurePosixPath('manifest.json'))
+    if not manifest.is_file() and (not allow_initialize or manifest.exists()):
+        raise ValueError('configured directory requires a regular manifest.json')
     return prefix, entry
 
 

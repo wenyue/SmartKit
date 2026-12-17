@@ -52,8 +52,9 @@ def add_arguments(parser: argparse.ArgumentParser, *, include_sync: bool = False
                                  help='local: project shared; local-only: this machine only; repository: separate configuration repository')
             command.add_argument('--repository', help='Personal private GitHub owner/repo (github.com) or full HTTPS repository URL (including Enterprise)')
             command.add_argument('--branch', help='Explicit branch; confirm the remote default if desired')
-            command.add_argument('--entry', help='One project slug; defaults to projects/<entry> in the source')
-            command.add_argument('--entry-directory', help='Explicit repository-relative directory with an existing manifest')
+            command.add_argument('--entry', help='Project identity; does not select a directory')
+            command.add_argument('--entry-directory', help='Required repository-relative configuration directory')
+            command.add_argument('--initialize-entry', action='store_true', help='Authorize importing local files into the selected new empty directory')
             command.add_argument('--create-repository', action='store_true', help='Record existing user authorization to create this named private repository')
             command.add_argument('--file', action='append', default=[], help='Target-relative file or directory to back up; repeat. Omit to select existing default configuration paths')
             command.add_argument('--replace-binding', action='store_true', help='Record an explicit maintenance-mode/source switch; current source must converge first')
@@ -226,15 +227,12 @@ def sync_git_exclusions(target: Path, catalog: Catalog, paths: list[str] | None 
 def _bind(args: argparse.Namespace, catalog: Catalog) -> dict:
     target = args.target.absolute()
     if args.mode in {'local', 'local-only'}:
-        if args.repository or args.branch or args.entry or args.entry_directory is not None or args.file or args.create_repository:
+        if args.repository or args.branch or args.entry or args.entry_directory is not None or args.file or args.create_repository or args.initialize_entry:
             raise ValueError('local and local-only modes do not accept repository arguments')
         selected = {'mode': args.mode}
     else:
-        selected = {'mode': 'repository', 'repository': args.repository, 'branch': args.branch, 'entry': args.entry}
-        if args.entry_directory is not None:
-            if args.create_repository or args.file:
-                raise ValueError('an explicit configuration directory does not support creating or importing a backup')
-            selected['entryDirectory'] = args.entry_directory
+        selected = {'mode': 'repository', 'repository': args.repository, 'branch': args.branch,
+                    'entry': args.entry, 'entryDirectory': args.entry_directory}
     selected_binding = parse_maintenance(selected)
     current = configuration._document(target, configuration.CONFIG, missing=True)
     previous = current.get('maintenance')
@@ -266,16 +264,16 @@ def _bind(args: argparse.Namespace, catalog: Catalog) -> dict:
     result = {'mode': args.mode}
     if args.mode == 'repository':
         root = repository.checkout(args.repository, args.branch, create=args.create_repository)
-        _, entry = configuration.resolve_entry(root, selected_binding)
-        if not (entry / 'manifest.json').exists():
+        initialize = args.initialize_entry or args.create_repository
+        _, entry = configuration.resolve_entry(root, selected_binding, allow_initialize=initialize)
+        if initialize and not (entry / 'manifest.json').exists():
             entry.mkdir(parents=True, exist_ok=True)
             configuration.initialize_entry(target, entry, args.file,
                                            config_content=configuration._json({**current, 'maintenance': selected}))
         elif args.file:
             raise ValueError('initial file import is only valid for a new entry; explicitly adopt later edits')
         _, files = backup.read_backup(entry)
-        if selected_binding.entry_directory is not None:
-            configuration.require_backup_binding(files, selected_binding)
+        configuration.require_backup_binding(files, selected_binding)
         result['source'] = str(entry)
     if configuration._json(configuration._document(target, configuration.CONFIG, missing=True)) != config_before:
         raise ValueError('project config changed while binding was prepared; source work is retained')
@@ -460,8 +458,6 @@ def run(args: argparse.Namespace) -> int:
             if selected is None or selected.mode != 'repository':
                 raise ValueError('update needs a repository maintenance binding')
             checkout = repository.open_checkout(selected.repository, selected.branch)
-            if selected.entry_directory is not None:
-                configuration.resolve_entry(checkout, selected)
             result = repository.update(checkout, selected.branch)
             configuration.resolve_entry(checkout, selected)
         else:

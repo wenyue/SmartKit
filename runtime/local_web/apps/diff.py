@@ -99,16 +99,6 @@ def render_unavailable(fields: Mapping[str, str], message: str, destination: Opt
         label = ("查看 GitHub 上固定提交中的新增文件" if "/blob/" in destination
                  else "查看 GitHub 上固定提交之间的文件差异")
         link = '<p><a href="' + html.escape(destination, quote=True) + '">' + label + '</a></p>'
-    elif fields.get("github") and not fields.get("head"):
-        # Legacy PR links did not name a reviewed head and can only advertise the current PR.
-        parsed = urlsplit(fields["github"])
-        path = parsed.path.rstrip("/")
-        if not path.endswith("/files"):
-            path += "/files"
-        anchor = parsed.fragment or github_file_anchor(fields["path"])[1:]
-        github = urlunsplit((parsed.scheme, parsed.netloc, path, "", anchor))
-        link = '<p><a href="' + html.escape(github, quote=True) + '">查看 GitHub 上当前 PR 的差异</a></p>'
-        note = "当前 PR 可能随推送更新。此链接无法还原固定审阅版本。"
     else:
         note = "没有可验证的远端审阅版本。未发布的本地修改只能在生成链接的原机器上查看。"
     details = '<p>' + note + '</p>' if note else ""

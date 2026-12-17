@@ -31,7 +31,7 @@ class RepositoryUpgradeTest(unittest.TestCase):
         self.config.parent.mkdir()
         self.config.write_text(json.dumps({
             'setupVersion': '1.2.32',
-            'maintenance': {'mode': 'repository', 'repository': 'test/config', 'branch': 'main', 'entry': 'app'},
+            'maintenance': {'mode': 'repository', 'repository': 'test/config', 'branch': 'main', 'entry': 'app', 'entryDirectory': 'projects/app'},
         }), encoding='utf-8')
         self.catalog = workflow.load_catalog(setup_fixtures.REPO_ROOT)
         contracts = []

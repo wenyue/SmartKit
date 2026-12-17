@@ -11,7 +11,7 @@ Read this guide after the Setup entry selects restoration. Reuse its resolved `<
 
    With an established binding and matching successful local receipt, reuse its repository address, branch, entry and any explicitly bound directory unless the user requests a change. For any remaining selection or confirmation, including a requested change with a missing new value, use [Choose the configuration repository](choose-configuration-repository.md) and wait.
 
-   Before binding a source not already verified, use authenticated read-only repository evidence to verify the intended backup's `manifest.json` on the selected branch. Use the explicitly selected directory when specified, otherwise `projects/<entry>`. If the entry is absent, ambiguous or unverified, stop before `bind`. Use the maintenance Skill's repository `bind` route only when needed, preserving existing source and target work. A copied binding alone grants neither restoration nor automatic-sync authority.
+   Before binding a source not already verified, use authenticated read-only repository evidence to verify the intended backup's `manifest.json` on the selected branch. Require the exact repository-relative directory; never infer it from the project slug. If the entry is absent, ambiguous or unverified, stop before `bind`. Use the maintenance Skill's repository `bind` route only when needed, preserving existing source and target work. A copied binding alone grants neither restoration nor automatic-sync authority.
 
 2. **Show what applying that backup will change.** Update the bound source, then inspect the actual effects:
 

@@ -26,7 +26,7 @@ class ProjectConfigurationTest(unittest.TestCase):
         self.entry = self.root / 'entry'
         self.target.mkdir()
         self.entry.mkdir()
-        self.binding = {'mode': 'repository', 'repository': 'user/config', 'branch': 'main', 'entry': 'app'}
+        self.binding = {'mode': 'repository', 'repository': 'user/config', 'branch': 'main', 'entry': 'app', 'entryDirectory': 'projects/app'}
         self.write(self.target, '.agents/config.json', json.dumps({'maintenance': self.binding, 'setupVersion': '1.2.21'}))
         self.resolve = mock.patch.object(self.module, 'entry_root', return_value=self.entry)
         self.resolve.start()
@@ -387,23 +387,23 @@ class ProjectConfigurationTest(unittest.TestCase):
         path.write_text(json.dumps(state))
         previous = path.read_bytes()
         self.write(self.entry, 'files/.agents/rules/personal.md', '# Repository update\n')
-        self.assertEqual(self.module.reconcile(self.target)['status'], 'needs-choice')
+        with self.assertRaisesRegex(ValueError, 'lacks sourceManifest'):
+            self.module.reconcile(self.target)
         self.assertEqual(path.read_bytes(), previous)
-        self.apply_reviewed()
-        self.assertEqual(json.loads(path.read_bytes())['sourceManifest'], self.module.inspect(self.target)['scope'])
 
-    def test_agreement_upgrades_legacy_receipt_without_rewriting_files(self):
+    def test_agreement_does_not_overwrite_existing_obsolete_receipt(self):
         self.initialize()
         path = self.target / self.module.STATE
         state = json.loads(path.read_bytes())
-        state.pop('sourceManifest', None)
+        state.pop('sourceManifest')
         path.write_text(json.dumps(state))
+        before = path.read_bytes()
         rule = self.target / '.agents/rules/personal.md'
-        before = (rule.read_bytes(), rule.stat().st_mtime_ns)
-        self.assertEqual(self.module.reconcile(self.target)['status'], 'in-sync')
-        self.module.apply(self.target)
-        self.assertEqual((rule.read_bytes(), rule.stat().st_mtime_ns), before)
-        self.assertIn('sourceManifest', json.loads(path.read_bytes()))
+        local = rule.read_bytes()
+        with self.assertRaisesRegex(ValueError, 'lacks sourceManifest'):
+            self.module.apply(self.target)
+        self.assertEqual(path.read_bytes(), before)
+        self.assertEqual(rule.read_bytes(), local)
 
     def test_public_apply_refuses_differences_without_writes_and_accepts_reviewed_state(self):
         from contextlib import redirect_stdout, redirect_stderr
@@ -670,7 +670,7 @@ class ProjectConfigurationTest(unittest.TestCase):
                         mock.patch.object(cli, 'sync_git_exclusions', return_value=[]):
                     with redirect_stdout(StringIO()):
                         status = maintain.main(['bind', '--target', str(target), '--mode', 'repository',
-                            '--repository', 'alice/config', '--branch', 'main', '--entry', 'app', *extra])
+                            '--repository', 'alice/config', '--branch', 'main', '--entry', 'app', '--entry-directory', 'projects/app', '--initialize-entry', *extra])
                 self.assertEqual(status, 0)
                 source = checkout / 'projects/app'
                 self.assertEqual((source / 'files/.agents/config.json').read_bytes(),
@@ -1013,6 +1013,7 @@ class ProjectConfigurationTest(unittest.TestCase):
         from contextlib import redirect_stdout, redirect_stderr
         from io import StringIO
         self.initialize()
+        self.write(self.root, 'projects/app/manifest.json', (self.entry / 'manifest.json').read_text())
         commit = 'a' * 40
         runtime = mock.Mock()
         runtime.open_checkout.return_value = self.root
@@ -1099,7 +1100,7 @@ class ProjectConfigurationTest(unittest.TestCase):
             self.assertEqual(code, 0, err.getvalue())
             return json.loads(out.getvalue())
         result = command('bind', '--mode', 'repository', '--repository', repository, '--branch', 'main',
-                         '--entry', 'app', '--file', '.agents/rules/personal.md')
+                         '--entry', 'app', '--entry-directory', 'projects/app', '--initialize-entry', '--file', '.agents/rules/personal.md')
         entry = Path(result['source'])
         command('apply')
         helper = SetupCliTest()
@@ -1257,7 +1258,7 @@ class MaintenanceModeTest(unittest.TestCase):
             self.assertEqual(code, 0, error)
             return result
 
-        result = self.bind('repository', '--repository', 'alice/config', '--branch', 'main', '--entry', 'app')
+        result = self.bind('repository', '--repository', 'alice/config', '--branch', 'main', '--entry', 'app', '--entry-directory', 'projects/app', '--initialize-entry')
         entry = Path(result['source'])
         command('apply')
         command('publish', '--path', 'projects/app/manifest.json', '--path', 'projects/app/files/AGENTS.md',
@@ -1331,7 +1332,7 @@ class MaintenanceModeTest(unittest.TestCase):
         self.assertEqual((self.root / 'business.txt').read_text(), 'Preserve\n')
         self.assertEqual(command('inspect')['changes'], [])
         new_binding = self.bind('repository', '--repository', 'alice/config', '--branch', 'main',
-                                '--entry', 'app-next', '--replace-binding')
+                                '--entry', 'app-next', '--entry-directory', 'projects/app-next', '--initialize-entry', '--replace-binding')
         self.assertFalse((self.root / '.agents/openwiki-config-sync.json').exists())
         self.assertEqual((root_wiki / 'quickstart.md').read_text(), '# Root wiki\n')
         self.assertEqual((entry / 'wiki/files/openwiki/quickstart.md').read_text(), '# Root wiki\n')
@@ -1349,7 +1350,7 @@ class MaintenanceModeTest(unittest.TestCase):
             self.assertEqual(code, 0, error)
             return result
 
-        result = self.bind('repository', '--repository', 'alice/config', '--branch', 'main', '--entry', 'app')
+        result = self.bind('repository', '--repository', 'alice/config', '--branch', 'main', '--entry', 'app', '--entry-directory', 'projects/app', '--initialize-entry')
         entry = Path(result['source']) / 'wiki'
         command('apply')
         command('wiki', 'prepare')

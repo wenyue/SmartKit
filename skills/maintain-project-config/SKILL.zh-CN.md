@@ -30,17 +30,17 @@ python "<maintain>" inspect --target "<target-root>"
 | 仅本机 | `local-only` | 保存在项目中，使用本地 Git 排除。 |
 | 独立配置仓库 | `repository` | 保存在项目中并使用本地排除，另备份到私人 GitHub 仓库。 |
 
-绑定选定模式。仓库绑定指定一个个人私有仓库、分支和项目条目，三项都需确认。使用已在对应 GitHub 或 GitHub Enterprise 主机上以个人所有者身份认证的 Git 和 `gh`。github.com 使用 `owner/repository`，其他选定主机使用不含凭据的 HTTPS URL。用 `--create-repository` 创建指定仓库前需要明确授权。`bind` 和 `publish` 会核验所有权和私有性。`update` 成功会核实检出和获取结果，所有权或私有性仍有疑问时另行核实。
+绑定选定模式。仓库绑定指定一个个人私有仓库、分支、项目标识和确切配置目录，四项都需确认。使用已在对应 GitHub 或 GitHub Enterprise 主机上以个人所有者身份认证的 Git 和 `gh`。github.com 使用 `owner/repository`，其他选定主机使用不含凭据的 HTTPS URL。用 `--create-repository` 创建指定仓库前需要明确授权。`bind` 和 `publish` 会核验所有权和私有性。`update` 成功会核实检出和获取结果，所有权或私有性仍有疑问时另行核实。
 
 ```text
 python "<maintain>" bind --target "<target-root>" --mode local
 python "<maintain>" bind --target "<target-root>" --mode local-only
-python "<maintain>" bind --target "<target-root>" --mode repository --repository "<repository>" --branch "<branch>" --entry "<entry>"
+python "<maintain>" bind --target "<target-root>" --mode repository --repository "<repository>" --branch "<branch>" --entry "<entry>" --entry-directory "<relative-directory>"
 ```
 
-运行 `bind` *之前*，先区分连接已有条目和导入新条目。项目标识 `--entry` 默认对应 `projects/<entry>`。要连接同一检出中其他位置的已有条目，保留项目标识，并传入 `--entry-directory "<relative-directory>"`（保存为 `maintenance.entryDirectory`）。显式指定的目录必须包含普通文件 `manifest.json`，不能导入本地文件，也不能回退到其他条目。同一项目的旧清单同时存在时，按冲突处理，不由工具择一。备份如包含 `.agents/config.json`，该文件必须声明相同的绑定。
+运行 `bind` 前，确认以 `--entry` 指定项目标识，传入确切的仓库相对目录 `--entry-directory "<relative-directory>"`（保存为 `maintenance.entryDirectory`）。连接含普通文件 `manifest.json` 的目录，或明确授权在新空目录中用指定或默认的本地文件初始化。不得由项目标识推导目录。备份如包含 `.agents/config.json`，该文件必须声明相同的绑定。
 
-在刷新后命令实际会使用的状态中核实所选清单。首次克隆时检查选定的远端分支。已有持久源检出时，在该检出中验证条目，包括已经接受的未发布工作。如果条目缺失或未核实，暂停连接：默认布局下，同一命令可能导入本地文件。需要新导入时，按下文[首次导入](#initial-import)处理。解决待处理的差异后，仅在切换已获同意时使用 `--replace-binding`。差异也包括嵌套项目所拥有的 Git 根目录 Wiki。保留已有工作和条目。
+在刷新后命令实际会使用的状态中核实所选清单。首次克隆时检查选定的远端分支。已有持久源检出时，在该检出中验证条目，包括已经接受的未发布工作。普通 `bind` 在清单缺失时停止。首次导入须获授权并传入 `--initialize-entry`；已明确授权通过 `--create-repository` 创建指定仓库时，也可进行首次备份。需要新导入时，按下文[首次导入](#initial-import)处理。解决待处理的差异后，仅在切换已获同意时使用 `--replace-binding`。差异也包括嵌套项目所拥有的 Git 根目录 Wiki。保留已有工作和条目。
 
 ### 完整内容和 Git 处理 <a id="complete-contents-and-git-treatment"></a>
 

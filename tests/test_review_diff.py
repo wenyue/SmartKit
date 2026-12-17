@@ -244,7 +244,7 @@ with patch.object(comparisons.subprocess, "run", side_effect=probe_console):
             value = diff.open_editor(remote)
         find.assert_not_called()
         self.assertEqual(value["url"], remote.url())
-        self.assertIn(remote.github.encode(), diff.render_page(remote).content)
+        self.assertNotIn(remote.github.encode(), diff.render_page(remote).content)
 
     def test_validation_rejects_ambiguous_parameters_and_unsafe_paths(self):
         for fields in ({"repo": str(self.repo), "path": path, "base": self.target.base}
@@ -1419,15 +1419,13 @@ class DiffHttpTests(DiffFixture, unittest.TestCase):
         fields = dict(repo="/root/work/SmartKit", path="skills/review-for-humans/SKILL.md",
                       base="blob:" + self.oid)
         with patch.object(comparisons, "Path", Path if os.name == "nt" else PureWindowsPath):
-            status, _, body = self.request(self.origin + "/diff?" + urllib.parse.urlencode(dict(fields, github=github)))
-            self.assertEqual(status, 200)
-            self.assertIn(github.encode(), body)
-            self.assertIn("无法还原固定审阅版本".encode(), body)
-
-            bare = "https://github.com/wenyue/SmartKit/pull/55"
-            status, _, body = self.request(self.origin + "/diff?" + urllib.parse.urlencode(dict(fields, github=bare)))
-            self.assertEqual(status, 200)
-            self.assertIn((bare + "/files" + diff.github_file_anchor(fields["path"])).encode(), body)
+            for old in (github, "https://github.com/wenyue/SmartKit/pull/55"):
+                status, headers, body = self.request(
+                    self.origin + "/diff?" + urllib.parse.urlencode(dict(fields, github=old)))
+                self.assertEqual(status, 400)
+                self.assertNotIn("Location", headers)
+                self.assertNotIn(old.encode(), body)
+                self.assertIn(b"fixed head", body)
 
             status, _, body = self.request(self.origin + "/diff?" + urllib.parse.urlencode(fields))
             self.assertEqual(status, 200)
