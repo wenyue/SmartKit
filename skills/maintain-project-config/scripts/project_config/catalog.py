@@ -489,7 +489,8 @@ def parse_maintenance(value: object) -> MaintenanceConfig | None:
         raise ContractError('maintenance must be an object')
     if value in ({'mode': 'local'}, {'mode': 'local-only'}):
         return MaintenanceConfig(value['mode'])
-    if set(value) != {'mode', 'repository', 'branch', 'entry'} or value.get('mode') != 'repository':
+    required = {'mode', 'repository', 'branch', 'entry'}
+    if not required <= set(value) <= required | {'entryDirectory'} or value.get('mode') != 'repository':
         raise ContractError('maintenance requires local, local-only, or a complete repository binding')
     repository, branch, entry = value['repository'], value['branch'], value['entry']
     repository_pattern = (r'(?:https://[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?'
@@ -506,7 +507,14 @@ def parse_maintenance(value: object) -> MaintenanceConfig | None:
     if not isinstance(entry, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]*', entry):
         raise ContractError('maintenance entry must be a single project slug')
     safe_relative(entry, 'maintenance entry')
-    return MaintenanceConfig('repository', repository, branch, entry)
+    directory = value.get('entryDirectory')
+    if 'entryDirectory' in value:
+        if not isinstance(directory, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*)*', directory):
+            raise ContractError('maintenance entryDirectory must contain portable relative directory names')
+        relative = safe_relative(directory, 'maintenance entryDirectory')
+        if relative.parts[0].casefold() == 'projects' and relative != PurePosixPath('projects') / entry:
+            raise ContractError('maintenance entryDirectory cannot select another legacy project path')
+    return MaintenanceConfig('repository', repository, branch, entry, directory)
 
 
 SETTING_PATHS = frozenset({'.codex/config.toml', '.cursor/cli.json'})

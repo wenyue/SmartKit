@@ -104,6 +104,7 @@ class MaintenanceConfig:
     repository: str | None = None
     branch: str | None = None
     entry: str | None = None
+    entry_directory: str | None = None
 
 
 @dataclass(frozen=True)

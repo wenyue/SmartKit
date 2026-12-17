@@ -38,7 +38,9 @@ python "<maintain>" bind --target "<target-root>" --mode local-only
 python "<maintain>" bind --target "<target-root>" --mode repository --repository "<repository>" --branch "<branch>" --entry "<entry>"
 ```
 
-运行 `bind` *之前*，先区分连接已有条目和导入新条目。连接时，在刷新后命令实际会使用的状态中核实 `projects/<entry>/manifest.json`。首次克隆时检查选定的远端分支。已有持久源检出时，在该检出中验证条目，包括已经接受的未发布工作。如果条目缺失或未核实，暂停连接，因为同一命令可能导入本地文件。需要新导入时，按下文[首次导入](#initial-import)处理。解决待处理的差异后，仅在切换已获同意时使用 `--replace-binding`。差异也包括嵌套项目所拥有的 Git 根目录 Wiki。保留已有工作和条目。
+运行 `bind` *之前*，先区分连接已有条目和导入新条目。项目标识 `--entry` 默认对应 `projects/<entry>`。要连接同一检出中其他位置的已有条目，保留项目标识，并传入 `--entry-directory "<relative-directory>"`（保存为 `maintenance.entryDirectory`）。显式指定的目录必须包含普通文件 `manifest.json`，不能导入本地文件，也不能回退到其他条目。同一项目的旧清单同时存在时，按冲突处理，不由工具择一。备份如包含 `.agents/config.json`，该文件必须声明相同的绑定。
+
+在刷新后命令实际会使用的状态中核实所选清单。首次克隆时检查选定的远端分支。已有持久源检出时，在该检出中验证条目，包括已经接受的未发布工作。如果条目缺失或未核实，暂停连接：默认布局下，同一命令可能导入本地文件。需要新导入时，按下文[首次导入](#initial-import)处理。解决待处理的差异后，仅在切换已获同意时使用 `--replace-binding`。差异也包括嵌套项目所拥有的 Git 根目录 Wiki。保留已有工作和条目。
 
 ### 完整内容和 Git 处理 <a id="complete-contents-and-git-treatment"></a>
 
@@ -123,7 +125,7 @@ python "<maintain>" apply --target "<target-root>"
 
 ```text
 python "<maintain>" publish --target "<target-root>" --plan "<adoption-result.json>" --message "Update project configuration"
-python "<maintain>" publish --target "<target-root>" --path "projects/<entry>/files/.cursor/mcp.json" --message "Update project configuration"
+python "<maintain>" publish --target "<target-root>" --path "<entry-directory>/files/.cursor/mcp.json" --message "Update project configuration"
 python "<maintain>" publish --target "<target-root>" --commit "<verified-commit>"
 ```
 
@@ -164,7 +166,7 @@ python "<maintain>" apply --target "<target-root>" --accept-existing "<inspect-f
 
 两种本地模式下，`wiki prepare` 完成相应的 Git 处理，维护到此结束。仓库模式下，准备新一轮运行或制定保存计划前，先满足[仓库访问条件](#inspect-or-choose-a-binding)，复用仍然有效的刷新证据，或运行 `update`。刷新失败时，保留两份副本并报告维护在哪一步停下。
 
-Git 根目录下的项目使用普通项目快照。嵌套项目使用 `projects/<entry>/wiki/`，并在 Git 根目录使用单独的 `.agents/openwiki-config-sync.json` 回执。提供保存嵌套 Wiki 的选项前，或保存已完成的嵌套 Wiki 前，先确认备份基线，并对精确选定的范围成功运行 `wiki save` 预览。已有快照时，核实回执与选定的绑定和备份源相符，以便预览检查刷新后的备份是否仍与上次一致。没有回执时，`source_changed_since_sync` 也可能为假。首次保存时，确认刷新后的备份源确实没有嵌套 Wiki 快照。
+Git 根目录下的项目使用普通项目快照。嵌套项目使用所选配置条目下的 `<entry-directory>/wiki/`，并在 Git 根目录使用单独的 `.agents/openwiki-config-sync.json` 回执。提供保存嵌套 Wiki 的选项前，或保存已完成的嵌套 Wiki 前，先确认备份基线，并对精确选定的范围成功运行 `wiki save` 预览。已有快照时，核实回执与选定的绑定和备份源相符，以便预览检查刷新后的备份是否仍与上次一致。没有回执时，`source_changed_since_sync` 也可能为假。首次保存时，确认刷新后的备份源确实没有嵌套 Wiki 快照。
 
 如果 `wiki prepare` 返回 `needs-choice`，[审阅确切差异](#choose-between-differing-copies)。仅恢复的任务提供应用备份或保留现状。其他任务根据核实的变更方向和本次授权给出可执行的选项。
 

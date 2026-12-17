@@ -1,6 +1,9 @@
 """Exercise project configuration Git operations with local disposable remotes."""
 
+import argparse
+from contextlib import redirect_stderr, redirect_stdout
 import hashlib
+import io
 import json
 import re
 import os
@@ -15,9 +18,30 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'skills/maintain-project-config/scripts'))
 from project_config import repository
+from project_config import project_configuration as configuration
+from project_config import project_configuration_cli as cli
+from project_config.catalog import parse_maintenance
 
 
 class RepositoryValidationTests(unittest.TestCase):
+    def test_entry_directory_extends_a_repository_binding_without_changing_legacy(self):
+        baseline = {'mode': 'repository', 'repository': 'alice/config', 'branch': 'main', 'entry': 'app'}
+        self.assertEqual(configuration.binding_document(parse_maintenance(baseline)), baseline)
+        self.assertEqual(configuration.entry_prefix(parse_maintenance(baseline)).as_posix(), 'projects/app')
+        schema = json.loads((ROOT / 'setup-assets/catalog/project-config.schema.json').read_text())
+        pattern = schema['properties']['maintenance']['oneOf'][1]['properties']['entryDirectory']['pattern']
+        for path in ('app', 'configs/app'):
+            binding = dict(baseline, entryDirectory=path)
+            with self.subTest(path=path):
+                self.assertIsNotNone(re.fullmatch(pattern, path))
+                self.assertEqual(configuration.binding_document(parse_maintenance(binding)), binding)
+                self.assertEqual(configuration.entry_prefix(parse_maintenance(binding)).as_posix(), path)
+        for path in (None, '', '/app', '../app', 'dirs//app', 'dirs/.git/app', 'projects/other', 'NUL'):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                parse_maintenance(dict(baseline, entryDirectory=path))
+        with self.assertRaises(ValueError):
+            parse_maintenance({'mode': 'local-only', 'entryDirectory': 'app'})
+
     def test_validates_identifiers_and_persistent_storage(self):
         self.assertEqual(repository.validate_repository('alice/project-config'), 'alice/project-config')
         self.assertEqual(repository.validate_branch('config/main'), 'config/main')
@@ -142,6 +166,107 @@ class RepositoryGitTests(unittest.TestCase):
 
     def connect(self):
         return repository.checkout('alice/config', 'main')
+
+    def run_maintenance(self, target, *args, status=0):
+        parser = argparse.ArgumentParser()
+        cli.add_arguments(parser)
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = cli.run(parser.parse_args([*args, '--target', str(target)]))
+        self.assertEqual(code, status, err.getvalue())
+        return err.getvalue() if code else json.loads(out.getvalue())
+
+    def test_explicit_entry_cli_refresh_review_restore_and_publish_use_one_directory(self):
+        source = self.author / 'app'
+        rules = source / 'files/.agents/rules'
+        rules.mkdir(parents=True)
+        rule = rules / 'project.md'
+        rule.write_text('# First version\n', encoding='utf-8')
+        (source / 'manifest.json').write_bytes(configuration._json({
+            'files': ['.agents/rules/project.md'], 'directories': [],
+        }))
+        self.git(self.author, 'add', 'app')
+        self.git(self.author, 'commit', '-m', 'Root layout')
+        self.git(self.author, 'push', 'origin', 'main')
+        target = self.root / 'target'
+        self.git(self.root, 'init', str(target))
+        args = ('--mode', 'repository', '--repository', 'alice/config', '--branch', 'main', '--entry', 'app')
+        bound = self.run_maintenance(target, 'bind', *args, '--entry-directory', 'app')
+        managed = Path(bound['source'])
+        self.assertEqual(managed, self.connect() / 'app')
+        before_apply = self.run_maintenance(target, 'inspect')
+        self.run_maintenance(target, 'apply', '--accept-existing', before_apply['fingerprint'])
+        local = target / '.agents/rules/project.md'
+        self.assertEqual(local.read_text(encoding='utf-8'), '# First version\n')
+        independent = target / 'user-notes.txt'
+        independent.write_text('not part of the backup\n', encoding='utf-8')
+        receipt_path = target / '.agents/project-config-sync.json'
+        original_receipt = receipt_path.read_bytes()
+        self.assertEqual(json.loads(original_receipt)['binding']['entryDirectory'], 'app')
+
+        rule.write_text('# Remote version\n', encoding='utf-8')
+        self.git(self.author, 'commit', '-am', 'Refresh explicit entry')
+        self.git(self.author, 'push', 'origin', 'main')
+        local.write_text('# User change\n', encoding='utf-8')
+        self.assertTrue(self.run_maintenance(target, 'update')['updated'])
+        reviewed = self.run_maintenance(target, 'inspect')
+        self.assertEqual(reviewed['conflicts'], ['.agents/rules/project.md'])
+        self.assertIn('conflict', self.run_maintenance(target, 'apply', status=2))
+        self.assertEqual(local.read_text(encoding='utf-8'), '# User change\n')
+        self.assertEqual(receipt_path.read_bytes(), original_receipt)
+        self.run_maintenance(target, 'apply', '--accept-existing', reviewed['fingerprint'])
+        self.assertEqual(local.read_text(encoding='utf-8'), '# Remote version\n')
+
+        local.write_text('# Accepted new version\n', encoding='utf-8')
+        reviewed = self.run_maintenance(target, 'reconcile', '--adopt-local')
+        path = 'app/files/.agents/rules/project.md'
+        self.assertEqual(set(reviewed['source_changes']), {path})
+        self.run_maintenance(target, 'reconcile', '--adopt-local', '--accept-plan', reviewed['plan_fingerprint'])
+        self.run_maintenance(target, 'apply')
+        self.assertIn('must stay inside', self.run_maintenance(target, 'publish', '--path', 'unrelated.txt',
+                                                               '--message', 'Wrong scope', status=2))
+        published = self.run_maintenance(target, 'publish', '--path', path, '--message', 'Update explicit entry')
+        self.assertTrue(published['published'])
+        self.assertEqual(self.git(self.remote, 'show', f'main:{path}'), '# Accepted new version')
+        self.assertEqual(self.git(self.remote, 'show', 'main:unrelated.txt'), 'initial')
+        self.assertEqual(independent.read_text(encoding='utf-8'), 'not part of the backup\n')
+        self.assertFalse(self.run_maintenance(target, 'inspect')['changes'])
+        self.assertFalse((managed.parent / 'projects').exists())
+
+    def test_explicit_entry_preserves_target_when_missing_conflicting_or_unbound(self):
+        checkout = self.connect()
+        target = self.root / 'business'
+        self.git(self.root, 'init', str(target))
+        args = ('--mode', 'repository', '--repository', 'alice/config', '--branch', 'main', '--entry', 'app',
+                '--entry-directory', 'settings/app')
+        candidate = checkout / 'settings/app'
+        self.assertIn('does not support creating', self.run_maintenance(
+            target, 'bind', *args, '--create-repository', status=2))
+        self.assertIn('existing manifest', self.run_maintenance(target, 'bind', *args, status=2))
+        self.assertFalse(candidate.exists())
+        self.assertFalse((target / '.agents/config.json').exists())
+        candidate.mkdir(parents=True)
+        manifest = '{"files": [], "directories": []}'
+        (candidate / 'manifest.json').write_text(manifest, encoding='utf-8')
+        other = checkout / 'projects/app'
+        other.mkdir(parents=True)
+        (other / 'manifest.json').write_text(manifest, encoding='utf-8')
+        self.assertIn('legacy project entry', self.run_maintenance(target, 'bind', *args, status=2))
+        (other / 'manifest.json').unlink()
+        (candidate / 'manifest.json').write_text(
+            '{"files": [".agents/config.json"], "directories": []}', encoding='utf-8')
+        managed_config = candidate / 'files/.agents/config.json'
+        managed_config.parent.mkdir(parents=True)
+        managed_config.write_text('{"maintenance":{"mode":"local"}}', encoding='utf-8')
+        self.assertIn('selected maintenance binding', self.run_maintenance(target, 'bind', *args, status=2))
+        self.assertFalse((target / '.agents/config.json').exists())
+        self.assertFalse((target / '.agents/project-config-sync.json').exists())
+        (candidate / 'manifest.json').write_text(manifest, encoding='utf-8')
+        (candidate.parent / '.git').mkdir()
+        self.assertIn('bound checkout', self.run_maintenance(target, 'bind', *args, status=2))
+        if os.name != 'nt':
+            (checkout / 'linked').symlink_to(candidate, target_is_directory=True)
+            self.assertIn('symlink', self.run_maintenance(target, 'bind', *args[:-1], 'linked', status=2))
 
     def test_checkout_reuses_verified_private_personal_repository_and_refuses_drift(self):
         path = self.connect()

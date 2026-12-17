@@ -52,7 +52,8 @@ def add_arguments(parser: argparse.ArgumentParser, *, include_sync: bool = False
                                  help='local: project shared; local-only: this machine only; repository: separate configuration repository')
             command.add_argument('--repository', help='Personal private GitHub owner/repo (github.com) or full HTTPS repository URL (including Enterprise)')
             command.add_argument('--branch', help='Explicit branch; confirm the remote default if desired')
-            command.add_argument('--entry', help='One project slug within projects/')
+            command.add_argument('--entry', help='One project slug; defaults to projects/<entry> in the source')
+            command.add_argument('--entry-directory', help='Explicit repository-relative directory with an existing manifest')
             command.add_argument('--create-repository', action='store_true', help='Record existing user authorization to create this named private repository')
             command.add_argument('--file', action='append', default=[], help='Target-relative file or directory to back up; repeat. Omit to select existing default configuration paths')
             command.add_argument('--replace-binding', action='store_true', help='Record an explicit maintenance-mode/source switch; current source must converge first')
@@ -225,12 +226,16 @@ def sync_git_exclusions(target: Path, catalog: Catalog, paths: list[str] | None 
 def _bind(args: argparse.Namespace, catalog: Catalog) -> dict:
     target = args.target.absolute()
     if args.mode in {'local', 'local-only'}:
-        if args.repository or args.branch or args.entry or args.file or args.create_repository:
+        if args.repository or args.branch or args.entry or args.entry_directory is not None or args.file or args.create_repository:
             raise ValueError('local and local-only modes do not accept repository arguments')
         selected = {'mode': args.mode}
     else:
         selected = {'mode': 'repository', 'repository': args.repository, 'branch': args.branch, 'entry': args.entry}
-    parse_maintenance(selected)
+        if args.entry_directory is not None:
+            if args.create_repository or args.file:
+                raise ValueError('an explicit configuration directory does not support creating or importing a backup')
+            selected['entryDirectory'] = args.entry_directory
+    selected_binding = parse_maintenance(selected)
     current = configuration._document(target, configuration.CONFIG, missing=True)
     previous = current.get('maintenance')
     switching = previous is not None and previous != selected
@@ -261,14 +266,16 @@ def _bind(args: argparse.Namespace, catalog: Catalog) -> dict:
     result = {'mode': args.mode}
     if args.mode == 'repository':
         root = repository.checkout(args.repository, args.branch, create=args.create_repository)
-        entry = confined_target(root, PurePosixPath('projects') / args.entry)
+        _, entry = configuration.resolve_entry(root, selected_binding)
         if not (entry / 'manifest.json').exists():
             entry.mkdir(parents=True, exist_ok=True)
             configuration.initialize_entry(target, entry, args.file,
                                            config_content=configuration._json({**current, 'maintenance': selected}))
         elif args.file:
             raise ValueError('initial file import is only valid for a new entry; explicitly adopt later edits')
-        backup.read_backup(entry)
+        _, files = backup.read_backup(entry)
+        if selected_binding.entry_directory is not None:
+            configuration.require_backup_binding(files, selected_binding)
         result['source'] = str(entry)
     if configuration._json(configuration._document(target, configuration.CONFIG, missing=True)) != config_before:
         raise ValueError('project config changed while binding was prepared; source work is retained')
@@ -294,9 +301,8 @@ def _publish(args: argparse.Namespace, *, wiki_root: Path | None) -> dict:
         raise ValueError('--commit retry cannot include new commit scope or message')
     if args.plan is not None and args.path:
         raise ValueError('use --plan or --path for publication scope')
-    entry = configuration.entry_root(target)
-    checkout = entry.parent.parent
-    prefix = PurePosixPath('projects') / selected.entry
+    checkout = repository.open_checkout(selected.repository, selected.branch)
+    prefix, entry = configuration.resolve_entry(checkout, selected)
     wiki_prefix = prefix / configuration.WIKI_STORAGE
     wiki_files = wiki_prefix / 'files'
     expected = None
@@ -453,7 +459,11 @@ def run(args: argparse.Namespace) -> int:
             selected = configuration.binding(target)
             if selected is None or selected.mode != 'repository':
                 raise ValueError('update needs a repository maintenance binding')
-            result = repository.update(repository.open_checkout(selected.repository, selected.branch), selected.branch)
+            checkout = repository.open_checkout(selected.repository, selected.branch)
+            if selected.entry_directory is not None:
+                configuration.resolve_entry(checkout, selected)
+            result = repository.update(checkout, selected.branch)
+            configuration.resolve_entry(checkout, selected)
         else:
             result = _publish(args, wiki_root=None)
         print(json.dumps({'operation': command, **result}, ensure_ascii=False))

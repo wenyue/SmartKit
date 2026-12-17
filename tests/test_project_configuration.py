@@ -1015,6 +1015,7 @@ class ProjectConfigurationTest(unittest.TestCase):
         self.initialize()
         commit = 'a' * 40
         runtime = mock.Mock()
+        runtime.open_checkout.return_value = self.root
         runtime.commit_scope.return_value = commit
         runtime.publish.side_effect = OSError('remote unavailable')
         with mock.patch.object(cli, 'repository', runtime):
@@ -1024,6 +1025,7 @@ class ProjectConfigurationTest(unittest.TestCase):
         self.assertEqual(result, 2)
         self.assertIn(commit, errors.getvalue())
         self.assertIn('remote unavailable', errors.getvalue())
+        runtime.commit_scope.assert_called_once_with(self.root, 'main', ['projects/app/manifest.json'], 'Update source')
         self.assertEqual(self.module.inspect(self.target)['changes'], [])
 
     def test_local_excludes_ignore_inherited_git_routing(self):
