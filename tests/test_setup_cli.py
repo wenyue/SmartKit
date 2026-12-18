@@ -15,7 +15,7 @@ from io import StringIO
 from pathlib import Path, PurePosixPath
 from unittest import mock
 
-from setup_test_support import copy_plugin_source, make_origin, write_generated_outputs
+from setup_test_support import copy_plugin_source, make_origin, setup_test_source, write_generated_outputs
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -53,7 +53,7 @@ class SetupCliTest(unittest.TestCase):
 
     def source_args(self) -> list[str]:
         return [
-            '--source-root', str(REPO_ROOT),
+            '--source-root', str(setup_test_source()),
             '--source-commit', self.source_commit,
             '--no-bootstrap', '--completion-protocol', 'setup-version-codegraph-v1',
         ]
@@ -196,7 +196,7 @@ class SetupCliTest(unittest.TestCase):
             request = json.loads((session / 'request.json').read_text(encoding='utf-8'))
             self.assertIsNone(request['external_snapshot_sha256'])
             self.assertEqual(request['target'], str(target.absolute()))
-            self.assertEqual(request['source_root'], str(REPO_ROOT.absolute()))
+            self.assertEqual(request['source_root'], str(setup_test_source()))
             self.assertEqual(request['source_commit'], self.source_commit)
             self.assertRegex(request['source_fingerprint'], r'^[0-9a-f]{64}$')
             self.assertRegex(request['target_fingerprint'], r'^[0-9a-f]{64}$')
@@ -245,7 +245,7 @@ class SetupCliTest(unittest.TestCase):
             def fingerprint() -> str:
                 return setup_project_agents._target_fingerprint(
                     target,
-                    source_root=REPO_ROOT,
+                    source_root=setup_test_source(),
                     catalog=catalog,
                     config=config,
                 )
@@ -294,7 +294,7 @@ class SetupCliTest(unittest.TestCase):
 
             def fingerprint():
                 return setup_project_agents._target_fingerprint(
-                    target, source_root=REPO_ROOT, catalog=catalog, config=config,
+                    target, source_root=setup_test_source(), catalog=catalog, config=config,
                 )
 
             before = fingerprint()
@@ -659,20 +659,20 @@ class SetupCliTest(unittest.TestCase):
             catalog = setup_project_agents.load_catalog(REPO_ROOT)
             config = setup_project_agents.inspect_project(target, catalog=catalog).config
             before = setup_project_agents._target_fingerprint(
-                target, source_root=REPO_ROOT, catalog=catalog, config=config,
+                target, source_root=setup_test_source(), catalog=catalog, config=config,
             )
             request = setup_project_agents._request(
-                None, config, catalog, target=target, source_root=REPO_ROOT,
+                None, config, catalog, target=target, source_root=setup_test_source(),
                 source_fingerprint='a' * 64, external_snapshot_sha256=None,
                 target_fingerprint=before,
             )
             restored = setup_project_agents._request_config(
-                request, None, target=target, source_root=REPO_ROOT, catalog=catalog,
+                request, None, target=target, source_root=setup_test_source(), catalog=catalog,
             )
             self.assertEqual(config, restored)
             source.write_bytes(source.read_bytes() + b'Changed prompt\n')
             self.assertNotEqual(before, setup_project_agents._target_fingerprint(
-                target, source_root=REPO_ROOT, catalog=catalog, config=config,
+                target, source_root=setup_test_source(), catalog=catalog, config=config,
             ))
 
     def test_local_rule_entry_and_selection_are_frozen_through_finish(self):
@@ -721,7 +721,7 @@ class SetupCliTest(unittest.TestCase):
                 config = setup_project_agents.inspect_project(target, catalog=catalog).config
                 def fingerprint():
                     return setup_project_agents._target_fingerprint(
-                        target, source_root=REPO_ROOT, catalog=catalog, config=config,
+                        target, source_root=setup_test_source(), catalog=catalog, config=config,
                     )
                 baseline = fingerprint()
                 (native / 'unrelated.log').write_bytes(b'unrelated work')
@@ -752,7 +752,7 @@ class SetupCliTest(unittest.TestCase):
             catalog = setup_project_agents.load_catalog(REPO_ROOT)
             config = setup_project_agents.inspect_project(target, catalog=catalog).config
             def fingerprint():
-                return setup_project_agents._target_fingerprint(target, source_root=REPO_ROOT, catalog=catalog, config=config)
+                return setup_project_agents._target_fingerprint(target, source_root=setup_test_source(), catalog=catalog, config=config)
             before = fingerprint()
             native.write_bytes(b'model = "changed"\n')
             self.assertNotEqual(fingerprint(), before)
@@ -877,7 +877,7 @@ class SetupCliTest(unittest.TestCase):
             session = self.private_session(root)
             asset = next(item for item in setup_project_agents.load_catalog(REPO_ROOT).assets
                          if item.id == 'blueprint-change-set-verification')
-            denied_root = REPO_ROOT / asset.source.parent
+            denied_root = setup_test_source() / asset.source.parent
             scandir = os.scandir
 
             def denied(path):
@@ -959,7 +959,7 @@ class SetupCliTest(unittest.TestCase):
             catalog = setup_project_agents.load_catalog(REPO_ROOT)
             config = setup_project_agents.inspect_project(target, catalog=catalog).config
             def fingerprint():
-                return setup_project_agents._target_fingerprint(target, source_root=REPO_ROOT, catalog=catalog, config=config)
+                return setup_project_agents._target_fingerprint(target, source_root=setup_test_source(), catalog=catalog, config=config)
             before = fingerprint()
             traversed.rmdir()
             self.assertNotEqual(fingerprint(), before)
@@ -1202,7 +1202,7 @@ class SetupCliTest(unittest.TestCase):
             def fingerprint() -> str:
                 return setup_project_agents._target_fingerprint(
                     target,
-                    source_root=REPO_ROOT,
+                    source_root=setup_test_source(),
                     catalog=catalog,
                     config=config,
                 )
@@ -2008,7 +2008,7 @@ class SetupEndToEndTest(unittest.TestCase):
                     bootstrap.main([
                         'prepare', '--target', str(offline_target), '--session', str(offline_session),
                         '--completion-protocol', 'setup-version-codegraph-v1',
-                    ]),
+                    ], installed_root=setup_test_source()),
                     0,
                 )
             self.assertIn('WARNING: canonical master is unavailable', stderr.getvalue())

@@ -58,6 +58,9 @@ def add_arguments(parser: argparse.ArgumentParser, *, include_sync: bool = False
             command.add_argument('--create-repository', action='store_true', help='Record existing user authorization to create this named private repository')
             command.add_argument('--file', action='append', default=[], help='Complete configuration directory or standalone root file; repeat. Omit for defaults')
             command.add_argument('--replace-binding', action='store_true', help='Record an explicit maintenance-mode/source switch; current source must converge first')
+        if name in ('inspect', 'apply'):
+            command.add_argument('--project-gitignore', action='store_true',
+                                 help='Require effective rules in each project root .gitignore; do not write Git exclusions')
         if name == 'apply':
             command.add_argument('--accept-existing', help='Exact inspect fingerprint accepting all proposed source/target differences')
             command.add_argument('--auto-sync', choices=('on', 'off'), help='Record local permission for future session update/restore; default off')
@@ -276,7 +279,8 @@ def _personal_scope(target: Path, mode: str, catalog: Catalog, paths: Sequence[s
 
 
 def _check_linked_ownership(target: Path, mode: str, catalog: Catalog, scope: dict | None = None, *,
-                            changing_entry: Path | None = None) -> None:
+                            changing_entry: Path | None = None,
+                            project_gitignore: bool = False) -> None:
     """A shared Git exclusion block needs the same project-relative scope in each linked tree."""
     root = _git_root(target)
     if root is None:
@@ -310,7 +314,10 @@ def _check_linked_ownership(target: Path, mode: str, catalog: Catalog, scope: di
             if set(backup.git_ignore_paths(scope)) != set(backup.git_ignore_paths(other)):
                 raise ValueError(f'linked worktree has different configuration scope: {project}')
             # A peer can have its own .gitignore even when the manifest is shared.
-            exclude_local(project, _personal_exclusions(other), replace=True, check_only=True)
+            if project_gitignore:
+                _require_project_gitignore(project, _personal_exclusions(other))
+            else:
+                exclude_local(project, _personal_exclusions(other), replace=True, check_only=True)
 
 
 def _personal_exclusions(scope: dict) -> list[str]:
@@ -319,6 +326,125 @@ def _personal_exclusions(scope: dict) -> list[str]:
         # Binding and machine state stay private even for a partial backup.
         paths.extend(str(path) for path in (configuration.CONFIG, *backup.LOCAL_STATE))
     return paths
+
+
+def _require_project_gitignore(target: Path, paths: Sequence[str]) -> None:
+    root = _git_root(target)
+    if root is None:
+        raise ValueError(f'project .gitignore verification needs a Git worktree: {target}')
+    prefix = target.absolute().relative_to(root)
+    project_rules = confined_target(target, PurePosixPath('.gitignore'))
+    git = ['git', '--no-optional-locks', '-C', str(root)]
+    environment = _git_environment()
+    units: dict[str, tuple[str, bool]] = {}
+    probes: dict[str, str] = {}
+    absent_directories: dict[str, str] = {}
+    for value in sorted(set(paths)):
+        relative = safe_relative(value, 'project exclude path')
+        destination = confined_target(target, relative)
+        directory = value.endswith('/')
+        if destination.exists() and not (destination.is_dir() if directory else destination.is_file()):
+            raise ValueError(f'configuration ownership conflicts with the existing path: {relative}')
+        name = (prefix / str(relative)).as_posix()
+        units[name] = (value, directory)
+        if directory and not destination.exists():
+            absent_directories[name] = value
+        else:
+            # Query a directory itself, without the trailing slash: a leaf-only
+            # rule such as /dir/* must not masquerade as a whole-directory rule.
+            probes[name] = value
+
+    pathspecs = list(units)
+    listing = subprocess.run([*git, '--literal-pathspecs', 'ls-files', '--cached', '-z', '--', *pathspecs],
+                             capture_output=True, text=True, timeout=30, check=True, env=environment)
+    if listing.stdout:
+        tracked = [PurePosixPath(path).relative_to(PurePosixPath(prefix.as_posix())).as_posix()
+                   for path in listing.stdout.rstrip('\0').split('\0')]
+        raise ValueError(f'tracked configuration paths at {target}: {", ".join(tracked)}')
+
+    existing = subprocess.run([*git, '--literal-pathspecs', 'ls-files', '--others', '-z', '--', *pathspecs],
+                              capture_output=True, text=True, timeout=30, check=True, env=environment)
+    for name in existing.stdout.rstrip('\0').split('\0') if existing.stdout else ():
+        for unit, (value, directory) in units.items():
+            if directory and name.startswith(unit + '/'):
+                confined_target(root, PurePosixPath(name))
+                probes[name] = value
+                break
+
+    expected = project_rules.relative_to(root).as_posix()
+    missing = _project_gitignore_gaps(git, probes, expected, environment)
+    if absent_directories:
+        # Git needs the directory type to evaluate directory-only rules.
+        # Copy only relevant rule files into an isolated worktree view; use
+        # the real Git directory so ancestor and repository rules still apply.
+        git_dir = subprocess.run([*git, 'rev-parse', '--absolute-git-dir'],
+                                 capture_output=True, text=True, timeout=30, check=True, env=environment)
+        with tempfile.TemporaryDirectory() as scratch:
+            scratch_root = Path(scratch)
+            parents = set()
+            for name in absent_directories:
+                relative = PurePosixPath(name)
+                (scratch_root / relative).mkdir(parents=True, exist_ok=True)
+                parents.update(relative.parents)
+            for parent in parents:
+                source = root / parent / '.gitignore'
+                if not is_link_like(source) and source.is_file():
+                    (scratch_root / parent / '.gitignore').write_bytes(source.read_bytes())
+            scratch_git = ['git', '--no-optional-locks', '-C', scratch,
+                           '--git-dir', git_dir.stdout.strip(), '--work-tree', scratch]
+            missing.update(_project_gitignore_gaps(scratch_git, absent_directories, expected, environment))
+    if missing:
+        raise ValueError(f'project .gitignore lacks effective coverage at {target}: {", ".join(sorted(missing))}')
+
+
+def _project_gitignore_gaps(git: list[str], probes: dict[str, str], expected: str,
+                            environment: dict[str, str]) -> set[str]:
+    if not probes:
+        return set()
+    # A core.excludesFile set to the same relative spelling as the project's
+    # .gitignore is still a global rule source. Exclude that lower-priority
+    # source from this proof; project and ancestor .gitignore files still apply.
+    result = subprocess.run([*git, '-c', 'core.excludesFile=', 'check-ignore',
+                             '--no-index', '--non-matching', '-v', '-z', '--stdin'],
+                            input='\0'.join(probes) + '\0', capture_output=True, text=True,
+                            timeout=30, env=environment)
+    if result.returncode not in (0, 1):
+        raise ValueError('cannot inspect project Git rules: ' + result.stderr)
+    fields = result.stdout.split('\0')
+    if len(fields) != 4 * len(probes) + 1:
+        raise ValueError('incomplete project Git rule results')
+    missing = set()
+    for offset, name in enumerate(probes):
+        source, _, pattern, reported = fields[4 * offset:4 * offset + 4]
+        if reported != name:
+            raise ValueError('unexpected project Git rule result')
+        if source != expected or not pattern or pattern.startswith('!'):
+            missing.add(probes[name])
+    return missing
+
+
+def _verify_project_gitignore(target: Path, catalog: Catalog) -> dict:
+    binding = configuration.binding(target)
+    if binding is None or binding.mode != 'repository':
+        raise ValueError('--project-gitignore requires a repository maintenance binding')
+    _, _, state, report = configuration._observe(target)
+    scope = report['scope']
+    saved_files, directories = backup.manifest_paths(scope)
+    owned_directories = [PurePosixPath(path) for path in directories]
+    # Apply considers the observed differences as well as previously applied
+    # paths. A local file in a formerly selected directory need not be in the
+    # previous receipt's appliedPaths (for example, after an empty snapshot).
+    affected = set(state['appliedPaths']) | set(report['changes'])
+    if any(path.casefold() == '.gitignore' for path in [*saved_files, *directories, *affected]):
+        raise ValueError('project .gitignore must remain outside the restored configuration')
+    relinquished = sorted(path for path in affected if path not in saved_files
+                          and not any(directory in PurePosixPath(path).parents for directory in owned_directories))
+    if relinquished:
+        raise ValueError('resolve paths leaving the previous configuration scope before applying: '
+                         + ', '.join(relinquished))
+    _require_project_gitignore(target, _personal_exclusions(scope))
+    _check_linked_ownership(target, binding.mode, catalog, scope, project_gitignore=True)
+    return {'mode': 'repository', **report}
 
 
 def _verify_adoption(target: Path, catalog: Catalog, scope: dict) -> None:
@@ -587,7 +713,8 @@ def run(args: argparse.Namespace) -> int:
         if command == 'bind':
             result = _bind(args, catalog)
         elif command == 'inspect':
-            result = configuration.inspect(target)
+            result = (_verify_project_gitignore(target, catalog) if args.project_gitignore
+                      else configuration.inspect(target))
         elif command == 'reconcile':
             if args.accept_plan is not None and not args.adopt_local:
                 raise ValueError('--accept-plan requires --adopt-local')
@@ -596,11 +723,20 @@ def run(args: argparse.Namespace) -> int:
         elif command == 'wiki':
             result = _wiki(args, target, catalog)
         elif command == 'apply':
-            sync_git_exclusions(target, catalog, check_only=True)
-            result = configuration.apply(target, accept_existing=args.accept_existing,
-                                         automatic=None if args.auto_sync is None else args.auto_sync == 'on',
-                                         verify_restored=lambda: sync_git_exclusions(target, catalog, check_only=True))
-            result['tracked_paths'] = sync_git_exclusions(target, catalog, result['managed_paths'])
+            automatic = None if args.auto_sync is None else args.auto_sync == 'on'
+            if args.project_gitignore:
+                verify = partial(_verify_project_gitignore, target, catalog)
+                report = verify()
+                if report['changes'] and args.accept_existing is None:
+                    raise ValueError('inspect and accept the exact configuration differences before applying')
+                result = configuration.apply(target, accept_existing=args.accept_existing or report['fingerprint'],
+                                             automatic=automatic, verify_restored=verify)
+                result['tracked_paths'] = []
+            else:
+                sync_git_exclusions(target, catalog, check_only=True)
+                result = configuration.apply(target, accept_existing=args.accept_existing, automatic=automatic,
+                                             verify_restored=lambda: sync_git_exclusions(target, catalog, check_only=True))
+                result['tracked_paths'] = sync_git_exclusions(target, catalog, result['managed_paths'])
         elif command == 'adopt':
             result = configuration.adopt(target, args.file, all_paths=args.all,
                                          accept_existing=args.accept_existing,

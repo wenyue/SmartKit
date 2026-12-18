@@ -173,6 +173,189 @@ class RepositoryGitTests(unittest.TestCase):
         self.assertEqual(code, status, err.getvalue())
         return err.getvalue() if code else json.loads(out.getvalue())
 
+    def project_gitignore_fixture(self):
+        checkout = self.connect()
+        entry = checkout / 'app'
+        project = self.root / 'application'
+        target = project / 'services/app'
+        target.mkdir(parents=True)
+        self.git(project, 'init')
+        self.git(project, 'commit', '--allow-empty', '-m', 'Synthetic project')
+        binding = {'mode': 'repository', 'repository': 'https://github.com/alice/config',
+                   'branch': 'main', 'entryDirectory': 'app'}
+        documents = {'.agents/config.json': configuration._json({'maintenance': binding}),
+                     '.cursor/cli.json': b'{}\n', 'AGENTS.md': b'# Agent instructions\n'}
+        (entry / 'files').mkdir(parents=True)
+        (entry / 'manifest.json').write_bytes(configuration._json({
+            'files': ['AGENTS.md'], 'directories': ['.agents', '.cursor'],
+        }))
+        for relative, content in documents.items():
+            for root in (target, entry / 'files'):
+                path = root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(content)
+        return project, target
+
+    def run_project_gitignore_cli(self, target, command, *, status=0, options=()):
+        tool = ROOT / 'skills/maintain-project-config/scripts/maintain.py'
+        result = subprocess.run([sys.executable, str(tool), command, '--target', str(target),
+                                 '--project-gitignore', *options],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, status, result.stderr)
+        return result.stderr if status else json.loads(result.stdout)
+
+    def test_project_gitignore_cli_preserves_rules_and_is_idempotent(self):
+        project, target = self.project_gitignore_fixture()
+        rules = target / '.gitignore'
+        rules.write_bytes(b'# Project-local tools\n.agents/\n/.cursor/\n/AGENTS.md\n')
+        exclude = project / '.git/info/exclude'
+        exclude.write_bytes(b'# Existing parent rules\n/services/app/openwiki/\n')
+        before = rules.read_bytes(), exclude.read_bytes()
+        self.assertEqual(self.run_project_gitignore_cli(target, 'inspect')['changes'], [])
+        receipt = target / '.agents/project-config-sync.json'
+        self.assertFalse(receipt.exists())
+        first = self.run_project_gitignore_cli(target, 'apply')
+        self.assertEqual(first['changed_paths'], ['.agents/project-config-sync.json'])
+        first_receipt = receipt.read_bytes(), receipt.stat().st_ino, receipt.stat().st_mtime_ns
+        self.assertTrue(self.run_project_gitignore_cli(target, 'apply')['skipped'])
+        self.assertEqual((receipt.read_bytes(), receipt.stat().st_ino, receipt.stat().st_mtime_ns), first_receipt)
+        self.assertEqual((rules.read_bytes(), exclude.read_bytes()), before)
+
+    def test_project_gitignore_cli_rejects_parent_global_and_legacy_masking(self):
+        project, target = self.project_gitignore_fixture()
+        (project / '.gitignore').write_text('/services/app/AGENTS.md\n', encoding='utf-8')
+        excludes = self.root / 'global-excludes'
+        excludes.write_text('/services/app/.cursor/\n', encoding='utf-8')
+        self.git(project, 'config', 'core.excludesFile', str(excludes))
+        exclude = project / '.git/info/exclude'
+        exclude.write_text('/services/app/.agents/\n', encoding='utf-8')
+        rules = target / '.gitignore'
+        rules.write_bytes(b'# Unrelated\n/cache/\n')
+        before = rules.read_bytes(), exclude.read_bytes()
+        for phase in ('inspect', 'apply'):
+            error = self.run_project_gitignore_cli(target, phase, status=2)
+            self.assertIn('effective coverage', error)
+            for path in ('.agents/', '.cursor/', 'AGENTS.md'):
+                self.assertIn(path, error)
+        self.assertEqual((rules.read_bytes(), exclude.read_bytes()), before)
+        self.assertFalse((target / '.agents/project-config-sync.json').exists())
+        rules.write_bytes(b'/services/app/.agents/\n/services/app/.cursor/\n/services/app/AGENTS.md\n')
+        self.git(project, 'config', 'core.excludesFile', 'services/app/.gitignore')
+        exclude.write_bytes(b'')
+        (project / '.gitignore').unlink()
+        self.assertIn('services/app/.gitignore:2:', self.git(
+            project, 'check-ignore', '-v', '--no-index', '--', 'services/app/.cursor/cli.json'))
+        self.assertIn('.cursor/', self.run_project_gitignore_cli(target, 'apply', status=2))
+        self.assertFalse((target / '.agents/project-config-sync.json').exists())
+
+    def test_project_gitignore_cli_checks_each_bound_worktree_and_tracked_paths(self):
+        project, target = self.project_gitignore_fixture()
+        rules = '/.agents/\n/.cursor/\n/AGENTS.md\n'
+        (target / '.gitignore').write_text(rules, encoding='utf-8')
+        peer = self.root / 'linked-project'
+        self.git(project, 'worktree', 'add', '--detach', str(peer))
+        linked_target = peer / 'services/app'
+        (linked_target / '.agents').mkdir(parents=True)
+        (linked_target / '.agents/config.json').write_bytes((target / '.agents/config.json').read_bytes())
+        linked_ignore = linked_target / '.gitignore'
+        shared = project / '.git/info/exclude'
+        shared.write_text('/services/app/.cursor/\n', encoding='utf-8')
+        before = shared.read_bytes()
+        for value in ('/.agents/\n/AGENTS.md\n', rules + '!/.cursor/\n'):
+            linked_ignore.write_text(value, encoding='utf-8')
+            error = self.run_project_gitignore_cli(target, 'apply', status=2)
+            self.assertIn(str(linked_target), error)
+            self.assertIn('.cursor/', error)
+            self.assertEqual(linked_ignore.read_text(encoding='utf-8'), value)
+            self.assertEqual(shared.read_bytes(), before)
+            self.assertFalse((target / '.agents/project-config-sync.json').exists())
+            self.assertFalse((linked_target / '.agents/project-config-sync.json').exists())
+        linked_ignore.write_text(rules, encoding='utf-8')
+        self.git(project, 'add', '-f', 'services/app/.cursor/cli.json')
+        self.assertIn('tracked configuration paths', self.run_project_gitignore_cli(target, 'apply', status=2))
+        self.assertEqual(shared.read_bytes(), before)
+        self.assertFalse((target / '.agents/project-config-sync.json').exists())
+
+    def test_project_gitignore_cli_does_not_restore_unreviewed_differences_or_links(self):
+        project, target = self.project_gitignore_fixture()
+        (target / '.gitignore').write_text('/.agents/\n/.cursor/\n/AGENTS.md\n', encoding='utf-8')
+        (target / '.cursor/cli.json').write_text('local', encoding='utf-8')
+        self.assertIn('accept the exact', self.run_project_gitignore_cli(target, 'apply', status=2))
+        reviewed = self.run_project_gitignore_cli(target, 'inspect')
+        self.run_project_gitignore_cli(target, 'apply', options=('--accept-existing', reviewed['fingerprint']))
+        self.assertEqual((target / '.cursor/cli.json').read_bytes(), b'{}\n')
+        try:
+            (target / '.cursor/link').symlink_to(self.root / 'out-of-scope')
+        except (OSError, NotImplementedError):
+            self.skipTest('symlinks unavailable')
+        self.assertIn('symlink', self.run_project_gitignore_cli(target, 'apply', status=2))
+
+    def test_project_gitignore_cli_preserves_relinquished_paths_and_its_own_ignore_file(self):
+        project, target = self.project_gitignore_fixture()
+        ignore = target / '.gitignore'
+        ignore.write_bytes(b'/.agents/\n/.cursor/\n/AGENTS.md\n/.gitignore\n')
+        self.run_project_gitignore_cli(target, 'apply')
+        receipt = target / '.agents/project-config-sync.json'
+        protected = receipt.read_bytes(), ignore.read_bytes(), (target / '.cursor/cli.json').read_bytes()
+        entry = self.connect() / 'app'
+        manifest = entry / 'manifest.json'
+        manifest.write_bytes(configuration._json({'files': ['AGENTS.md'], 'directories': ['.agents']}))
+        error = self.run_project_gitignore_cli(target, 'apply', status=2)
+        self.assertIn('previous configuration scope', error)
+        self.assertIn('.cursor/cli.json', error)
+        manifest.write_bytes(configuration._json({
+            'files': ['.gitignore', 'AGENTS.md'], 'directories': ['.agents', '.cursor'],
+        }))
+        (entry / 'files/.gitignore').write_bytes(b'changed source ignore\n')
+        self.assertIn('must remain outside', self.run_project_gitignore_cli(target, 'apply', status=2))
+        self.assertEqual((receipt.read_bytes(), ignore.read_bytes(), (target / '.cursor/cli.json').read_bytes()),
+                         protected)
+
+    def test_project_gitignore_cli_checks_whole_absent_directories_like_git(self):
+        project, target = self.project_gitignore_fixture()
+        manifest = self.connect() / 'app/manifest.json'
+        manifest.write_bytes(configuration._json({
+            'files': ['AGENTS.md'], 'directories': ['.agents', '.cursor', '.vscode'],
+        }))
+        rules = target / '.gitignore'
+        existing = b'/.agents/\n/.cursor/\n/AGENTS.md\n'
+        rules.write_bytes(existing + b'/.vscode/*\n')
+        err = self.run_project_gitignore_cli(target, 'apply', status=2)
+        self.assertIn('.vscode/', err)
+        self.assertFalse((target / '.agents/project-config-sync.json').exists())
+        existing += b'/.vsco*/\n'
+        rules.write_bytes(existing)
+        self.run_project_gitignore_cli(target, 'apply')
+        self.assertEqual(rules.read_bytes(), existing)
+        self.assertFalse((target / '.vscode').exists())
+
+    def test_project_gitignore_cli_refuses_new_local_file_under_retired_empty_scope(self):
+        project, target = self.project_gitignore_fixture()
+        entry = self.connect() / 'app'
+        (entry / 'files/.cursor/cli.json').unlink()
+        (target / '.cursor/cli.json').unlink()
+        rules = target / '.gitignore'
+        rules.write_bytes(b'/.agents/\n/.cursor/\n/AGENTS.md\n')
+        self.run_project_gitignore_cli(target, 'apply')
+        receipt = target / '.agents/project-config-sync.json'
+        recorded = json.loads(receipt.read_bytes())
+        self.assertIn('.cursor', recorded['sourceManifest']['directories'])
+        self.assertFalse(any(path.startswith('.cursor/') for path in recorded['appliedPaths']))
+        note = target / '.cursor/note.md'
+        note.write_bytes(b'local only; keep exactly\n')
+        (entry / 'manifest.json').write_bytes(configuration._json({
+            'files': ['AGENTS.md'], 'directories': ['.agents'],
+        }))
+        exclude = project / '.git/info/exclude'
+        protected = [p.read_bytes() for p in (rules, exclude, receipt, note)]
+        ordinary = self.run_maintenance(target, 'inspect')
+        self.assertIn('.cursor/note.md', ordinary['changes'])
+        for phase, options in (('inspect', ()), ('apply', ('--accept-existing', ordinary['fingerprint']))):
+            error = self.run_project_gitignore_cli(target, phase, status=2, options=options)
+            self.assertIn('.cursor/note.md', error)
+            self.assertIn('previous configuration scope', error)
+        self.assertEqual([p.read_bytes() for p in (rules, exclude, receipt, note)], protected)
+
     def test_explicit_entry_cli_refresh_review_restore_and_publish_use_one_directory(self):
         source = self.author / 'app'
         rules = source / 'files/.agents/rules'

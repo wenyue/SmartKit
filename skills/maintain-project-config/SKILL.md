@@ -123,6 +123,19 @@ Once the files match, `apply` without a difference token records agreement in th
 python "<maintain>" apply --target "<target-root>"
 ```
 
+#### Use the project's own Git ignore rules
+
+When the project owns its ignore rules and its parent's Git exclusions must stay as they are, use this route for an existing repository binding:
+
+```text
+python "<maintain>" inspect --target "<target-root>" --project-gitignore
+python "<maintain>" apply --target "<target-root>" --project-gitignore
+```
+
+Keep effective rules in the project's root `.gitignore`. If inspection reports missing coverage, review that file and add only the necessary rules to the appropriate existing group when authorized. Use a rule for each whole configuration directory and a separate rule for each managed root file; do not append a generated block or change the parent. A parent's rules, local Git exclusions, and global ignores do not count. Resolve tracked paths, negations, inconsistent bound worktrees, or paths leaving the prior configuration scope before applying; never untrack files to pass the check. Keep the project’s `.gitignore` out of the backup scope for this route.
+
+Repeat inspection after an edit. Reuse the reviewed inspection fingerprint with `--accept-existing` if project files differ. Apply rechecks the effective rules and uses the normal local receipt; neither command in this route writes `.gitignore` or Git exclusions. This option applies to the current invocation only; it is not saved in the binding. A bare `apply` and startup synchronization keep their existing Git-exclusion behavior. `sync-project`, `sync-project-rules`, full Setup, and publication do not use this option.
+
 ### Publish or retry the verified scope
 
 When required checks, agreement, and repository access are established, use the accepted adoption JSON with `--plan` or name each accepted repository-relative path with `--path`. Include owned imports, manifest changes, and deletions. Leave unrelated Git work out of the request. A save can have nothing new to publish. The command checks plan digests, exact scope, convergence, and the remote result.
@@ -139,11 +152,13 @@ If publication fails, inspect the reported state and preserve any retained commi
 
 Reuse a binding for explicit restoration only with a matching successful local receipt. Otherwise obtain the chosen repository, branch, and existing entry and verify it before binding. With repository access established, run `update` and inspect the exact additions, overwrites, and deletions. For an accepted differing restoration use the inspection fingerprint with `apply`. Check the restored files, Git treatment, and local prerequisites. Restore-only work ends with the accepted bytes in place. Rendering, full Setup, and saving local changes each require their own operation.
 
+When restoring under project-owned ignore rules, use [the project .gitignore route](#use-the-projects-own-git-ignore-rules) for both inspection and application.
+
 ### Choose between differing copies
 
 Show the exact differences, including binary differences. Offer to apply the reviewed backup when restoration is within scope, and offer to save the reviewed local changes only when saving is within scope and the route supports it. Keeping both copies and the receipt in place is always an option. If the effects change, show the new differences and obtain a fresh choice. Pending choices hold affected synchronization while independent authorized work can continue.
 
-For an accepted project save, complete the guarded save and publication path above. For an accepted project restoration, apply the reviewed inspection fingerprint. For Wiki choices, use the [Git-root maintenance route](#prepare-and-save-the-git-root-openwiki).
+For an accepted project save, complete the guarded save and publication path above. For an accepted project restoration, apply the reviewed inspection fingerprint. When using [the project .gitignore route](#use-the-projects-own-git-ignore-rules), pass that option with the fingerprint. For Wiki choices, use the [Git-root maintenance route](#prepare-and-save-the-git-root-openwiki).
 
 ```text
 python "<maintain>" apply --target "<target-root>" --accept-existing "<inspect-fingerprint>"
