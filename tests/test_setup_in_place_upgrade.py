@@ -259,6 +259,56 @@ class InPlaceUpgradeTest(unittest.TestCase):
             self.assertEqual(final['next_command'], 'upgrade')
             self.assertEqual(self.upgrade()['phase'], 'upgrade')
 
+    def test_upgrade_rolls_back_when_git_inclusion_applies_after_directory_creation(self):
+        self.config.write_text(json.dumps({
+            'setupVersion': '1.2.32', 'maintenance': {'mode': 'local-only'},
+        }), encoding='utf-8')
+        (self.target / '.gitignore').write_text('!/.codex/\n', encoding='utf-8')
+        self.assertFalse((self.target / '.codex').exists())
+        preview = self.upgrade()
+        old = self.snapshot()
+        git_exclude = self.target / '.git/info/exclude'
+        old_exclude = git_exclude.read_bytes()
+        diagnostic = self.upgrade('--finish', preview['fingerprint'], expected=2)
+        self.assertIn('existing Git rule explicitly includes configuration path', diagnostic)
+        self.assertEqual(self.snapshot(), old)
+        self.assertEqual(git_exclude.read_bytes(), old_exclude)
+        self.assertFalse((self.target / '.codex').exists())
+
+    def test_public_setup_runs_versioned_configuration_folder_migration(self):
+        self.check_folder_migration({'setupVersion': '1.2.35'})
+
+    def test_explicit_folder_migration_unblocks_first_setup_without_recording_a_version(self):
+        self.lock.unlink()
+        self.check_folder_migration({})
+        self.assertFalse(self.lock.exists())
+
+    def check_folder_migration(self, baseline):
+        from project_config import project_configuration as configuration
+
+        binding = {'mode': 'repository', 'repository': 'review/config',
+                   'branch': 'main', 'entryDirectory': 'app'}
+        self.config.write_text(json.dumps({**baseline, 'maintenance': binding}),
+                               encoding='utf-8')
+        entry = self.target.parent / 'backup'
+        stored = entry / 'files/.cursor/cli.json'
+        selected = self.target / '.cursor/cli.json'
+        for path in (stored, selected):
+            path.parent.mkdir(parents=True)
+            path.write_text('{}\n', encoding='utf-8')
+        (entry / 'manifest.json').write_text(json.dumps({
+            'files': ['.cursor/cli.json'], 'directories': [],
+        }), encoding='utf-8')
+        with mock.patch.object(configuration, 'entry_root', return_value=entry):
+            preview = self.upgrade('--migration-version', '1.2.36')
+            self.assertEqual(preview['scope'], {'files': [], 'directories': ['.cursor']})
+            self.assertEqual(preview['status'], 'preview')
+            result = self.upgrade('--migration-version', '1.2.36',
+                                  '--accept-migration-plan', preview['fingerprint'])
+            self.assertEqual(result['status'], 'migrated')
+            self.assertEqual(configuration.inspect(self.target)['changes'], [])
+        self.assertEqual(json.loads(self.config.read_bytes()), {**baseline, 'maintenance': binding})
+
     def test_repository_mode_uses_bound_source_and_records_final_agreement(self):
         from project_config import repository
 
@@ -282,9 +332,7 @@ class InPlaceUpgradeTest(unittest.TestCase):
             )
             entry = checkout / 'projects/app'
             entry.mkdir(parents=True)
-            configuration.initialize_entry(self.target, entry, [
-                '.agents/config.json', *(str(item.target) for item in self.contracts),
-            ])
+            configuration.initialize_entry(self.target, entry, ['.agents'])
             configuration.apply(self.target)
 
             preview = self.upgrade()

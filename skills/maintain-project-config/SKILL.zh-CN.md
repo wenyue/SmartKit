@@ -42,9 +42,11 @@ python "<maintain>" bind --target "<target-root>" --mode repository --repository
 
 在刷新后命令实际会使用的状态中核实所选清单。首次克隆时检查选定的远端分支。已有持久源检出时，在该检出中验证条目，包括已经接受的未发布工作。普通 `bind` 在清单缺失时停止。首次导入须获授权并传入 `--initialize-entry`；单独使用 `--create-repository` 不导入本地文件。需要新导入时，按下文[首次导入](#initial-import)处理。解决待处理的差异后，仅在切换已获同意时使用 `--replace-binding`。差异也包括嵌套项目所拥有的 Git 根目录 Wiki。保留已有工作和条目。
 
-旧版本绑定应先按 [1.2.35 迁移指南](../setup-project-agents/references/migrations/1_2_35.zh-CN.md)迁移，再使用常规维护。
+先在 Setup 中迁移旧[绑定](../setup-project-agents/references/migrations/1_2_35.zh-CN.md)或[文件级备份范围](../setup-project-agents/references/migrations/1_2_36.zh-CN.md)，再使用常规维护。
 
 ### 完整内容和 Git 处理 <a id="complete-contents-and-git-treatment"></a>
+
+配置目录整体归属同一方。备份和生成的本地 Git 忽略规则使用同一份范围；只有项目根目录的独立文件按文件登记。例如，`.cursor/` 包含全部 Cursor 配置；Copilot 使用 `.github/agents/` 和 `.github/instructions/`，不包含工作流。同步回执和 SmartKit 所有权锁不进入备份。绑定前先分开同一目录中归属不同的内容；已被 Git 跟踪的路径只报告，不移出索引。 Git 备份保存文件，不还原空目录。 同一仓库中项目相对路径相同的工作树共用 Git 忽略规则。有归属范围冲突，或现有 Git 规则明确要求纳入时，不写入。已声明目录的忽略规则仍适用于日后新增的文件。
 
 每个条目的 `manifest.json` 选择相对于目标的 `files` 和递归 `directories`，备份内容存放在 `files/` 下。审阅所选文件和目录的全部内容，留意凭据和机器路径。机密保存在凭据设施中，同步回执留在备份之外。选中的原生设置、MCP 文件和 `.agents/config.json` 按整份文件复制。备份范围由清单选择，锁文件和 `ruleEntry` 各有各的用途。复制的 Setup 标记只反映备份内容，本机就绪和 Setup 结果要另行核实。保留并报告不可读或不受支持的状态，包括带版本字段的清单和回执。
 
@@ -87,7 +89,7 @@ python "<maintain>" sync-project-rules --target "<target-root>" --check
 
 ### 首次导入 <a id="initial-import"></a>
 
-日常维护首次绑定并导入前，审阅和验证所选文件的完整内容。重复使用 `--file` 选择相对于目标的文件或目录，也可以审阅实际默认范围。选中 `.agents/config.json` 时，备份中包含绑定后的配置。核实绑定结果。保留精确的导入路径及清单，以便使用 `--path` 发布。文件一致后记录一致状态。绑定失败时源检出可能已保存部分工作，应与业务项目的状态分别报告。
+日常维护首次绑定并导入前，审阅和验证所选文件的完整内容。重复使用 `--file` 选择相对于目标的完整目录或根目录独立文件，也可以审阅实际默认范围。选中 `.agents/` 时，备份中包含绑定后的配置。核实绑定结果。保留精确的导入路径及清单，以便使用 `--path` 发布。文件一致后记录一致状态。绑定失败时源检出可能已保存部分工作，应与业务项目的状态分别报告。
 
 ### 已有条目 <a id="existing-entry"></a>
 

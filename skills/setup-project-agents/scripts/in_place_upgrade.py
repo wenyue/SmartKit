@@ -160,6 +160,7 @@ def finish_upgrade(target: Path, source_root: Path, outputs: Sequence[str], fing
     if upgrade.report['fingerprint'] != fingerprint:
         raise ValueError('upgrade preview fingerprint changed; review the current project before finishing')
     target = upgrade.target
+    project_configuration_cli.sync_git_exclusions(target, upgrade.catalog, check_only=True)
     codegraph = verify_codegraph(target)
     with ExitStack() as resources:
         external_root = None
@@ -194,6 +195,7 @@ def finish_upgrade(target: Path, source_root: Path, outputs: Sequence[str], fing
             drift = _changed(check_plan)
             if drift:
                 raise ValueError('upgrade did not converge: ' + ', '.join(drift))
+            project_configuration_cli.sync_git_exclusions(target, upgrade.catalog, check_only=True)
 
         apply_plan(target, plan, postcondition=verify)
     tracked = project_configuration_cli.sync_git_exclusions(target, upgrade.catalog)

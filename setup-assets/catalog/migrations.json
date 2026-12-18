@@ -48,6 +48,11 @@
       "version": "1.2.35",
       "guide": "references/migrations/1_2_35.md",
       "script": "references/migrations/1_2_35.py"
+    },
+    {
+      "version": "1.2.36",
+      "guide": "references/migrations/1_2_36.md",
+      "script": "references/migrations/1_2_36.py"
     }
   ]
 }

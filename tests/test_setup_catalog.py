@@ -848,9 +848,10 @@ class SetupMigrationTest(unittest.TestCase):
     def test_only_the_declared_executable_is_eligible(self):
         from project_state.migrations import applicable_migrations
         selected = applicable_migrations(REPO_ROOT, '1.2.9')
-        self.assertEqual([x.version for x in selected if x.script], ['1.2.35'])
+        self.assertEqual([x.version for x in selected if x.script], ['1.2.35', '1.2.36'])
         self.assertEqual([x.version for x in selected[:2]], ['1.2.19', '1.2.20'])
-        self.assertFalse(applicable_migrations(REPO_ROOT, '1.2.35'))
+        self.assertEqual([x.version for x in applicable_migrations(REPO_ROOT, '1.2.35')], ['1.2.36'])
+        self.assertFalse(applicable_migrations(REPO_ROOT, '1.2.36'))
 
     def test_release_declarations_select_all_crossed_migrations_not_every_new_version(self):
         from project_state.migrations import applicable_migrations, load_migrations, version_key

@@ -70,30 +70,25 @@ class RepositoryUpgradeTest(unittest.TestCase):
         return json.loads(output.getvalue()) if status == 0 else diagnostic.getvalue()
 
     def test_accepted_source_edit_finishes_with_matching_config_and_receipt(self):
-        self.check_accepted_legacy_upgrade(explicit_files=False)
+        self.check_accepted_legacy_upgrade(explicit_directory=False)
 
-    def test_explicit_english_file_selection_can_add_accepted_mirrors_after_preview(self):
-        self.check_accepted_legacy_upgrade(explicit_files=True)
+    def test_explicit_directory_selection_can_add_accepted_mirrors_after_preview(self):
+        self.check_accepted_legacy_upgrade(explicit_directory=True)
 
-    def check_accepted_legacy_upgrade(self, *, explicit_files):
+    def check_accepted_legacy_upgrade(self, *, explicit_directory):
         self.write_contracts(tuple(replace(item, outputs=(item.target,)) for item in self.contracts))
         for item in self.contracts:
             (self.target / item.target.with_suffix('.zh-CN.md')).unlink()
-        selected = ['.agents/config.json', *(item.target.as_posix() for item in self.contracts)]
-        self.initialize_backup(selected if explicit_files else ())
+        self.initialize_backup(['.agents'] if explicit_directory else ())
         preview = self.upgrade()
         revised = b'# Revised project rules\n'
         self.source_rule.write_bytes(revised)
         revised_mirror = '# 修订后的项目规则\n'.encode()
         for request in preview['generation_requests']:
             (self.entry / 'files' / request['mirror']).write_bytes(revised_mirror)
-        if explicit_files:
+        if explicit_directory:
             path = self.entry / 'manifest.json'
-            scope = json.loads(path.read_bytes())
-            self.assertEqual(set(scope['files']), set(selected))
-            self.assertEqual(scope['directories'], [])
-            scope['files'].extend(request['mirror'] for request in preview['generation_requests'])
-            path.write_text(json.dumps(scope), encoding='utf-8')
+            self.assertEqual(json.loads(path.read_bytes()), {'files': [], 'directories': ['.agents']})
         report = project_configuration.inspect(self.target)
         project_configuration.apply(self.target, accept_existing=report['fingerprint'])
         self.assertEqual(json.loads(self.config.read_bytes())['setupVersion'], '1.2.32')
@@ -152,12 +147,11 @@ class RepositoryUpgradeTest(unittest.TestCase):
         self.assertEqual(self.upgrade('--finish', retry)['setup_version'], self.catalog.plugin_version)
         self.assertEqual(self.config.read_bytes(), (self.entry / 'files/.agents/config.json').read_bytes())
 
-    def test_unselected_backup_output_with_different_bytes_is_preserved(self):
-        self.initialize_backup(['.agents/config.json'])
+    def test_backup_output_changed_after_preview_is_preserved(self):
+        self.initialize_backup(['.agents'])
         preview = self.upgrade()
         original_rule = (self.target / self.rule).read_bytes()
         authored_rule = b'# Source work pending inclusion in the backup\n'
-        self.source_rule.parent.mkdir(parents=True)
         self.source_rule.write_bytes(authored_rule)
 
         self.upgrade('--finish', preview['fingerprint'], expected=2)
@@ -166,8 +160,8 @@ class RepositoryUpgradeTest(unittest.TestCase):
         self.assertEqual((self.target / self.rule).read_bytes(), original_rule)
         self.assertEqual(json.loads(self.config.read_bytes())['setupVersion'], '1.2.32')
 
-    def test_recorded_target_mirror_cannot_claim_an_unselected_backup_draft(self):
-        self.initialize_backup(['.agents/config.json', *(item.target.as_posix() for item in self.contracts)])
+    def test_recorded_target_mirror_cannot_overwrite_a_divergent_backup(self):
+        self.initialize_backup(['.agents'])
         draft = self.source_rule.with_suffix('.zh-CN.md')
         independent = b'# Independent backup translation draft\n'
         draft.write_bytes(independent)
@@ -177,8 +171,7 @@ class RepositoryUpgradeTest(unittest.TestCase):
 
         diagnostic = self.upgrade(expected=2)
 
-        self.assertIn('unowned backup file', diagnostic)
-        self.assertIn(draft.name, diagnostic)
+        self.assertIn('configuration differs', diagnostic)
         self.assertEqual(draft.read_bytes(), independent)
         self.assertEqual(target_mirror.read_bytes(), target_bytes)
         self.assertEqual((self.entry / 'manifest.json').read_bytes(), scope)
@@ -194,7 +187,8 @@ class RepositoryUpgradeTest(unittest.TestCase):
         for item in self.contracts:
             for output in item.outputs:
                 (self.target / output).unlink()
-        self.initialize_backup(['.agents/config.json'])
+        (self.target / 'AGENTS.md').write_text('# Project\n', encoding='utf-8')
+        self.initialize_backup(['AGENTS.md'])
         mirror = self.rule.with_suffix('.zh-CN.md')
         source_mirror = self.entry / 'files' / mirror
         source_mirror.parent.mkdir(parents=True)

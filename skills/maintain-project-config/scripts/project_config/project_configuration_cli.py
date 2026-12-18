@@ -8,19 +8,20 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
+from functools import partial
 from pathlib import Path, PurePosixPath
 from typing import Sequence
 
 from project_state import config_backup as backup
 from project_state.catalog import load_catalog, safe_relative
 from project_state.models import Catalog
-from project_state.paths import confined_target
+from project_state.paths import confined_target, is_link_like
 
 from . import project_configuration as configuration
 from . import repository
 from .catalog import load_project_config, parse_maintenance
 from .models import DesiredFile
-from .ownership import load_ownership
 from .planner import build_plan
 from .project_sync import synchronize_project
 from .project_rules import synchronize_project_rules
@@ -55,7 +56,7 @@ def add_arguments(parser: argparse.ArgumentParser, *, include_sync: bool = False
             command.add_argument('--entry-directory', help='Required repository-relative configuration directory')
             command.add_argument('--initialize-entry', action='store_true', help='Authorize importing local files into the selected new empty directory')
             command.add_argument('--create-repository', action='store_true', help='Record existing user authorization to create this named private repository')
-            command.add_argument('--file', action='append', default=[], help='Target-relative file or directory to back up; repeat. Omit to select existing default configuration paths')
+            command.add_argument('--file', action='append', default=[], help='Complete configuration directory or standalone root file; repeat. Omit for defaults')
             command.add_argument('--replace-binding', action='store_true', help='Record an explicit maintenance-mode/source switch; current source must converge first')
         if name == 'apply':
             command.add_argument('--accept-existing', help='Exact inspect fingerprint accepting all proposed source/target differences')
@@ -138,8 +139,60 @@ def _wiki_root(target: Path) -> Path:
     return root
 
 
+def _is_ignored(worktree: Path, relative: str, *, directory: bool, environment: dict[str, str]) -> bool:
+    """Check effective inclusions before a parent exclusion can hide them."""
+    paths = [relative]
+    if directory:
+        listing = subprocess.run(['git', '-C', str(worktree), '--literal-pathspecs', 'ls-files',
+                                  '--others', '--cached', '-z', '--', relative],
+                                 capture_output=True, text=True, timeout=30, check=True, env=environment)
+        # Git can report a negated directory rule only for the directory itself.
+        seen = {relative}
+        for name in listing.stdout.split('\0')[:-1]:
+            while name and name not in seen:
+                seen.add(name)
+                paths.append(name)
+                name = name.rpartition('/')[0]
+    return _check_ignore(['git', '-C', str(worktree)], paths, environment)
+
+
+def _check_ignore(git: list[str], paths: list[str], environment: dict[str, str]) -> bool:
+    result = subprocess.run([*git, 'check-ignore', '--no-index', '--non-matching',
+                             '-v', '-z', '--stdin'], input='\0'.join(paths) + '\0',
+                            capture_output=True, text=True, timeout=30, env=environment)
+    if result.returncode not in (0, 1):
+        raise ValueError('cannot inspect existing ignore rules: ' + result.stderr)
+    fields = result.stdout.split('\0')
+    for index in range(0, len(fields) - 1, 4):
+        source, _, pattern, name = fields[index:index + 4]
+        if pattern.startswith('!'):
+            raise ValueError(f'existing Git rule explicitly includes configuration path: {name} ({source})')
+    return bool(fields[0])
+
+
+def _check_missing_directories(worktree: Path, paths: list[str], environment: dict[str, str]) -> None:
+    """Git only matches directory-only rules against an existing directory."""
+    git_dir = subprocess.run(['git', '-C', str(worktree), 'rev-parse', '--absolute-git-dir'],
+                             capture_output=True, text=True, check=True, timeout=30, env=environment)
+    # Use the real repository's excludes and a disposable copy of the relevant
+    # .gitignore hierarchy. Even a read-only preflight must leave every peer intact.
+    with tempfile.TemporaryDirectory() as temporary:
+        root = Path(temporary)
+        parents = set()
+        for name in paths:
+            relative = PurePosixPath(name)
+            (root / relative).mkdir(parents=True, exist_ok=True)
+            parents.update(relative.parents)
+        for parent in parents:
+            rules = worktree / parent / '.gitignore'
+            if not is_link_like(rules) and rules.is_file():
+                (root / parent / '.gitignore').write_bytes(rules.read_bytes())
+        _check_ignore(['git', '-C', temporary, '--git-dir', git_dir.stdout.strip(),
+                       '--work-tree', temporary], paths, environment)
+
+
 def exclude_local(target: Path, paths: list[str], *, enabled: bool = True, check_only: bool = False,
-                  wiki_owner: Path | None = None) -> list[str]:
+                  wiki_owner: Path | None = None, replace: bool = False) -> list[str]:
     """Maintain this target's local exclusions, reporting tracked files without untracking.
 
     Disabling removes only its intact generated block. Existing user and legacy
@@ -166,25 +219,33 @@ def exclude_local(target: Path, paths: list[str], *, enabled: bool = True, check
              if wiki_owner else prefix.as_posix())
     key = hashlib.sha256(owner.encode('utf-8')).hexdigest()[:16]
     before, after, previous = _exclusion_block(current, key)
-    tracked, patterns = [], list(previous) if enabled else []
+    missing_directories = []
+    tracked, patterns = [], list(previous) if enabled and not replace else []
     for value in sorted(set(paths)) if enabled else []:
         relative_path = safe_relative(value, 'local exclude path')
-        directory = value.endswith('/') or confined_target(target, relative_path).is_dir()
+        destination = confined_target(target, relative_path)
+        directory = value.endswith('/') or (not replace and destination.is_dir())
+        if destination.exists() and not (destination.is_dir() if directory else destination.is_file()):
+            raise ValueError(f'configuration ownership conflicts with the existing path: {relative_path}')
         command = subprocess.run(['git', '-C', str(target), '--literal-pathspecs', 'ls-files', '-z', '--', str(relative_path)],
                                  capture_output=True, text=True, timeout=30, env=environment)
         if command.returncode:
             raise ValueError('cannot inspect tracked configuration paths: ' + command.stderr)
         tracked.extend(command.stdout.rstrip('\0').split('\0') if command.stdout else [])
-        if command.stdout and not directory:
+        if command.stdout and not directory and not replace:
             continue
         relative = (prefix / str(relative_path)).as_posix()
         pattern = '/' + ''.join('\\' + char if char in '\\*?[]!# ' else char for char in relative) + ('/' if directory else '')
-        ignored = subprocess.run(['git', '-C', str(target), 'check-ignore', '--quiet', '--', str(relative_path)],
-                                 capture_output=True, text=True, timeout=30, env=environment)
-        if ignored.returncode not in (0, 1):
-            raise ValueError('cannot inspect existing ignore rules: ' + ignored.stderr)
-        if ignored.returncode == 1 or pattern in previous:
+        if directory and not destination.exists():
+            missing_directories.append(relative)
+            ignored = False
+        else:
+            ignored = _is_ignored(worktree, relative, directory=directory, environment=environment)
+        # Rebuild the shared block independently of any one branch's .gitignore.
+        if replace or not ignored:
             patterns.append(pattern)
+    if missing_directories:
+        _check_missing_directories(worktree, missing_directories, environment)
     block = b''
     if patterns:
         body = ('\n'.join(sorted(set(patterns))) + '\n').encode('utf-8')
@@ -195,32 +256,88 @@ def exclude_local(target: Path, paths: list[str], *, enabled: bool = True, check
     content = before + block + after
     if not check_only and content != current:
         path.parent.mkdir(parents=True, exist_ok=True)
-        apply_plan(path.parent, build_plan(path.parent, [DesiredFile(PurePosixPath(path.name), content)]))
+        plan = build_plan(path.parent, [DesiredFile(PurePosixPath(path.name), content)])
+        if (path.read_bytes() if path.exists() else b'') != current:
+            raise ValueError('local Git exclusions changed while preparing the configuration scope')
+        apply_plan(path.parent, plan)
     return sorted(set(tracked))
 
 
-def sync_git_exclusions(target: Path, catalog: Catalog, paths: list[str] | None = None) -> list[str]:
+def _personal_scope(target: Path, mode: str, catalog: Catalog, paths: Sequence[str] = ()) -> dict:
+    if mode == 'repository':
+        manifest = backup.read_object(configuration.entry_root(target), PurePosixPath('manifest.json'))
+        backup.require_current_scope(manifest)
+        return manifest
+    config = load_project_config(target / configuration.CONFIG, catalog=catalog)
+    files = [*backup.DEFAULT_FILES, config.rule_entry.as_posix(), *paths]
+    files.extend(str(path) for agent in config.agents for path in agent.source_paths)
+    files.extend(str(field.path) for field in config.settings)
+    return backup.scope_manifest(files, backup.DEFAULT_DIRECTORIES)
+
+
+def _check_linked_ownership(target: Path, mode: str, catalog: Catalog, scope: dict | None = None, *,
+                            changing_entry: Path | None = None) -> None:
+    """A shared Git exclusion block needs the same project-relative scope in each linked tree."""
+    root = _git_root(target)
+    if root is None:
+        return
+    relative = target.resolve().relative_to(root)
+    result = subprocess.run(['git', '-C', str(root), 'worktree', 'list', '--porcelain', '-z'],
+                            capture_output=True, text=True, timeout=30, check=True, env=_git_environment())
+    for record in result.stdout.split('\0'):
+        if not record.startswith('worktree '):
+            continue
+        peer = Path(record[len('worktree '):])
+        if peer.resolve() == root:
+            continue
+        project = peer / relative
+        try:
+            binding = configuration.binding(project)
+        except (OSError, ValueError) as error:
+            raise ValueError(f'cannot verify linked worktree configuration at {project}: {error}') from error
+        if binding is None:
+            continue
+        if (binding.mode == 'local') != (mode == 'local'):
+            raise ValueError(f'linked worktree has different configuration ownership: {project}')
+        if scope is not None:
+            try:
+                # A shared entry will publish the same new manifest to both worktrees.
+                shared = (changing_entry is not None and binding.mode == 'repository'
+                          and configuration.entry_root(project).resolve() == changing_entry)
+                other = scope if shared else _personal_scope(project, binding.mode, catalog)
+            except (OSError, ValueError) as error:
+                raise ValueError(f'cannot verify linked worktree configuration scope at {project}: {error}') from error
+            if set(backup.git_ignore_paths(scope)) != set(backup.git_ignore_paths(other)):
+                raise ValueError(f'linked worktree has different configuration scope: {project}')
+            # A peer can have its own .gitignore even when the manifest is shared.
+            exclude_local(project, _personal_exclusions(other), replace=True, check_only=True)
+
+
+def _personal_exclusions(scope: dict) -> list[str]:
+    paths = backup.git_ignore_paths(scope)
+    if '.agents/' not in paths:
+        # Binding and machine state stay private even for a partial backup.
+        paths.extend(str(path) for path in (configuration.CONFIG, *backup.LOCAL_STATE))
+    return paths
+
+
+def _verify_adoption(target: Path, catalog: Catalog, scope: dict) -> None:
+    _check_linked_ownership(target, 'repository', catalog, scope,
+                            changing_entry=configuration.entry_root(target).resolve())
+    exclude_local(target, _personal_exclusions(scope), replace=True, check_only=True)
+
+
+def sync_git_exclusions(target: Path, catalog: Catalog, paths: list[str] | None = None, *,
+                        check_only: bool = False) -> list[str]:
     """Apply the recorded mode's Git behavior to canonical inputs and owned outputs."""
     selected = configuration.binding(target)
     if selected is None:
         return []
-    if selected.mode == 'local':
-        return exclude_local(target, [], enabled=False)
-    personal = {'.agents/', 'AGENTS.md', 'CLAUDE.md', 'openwiki/', '.openwikiignore', *(paths or [])}
-    if selected.mode == 'repository':
-        entry = configuration.entry_root(target)
-        manifest, files = backup.read_backup(entry)
-        personal.update(files)
-        personal.update(manifest['directories'])
-        return exclude_local(target, sorted(personal))
-    config = load_project_config(target / configuration.CONFIG, catalog=catalog)
-    personal.add(config.rule_entry.as_posix())
-    personal.update(str(path) for agent in config.agents for path in agent.source_paths)
-    personal.update(str(field.path) for field in config.settings)
-    owned = load_ownership(target)
-    if owned is not None:
-        personal.update(str(asset.path) for asset in owned.assets)
-    return exclude_local(target, sorted(personal))
+    scope = None if selected.mode == 'local' else _personal_scope(target, selected.mode, catalog, paths or ())
+    _check_linked_ownership(target, selected.mode, catalog, scope)
+    if scope is None:
+        return exclude_local(target, [], enabled=False, check_only=check_only)
+    return exclude_local(target, _personal_exclusions(scope), replace=True, check_only=check_only)
 
 
 def _bind(args: argparse.Namespace, catalog: Catalog) -> dict:
@@ -240,6 +357,7 @@ def _bind(args: argparse.Namespace, catalog: Catalog) -> dict:
     switching = previous_binding is not None and previous_binding != selected_binding
     if switching and not args.replace_binding:
         raise ValueError('maintenance binding already exists; an explicit switch requires --replace-binding')
+    _check_linked_ownership(target, args.mode, catalog)
     exclude_local(target, [], enabled=False, check_only=True)
     plan_root, prefix = target, PurePosixPath()
     deletes: list[PurePosixPath] = []
@@ -277,9 +395,16 @@ def _bind(args: argparse.Namespace, catalog: Catalog) -> dict:
                                            config_content=configuration._json({**current, 'maintenance': selected}))
         elif args.file:
             raise ValueError('initial file import is only valid for a new entry; explicitly adopt later edits')
-        _, files = backup.read_backup(entry)
+        manifest, files = backup.read_backup(entry)
+        backup.require_current_scope(manifest)
         configuration.require_backup_binding(files, selected_binding)
+        _check_linked_ownership(target, args.mode, catalog, manifest)
+        exclude_local(target, _personal_exclusions(manifest), replace=True, check_only=True)
         result['source'] = str(entry)
+    elif args.mode == 'local-only':
+        scope = _personal_scope(target, args.mode, catalog)
+        _check_linked_ownership(target, args.mode, catalog, scope)
+        exclude_local(target, _personal_exclusions(scope), replace=True, check_only=True)
     if configuration._json(configuration._document(target, configuration.CONFIG, missing=True)) != config_before:
         raise ValueError('project config changed while binding was prepared; source work is retained')
     if prefix.parts and backup.read_file(plan_root, backup.WIKI_SYNC_PATH) != wiki_receipt:
@@ -287,7 +412,7 @@ def _bind(args: argparse.Namespace, catalog: Catalog) -> dict:
     current['maintenance'] = previous if previous is not None and not switching else selected
     plan = build_plan(plan_root, [DesiredFile(prefix / configuration.CONFIG, configuration._json(current))],
                       delete_paths=deletes)
-    apply_plan(plan_root, plan)
+    apply_plan(plan_root, plan, postcondition=lambda: sync_git_exclusions(target, catalog, check_only=True))
     result['bound'] = True
     result['tracked_paths'] = sync_git_exclusions(target, catalog)
     if retire_wiki_exclusions:
@@ -384,26 +509,39 @@ def _wiki(args: argparse.Namespace, target: Path, catalog: Catalog) -> dict:
         if any(path not in paths and wiki not in PurePosixPath(path).parents for path in report['changes']):
             raise ValueError('the backup has differences outside the accepted OpenWiki files; reconcile them before saving')
         preview = args.accept_plan is None
-        saved = configuration.adopt(target, paths, wiki_root=nested, preview=preview, accept_plan=args.accept_plan)
+
+        saved = configuration.adopt(target, paths, wiki_root=nested, preview=preview, accept_plan=args.accept_plan,
+                                    verify_scope=None if nested else partial(_verify_adoption, target, catalog))
         if preview:
             return {**result, 'status': 'planned', **saved}
         try:
             configuration.apply(target, wiki_root=nested)
+            if not nested:
+                result['tracked_paths'] = sync_git_exclusions(target, catalog)
         except (OSError, ValueError, TransactionError):
             print(json.dumps({**result, 'status': 'saved-awaiting-apply', **saved}, ensure_ascii=False), file=sys.stderr)
             raise
         return {**result, 'status': 'saved', **saved}
     applied = {}
+    paths = [*configuration.WIKI_FILES, 'openwiki/', str(backup.WIKI_SYNC_PATH)]
+
+    def verify_wiki_scope() -> None:
+        if nested:
+            exclude_local(nested, paths, enabled=selected.mode != 'local', check_only=True, wiki_owner=target)
+        else:
+            sync_git_exclusions(target, catalog, check_only=True)
+
+    verify_wiki_scope()
     if selected.mode == 'repository':
         report = configuration.inspect(target, wiki_root=nested)
         if report['changes'] and args.accept_existing is None:
             return {**result, 'status': 'needs-choice', **report}
         fingerprint = report['fingerprint'] if args.accept_existing is None else args.accept_existing
-        applied = configuration.apply(target, accept_existing=fingerprint, wiki_root=nested)
+        applied = configuration.apply(target, accept_existing=fingerprint, wiki_root=nested,
+                                      verify_restored=verify_wiki_scope)
     elif args.accept_existing is not None:
         raise ValueError('local OpenWiki maintenance has no backup fingerprint to apply')
     if nested:
-        paths = [*configuration.WIKI_FILES, 'openwiki/', str(backup.WIKI_SYNC_PATH)]
         tracked = exclude_local(nested, paths, enabled=selected.mode != 'local', wiki_owner=target)
     else:
         tracked = sync_git_exclusions(target, catalog, applied.get('managed_paths'))
@@ -416,11 +554,16 @@ def run_sync(args: argparse.Namespace, command: str) -> int:
     target = args.target.absolute()
     try:
         configuration.require_converged(target)
-        if command == 'sync-project':
-            result = synchronize_project(source, target, check_only=args.check)
-        else:
-            result = synchronize_project_rules(source, target, check_only=args.check)
-        tracked = [] if args.check else sync_git_exclusions(target, load_catalog(source))
+        catalog = load_catalog(source)
+
+        def verify_scope() -> None:
+            sync_git_exclusions(target, catalog, check_only=True)
+
+        if not args.check:
+            verify_scope()
+        synchronize = synchronize_project if command == 'sync-project' else synchronize_project_rules
+        result = synchronize(source, target, check_only=args.check, verify_synchronized=verify_scope)
+        tracked = [] if args.check else sync_git_exclusions(target, catalog)
         selected = configuration.binding(target)
     except (OSError, ValueError, subprocess.SubprocessError, TransactionError) as error:
         print(f'ERROR: {error}', file=sys.stderr)
@@ -448,16 +591,20 @@ def run(args: argparse.Namespace) -> int:
         elif command == 'reconcile':
             if args.accept_plan is not None and not args.adopt_local:
                 raise ValueError('--accept-plan requires --adopt-local')
-            result = configuration.reconcile(target, adopt_local=args.adopt_local, accept_plan=args.accept_plan)
+            result = configuration.reconcile(target, adopt_local=args.adopt_local, accept_plan=args.accept_plan,
+                                             verify_scope=partial(_verify_adoption, target, catalog))
         elif command == 'wiki':
             result = _wiki(args, target, catalog)
         elif command == 'apply':
+            sync_git_exclusions(target, catalog, check_only=True)
             result = configuration.apply(target, accept_existing=args.accept_existing,
-                                         automatic=None if args.auto_sync is None else args.auto_sync == 'on')
+                                         automatic=None if args.auto_sync is None else args.auto_sync == 'on',
+                                         verify_restored=lambda: sync_git_exclusions(target, catalog, check_only=True))
             result['tracked_paths'] = sync_git_exclusions(target, catalog, result['managed_paths'])
         elif command == 'adopt':
             result = configuration.adopt(target, args.file, all_paths=args.all,
-                                         accept_existing=args.accept_existing)
+                                         accept_existing=args.accept_existing,
+                                         verify_scope=partial(_verify_adoption, target, catalog))
         elif command == 'update':
             selected = configuration.binding(target)
             if selected is None or selected.mode != 'repository':

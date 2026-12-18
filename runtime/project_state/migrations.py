@@ -73,7 +73,7 @@ def load_migrations(source_root: Path) -> tuple[Migration, ...]:
             raise ContractError('project migration guide is unavailable') from error
         script = entry.get('script')
         if 'script' in entry:
-            if entry['version'] != '1.2.35' or script != 'references/migrations/1_2_35.py':
+            if script != f'references/migrations/{stem}.py':
                 raise ContractError('unknown executable migration declaration')
             if not confined_target(source_root / 'skills/setup-project-agents', PurePosixPath(script)).is_file():
                 raise ContractError('project migration script is unavailable')
