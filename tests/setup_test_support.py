@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import tempfile
 from functools import lru_cache
+from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 
 
@@ -71,6 +72,29 @@ def _source_repository() -> Path:
     # Pack once so Windows clones copy a few files instead of every loose object.
     _git(source, 'repack', '-a', '-d', '-q')
     return source
+
+
+def setup_test_source() -> Path:
+    """Keep a linked development checkout distinct from its canonical test source."""
+    marker = REPO_ROOT / '.git'
+    # Setup accepts a package or standalone Git metadata, not a worktree gitfile.
+    # The existing repository fixture contains the current checkout's source bytes.
+    return _source_repository() if not marker.is_symlink() and marker.is_file() else REPO_ROOT
+
+
+def load_setup_test_workflow():
+    source = setup_test_source()
+    if source == REPO_ROOT:
+        import workflow
+        return workflow
+    # Offline sessions bind to the real launcher location. Execute the exact
+    # launcher from the ordinary fixture rather than mocking that trust check.
+    launcher = source / 'skills/setup-project-agents/scripts/workflow.py'
+    spec = spec_from_file_location('fixture_setup_workflow', launcher)
+    assert spec is not None and spec.loader is not None
+    module = module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def make_origin(root: Path) -> tuple[Path, Path]:

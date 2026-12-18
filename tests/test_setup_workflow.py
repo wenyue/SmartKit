@@ -14,7 +14,9 @@ from io import StringIO
 from pathlib import Path, PurePosixPath
 from unittest import mock
 
-from setup_test_support import make_origin, project_config_environment, write_generated_outputs
+from setup_test_support import (
+    load_setup_test_workflow, make_origin, project_config_environment, setup_test_source, write_generated_outputs,
+)
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -22,7 +24,8 @@ SCRIPTS_ROOT = REPO_ROOT / 'skills' / 'setup-project-agents' / 'scripts'
 sys.path.insert(0, str(SCRIPTS_ROOT))
 
 import bootstrap  # noqa: E402
-import workflow  # noqa: E402
+
+workflow = load_setup_test_workflow()
 
 
 def run_git(directory: Path, *args: str) -> None:
@@ -114,6 +117,7 @@ class SetupWorkflowTest(unittest.TestCase):
             before = {p: p.read_bytes() for p in target.rglob('*') if p.is_file()}
             output = StringIO()
             with mock.patch.object(bootstrap, 'fetch_canonical', side_effect=bootstrap.SourceUnavailable('offline')), \
+                 mock.patch.object(bootstrap, '_installed_root', return_value=setup_test_source()), \
                  redirect_stdout(output), redirect_stderr(StringIO()):
                 self.assertEqual(workflow.main(['start', '--target', str(target)]), 0)
             result = json.loads(output.getvalue())
@@ -254,6 +258,7 @@ class SetupWorkflowTest(unittest.TestCase):
             plan.write_bytes(b'Preserve valid project obligations; assess every blueprint.\n')
             output = StringIO()
             with mock.patch.object(bootstrap, 'fetch_canonical', side_effect=bootstrap.SourceUnavailable('offline')), \
+                 mock.patch.object(bootstrap, '_installed_root', return_value=setup_test_source()), \
                  redirect_stdout(output), redirect_stderr(StringIO()):
                 self.assertEqual(workflow.main(['start', '--target', str(target)]), 0)
             session = Path(json.loads(output.getvalue())['session'])
@@ -271,12 +276,12 @@ class SetupWorkflowTest(unittest.TestCase):
             request = json.loads(request_bytes)
             self.assertEqual(inputs['request'], request)
             self.assertEqual(len(inputs['inputs']), len(request['generation_requests']))
-            self.assertEqual(inputs['writer'], str(REPO_ROOT / 'skills/write-rules-and-skills/SKILL.md'))
+            self.assertEqual(inputs['writer'], str(setup_test_source() / 'skills/write-rules-and-skills/SKILL.md'))
             self.assertEqual((bundle / 'common-plan.md').read_bytes(), plan.read_bytes())
             self.assertEqual((bundle / 'existing' / support.relative_to(target)).read_bytes(), support.read_bytes())
             self.assertEqual((bundle / 'existing' / mirror.relative_to(target)).read_bytes(), mirror.read_bytes())
             for item in inputs['inputs']:
-                original = REPO_ROOT / item['request']['source']
+                original = setup_test_source() / item['request']['source']
                 expected = ({path.relative_to(original.parent).as_posix(): path.read_bytes()
                              for path in original.parent.rglob('*') if path.is_file()}
                             if item['request']['target'].endswith('/SKILL.md')
@@ -327,7 +332,7 @@ class SetupWorkflowTest(unittest.TestCase):
                     session = Path(arguments[arguments.index('--session') + 1])
                     sessions.append(session)
                     status = setup.main([
-                        *arguments, '--source-root', str(REPO_ROOT),
+                        *arguments, '--source-root', str(setup_test_source()),
                         '--source-commit', 'offline', '--no-bootstrap',
                     ])
                     self.assertEqual(status, 0)
@@ -373,6 +378,7 @@ class SetupWorkflowTest(unittest.TestCase):
             error = StringIO()
             with mock.patch.object(workflow, '_create_session', return_value=session), \
                  mock.patch.object(bootstrap, 'fetch_canonical', side_effect=bootstrap.SourceUnavailable('offline')), \
+                 mock.patch.object(bootstrap, '_installed_root', return_value=setup_test_source()), \
                  mock.patch.object(bootstrap, 'main', side_effect=legacy_prepare), \
                  redirect_stdout(StringIO()), redirect_stderr(error):
                 self.assertEqual(workflow.main(['start', '--target', str(target)]), 2)
@@ -1031,6 +1037,7 @@ class SetupWorkflowTest(unittest.TestCase):
             missing = (root / 'missing.git').as_uri()
 
             with mock.patch.object(bootstrap, 'CANONICAL_REPOSITORY', missing), \
+                 mock.patch.object(bootstrap, '_installed_root', return_value=setup_test_source()), \
                  redirect_stdout(output), \
                  redirect_stderr(warning):
                 self.assertEqual(
@@ -1040,7 +1047,7 @@ class SetupWorkflowTest(unittest.TestCase):
             start = json.loads(output.getvalue())
             session = Path(start['session'])
             self.assertIsNone(start['source_commit'])
-            self.assertEqual(Path(start['source_root']), REPO_ROOT)
+            self.assertEqual(Path(start['source_root']), setup_test_source())
             self.assertIn('using installed plugin source', warning.getvalue())
             self.write_generated_outputs(session)
 
@@ -1053,7 +1060,7 @@ class SetupWorkflowTest(unittest.TestCase):
             finish = json.loads(finish_output.getvalue())
             self.assertEqual(finish['source_mode'], 'installed-fallback')
             self.assertIsNone(finish['source_commit'])
-            self.assertEqual(Path(finish['source_root']), REPO_ROOT)
+            self.assertEqual(Path(finish['source_root']), setup_test_source())
             self.assertEqual(finish['external_sources'], [])
             self.assertFalse(session.exists())
             self.assertTrue((target / 'AGENTS.md').is_file())

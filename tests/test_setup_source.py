@@ -7,8 +7,12 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr
+from io import StringIO
 from pathlib import Path
 from unittest import mock
+
+from setup_test_support import setup_test_source
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -322,7 +326,19 @@ class SetupSourceTest(unittest.TestCase):
                 validate_source(source)
 
     def test_validate_source_accepts_the_actual_plugin_root(self):
-        self.assertEqual(validate_source(REPO_ROOT), REPO_ROOT)
+        source = setup_test_source()
+        self.assertEqual(validate_source(source), source)
+
+    def test_validate_source_refuses_linked_checkout_as_canonical_source(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            _, work = self.make_origin(root)
+            linked = root / 'linked'
+            run_git(work, 'worktree', 'add', '--quiet', '--detach', str(linked))
+            self.assertTrue((linked / '.git').is_file())
+            self.assertEqual(validate_source(work), work)
+            with self.assertRaisesRegex(InvalidFetchedSource, 'source directory is missing: .git'):
+                validate_source(linked)
 
     def test_skill_blueprint_resources_are_validated_but_rule_siblings_are_not(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -958,6 +974,9 @@ class SetupSourceTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             temporary = Path(temp_dir)
             session = temporary / 'session'
+            source = setup_test_source()
+            self.assertEqual(bootstrap._installed_root(), REPO_ROOT)
+            args = ['prepare', '--session', str(session)]
             with mock.patch.object(
                     bootstrap,
                     'fetch_canonical',
@@ -968,12 +987,20 @@ class SetupSourceTest(unittest.TestCase):
                     'run',
                     return_value=subprocess.CompletedProcess(('child',), 23),
                 ) as run:
-                result = bootstrap.main(['prepare', '--session', str(session)])
+                if source == REPO_ROOT:
+                    result = bootstrap.main(args)
+                else:
+                    self.assertTrue((REPO_ROOT / '.git').is_file())
+                    with redirect_stderr(StringIO()) as error:
+                        self.assertEqual(bootstrap.main(args), 1)
+                    self.assertIn('source directory is missing: .git', error.getvalue())
+                    run.assert_not_called()
+                    result = bootstrap.main(args, installed_root=source)
 
             self.assertEqual(result, 23)
             self.assertEqual(
                 run.call_args.args[0][1],
-                str(REPO_ROOT / 'skills/setup-project-agents/scripts/setup_project_agents.py'),
+                str(source / 'skills/setup-project-agents/scripts/setup_project_agents.py'),
             )
 
     def test_bootstrap_rejects_non_prepare_and_reserved_user_arguments(self):
@@ -1007,7 +1034,7 @@ class SetupSourceTest(unittest.TestCase):
             result = setup_project_agents.main(
                 [
                     'prepare', '--target', str(target), '--session', str(session),
-                    '--source-root', str(REPO_ROOT),
+                    '--source-root', str(setup_test_source()),
                     '--source-commit', 'offline', '--no-bootstrap',
                     '--completion-protocol', 'setup-version-codegraph-v1',
                 ]
