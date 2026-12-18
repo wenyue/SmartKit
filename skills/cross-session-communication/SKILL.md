@@ -31,15 +31,19 @@ Use a supported channel and share only what is authorized for that destination. 
 
 When independent sessions are editing the same resource, or a new user decision changes active work, send the updated plan to each affected session. State what changed, what must stay true, which earlier decision it supersedes if any, who owns execution, what evidence will establish completion, and the current version or state when it matters. Keep any user authorization in its own intent section; coordination does not grant permission.
 
-Add `⇄ Restate` when a missed detail could cause conflicting writes, a mistaken assumption about permission, or a materially different outcome. Routine updates and low-impact handoffs do not require it. Read the recipient's restatement, correct material mismatches, and read back the revised understanding. A receipt is not alignment. Pause only actions that depend on resolving the mismatch; unaffected authorized work continues.
+Add `⇄ Restate` for consequential decisions, including when a missed detail could cause conflicting writes, a mistaken assumption about permission, or a materially different outcome. Routine updates and low-impact handoffs do not require it.
+
+Read the restatement in the receiving session and compare it with the decision sent. Correct material mismatches and check the revised restatement. If you see only a receipt or cannot read the reply, report what remains unverified. Pause only actions that depend on resolving a mismatch. Other authorized work continues.
 
 ### Prepare a handoff document
 
-Send short messages directly. When the recipient must take over several steps, recover the reasons behind key decisions, or review multiple pieces of evidence, prepare a handoff document and reference it in the message. Keep the latest decisions, the clear next action, and any authorization actually granted by the user in the message itself.
+Send a simple, self-contained item directly. When the recipient needs to connect details, default to preparing or refreshing a handoff document, even for an information-only update. Common signs include linked steps or changes across repositories, a change of ownership, decision history or reversals, specific behavior to preserve, multiple pieces of evidence or acceptance cases, and a previous material misunderstanding.
 
-Use `smartkit:handoff` to prepare the document when the user explicitly invokes that Skill for this transfer. Otherwise, reuse a suitable existing handoff or write one as part of preparing the message. Capture the detailed background, progress, and evidence the recipient needs to resume. Redact sensitive information and refer to existing artifacts by path or URL without copying their contents.
+To prepare a document, use `smartkit:handoff` when the user explicitly invokes it for this transfer. Otherwise, read and apply the [handoff preparation guide](../handoff/references/preparation.md) directly without invoking the Skill.
 
-Before sending the reference, verify the recipient can open the document. A temporary path on the sender's host may be invisible from another host. If the original location is inaccessible, use an authorized shared path or link and verify access there. If document preparation or access remains blocked, identify the gap and send any independently usable part of the message that you are authorized to share.
+Before sending the reference, verify the recipient can open the document. A temporary path on the sender's host may be invisible from another host. If needed, use an authorized shared path or link and verify access there. If the guide is unavailable, preparation fails or access cannot be verified, report the gap, withhold the reference and send any independently usable part of the message you are authorized to share.
+
+Include the verified document reference in the message. Keep current decisions and any permissions the user granted in the message itself. State the next action or make clear that the update is informational only. Use separate intent sections for suggestions and authorization.
 
 ### Examples
 
@@ -63,6 +67,9 @@ A migration and a cleanup session both touch the same data. Send the new decisio
 > ⇄ Authorization\
 > May change and test the migration locally. No deployment or deletion.
 >
+> ⇄ Update\
+> See `/tmp/migration.md` for the migration sequence and per-account checks.
+>
 > ⇄ Restate
 
 If the migration session says it will copy only the latest five, correct that mismatch and read back the revised reply before any action that depends on it. A routine update such as “The local migration fixtures are ready” needs no restatement.
@@ -73,7 +80,7 @@ Interpret each intent section by its own keyword. A decision or authorization in
 
 Apply the same checks with or without `⇄ Restate`. Clarify material ambiguity or unresolved conflicts and obtain any missing authorization through the applicable route. Hold only the affected action and continue other authorized work.
 
-Read a referenced handoff document for the background or evidence needed to act. If needed material is inaccessible, report the gap and continue work that can proceed without it.
+Read a referenced handoff document for the background or evidence needed to understand the message or act. If needed material is inaccessible, report the gap and continue work that can proceed without it.
 
 If a message is stale or duplicates completed work, account for the material difference before responding or acting. An advisory or informational message alone gives no reason to pause. Weigh any material risk or conflict it reveals and honor applicable stop or pause instructions.
 
