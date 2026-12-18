@@ -123,7 +123,7 @@ python "<maintain>" reconcile --target "<target-root>" --adopt-local --accept-pl
 python "<maintain>" apply --target "<target-root>"
 ```
 
-#### 使用项目自身的 Git 忽略规则
+#### 使用项目自身的 Git 忽略规则 <a id="use-the-projects-own-git-ignore-rules"></a>
 
 已绑定配置仓库的项目自行维护忽略规则，且父仓的 Git 本地排除必须保持原样时，使用下面的流程：
 
@@ -152,13 +152,13 @@ python "<maintain>" publish --target "<target-root>" --commit "<verified-commit>
 
 显式恢复仅在有匹配且成功的本地回执时复用绑定。否则，取得用户选定的仓库、分支和已有条目，在绑定前核实。建立仓库访问条件后，运行 `update` 并检查确切的新增、覆盖和删除。用户接受有差异的恢复时，使用检查指纹执行 `apply`。核对恢复后的文件、Git 处理及本机前提。仅恢复以已接受的文件字节就位为止。渲染、完整 Setup 和保存本地改动各有自己的操作范围。
 
-在采用项目自有忽略规则的情形下恢复时，检查和应用都用[项目 .gitignore 流程](#使用项目自身的-git-忽略规则)。
+在采用项目自有忽略规则的情形下恢复时，检查和应用都用[项目 .gitignore 流程](#use-the-projects-own-git-ignore-rules)。
 
 ### 在有差异的副本间选择 <a id="choose-between-differing-copies"></a>
 
 展示确切差异，包括二进制差异。恢复在任务范围内时，提供应用已审阅备份的选项。只有保存已获授权且当前流程支持时，才提供保存已审阅本地改动的选项。始终允许把两份副本和回执留在原处。影响发生变化时，展示新的差异并重新取得选择。等待选择时，暂缓受影响的同步，继续独立且已获授权的工作。
 
-项目保存获接受后，按上文带保护的保存及发布流程完成。项目恢复获接受后，使用已审阅的检查指纹应用备份。使用[项目 .gitignore 流程](#使用项目自身的-git-忽略规则)时，带上该选项和指纹。Wiki 相关选择走[Git 根目录维护流程](#prepare-and-save-the-git-root-openwiki)。
+项目保存获接受后，按上文带保护的保存及发布流程完成。项目恢复获接受后，使用已审阅的检查指纹应用备份。使用[项目 .gitignore 流程](#use-the-projects-own-git-ignore-rules)时，带上该选项和指纹。Wiki 相关选择走[Git 根目录维护流程](#prepare-and-save-the-git-root-openwiki)。
 
 ```text
 python "<maintain>" apply --target "<target-root>" --accept-existing "<inspect-fingerprint>"
