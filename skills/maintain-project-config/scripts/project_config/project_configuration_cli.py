@@ -8,13 +8,15 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
+from functools import partial
 from pathlib import Path, PurePosixPath
 from typing import Sequence
 
 from project_state import config_backup as backup
 from project_state.catalog import load_catalog, safe_relative
 from project_state.models import Catalog
-from project_state.paths import confined_target
+from project_state.paths import confined_target, is_link_like
 
 from . import project_configuration as configuration
 from . import repository
@@ -137,7 +139,7 @@ def _wiki_root(target: Path) -> Path:
     return root
 
 
-def _ignore_match(worktree: Path, relative: str, *, directory: bool, environment: dict[str, str]) -> tuple[str, str]:
+def _is_ignored(worktree: Path, relative: str, *, directory: bool, environment: dict[str, str]) -> bool:
     """Check effective inclusions before a parent exclusion can hide them."""
     paths = [relative]
     if directory:
@@ -151,7 +153,11 @@ def _ignore_match(worktree: Path, relative: str, *, directory: bool, environment
                 seen.add(name)
                 paths.append(name)
                 name = name.rpartition('/')[0]
-    result = subprocess.run(['git', '-C', str(worktree), 'check-ignore', '--no-index', '--non-matching',
+    return _check_ignore(['git', '-C', str(worktree)], paths, environment)
+
+
+def _check_ignore(git: list[str], paths: list[str], environment: dict[str, str]) -> bool:
+    result = subprocess.run([*git, 'check-ignore', '--no-index', '--non-matching',
                              '-v', '-z', '--stdin'], input='\0'.join(paths) + '\0',
                             capture_output=True, text=True, timeout=30, env=environment)
     if result.returncode not in (0, 1):
@@ -161,7 +167,28 @@ def _ignore_match(worktree: Path, relative: str, *, directory: bool, environment
         source, _, pattern, name = fields[index:index + 4]
         if pattern.startswith('!'):
             raise ValueError(f'existing Git rule explicitly includes configuration path: {name} ({source})')
-    return fields[0], fields[1]
+    return bool(fields[0])
+
+
+def _check_missing_directories(worktree: Path, paths: list[str], environment: dict[str, str]) -> None:
+    """Git only matches directory-only rules against an existing directory."""
+    git_dir = subprocess.run(['git', '-C', str(worktree), 'rev-parse', '--absolute-git-dir'],
+                             capture_output=True, text=True, check=True, timeout=30, env=environment)
+    # Use the real repository's excludes and a disposable copy of the relevant
+    # .gitignore hierarchy. Even a read-only preflight must leave every peer intact.
+    with tempfile.TemporaryDirectory() as temporary:
+        root = Path(temporary)
+        parents = set()
+        for name in paths:
+            relative = PurePosixPath(name)
+            (root / relative).mkdir(parents=True, exist_ok=True)
+            parents.update(relative.parents)
+        for parent in parents:
+            rules = worktree / parent / '.gitignore'
+            if not is_link_like(rules) and rules.is_file():
+                (root / parent / '.gitignore').write_bytes(rules.read_bytes())
+        _check_ignore(['git', '-C', temporary, '--git-dir', git_dir.stdout.strip(),
+                       '--work-tree', temporary], paths, environment)
 
 
 def exclude_local(target: Path, paths: list[str], *, enabled: bool = True, check_only: bool = False,
@@ -192,6 +219,7 @@ def exclude_local(target: Path, paths: list[str], *, enabled: bool = True, check
              if wiki_owner else prefix.as_posix())
     key = hashlib.sha256(owner.encode('utf-8')).hexdigest()[:16]
     before, after, previous = _exclusion_block(current, key)
+    missing_directories = []
     tracked, patterns = [], list(previous) if enabled and not replace else []
     for value in sorted(set(paths)) if enabled else []:
         relative_path = safe_relative(value, 'local exclude path')
@@ -208,14 +236,16 @@ def exclude_local(target: Path, paths: list[str], *, enabled: bool = True, check
             continue
         relative = (prefix / str(relative_path)).as_posix()
         pattern = '/' + ''.join('\\' + char if char in '\\*?[]!# ' else char for char in relative) + ('/' if directory else '')
-        source, line = _ignore_match(worktree, relative, directory=directory, environment=environment)
-        # Rules we are about to remove cannot justify leaving a path uncovered.
-        own_match = (line.isdigit()
-                     and (worktree / source).resolve() == path.resolve()
-                     and before.count(b'\n') + 1 < int(line)
-                     <= before.count(b'\n') + 1 + len(previous))
-        if not source or own_match or pattern in previous:
+        if directory and not destination.exists():
+            missing_directories.append(relative)
+            ignored = False
+        else:
+            ignored = _is_ignored(worktree, relative, directory=directory, environment=environment)
+        # Rebuild the shared block independently of any one branch's .gitignore.
+        if replace or not ignored:
             patterns.append(pattern)
+    if missing_directories:
+        _check_missing_directories(worktree, missing_directories, environment)
     block = b''
     if patterns:
         body = ('\n'.join(sorted(set(patterns))) + '\n').encode('utf-8')
@@ -272,14 +302,15 @@ def _check_linked_ownership(target: Path, mode: str, catalog: Catalog, scope: di
         if scope is not None:
             try:
                 # A shared entry will publish the same new manifest to both worktrees.
-                if (changing_entry is not None and binding.mode == 'repository'
-                        and configuration.entry_root(project).resolve() == changing_entry):
-                    continue
-                other = _personal_scope(project, binding.mode, catalog)
+                shared = (changing_entry is not None and binding.mode == 'repository'
+                          and configuration.entry_root(project).resolve() == changing_entry)
+                other = scope if shared else _personal_scope(project, binding.mode, catalog)
             except (OSError, ValueError) as error:
                 raise ValueError(f'cannot verify linked worktree configuration scope at {project}: {error}') from error
             if set(backup.git_ignore_paths(scope)) != set(backup.git_ignore_paths(other)):
                 raise ValueError(f'linked worktree has different configuration scope: {project}')
+            # A peer can have its own .gitignore even when the manifest is shared.
+            exclude_local(project, _personal_exclusions(other), replace=True, check_only=True)
 
 
 def _personal_exclusions(scope: dict) -> list[str]:
@@ -288,6 +319,12 @@ def _personal_exclusions(scope: dict) -> list[str]:
         # Binding and machine state stay private even for a partial backup.
         paths.extend(str(path) for path in (configuration.CONFIG, *backup.LOCAL_STATE))
     return paths
+
+
+def _verify_adoption(target: Path, catalog: Catalog, scope: dict) -> None:
+    _check_linked_ownership(target, 'repository', catalog, scope,
+                            changing_entry=configuration.entry_root(target).resolve())
+    exclude_local(target, _personal_exclusions(scope), replace=True, check_only=True)
 
 
 def sync_git_exclusions(target: Path, catalog: Catalog, paths: list[str] | None = None, *,
@@ -473,13 +510,8 @@ def _wiki(args: argparse.Namespace, target: Path, catalog: Catalog) -> dict:
             raise ValueError('the backup has differences outside the accepted OpenWiki files; reconcile them before saving')
         preview = args.accept_plan is None
 
-        def verify_expansion(scope: dict) -> None:
-            _check_linked_ownership(target, selected.mode, catalog, scope,
-                                    changing_entry=configuration.entry_root(target).resolve())
-            exclude_local(target, _personal_exclusions(scope), replace=True, check_only=True)
-
         saved = configuration.adopt(target, paths, wiki_root=nested, preview=preview, accept_plan=args.accept_plan,
-                                    verify_scope=None if nested else verify_expansion)
+                                    verify_scope=None if nested else partial(_verify_adoption, target, catalog))
         if preview:
             return {**result, 'status': 'planned', **saved}
         try:
@@ -559,7 +591,8 @@ def run(args: argparse.Namespace) -> int:
         elif command == 'reconcile':
             if args.accept_plan is not None and not args.adopt_local:
                 raise ValueError('--accept-plan requires --adopt-local')
-            result = configuration.reconcile(target, adopt_local=args.adopt_local, accept_plan=args.accept_plan)
+            result = configuration.reconcile(target, adopt_local=args.adopt_local, accept_plan=args.accept_plan,
+                                             verify_scope=partial(_verify_adoption, target, catalog))
         elif command == 'wiki':
             result = _wiki(args, target, catalog)
         elif command == 'apply':
@@ -570,7 +603,8 @@ def run(args: argparse.Namespace) -> int:
             result['tracked_paths'] = sync_git_exclusions(target, catalog, result['managed_paths'])
         elif command == 'adopt':
             result = configuration.adopt(target, args.file, all_paths=args.all,
-                                         accept_existing=args.accept_existing)
+                                         accept_existing=args.accept_existing,
+                                         verify_scope=partial(_verify_adoption, target, catalog))
         elif command == 'update':
             selected = configuration.binding(target)
             if selected is None or selected.mode != 'repository':

@@ -318,7 +318,8 @@ def inspect(target: Path, *, wiki_root: Path | None = None) -> dict:
     return {'mode': 'repository', **_observe(target, wiki_root=wiki_root)[3]}
 
 
-def reconcile(target: Path, *, adopt_local: bool = False, accept_plan: str | None = None) -> dict:
+def reconcile(target: Path, *, adopt_local: bool = False, accept_plan: str | None = None,
+              verify_scope: Callable[[dict], None] | None = None) -> dict:
     """Classify drift against the last agreement; plan only authorized local saves."""
     report = inspect(target)
     if report['mode'] != 'repository':
@@ -333,7 +334,7 @@ def reconcile(target: Path, *, adopt_local: bool = False, accept_plan: str | Non
         return {'status': 'needs-choice', **report}
     preview = accept_plan is None
     result = adopt(target, report['changes'], accept_existing=report['fingerprint'],
-                   preview=preview, accept_plan=accept_plan)
+                   preview=preview, accept_plan=accept_plan, verify_scope=verify_scope)
     return {'status': 'planned' if preview else 'adopted', **result}
 
 

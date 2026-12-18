@@ -276,11 +276,19 @@ class InPlaceUpgradeTest(unittest.TestCase):
         self.assertFalse((self.target / '.codex').exists())
 
     def test_public_setup_runs_versioned_configuration_folder_migration(self):
+        self.check_folder_migration({'setupVersion': '1.2.35'})
+
+    def test_explicit_folder_migration_unblocks_first_setup_without_recording_a_version(self):
+        self.lock.unlink()
+        self.check_folder_migration({})
+        self.assertFalse(self.lock.exists())
+
+    def check_folder_migration(self, baseline):
         from project_config import project_configuration as configuration
 
         binding = {'mode': 'repository', 'repository': 'review/config',
                    'branch': 'main', 'entryDirectory': 'app'}
-        self.config.write_text(json.dumps({'setupVersion': '1.2.35', 'maintenance': binding}),
+        self.config.write_text(json.dumps({**baseline, 'maintenance': binding}),
                                encoding='utf-8')
         entry = self.target.parent / 'backup'
         stored = entry / 'files/.cursor/cli.json'
@@ -299,7 +307,7 @@ class InPlaceUpgradeTest(unittest.TestCase):
                                   '--accept-migration-plan', preview['fingerprint'])
             self.assertEqual(result['status'], 'migrated')
             self.assertEqual(configuration.inspect(self.target)['changes'], [])
-        self.assertEqual(json.loads(self.config.read_bytes())['setupVersion'], '1.2.35')
+        self.assertEqual(json.loads(self.config.read_bytes()), {**baseline, 'maintenance': binding})
 
     def test_repository_mode_uses_bound_source_and_records_final_agreement(self):
         from project_config import repository

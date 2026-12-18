@@ -267,9 +267,10 @@ def _migration_details(item) -> dict:
 def _run_upgrade_migration(target: Path, source: Path, directory: str | None, accept: str | None,
                            version: str = '1.2.35') -> dict:
     baseline = project_setup_version(target, source)
-    if not isinstance(baseline, SetupVersion):
-        raise ValueError('an initialized project with a verified setup version is required')
-    executable = [item for item in applicable_migrations(source, baseline.version)
+    # A bound backup can predate the first successful Setup. Only the explicitly
+    # requested migration runs, and its own evidence must justify every write.
+    recorded = baseline.version if isinstance(baseline, SetupVersion) else None
+    executable = [item for item in applicable_migrations(source, recorded)
                   if item.script and item.version == version]
     if len(executable) != 1:
         raise ValueError('no matching executable setup migration')

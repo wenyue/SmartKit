@@ -163,6 +163,61 @@ class ConfigFolderOwnershipTest(unittest.TestCase):
                     cli.sync_git_exclusions(self.target, load_catalog(ROOT))
                 self.assertEqual(exclude.read_bytes(), before)
 
+    def test_ordinary_saves_refuse_inclusions_before_changing_the_backup(self):
+        self.write(self.target, 'AGENTS.md', 'original')
+        config.initialize_entry(self.target, self.entry, ['AGENTS.md'])
+        config.apply(self.target)
+        self.write(self.target, '.cursor/cli.json', '{}')
+        self.write(self.target, '.gitignore', '!/.cursor/\n')
+        parser = argparse.ArgumentParser()
+        cli.add_arguments(parser)
+        before = backup.read_backup(self.entry)
+        exclude = self.repo / '.git/info/exclude'
+        original = exclude.read_bytes()
+
+        def refused(command, *options):
+            args = parser.parse_args([command, '--target', str(self.target), *options])
+            with redirect_stderr(io.StringIO()) as error, redirect_stdout(io.StringIO()):
+                self.assertEqual(cli.run(args), 2)
+            self.assertIn('explicitly includes configuration path', error.getvalue())
+            self.assertEqual(backup.read_backup(self.entry), before)
+            self.assertFalse((self.entry / 'files/.cursor').exists())
+            self.assertEqual(exclude.read_bytes(), original)
+
+        refused('adopt', '--file', '.cursor')
+        self.write(self.target, '.gitignore', '!/AGENTS.md\n')
+        self.write(self.target, 'AGENTS.md', 'edited')
+        plan = config.reconcile(self.target, adopt_local=True)
+        refused('reconcile', '--adopt-local', '--accept-plan', plan['plan_fingerprint'])
+
+    def test_peer_inclusion_blocks_shared_exclusions_and_adoption(self):
+        peer = self.linked_tree() / 'services/app'
+        self.write(peer, '.agents/config.json', json.dumps({'maintenance': self.binding}))
+        self.write(peer, '.gitignore', '!/.cursor/\n')
+        self.write(self.target, '.cursor/cli.json', '{}')
+        config.initialize_entry(self.target, self.entry, ['.cursor'])
+        exclude = self.repo / '.git/info/exclude'
+        before = exclude.read_bytes()
+        with self.assertRaisesRegex(ValueError, 'explicitly includes configuration path'):
+            cli.sync_git_exclusions(self.target, load_catalog(ROOT))
+        self.assertFalse((peer / '.cursor').exists())
+        self.write(peer, '.cursor/cli.json', '{}')
+        self.write(self.target, '.cursor/cli.json', 'edited')
+        parser = argparse.ArgumentParser()
+        cli.add_arguments(parser)
+        args = parser.parse_args(['adopt', '--target', str(self.target), '--file', '.cursor'])
+        with redirect_stderr(io.StringIO()) as error:
+            self.assertEqual(cli.run(args), 2)
+        self.assertIn('explicitly includes configuration path', error.getvalue())
+        self.assertEqual(backup.read_backup(self.entry)[1]['.cursor/cli.json'], b'{}')
+        self.assertEqual(exclude.read_bytes(), before)
+
+        # The current branch's .gitignore cannot protect another worktree.
+        (peer / '.gitignore').unlink()
+        self.write(self.target, '.gitignore', '/.cursor/\n')
+        cli.sync_git_exclusions(self.target, load_catalog(ROOT))
+        self.git('-C', str(peer), 'check-ignore', '--quiet', '.cursor/cli.json')
+
     def test_first_root_wiki_save_protects_new_scope(self):
         peer = self.linked_tree()
         for root in (peer, self.repo):
