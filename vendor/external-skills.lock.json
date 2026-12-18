@@ -436,9 +436,10 @@
           "source_path": "skills/productivity/handoff",
           "destination": "skills/handoff",
           "files": {
-            "SKILL.md": "c24d2ad76089f55e6b37075630a926a1b4b48ca1a75fb2460eb0c46d0dc2be53",
+            "SKILL.md": "73195977bf4dbdf8cd6a1f1c197995677e2f07c1a7d88c8284c621b4e2bae7da",
             "agents/openai.yaml": "a01d70ca253f12314c1382dda06138486db0c9ff9b0b5185216505fa959d9841",
-            "assets/icon.svg": "ee5225597b85ec2c1da1d2bc461262386b8028d39e2bafe396de80d8dd118114"
+            "assets/icon.svg": "ee5225597b85ec2c1da1d2bc461262386b8028d39e2bafe396de80d8dd118114",
+            "references/preparation.md": "23fb5c9fbeae26c10878ccffeca24a872a1fe8c9e48a097f9d1e61e50fe25cea"
           },
           "patches": [
             {
@@ -447,7 +448,7 @@
             },
             {
               "path": "vendor/patches/mattpocock/handoff.harness.patch",
-              "sha256": "5a1e88fe0af49567955a8dcb98468670de4cd9ea75941572387f378c85ca8c0a"
+              "sha256": "be7a139a08fcfda5dd27703cdcb8688c2a6157610acb0ca1e5b7a07f622bdcea"
             }
           ]
         },
