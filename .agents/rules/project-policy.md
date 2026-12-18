@@ -14,6 +14,13 @@ Consider upgrades only from SmartKit `1.2.30` or later. Handle backward compatib
 
 When retiring a current contract, remove its implementation, documentation, tests, and handling together.
 
+## Advance the SmartKit version
+
+Include a version increase (`a.b.c`) in each change merged into SmartKit. Choose the increment based on whether projects already set up with SmartKit must migrate. Leave `a` unchanged for ordinary updates.
+
+- If existing projects do not need to migrate, increment `c`.
+- If existing projects must migrate, increment `b`, reset `c` to `0`, and provide a [versioned Setup migration guide](../../skills/setup-project-agents/references/migrations.md) and any scripts the migration requires.
+
 ## Reuse resources through supported plugin routes
 
 SmartKit Skills may share documentation, scripts, and assets outside their own directories when those resources are declared and bundled in the supported plugin distribution. Resolve them from the actual loaded Skill or plugin installation, independently of the target working directory and authoring machine.
