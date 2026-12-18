@@ -19,7 +19,7 @@
 合入 SmartKit 的每项改动都要提升版本号（`a.b.c`）。根据已完成 SmartKit Setup 的项目是否必须迁移，决定提升哪一位。常规更新不改 `a`。
 
 - 现有项目无需迁移时，将 `c` 加一。
-- 现有项目必须迁移时，将 `b` 加一、`c` 归零，并提供[按版本编写的 Setup 迁移指南](../../skills/setup-project-agents/references/migrations.zh-CN.md)和迁移所需的脚本。
+- 现有项目必须迁移时，将 `b` 加一，将 `c` 重置为 `0`，并提供[按版本编写的 Setup 迁移指南](../../skills/setup-project-agents/references/migrations.zh-CN.md)和迁移所需的脚本。
 
 ## 通过受支持的插件路径复用资源
 
