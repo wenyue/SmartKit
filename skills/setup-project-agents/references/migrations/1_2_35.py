@@ -3,9 +3,11 @@ from __future__ import annotations
 
 import hashlib
 import json
-from pathlib import Path
+import runpy
+from pathlib import Path, PurePosixPath
 
 from project_state import config_backup as backup
+from project_state.paths import confined_target
 
 from project_config import project_configuration as config
 from project_config import repository
@@ -13,6 +15,12 @@ from project_config.catalog import parse_maintenance
 from project_config.models import DesiredFile
 from project_config.planner import build_plan
 from project_config.transaction import apply_plan
+
+
+# The binding must be proved against the full original snapshot before 1.2.36 retires the lock.
+_folder_migration = runpy.run_path(str(confined_target(Path(__file__).parent, PurePosixPath('1_2_36.py'))))
+read_snapshot = _folder_migration['read_snapshot']
+clean_receipt = _folder_migration['clean_receipt']
 
 
 def migrate(target: Path, directory: str, accept: str | None, *, git_root: Path | None) -> dict:
@@ -26,7 +34,7 @@ def migrate(target: Path, directory: str, accept: str | None, *, git_root: Path 
     if 'entry' not in old and old.get('entryDirectory') == directory:
         parse_maintenance(old)
         if backup.read_file(target, config.STATE) is not None:
-            backup.read_receipt(target, old)
+            clean_receipt(backup.read_object(target, config.STATE), old)
         return {'status': 'already-migrated', 'paths': []}
     if 'entry' not in old:
         raise ValueError('use the normal binding workflow to change a current directory')
@@ -36,7 +44,7 @@ def migrate(target: Path, directory: str, accept: str | None, *, git_root: Path 
     selected = config.binding_document(binding)
     checkout = repository.open_checkout(binding.repository, binding.branch)
     _, entry = config.resolve_entry(checkout, binding)
-    manifest, contents = backup.read_backup(entry)
+    manifest, contents = read_snapshot(entry)
     config.require_backup_binding(contents, binding)
     if git_root is not None and backup.read_file(git_root, backup.WIKI_SYNC_PATH) is not None:
         owner = config.binding(git_root) if git_root.resolve() != target.resolve() else None
@@ -47,7 +55,8 @@ def migrate(target: Path, directory: str, accept: str | None, *, git_root: Path 
     changes = [DesiredFile(config.CONFIG, config._json({**document, 'maintenance': selected}))]
     receipt_bytes = backup.read_file(target, config.STATE)
     if receipt_bytes is not None:
-        receipt = backup.read_receipt(target, old)
+        receipt = backup.read_object(target, config.STATE)
+        clean_receipt(receipt, old)
         previous = dict(contents)
         if str(config.CONFIG) in previous:
             remote_config = json.loads(previous[str(config.CONFIG)])
@@ -75,7 +84,7 @@ def migrate(target: Path, directory: str, accept: str | None, *, git_root: Path 
         plan = build_plan(target, changes)
         if backup.read_file(target, config.CONFIG) != original or backup.read_file(target, config.STATE) != receipt_bytes:
             raise ValueError('binding or receipt changed while preparing migration')
-        live_manifest, live_contents = backup.read_backup(config.resolve_entry(checkout, binding)[1])
+        live_manifest, live_contents = read_snapshot(config.resolve_entry(checkout, binding)[1])
         if backup.fingerprint(live_manifest, live_contents) != backup.fingerprint(manifest, contents):
             raise ValueError('source changed while preparing migration')
         apply_plan(target, plan)

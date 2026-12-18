@@ -396,8 +396,9 @@ def apply(target: Path, *, accept_existing: str | None = None,
 def adopt(target: Path, paths: Sequence[str], *,
           all_paths: bool = False, accept_existing: str | None = None,
           wiki_root: Path | None = None, preview: bool = False,
-          accept_plan: str | None = None) -> dict:
-    """Back up explicitly accepted target files after updating the repository."""
+          accept_plan: str | None = None,
+          verify_scope: Callable[[dict], None] | None = None) -> dict:
+    """Back up accepted files after checking the proposed scope on writes only."""
     entry, files, state, report = _observe(target, wiki_root=wiki_root)
     if accept_existing is not None and accept_existing != report['fingerprint']:
         raise ValueError('reviewed configuration fingerprint changed')
@@ -405,7 +406,8 @@ def adopt(target: Path, paths: Sequence[str], *,
         raise ValueError('adoption requires explicit files or --all')
     if all_paths and paths:
         raise ValueError('--all cannot be combined with selected files')
-    if accept_existing is not None and (all_paths or set(paths) - set(report['changes'])):
+    requested = set(paths)
+    if accept_existing is not None and (all_paths or requested - set(report['changes'])):
         raise ValueError('guarded adoption requires exact differing files from the inspection')
     previous = set(files)
     local_root = wiki_root or target
@@ -421,23 +423,31 @@ def adopt(target: Path, paths: Sequence[str], *,
                                else value in WIKI_FILES and not destination.is_dir())
             if wiki_root and not valid_wiki_path:
                 raise ValueError(f'expected a complete OpenWiki directory or an allowed root file: {value}')
-            owner = backup.owner_directory(relative, is_directory=destination.is_dir())
-            if not wiki_root and owner and str(owner) not in manifest['directories']:
-                if relative != owner:
-                    previous_scope = state.get('sourceManifest') or {}
-                    if accept_existing is None or str(owner) not in previous_scope.get('directories', ()):
-                        raise ValueError(f'adding configuration requires selecting the complete directory: {owner}')
-                    # The inspection covered the retired scope; re-adopt it as one complete directory.
-                    files.update(backup.directory_files(local_root, str(owner)))
-                    manifest['directories'].append(str(owner))
             selected = str(relative)
+            covered = any(directory == selected or PurePosixPath(directory) in relative.parents
+                          for directory in manifest['directories'])
+            if not wiki_root and not covered:
+                owner = backup.owner_directory(relative, is_directory=destination.is_dir())
+                if owner and relative != owner:
+                    previous_scope = state.get('sourceManifest', {})
+                    retired = next((directory for directory in previous_scope.get('directories', ())
+                                    if PurePosixPath(directory) in relative.parents), None)
+                    if accept_existing is None or retired is None:
+                        raise ValueError(f'adding configuration requires selecting the complete directory: {owner}')
+                    # Inspection omits the live binding and any bytes left behind in the retired backup.
+                    local = backup.directory_files(local_root, retired)
+                    if local.keys() - requested - {str(CONFIG)}:
+                        raise ValueError(f'select the complete directory before restoring its scope: {retired}')
+                    if backup.directory_files(entry / 'files', retired).keys() - local.keys():
+                        raise ValueError(f'unreviewed backup files remain in the retired directory: {retired}')
+                    files.update(local)
+                    manifest['directories'].append(retired)
+                    continue
             for old in list(files):
                 if old == selected or relative in PurePosixPath(old).parents:
                     files.pop(old)
             if destination.is_dir():
                 files.update(backup.directory_files(local_root, selected))
-                covered = any(directory == selected or PurePosixPath(directory) in relative.parents
-                              for directory in manifest['directories'])
                 if not covered:
                     manifest['directories'] = [directory for directory in manifest['directories']
                                               if relative not in PurePosixPath(directory).parents]
@@ -447,7 +457,6 @@ def adopt(target: Path, paths: Sequence[str], *,
                 content = _read(local_root, relative)
                 if content is not None:
                     files[selected] = content
-                covered = any(PurePosixPath(directory) in relative.parents for directory in manifest['directories'])
                 if not covered:
                     manifest['files'] = [path for path in manifest['files'] if path != selected]
                     if content is not None:
@@ -460,6 +469,13 @@ def adopt(target: Path, paths: Sequence[str], *,
     deletes = [prefix / 'files' / path for path in previous - files.keys()]
     source_root = entry.parent if wiki_root else entry
     plan = build_plan(source_root, desired, delete_paths=deletes)
+    if accept_existing is not None:
+        for change in plan.changes:
+            if change.kind is ChangeKind.UNCHANGED or change.path == prefix / 'manifest.json':
+                continue
+            path = str(change.path.relative_to(prefix / 'files'))
+            if path not in requested or (change.kind is ChangeKind.UPDATE and path not in previous):
+                raise ValueError(f'guarded adoption would change an unreviewed backup file: {path}')
     source_prefix = entry_prefix(parse_maintenance(state['binding']))
     source_changes = {str(source_prefix / change.path): _digest(change.content)
                       for change in plan.changes if change.kind is not ChangeKind.UNCHANGED}
@@ -472,12 +488,16 @@ def adopt(target: Path, paths: Sequence[str], *,
         raise ValueError('configuration changed during backup planning')
     if preview:
         return result
+    if verify_scope is not None:
+        verify_scope(manifest)
 
     def postcondition() -> None:
         if accept_existing is None:
             _read_snapshot(entry, wiki=wiki_root is not None)
-        elif set(paths).intersection(_observe(target, wiki_root=wiki_root)[3]['changes']):
-            raise ValueError('reviewed local files changed during adoption')
+            return
+        _, saved, _, after = _observe(target, wiki_root=wiki_root)
+        if saved != files or requested.intersection(after['changes']):
+            raise ValueError('reviewed files changed during adoption')
 
     apply_plan(source_root, plan, postcondition=postcondition)
     return result

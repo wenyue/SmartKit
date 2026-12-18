@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
@@ -119,11 +119,82 @@ class ConfigFolderOwnershipTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'not a configuration directory'):
             backup.scope_manifest([], ['.github'])
 
-    def test_linked_tree_cannot_apply_conflicting_ignore_policy(self):
+    def linked_tree(self):
         self.git('-c', 'user.name=Synthetic', '-c', 'user.email=test@example.invalid',
                  'commit', '--allow-empty', '-qm', 'fixture')
         peer = self.root / 'peer'
         self.git('worktree', 'add', '--detach', str(peer))
+        return peer
+
+    def test_partial_snapshot_keeps_local_state_private(self):
+        self.write(self.target, 'AGENTS.md', 'personal')
+        config.initialize_entry(self.target, self.entry, ['AGENTS.md'])
+        cli.exclude_local(self.target, ['.agents/'])
+        config.apply(self.target)
+        cli.sync_git_exclusions(self.target, load_catalog(ROOT))
+        for path in (config.CONFIG, *backup.LOCAL_STATE):
+            self.assertTrue(self.ignored('services/app/' + str(path)), path)
+        self.assertFalse(self.ignored('services/app/.agents/unselected.md'))
+        self.assertEqual(set(backup.read_backup(self.entry)[1]), {'AGENTS.md'})
+
+    def test_tracked_file_does_not_unprotect_linked_tree(self):
+        peer = self.linked_tree() / 'services/app'
+        self.write(peer, '.agents/config.json', json.dumps({'maintenance': self.binding}))
+        for project in (peer, self.target):
+            self.write(project, 'AGENTS.md', 'personal')
+        config.initialize_entry(self.target, self.entry, ['AGENTS.md'])
+        catalog = load_catalog(ROOT)
+        cli.sync_git_exclusions(peer, catalog)
+        self.git('add', '-f', 'services/app/AGENTS.md')
+        self.assertEqual(cli.sync_git_exclusions(self.target, catalog), ['AGENTS.md'])
+        self.git('-C', str(peer), 'check-ignore', '--quiet', 'AGENTS.md')
+        self.assertFalse(self.ignored('services/app/AGENTS.md'))
+
+    def test_explicit_inclusion_of_child_blocks_directory_exclusion(self):
+        self.write(self.target, '.cursor/cli.json', '{}')
+        config.initialize_entry(self.target, self.entry, ['.cursor'])
+        self.write(self.target, '.cursor/rules/base.md', 'private')
+        exclude = self.repo / '.git/info/exclude'
+        before = exclude.read_bytes()
+        for child in ('cli.json', 'rules/'):
+            with self.subTest(child=child):
+                self.write(self.target, '.gitignore', f'!/.cursor/{child}\n')
+                with self.assertRaisesRegex(ValueError, 'explicitly includes configuration path.*cursor/'):
+                    cli.sync_git_exclusions(self.target, load_catalog(ROOT))
+                self.assertEqual(exclude.read_bytes(), before)
+
+    def test_first_root_wiki_save_protects_new_scope(self):
+        peer = self.linked_tree()
+        for root in (peer, self.repo):
+            self.write(root, '.agents/config.json', json.dumps({'maintenance': self.binding}))
+        config.initialize_entry(self.repo, self.entry, ['.agents'])
+        parser = argparse.ArgumentParser()
+        cli.add_arguments(parser)
+
+        def wiki(phase, *options):
+            args = parser.parse_args(['wiki', phase, '--target', str(self.repo), *options])
+            with redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(cli.run(args), 0)
+            return json.loads(output.getvalue())
+
+        wiki('prepare')
+        self.write(self.repo, 'openwiki/index.md', 'new')
+        self.write(self.repo, '.openwikiignore', 'foo')
+        plan = wiki('save')
+        rule = self.write(self.repo, '.gitignore', '!/openwiki/index.md\n')
+        before = backup.read_backup(self.entry)
+        args = parser.parse_args(['wiki', 'save', '--target', str(self.repo), '--accept-plan', plan['plan_fingerprint']])
+        with redirect_stderr(io.StringIO()) as error:
+            self.assertEqual(cli.run(args), 2)
+        self.assertIn('explicitly includes configuration path', error.getvalue())
+        self.assertEqual(backup.read_backup(self.entry), before)
+        rule.unlink()
+        self.assertEqual(wiki('save', '--accept-plan', plan['plan_fingerprint'])['status'], 'saved')
+        self.assertTrue(self.ignored('openwiki/index.md'))
+        self.assertTrue(self.ignored('.openwikiignore'))
+
+    def test_linked_tree_cannot_apply_conflicting_ignore_policy(self):
+        peer = self.linked_tree()
         self.write(peer, 'services/app/.agents/config.json', '{"maintenance":{"mode":"local"}}')
         config.initialize_entry(self.target, self.entry, [])
         exclude = self.repo / '.git/info/exclude'
@@ -133,10 +204,7 @@ class ConfigFolderOwnershipTest(unittest.TestCase):
         self.assertEqual(exclude.read_bytes(), before)
 
     def test_linked_personal_trees_require_identical_scope_before_writing(self):
-        self.git('-c', 'user.name=Synthetic', '-c', 'user.email=test@example.invalid',
-                 'commit', '--allow-empty', '-qm', 'fixture')
-        peer = self.root / 'peer'
-        self.git('worktree', 'add', '--detach', str(peer))
+        peer = self.linked_tree()
         rel = peer / 'services/app'
         self.write(rel, '.agents/config.json', json.dumps({'maintenance': {**self.binding, 'entryDirectory': 'other'}}))
         self.write(self.target, '.cursor/cli.json', '{}')
@@ -146,7 +214,7 @@ class ConfigFolderOwnershipTest(unittest.TestCase):
         config.initialize_entry(self.target, self.entry, ['.cursor'])
         config.initialize_entry(rel, other, ['.codex'])
         catalog = load_catalog(ROOT)
-        self.assertEqual(cli.exclude_local(self.target, ['.cursor/'], replace=True), [])
+        self.assertEqual(cli.sync_git_exclusions(self.target, catalog), [])
         exclude = self.repo / '.git/info/exclude'
         before = exclude.read_bytes()
         with mock.patch.object(config, 'entry_root', side_effect=lambda path: self.entry if path == self.target else other):
@@ -159,10 +227,7 @@ class ConfigFolderOwnershipTest(unittest.TestCase):
             self.assertEqual(exclude.read_bytes(), before)
 
     def test_unreadable_linked_binding_cannot_replace_shared_exclusions(self):
-        self.git('-c', 'user.name=Synthetic', '-c', 'user.email=test@example.invalid',
-                 'commit', '--allow-empty', '-qm', 'fixture')
-        peer = self.root / 'peer'
-        self.git('worktree', 'add', '--detach', str(peer))
+        peer = self.linked_tree()
         peer_config = peer / 'services/app/.agents/config.json'
         peer_config.parent.mkdir(parents=True)
         try:

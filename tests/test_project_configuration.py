@@ -89,6 +89,19 @@ class ProjectConfigurationTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'requires explicit'):
             self.module.adopt(self.target, [])
 
+    def test_adoption_checks_proposed_scope_before_writing_and_skips_check_on_preview(self):
+        self.initialize()
+        self.write(self.target, '.cursor/a', 'local')
+        before = self.module.inspect(self.target)
+        verify_scope = mock.Mock(side_effect=ValueError('scope conflict'))
+        plan = self.module.adopt(self.target, ['.cursor'], preview=True, verify_scope=verify_scope)
+        verify_scope.assert_not_called()
+        with self.assertRaisesRegex(ValueError, 'scope conflict'):
+            self.module.adopt(self.target, ['.cursor'], accept_plan=plan['plan_fingerprint'], verify_scope=verify_scope)
+        verify_scope.assert_called_once_with({'files': [], 'directories': ['.agents', '.cursor']})
+        self.assertEqual(self.module.inspect(self.target), before)
+        self.assertFalse((self.entry / 'files/.cursor').exists())
+
     def test_unmodified_recorded_deletion_is_applied(self):
         self.initialize()
         self.write(self.entry, 'manifest.json', '{"files":[],"directories":[]}')
@@ -363,6 +376,71 @@ class ProjectConfigurationTest(unittest.TestCase):
                 self.module.apply(target)
                 self.assertEqual((entry / 'files' / added).read_text(), '# Local addition\n')
                 self.assertEqual(self.module.reconcile(target)['status'], 'in-sync')
+
+    def test_guarded_adoption_requires_complete_review_of_retired_directory(self):
+        selected = '.cursor/a'
+        sibling = '.cursor/b'
+        self.write(self.target, selected, 'local')
+        self.module.initialize_entry(self.target, self.entry, ['.cursor'])
+        self.module.apply(self.target)
+        self.write(self.entry, 'manifest.json', '{"files":[],"directories":[]}')
+        self.write(self.target, sibling, 'local addition')
+        report = self.module.inspect(self.target)
+        self.assertEqual(report['changes'], [selected, sibling])
+        with self.assertRaisesRegex(ValueError, 'complete directory'):
+            self.module.adopt(self.target, [selected], accept_existing=report['fingerprint'])
+        self.assertFalse((self.entry / 'files' / sibling).exists())
+        self.assertEqual(self.module.inspect(self.target), report)
+        self.module.adopt(self.target, report['changes'], accept_existing=report['fingerprint'])
+        self.assertEqual(self.module.inspect(self.target)['changes'], [])
+        self.assertEqual((self.entry / 'files' / sibling).read_text(), 'local addition')
+
+    def test_guarded_adoption_preserves_unreviewed_retired_destination(self):
+        selected = '.cursor/a'
+        self.write(self.target, selected, 'local')
+        self.module.initialize_entry(self.target, self.entry, ['.cursor'])
+        self.module.apply(self.target)
+        for path in ('.cursor/b', selected):
+            with self.subTest(path=path):
+                self.write(self.entry, 'manifest.json', '{"files":[],"directories":[]}')
+                report = self.module.inspect(self.target)
+                destination = self.entry / 'files' / path
+                self.write(self.entry, 'files/' + path, 'unreviewed')
+                with self.assertRaisesRegex(ValueError, 'unreviewed'):
+                    self.module.adopt(self.target, [selected], accept_existing=report['fingerprint'])
+                self.assertEqual(destination.read_text(), 'unreviewed')
+                self.assertEqual(self.module.inspect(self.target), report)
+                destination.unlink()
+
+    def test_guarded_adoption_respects_declared_custom_ancestor(self):
+        selected = 'custom/sub/a'
+        sibling = 'custom/sub/b'
+        for path in (selected, sibling):
+            self.write(self.target, path, 'original')
+        self.module.initialize_entry(self.target, self.entry, ['custom'])
+        self.module.apply(self.target)
+        for path in (selected, sibling):
+            self.write(self.target, path, 'local')
+        report = self.module.inspect(self.target)
+        self.module.adopt(self.target, [selected], accept_existing=report['fingerprint'])
+        self.assertEqual((self.entry / 'files' / selected).read_text(), 'local')
+        self.assertEqual((self.entry / 'files' / sibling).read_text(), 'original')
+        self.assertEqual(self.module.inspect(self.target)['changes'], [sibling])
+        self.assertEqual(self.module.inspect(self.target)['scope'], report['scope'])
+
+    def test_retired_binding_outside_inspection_requires_explicit_directory_selection(self):
+        self.initialize()
+        binding = self.entry / 'files/.agents/config.json'
+        binding.unlink()
+        self.write(self.entry, 'manifest.json', '{"files":[],"directories":[]}')
+        report = self.module.inspect(self.target)
+        self.assertEqual(report['changes'], ['.agents/rules/personal.md'])
+        with self.assertRaisesRegex(ValueError, 'unreviewed'):
+            self.module.adopt(self.target, report['changes'], accept_existing=report['fingerprint'])
+        self.assertFalse(binding.exists())
+        self.module.adopt(self.target, ['.agents'])
+        self.assertEqual(binding.read_bytes(), (self.target / '.agents/config.json').read_bytes())
+        self.assertEqual(self.module.inspect(self.target)['changes'], [])
 
     def test_retired_scope_restoration_removes_reviewed_local_additions(self):
         (self.target / '.agents/rules').mkdir()

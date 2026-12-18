@@ -183,7 +183,10 @@ def selected_manifest(target: Path, paths: Sequence[str]) -> dict:
 def read_receipt(target: Path, selected: dict, *, path: PurePosixPath = SYNC_PATH) -> dict | None:
     if read_file(target, path) is None:
         return None
-    state = read_object(target, path)
+    return validate_receipt(read_object(target, path), selected)
+
+
+def validate_receipt(state: dict, selected: dict) -> dict:
     required = {'binding', 'source', 'sourceFingerprint', 'appliedPaths', 'automatic'}
     if (not required <= set(state) <= required | {'sourceManifest'}
             or state['binding'] != selected
