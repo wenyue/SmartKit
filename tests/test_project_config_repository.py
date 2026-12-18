@@ -180,8 +180,12 @@ class RepositoryGitTests(unittest.TestCase):
         rule = rules / 'project.md'
         rule.write_text('# First version\n', encoding='utf-8')
         (source / 'manifest.json').write_bytes(configuration._json({
-            'files': ['.agents/rules/project.md'], 'directories': [],
+            'files': [], 'directories': ['.agents'],
         }))
+        (source / 'files/.agents/config.json').write_bytes(configuration._json({'maintenance': {
+            'mode': 'repository', 'repository': 'https://github.com/alice/config', 'branch': 'main',
+            'entryDirectory': 'app',
+        }}))
         old_layout = self.author / 'projects/app'
         old_layout.mkdir(parents=True)
         (old_layout / 'manifest.json').write_text('{"files": [], "directories": []}', encoding='utf-8')
@@ -259,7 +263,7 @@ class RepositoryGitTests(unittest.TestCase):
         manifest = '{"files": [], "directories": []}'
         (candidate / 'manifest.json').write_text(manifest, encoding='utf-8')
         (candidate / 'manifest.json').write_text(
-            '{"files": [".agents/config.json"], "directories": []}', encoding='utf-8')
+            '{"files": [], "directories": [".agents"]}', encoding='utf-8')
         managed_config = candidate / 'files/.agents/config.json'
         managed_config.parent.mkdir(parents=True)
         managed_config.write_text('{"maintenance":{"mode":"local"}}', encoding='utf-8')

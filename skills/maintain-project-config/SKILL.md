@@ -42,9 +42,11 @@ Before running `bind`, confirm and pass the exact repository-relative `--entry-d
 
 Verify the selected manifest in the state the command will use after refresh. On a fresh clone, check the selected remote branch. With an existing persistent source checkout, verify the entry there, including accepted unpublished work. Ordinary `bind` stops if the manifest is missing. For an authorized first import, pass `--initialize-entry`; `--create-repository` alone never imports local files. For an intended new import, use the [initial import](#initial-import) procedure below. Use `--replace-binding` only for an accepted switch after resolving outstanding differences, including any Git-root Wiki owned by a nested project. Preserve existing work and entries.
 
-For a binding from an older release, follow the [1.2.35 migration](../setup-project-agents/references/migrations/1_2_35.md) before using normal maintenance.
+Migrate an old [binding](../setup-project-agents/references/migrations/1_2_35.md) or a [file-level backup scope](../setup-project-agents/references/migrations/1_2_36.md) in Setup before normal maintenance.
 
 ### Complete contents and Git treatment
+
+Select folders as complete ownership units: the backup and generated local Git exclusions use the same scope. Only standalone files at the project root use file entries. For example, `.cursor/` contains all Cursor configuration; Copilot uses `.github/agents/` and `.github/instructions/`; neither includes workflows. Local synchronization receipts and the SmartKit ownership lock stay outside the snapshot. Mixed shared/personal files in one selected directory must be separated before binding; existing Git-tracked paths are reported, not removed from the index. Git backup snapshots store files, not empty directories. Linked worktrees share Git exclusions at the same repository-relative project path. A conflicting scope or explicit Git inclusion stops the write. Ignoring a declared directory still applies to files created in it later.
 
 An entry's `manifest.json` selects target-relative `files` and recursive `directories` stored under `files/`. Review the entire selected contents, including credentials and machine paths. Keep secrets in credential facilities and synchronization receipts outside the backup. Native settings, MCP files, and `.agents/config.json` are copied in full when selected. Neither a lockfile nor the `ruleEntry` setting selects the backup scope. A copied setup marker proves neither setup nor local readiness. Preserve and report unreadable or unsupported state, including versioned manifests and receipts.
 
@@ -87,7 +89,7 @@ For a repository backup, keep the persistent source checkout, binding, and evide
 
 ### Initial import
 
-For ordinary maintenance, review and verify complete selected files before the first bind that imports them. Choose target-relative files or directories with repeated `--file`, or review the actual defaults. A selected `.agents/config.json` includes the resulting binding in the backup. Verify the bound result. Retain the exact imported paths and manifest for publication with `--path`, then record agreement when the files match. A failed bind can leave work in the source checkout; report that separately from the business project's state.
+For ordinary maintenance, review and verify complete selected files before the first bind that imports them. Choose complete target-relative directories or standalone root files with repeated `--file`, or review the actual defaults. A selected `.agents/` includes the resulting binding in the backup. Verify the bound result. Retain the exact imported paths and manifest for publication with `--path`, then record agreement when the files match. A failed bind can leave work in the source checkout; report that separately from the business project's state.
 
 ### Existing entry
 

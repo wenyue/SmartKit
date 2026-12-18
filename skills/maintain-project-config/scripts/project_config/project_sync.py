@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
+from typing import Callable
 
 from project_state.catalog import load_catalog
 from project_state.ownership import OWNERSHIP_PATH, OwnershipState, _parse_ownership_document
@@ -180,7 +181,8 @@ def _changed(plan: Plan) -> tuple[str, ...]:
     return tuple(change.path.as_posix() for change in plan.changes if change.kind is not ChangeKind.UNCHANGED)
 
 
-def synchronize_project(source_root: Path, target_root: Path, *, check_only: bool) -> ProjectSyncResult:
+def synchronize_project(source_root: Path, target_root: Path, *, check_only: bool,
+                        verify_synchronized: Callable[[], None] | None = None) -> ProjectSyncResult:
     """Reconcile recorded project mappings without fetch, generation, or shared upgrades."""
     source, target = Path(source_root).resolve(), Path(target_root).absolute()
     try:
@@ -198,6 +200,8 @@ def synchronize_project(source_root: Path, target_root: Path, *, check_only: boo
                     raise ProjectSyncError('project inputs changed during synchronization; retry from current inputs')
                 if _changed(_plan(source, target, catalog)[0]):
                     raise ProjectSyncError('project synchronization did not converge')
+                if verify_synchronized is not None:
+                    verify_synchronized()
             apply_plan(target, plan, postcondition=postcondition)
         return ProjectSyncResult('drift' if check_only and changed else 'clean', changed, preserved)
     except (OSError, ValueError, TransactionError) as error:

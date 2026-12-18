@@ -37,7 +37,7 @@ from project_config.project_rules import validate_project_rule_index
 from project_state.skill_registry import load_skill_registry
 from agents_setup.source import InvalidFetchedSource, validate_source
 from project_config.transaction import TransactionError, apply_plan
-from project_config import project_configuration
+from project_config import project_configuration, project_configuration_cli
 from project_config.catalog import parse_maintenance, parse_project_settings
 from project_state.migrations import load_migrations
 from agents_setup.validation import validate_rendered_state
@@ -1313,6 +1313,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 baseline_paths=protected_paths,
             ):
                 raise SetupError('target changed during finish')
+            project_configuration_cli.sync_git_exclusions(target, catalog, check_only=True)
 
         # Canonical generated inputs survive a later target failure for explicit recovery.
         _, generated_outputs = _generated_outputs(session, request['generation_requests'])

@@ -40,7 +40,7 @@ class ProjectConfigurationTest(unittest.TestCase):
 
     def initialize(self):
         self.write(self.target, '.agents/rules/personal.md', '# Personal\n')
-        self.module.initialize_entry(self.target, self.entry, ['.agents/rules/personal.md'])
+        self.module.initialize_entry(self.target, self.entry, ['.agents'])
         self.module.apply(self.target)
 
     def apply_reviewed(self):
@@ -172,7 +172,7 @@ class ProjectConfigurationTest(unittest.TestCase):
                     self.addCleanup(self.resolve.stop)
                     self.write(self.target, '.agents/config.json', json.dumps({'maintenance': self.binding}))
                     self.write(self.target, '.agents/rules/personal.md', '# Original\n')
-                    self.module.initialize_entry(self.target, self.entry, ['.agents/rules'])
+                    self.module.initialize_entry(self.target, self.entry, ['.agents'])
                     self.module.apply(self.target, automatic=automatic)
                     source_path = self.entry / 'files/.agents/rules/personal.md'
                     target_path = self.target / '.agents/rules/personal.md'
@@ -225,7 +225,7 @@ class ProjectConfigurationTest(unittest.TestCase):
     def test_guarded_adoption_preserves_newer_local_files_and_updates_receipt(self):
         relative = '.agents/rules/personal.md'
         self.write(self.target, relative, '# Original\n')
-        self.module.initialize_entry(self.target, self.entry, ['.agents/rules'])
+        self.module.initialize_entry(self.target, self.entry, ['.agents'])
         self.module.apply(self.target, automatic=True)
         receipt = self.target / '.agents/project-config-sync.json'
         previous = receipt.read_bytes()
@@ -301,7 +301,7 @@ class ProjectConfigurationTest(unittest.TestCase):
             with self.subTest(change=change), mock.patch.object(self.module, 'entry_root', return_value=entry):
                 self.write(target, '.agents/config.json', json.dumps({'maintenance': self.binding}))
                 self.write(target, relative, '# Original\n')
-                self.module.initialize_entry(target, entry, ['.agents/rules'])
+                self.module.initialize_entry(target, entry, ['.agents'])
                 self.module.apply(target, automatic=True)
                 if change in ('source-edit', 'both-edit'):
                     self.write(entry, 'files/' + relative, '# Repository update\n')
@@ -322,7 +322,7 @@ class ProjectConfigurationTest(unittest.TestCase):
                     self.write(target, '.cursor/mcp.json', '{"local":true}\n')
                     self.write(entry, 'files/.cursor/mcp.json', '{"repository":true}\n')
                     self.write(entry, 'manifest.json', json.dumps({
-                        'files': ['.cursor/mcp.json'], 'directories': ['.agents/rules']}))
+                        'files': [], 'directories': ['.agents', '.cursor']}))
                 if change == 'retired-scope-local-add':
                     self.write(entry, 'manifest.json', json.dumps({'files': [], 'directories': []}))
                 before = {path: (path.read_bytes(), path.stat().st_mtime_ns)
@@ -347,7 +347,7 @@ class ProjectConfigurationTest(unittest.TestCase):
                 (target / '.agents/rules').mkdir()
                 if populated:
                     self.write(target, original, '# Original\n')
-                self.module.initialize_entry(target, entry, ['.agents/rules'])
+                self.module.initialize_entry(target, entry, ['.agents'])
                 self.module.apply(target)
                 receipt = (target / self.module.STATE).read_bytes()
                 self.write(target, added, '# Local addition\n')
@@ -366,7 +366,7 @@ class ProjectConfigurationTest(unittest.TestCase):
 
     def test_retired_scope_restoration_removes_reviewed_local_additions(self):
         (self.target / '.agents/rules').mkdir()
-        self.module.initialize_entry(self.target, self.entry, ['.agents/rules'])
+        self.module.initialize_entry(self.target, self.entry, ['.agents'])
         self.module.apply(self.target)
         added = '.agents/rules/added.md'
         self.write(self.target, added, '# Local addition\n')
@@ -424,7 +424,8 @@ class ProjectConfigurationTest(unittest.TestCase):
                 with mock.patch.object(cli, 'sync_git_exclusions') as exclusions:
                     with redirect_stdout(StringIO()), redirect_stderr(StringIO()) as errors:
                         self.assertEqual(run([*prefix, 'apply', '--target', str(self.target)]), 2)
-                    exclusions.assert_not_called()
+                    exclusions.assert_called_once()
+                    self.assertEqual(exclusions.call_args[1], {'check_only': True})
                 self.assertIn('choose keep local or use the configuration repository', errors.getvalue())
                 self.assertEqual((self.target / '.agents/rules/personal.md').read_text(), '# Keep local\n')
                 self.assertEqual(receipt.read_bytes(), previous)
@@ -462,7 +463,7 @@ class ProjectConfigurationTest(unittest.TestCase):
         (self.target / '.agents/project-config-sync.json').unlink()
         self.write(self.entry, 'manifest.json', '{"files":[],"directories":[]}')
         self.module.apply(self.target)
-        self.write(self.entry, 'manifest.json', '{"files":[".agents/rules/personal.md"],"directories":[]}')
+        self.write(self.entry, 'manifest.json', '{"files":[],"directories":[".agents"]}')
         self.write(self.target, '.agents/rules/personal.md', '# Later target work\n')
         report = self.module.inspect(self.target)
         self.module.apply(self.target, accept_existing=report['fingerprint'])
@@ -494,7 +495,7 @@ class ProjectConfigurationTest(unittest.TestCase):
         self.write(self.target, '.cursor/mcp.json', '')
         (self.target / '.cursor/mcp.json').write_bytes(content)
         self.write(self.target, '.agents/smartkit.lock.json', 'opaque lock: backup must not parse this')
-        self.module.initialize_entry(self.target, self.entry, ['.cursor/mcp.json'])
+        self.module.initialize_entry(self.target, self.entry, ['.cursor'])
         self.module.apply(self.target)
         self.assertEqual((self.entry / 'files/.cursor/mcp.json').read_bytes(), content)
         self.write(self.target, '.cursor/mcp.json', '{"local":"discard"}')
@@ -514,7 +515,7 @@ class ProjectConfigurationTest(unittest.TestCase):
         self.write(self.target, '.agents/skills/example/SKILL.md', '# Example\n')
         asset = self.target / '.agents/skills/example/icon.bin'
         asset.write_bytes(b'\x00\xff\r\n')
-        self.module.initialize_entry(self.target, self.entry, ['.agents/skills'])
+        self.module.initialize_entry(self.target, self.entry, ['.agents'])
         self.module.apply(self.target)
         asset.write_bytes(b'local')
         self.write(self.target, '.agents/skills/local-only.txt', 'discard within scope')
@@ -583,7 +584,7 @@ class ProjectConfigurationTest(unittest.TestCase):
         receipt = json.loads(state.read_bytes())
         self.assertEqual(set(receipt), {'binding', 'source', 'sourceFingerprint', 'sourceManifest',
                                        'appliedPaths', 'automatic'})
-        self.assertEqual(receipt['appliedPaths'], ['.agents/rules/personal.md'])
+        self.assertEqual(receipt['appliedPaths'], ['.agents/config.json', '.agents/rules/personal.md'])
         self.write(self.target, '.agents/rules/personal.md', '# Drift\n')
         with self.assertRaisesRegex(ValueError, 'configuration conflict'):
             self.module.apply(self.target)
@@ -672,7 +673,7 @@ class ProjectConfigurationTest(unittest.TestCase):
         import maintain
         from contextlib import redirect_stdout
         from io import StringIO
-        for extra in ([], ['--file', '.agents/config.json']):
+        for extra in ([], ['--file', '.agents']):
             with self.subTest(extra=extra):
                 target = self.root / ('fresh-explicit' if extra else 'fresh-default')
                 target.mkdir()
@@ -688,13 +689,13 @@ class ProjectConfigurationTest(unittest.TestCase):
                 source = checkout / 'projects/app'
                 self.assertEqual((source / 'files/.agents/config.json').read_bytes(),
                                  (target / '.agents/config.json').read_bytes())
-                self.assertIn('.agents/config.json', json.loads((source / 'manifest.json').read_bytes())['files'])
+                self.assertIn('.agents', json.loads((source / 'manifest.json').read_bytes())['directories'])
 
     def test_directory_and_file_adoption_refresh_only_accepted_scope(self):
         self.initialize()
         self.write(self.target, '.cursor/mcp.json', '{"extra":true}\n')
         self.write(self.target, 'notes.txt', 'outside scope')
-        self.module.adopt(self.target, ['.cursor/mcp.json'])
+        self.module.adopt(self.target, ['.cursor'])
         self.module.apply(self.target)
         self.write(self.target, '.cursor/mcp.json', '{"extra":false}\n')
         self.module.adopt(self.target, [], all_paths=True)
@@ -854,7 +855,9 @@ class ProjectConfigurationTest(unittest.TestCase):
         self.assertEqual({path: path.read_bytes() for path in (target, receipt)}, before)
 
     def test_final_update_preserves_backup_scope_without_selected_config(self):
-        self.initialize()
+        self.write(self.target, 'AGENTS.md', '# Instructions\n')
+        self.module.initialize_entry(self.target, self.entry, ['AGENTS.md'])
+        self.module.apply(self.target)
         manifest = (self.entry / 'manifest.json').read_bytes()
         self.final_update().apply()
         self.assertFalse((self.entry / 'files/.agents/config.json').exists())
@@ -1113,7 +1116,7 @@ class ProjectConfigurationTest(unittest.TestCase):
             self.assertEqual(code, 0, err.getvalue())
             return json.loads(out.getvalue())
         result = command('bind', '--mode', 'repository', '--repository', repository, '--branch', 'main',
-                         '--entry-directory', 'projects/app', '--initialize-entry', '--file', '.agents/rules/personal.md')
+                         '--entry-directory', 'projects/app', '--initialize-entry', '--file', '.agents')
         entry = Path(result['source'])
         command('apply')
         helper = SetupCliTest()
@@ -1437,7 +1440,7 @@ class MaintenanceModeTest(unittest.TestCase):
         self.assertEqual((self.target / '.agents/config.json').read_bytes(), before)
         self.assertEqual(self.exclude.read_bytes(), excluded)
 
-    def test_exclusion_update_failure_is_reported_after_local_sync(self):
+    def test_exclusion_check_failure_is_reported_without_writing(self):
         from project_config import project_configuration_cli as cli
         self.bind('local-only')
         before = self.exclude.read_bytes()

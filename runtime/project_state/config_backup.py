@@ -7,26 +7,65 @@ from pathlib import Path, PurePosixPath
 from typing import Mapping, Sequence
 
 from .catalog import safe_relative
+from .ownership import OWNERSHIP_PATH
 from .paths import confined_target, is_link_like
 
 SYNC_PATH = PurePosixPath('.agents/project-config-sync.json')
 WIKI_SYNC_PATH = PurePosixPath('.agents/openwiki-config-sync.json')
-DEFAULT_FILES = (
-    'AGENTS.md', 'CLAUDE.md', '.agents/config.json', '.codex/config.toml',
-    '.cursor/cli.json', '.cursor/mcp.json', '.mcp.json', '.qoder/mcp.json', '.vscode/mcp.json',
-    '.openwikiignore',
-)
+LOCAL_STATE = frozenset({SYNC_PATH, WIKI_SYNC_PATH, OWNERSHIP_PATH})
+DEFAULT_FILES = ('AGENTS.md', 'CLAUDE.md', '.mcp.json', '.openwikiignore')
 DEFAULT_DIRECTORIES = (
-    '.agents/rules', '.agents/skills', '.agents/agents', '.codex/agents',
-    '.codex/rules', '.cursor/rules', '.cursor/agents', '.github/agents', '.qoder/agents', '.qoder/rules',
-    'openwiki',
+    '.agents', '.codex', '.cursor', '.github/agents', '.github/instructions', '.qoder', '.vscode', 'openwiki',
 )
+
+
+def owner_directory(path: PurePosixPath, *, is_directory: bool = False) -> PurePosixPath | None:
+    """Return the smallest configured complete owner; top-level files stand alone."""
+    for value in DEFAULT_DIRECTORIES:
+        root = PurePosixPath(value)
+        if path == root or root in path.parents:
+            return root
+    directory = path if is_directory else path.parent
+    if directory == PurePosixPath('.'):
+        return None
+    if directory == PurePosixPath('.github'):
+        raise ValueError(f'not a configuration directory: {directory}')
+    return directory
+
+
+def scope_manifest(files: Sequence[str], directories: Sequence[str]) -> dict:
+    """Normalize a set of selected paths to non-overlapping ownership units."""
+    roots, standalone = set(), set()
+    for value in files:
+        path = backup_path(value)
+        root = owner_directory(path)
+        if root is None:
+            standalone.add(path)
+        else:
+            roots.add(root)
+    for value in directories:
+        roots.add(owner_directory(backup_path(value), is_directory=True))
+    selected = {root for root in roots if not roots.intersection(root.parents)}
+    result = {'files': sorted(map(str, standalone)), 'directories': sorted(map(str, selected))}
+    manifest_paths(result)
+    return result
+
+
+def require_current_scope(manifest: dict) -> None:
+    files, directories = manifest_paths(manifest)
+    if {'files': sorted(files), 'directories': sorted(directories)} != scope_manifest(files, directories):
+        raise ValueError('migrate this backup to configuration directories using Setup 1.2.36')
+
+
+def git_ignore_paths(manifest: dict) -> list[str]:
+    files, directories = manifest_paths(manifest)
+    return [*files, *(path + '/' for path in directories)]
 
 
 def backup_path(value: str) -> PurePosixPath:
     path = safe_relative(value, 'configuration backup path')
     if (any(part in {'.git', '.codegraph', '__pycache__'} for part in path.parts)
-            or path in {SYNC_PATH, WIKI_SYNC_PATH, PurePosixPath('openwiki/.run.json')}):
+            or path in LOCAL_STATE or path == PurePosixPath('openwiki/.run.json')):
         # An active Wiki queue belongs to this worktree; finish it before snapshotting or restoring.
         raise ValueError(f'not a configuration backup path: {path}')
     return path
@@ -61,10 +100,8 @@ def manifest_paths(manifest: dict) -> tuple[list[str], list[str]]:
     if len({path.casefold() for path in paths}) != len(paths):
         raise ValueError('duplicate or case-colliding backup paths')
     for directory in directories:
-        root = PurePosixPath(directory)
-        if root in SYNC_PATH.parents:
-            raise ValueError('a backup directory cannot include its local synchronization record')
-        if any(root in PurePosixPath(other).parents for other in paths if other != directory):
+        if any(directory.casefold() in (str(parent).casefold() for parent in PurePosixPath(other).parents)
+               for other in paths if other != directory):
             raise ValueError('overlapping backup paths')
     return files, directories
 
@@ -77,16 +114,23 @@ def directory_files(root: Path, value: str) -> dict[str, bytes]:
     if not directory.is_dir():
         raise ValueError(f'backup directory is not a regular directory: {value}')
     files = {}
-    for item in sorted(directory.rglob('*')):
-        if is_link_like(item):
-            raise ValueError(f'backup contains a symlink: {item}')
-        if item.is_dir():
-            continue
-        path = backup_path((relative / item.relative_to(directory).as_posix()).as_posix())
-        content = read_file(root, path)
-        if content is None:
-            raise ValueError(f'backup file disappeared while reading: {path}')
-        files[str(path)] = content
+    def visit(parent: Path) -> None:
+        for item in sorted(parent.iterdir()):
+            path = relative / item.relative_to(directory).as_posix()
+            if is_link_like(item):
+                raise ValueError(f'backup contains a symlink: {item}')
+            if path in LOCAL_STATE:
+                continue
+            path = backup_path(path.as_posix())
+            if item.is_dir():
+                visit(item)
+                continue
+            content = read_file(root, path)
+            if content is None:
+                raise ValueError(f'backup file disappeared while reading: {path}')
+            files[str(path)] = content
+
+    visit(directory)
     return files
 
 
@@ -129,8 +173,10 @@ def selected_manifest(target: Path, paths: Sequence[str]) -> dict:
                 raise ValueError(f'selected backup path does not exist: {path}')
             continue
         (directories if destination.is_dir() else files).append(str(path))
-    manifest = {'files': sorted(files), 'directories': sorted(directories)}
-    manifest_paths(manifest)
+    manifest = scope_manifest(files, directories)
+    if paths and (set(files) != set(manifest['files']) or set(directories) != set(manifest['directories'])):
+        raise ValueError('select complete configuration directories and standalone root files: '
+                         + ', '.join(git_ignore_paths(manifest)))
     return manifest
 
 

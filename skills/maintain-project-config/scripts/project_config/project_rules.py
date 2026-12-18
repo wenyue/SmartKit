@@ -4,6 +4,7 @@ import json
 import re
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
+from typing import Callable
 
 from project_state.catalog import load_catalog
 from project_state.models import ContractError, Catalog
@@ -358,6 +359,7 @@ def synchronize_project_rules(
     target_root: Path,
     *,
     check_only: bool,
+    verify_synchronized: Callable[[], None] | None = None,
 ) -> ProjectRuleSyncResult:
     """Check or atomically converge only a repository's project Rule index."""
     source = Path(source_root).resolve()
@@ -372,6 +374,8 @@ def synchronize_project_rules(
                     raise ProjectRuleSyncError(
                         'project Rule index did not converge: ' + ', '.join(remaining)
                     )
+                if verify_synchronized is not None:
+                    verify_synchronized()
 
             apply_plan(target, plan, postcondition=postcondition)
         return ProjectRuleSyncResult(

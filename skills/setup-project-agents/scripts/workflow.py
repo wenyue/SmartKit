@@ -264,17 +264,22 @@ def _migration_details(item) -> dict:
     return result
 
 
-def _run_upgrade_migration(target: Path, source: Path, directory: str, accept: str | None) -> dict:
+def _run_upgrade_migration(target: Path, source: Path, directory: str | None, accept: str | None,
+                           version: str = '1.2.35') -> dict:
     baseline = project_setup_version(target, source)
     if not isinstance(baseline, SetupVersion):
         raise ValueError('an initialized project with a verified setup version is required')
-    executable = [item for item in applicable_migrations(source, baseline.version) if item.script]
-    if len(executable) != 1 or executable[0].version != '1.2.35':
+    executable = [item for item in applicable_migrations(source, baseline.version)
+                  if item.script and item.version == version]
+    if len(executable) != 1:
         raise ValueError('no matching executable setup migration')
     item = executable[0]
     path = confined_target(source / 'skills/setup-project-agents', PurePosixPath(item.script))
     handler = runpy.run_path(str(path))['migrate']
-    result = handler(target, directory, accept, git_root=project_configuration_cli._git_root(target))
+    if version == '1.2.35':
+        result = handler(target, directory, accept, git_root=project_configuration_cli._git_root(target))
+    else:
+        result = handler(target, accept)
     return {'phase': 'upgrade-migration', 'version': item.version, **result}
 
 
@@ -673,12 +678,14 @@ def _finish(args: argparse.Namespace) -> int:
         return 2
     try:
         request, target, source, commit = _request_context(session)
-        setup_version = load_catalog(source).plugin_version
+        catalog = load_catalog(source)
+        setup_version = catalog.plugin_version
+        project_configuration_cli.sync_git_exclusions(target, catalog, check_only=True)
         codegraph = _verify_codegraph(target)
         finish_result = _run_pinned(
             'finish', session=session, target=target, source=source, commit=commit
         )
-        personal_tracked = project_configuration_cli.sync_git_exclusions(target, load_catalog(source))
+        personal_tracked = project_configuration_cli.sync_git_exclusions(target, catalog)
         version_update = _prepare_setup_version(target, setup_version, finish_result['setup_config_sha256'])
         result = {
             'phase': 'finish',
@@ -774,6 +781,7 @@ def build_parser() -> argparse.ArgumentParser:
     upgrade = phases.add_parser('upgrade', help='Preview or finish an in-place migration using the installed SmartKit release', allow_abbrev=False)
     upgrade.add_argument('--target', type=Path, required=True)
     upgrade.add_argument('--migration-entry-directory', metavar='PATH')
+    upgrade.add_argument('--migration-version', choices=('1.2.36',))
     upgrade.add_argument('--accept-migration-plan', metavar='FINGERPRINT')
     upgrade.add_argument('--output', action='append', default=[], metavar='PATH',
                          help='Repeat for every blueprint entry, its .zh-CN.md mirror, and any Skill resources')
@@ -836,13 +844,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.phase == 'inspect':
         return _inspect(args)
     if args.phase == 'upgrade':
-        if args.migration_entry_directory is not None or args.accept_migration_plan is not None:
+        if args.migration_entry_directory is not None or args.migration_version or args.accept_migration_plan is not None:
             try:
-                if not args.migration_entry_directory or args.finish is not None or args.output:
-                    raise ValueError('select a migration directory separately from generated outputs and final setup')
+                if (bool(args.migration_entry_directory) == bool(args.migration_version)
+                        or args.finish is not None or args.output):
+                    raise ValueError('select one migration separately from generated outputs and final setup')
                 _require_matt_context(args.target.absolute())
                 _emit(_run_upgrade_migration(args.target.absolute(), Path(__file__).resolve().parents[3],
-                                             args.migration_entry_directory, args.accept_migration_plan))
+                                             args.migration_entry_directory, args.accept_migration_plan,
+                                             args.migration_version or '1.2.35'))
                 return 0
             except (OSError, ValueError, TransactionError, subprocess.TimeoutExpired) as error:
                 print(f'ERROR: {error}', file=sys.stderr)
