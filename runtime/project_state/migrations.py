@@ -1,8 +1,9 @@
-"""Read release-declared project migrations; never infer them from version inequality."""
+"""Discover versioned project migrations; never infer them from version inequality."""
 
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path, PurePosixPath
@@ -10,7 +11,7 @@ from pathlib import Path, PurePosixPath
 from .catalog import _SEMVER, load_catalog
 from .models import ContractError
 from .ownership import OWNERSHIP_PATH, _target, load_ownership_file
-from .paths import confined_target
+from .paths import confined_target, is_link_like
 
 
 @dataclass(frozen=True)
@@ -42,44 +43,41 @@ def version_key(value: str) -> tuple:
     return tuple(int(part) for part in release.split('.')), not prerelease, identifiers
 
 
+MIGRATION_DIRECTORY = PurePosixPath('skills/setup-project-agents/references/migrations')
+_MIGRATION_FILE = re.compile(r'([0-9]+_[0-9]+_[0-9]+)(\.md|\.zh-CN\.md|\.py)')
+
+
 def load_migrations(source_root: Path) -> tuple[Migration, ...]:
-    path = source_root / 'setup-assets/catalog/migrations.json'
-    try:
-        document = json.loads(path.read_text(encoding='utf-8'))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
-        raise ContractError(f'cannot read project migration declarations: {path}') from error
-    if not isinstance(document, dict) or set(document) != {'migrations'}:
-        raise ContractError('project migration declarations must contain migrations')
-    entries = document['migrations']
-    if not isinstance(entries, list):
-        raise ContractError('project migrations must be an array')
-    result: list[Migration] = []
     current = version_key(load_catalog(source_root).plugin_version)
-    previous = None
-    for entry in entries:
-        if not isinstance(entry, dict) or set(entry) not in ({'version', 'guide'}, {'version', 'guide', 'script'}):
-            raise ContractError('project migration must contain version and guide')
-        key = version_key(entry['version'])
-        if key > current or (previous is not None and key <= previous):
-            raise ContractError('project migrations must be ordered unique released versions')
-        guide = entry['guide']
-        stem = entry['version'].replace('.', '_')
-        expected_guide = f'references/migrations/{stem}.md'
-        if not isinstance(guide, str) or guide != expected_guide:
-            raise ContractError(f'project migration guide must reference {expected_guide}')
+    directory = confined_target(source_root, MIGRATION_DIRECTORY)
+    files: dict[str, set[str]] = {}
+    try:
+        for path in directory.iterdir():
+            if path.name == '__pycache__':
+                continue
+            match = _MIGRATION_FILE.fullmatch(path.name)
+            if not match or is_link_like(path) or not path.is_file():
+                raise ContractError(f'invalid project migration file: {path}')
+            stem, suffix = match.groups()
+            files.setdefault(stem, set()).add(suffix)
+    except OSError as error:
+        raise ContractError(f'cannot read migration directory: {directory}') from error
+
+    result = []
+    for stem, suffixes in files.items():
+        version = stem.replace('_', '.')
+        if '.md' not in suffixes:
+            raise ContractError(f'missing migration guide: {stem}.md')
+        # master can contain the next guide before the release job advances VERSION.
+        if version_key(version) > current:
+            continue
         try:
-            (source_root / 'skills/setup-project-agents' / guide).read_text(encoding='utf-8')
+            (directory / (stem + '.md')).read_text(encoding='utf-8')
         except (OSError, UnicodeDecodeError) as error:
-            raise ContractError('project migration guide is unavailable') from error
-        script = entry.get('script')
-        if 'script' in entry:
-            if script != f'references/migrations/{stem}.py':
-                raise ContractError('unknown executable migration declaration')
-            if not confined_target(source_root / 'skills/setup-project-agents', PurePosixPath(script)).is_file():
-                raise ContractError('project migration script is unavailable')
-        result.append(Migration(entry['version'], guide, script))
-        previous = key
-    return tuple(result)
+            raise ContractError(f'project migration guide is unavailable: {stem}.md') from error
+        base = f'references/migrations/{stem}'
+        result.append(Migration(version, base + '.md', base + '.py' if '.py' in suffixes else None))
+    return tuple(sorted(result, key=lambda item: version_key(item.version)))
 
 
 def applicable_migrations(source_root: Path, setup_version: str | None) -> tuple[Migration, ...]:

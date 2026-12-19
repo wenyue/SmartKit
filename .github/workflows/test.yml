@@ -10,6 +10,9 @@ on:
 permissions:
   contents: read
 
+env:
+  RELEASE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+
 concurrency:
   group: test-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -29,11 +32,16 @@ jobs:
         with:
           python-version: '3.8'
       - run: python -m pip install -r tests/requirements.txt
+      - name: Preview release
+        id: preview
+        if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/master')
+        shell: bash
+        run: python scripts/advance_plugin_version.py "$RELEASE_BASE"
       - run: python scripts/sync_plugin_version.py --check
       - id: plan
         env:
           # PR checkout is the test merge commit. Compare the merged tree to its base.
-          DIFF_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          DIFF_BASE: ${{ github.event.pull_request.base.sha || steps.preview.outputs.release_base || github.event.before }}
           FORCE_FULL: ${{ github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' }}
         run: python .github/ci_tests.py plan
 
@@ -48,6 +56,8 @@ jobs:
         os: [ubuntu-24.04, windows-latest]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         id: python
         with:
@@ -66,6 +76,10 @@ jobs:
           lookup-only: true
       - if: steps.previous.outputs.cache-hit != 'true'
         run: python -m pip install -r tests/requirements.txt
+      - name: Preview release
+        if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/master')
+        shell: bash
+        run: python scripts/advance_plugin_version.py "$RELEASE_BASE"
       - name: Run runtime tests
         if: steps.previous.outputs.cache-hit != 'true'
         env:
@@ -85,3 +99,31 @@ jobs:
         with:
           path: .ci-test-passed
           key: ${{ steps.previous.outputs.cache-primary-key }}
+
+  release:
+    needs: [plan, test]
+    if: >-
+      always() && !cancelled() && github.event_name == 'push' &&
+      github.ref == 'refs/heads/master' && needs.plan.result == 'success' &&
+      (needs.test.result == 'success' || needs.plan.outputs.suite == '')
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Publish only the tested master tip
+        run: |
+          tip=$(git ls-remote --exit-code origin refs/heads/master)
+          if [[ "${tip%%[[:space:]]*}" != "$GITHUB_SHA" ]]; then
+            echo "A newer master run owns this release."
+            exit 0
+          fi
+          python scripts/advance_plugin_version.py "$RELEASE_BASE" --stage
+          python scripts/sync_plugin_version.py --check
+          git diff --cached --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Release SmartKit $(cat VERSION)"
+          git push origin HEAD:refs/heads/master

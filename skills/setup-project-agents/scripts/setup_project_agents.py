@@ -763,7 +763,6 @@ def _source_fingerprint(root: Path, catalog: Catalog) -> str:
             'setup-assets/catalog/assets.json',
             'setup-assets/catalog/harnesses.json',
             'setup-assets/catalog/project-config.schema.json',
-            'setup-assets/catalog/migrations.json',
         )
     }
     paths.update(

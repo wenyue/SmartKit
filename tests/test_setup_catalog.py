@@ -804,56 +804,60 @@ class SetupCatalogTest(unittest.TestCase):
 
 
 class SetupMigrationTest(unittest.TestCase):
-    def test_migration_guides_must_use_the_declared_version_file(self):
-        from project_state.migrations import load_migrations
-        with tempfile.TemporaryDirectory() as directory:
-            source = Path(directory)
-            declarations = source / 'setup-assets/catalog/migrations.json'
-            declarations.parent.mkdir(parents=True)
-            with mock.patch('project_state.migrations.load_catalog', return_value=load_catalog(REPO_ROOT)):
-                for guide in (
-                    None,
-                    'references/migrations.md#project-refresh-and-version-baseline',
-                    'references/migrations/1_2_20.md',
-                    'references/migrations/1_2_19.md#section',
-                    '../migrations/1_2_19.md',
-                    '/references/migrations/1_2_19.md',
-                ):
-                    with self.subTest(guide=guide):
-                        declarations.write_text(json.dumps({'migrations': [
-                            {'version': '1.2.19', 'guide': guide},
-                        ]}), encoding='utf-8')
-                        with self.assertRaisesRegex(ContractError, 'must reference'):
-                            load_migrations(source)
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.source = Path(temporary.name)
+        self.guides = self.source / 'skills/setup-project-agents/references/migrations'
+        self.guides.mkdir(parents=True)
+        catalog = mock.patch('project_state.migrations.load_catalog')
+        self.addCleanup(catalog.stop)
+        catalog.start().return_value.plugin_version = '1.10.0'
 
-    def test_missing_or_unreadable_version_guide_stops_migration_loading(self):
-        from project_state.migrations import load_migrations
-        with tempfile.TemporaryDirectory() as directory:
-            source = Path(directory)
-            declarations = source / 'setup-assets/catalog/migrations.json'
-            declarations.parent.mkdir(parents=True)
-            declarations.write_text(json.dumps({'migrations': [
-                {'version': '1.2.19', 'guide': 'references/migrations/1_2_19.md'},
-            ]}), encoding='utf-8')
-            guide = source / 'skills/setup-project-agents/references/migrations/1_2_19.md'
-            guide.parent.mkdir(parents=True)
-            with mock.patch('project_state.migrations.load_catalog', return_value=load_catalog(REPO_ROOT)):
-                for content in (None, b'\xff'):
-                    with self.subTest(content=content):
-                        if content is not None:
-                            guide.write_bytes(content)
-                        with self.assertRaisesRegex(ContractError, 'guide is unavailable'):
-                            load_migrations(source)
+    def test_directory_drives_selection_in_version_order_without_executing_scripts(self):
+        from project_state.migrations import Migration, applicable_migrations, load_migrations
+        for name in ('1_10_0.md', '1_10_0.zh-CN.md', '1_2_9.md', '1_11_0.md'):
+            (self.guides / name).touch()
+        (self.guides / '1_10_0.py').write_text('raise AssertionError()')
+        latest = Migration('1.10.0', 'references/migrations/1_10_0.md', 'references/migrations/1_10_0.py')
+        self.assertEqual(load_migrations(self.source), (
+            Migration('1.2.9', 'references/migrations/1_2_9.md'), latest,
+        ))
+        self.assertEqual(applicable_migrations(self.source, '1.2.9'), (latest,))
+        self.assertEqual(applicable_migrations(self.source, '1.10.0'), ())
 
-    def test_only_the_declared_executable_is_eligible(self):
+    def test_rejects_invalid_names_or_unpaired_files(self):
+        from project_state.migrations import load_migrations
+        (self.guides / '1_2_9.md').touch()
+        for name in ('1.2.3.md', '01_2_3.md', '1_2.md', '1_2_3.py', '1_2_3.zh-CN.md', 'draft.md'):
+            with self.subTest(name=name):
+                path = self.guides / name
+                path.touch()
+                with self.assertRaises(ContractError):
+                    load_migrations(self.source)
+                path.unlink()
+
+    def test_missing_directory_and_unreadable_guide_stop_loading(self):
+        from project_state.migrations import load_migrations
+        self.guides.rmdir()
+        with self.assertRaises(ContractError):
+            load_migrations(self.source)
+        self.guides.mkdir()
+        (self.guides / '1_2_9.md').write_bytes(b'\xff')
+        with self.assertRaises(ContractError):
+            load_migrations(self.source)
+
+
+class PublishedMigrationTest(unittest.TestCase):
+    def test_historical_executables_and_guides_remain_available(self):
         from project_state.migrations import applicable_migrations
         selected = applicable_migrations(REPO_ROOT, '1.2.9')
-        self.assertEqual([x.version for x in selected if x.script], ['1.2.35', '1.2.36'])
         self.assertEqual([x.version for x in selected[:2]], ['1.2.19', '1.2.20'])
-        self.assertEqual([x.version for x in applicable_migrations(REPO_ROOT, '1.2.35')], ['1.2.36'])
-        self.assertFalse(applicable_migrations(REPO_ROOT, '1.2.36'))
+        for version in ('1.2.35', '1.2.36'):
+            item = next(x for x in selected if x.version == version)
+            self.assertEqual(item.script, 'references/migrations/' + version.replace('.', '_') + '.py')
 
-    def test_release_declarations_select_all_crossed_migrations_not_every_new_version(self):
+    def test_version_guides_select_all_crossed_migrations_not_every_new_version(self):
         from project_state.migrations import applicable_migrations, load_migrations, version_key
         migrations = load_migrations(REPO_ROOT)
         self.assertEqual([item.version for item in applicable_migrations(REPO_ROOT, '1.0.0')],
