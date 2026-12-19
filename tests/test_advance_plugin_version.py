@@ -1,0 +1,119 @@
+"""Exercise the release job against real first-parent Git history."""
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+GUIDES = Path('skills/setup-project-agents/references/migrations')
+CATALOG = Path('setup-assets/catalog/migrations.json')
+
+
+class AdvancePluginVersionTest(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        for folder in ('.claude-plugin', '.codex-plugin', '.cursor-plugin', '.qoder-plugin',
+                       '.github/plugin', 'setup-assets/catalog', GUIDES, 'runtime/project_state'):
+            shutil.copytree(ROOT / folder, self.root / folder)
+        for name in ('advance_plugin_version.py', 'sync_plugin_version.py'):
+            (self.root / 'scripts').mkdir(exist_ok=True)
+            shutil.copyfile(ROOT / 'scripts' / name, self.root / 'scripts' / name)
+        shutil.copyfile(ROOT / 'skills/registry.json', self.root / 'skills/registry.json')
+        for entry in ROOT.glob('skills/rule-*/SKILL.md'):
+            target = self.root / entry.relative_to(ROOT)
+            target.parent.mkdir(parents=True)
+            shutil.copyfile(entry, target)
+        self.version = self.root / 'VERSION'
+        shutil.copyfile(ROOT / 'VERSION', self.version)
+        self.major, self.minor, self.patch = map(int, self.version.read_text().split('.'))
+        self.git('init', '-q', '-b', 'master')
+        self.git('config', 'user.name', 'Test')
+        self.git('config', 'user.email', 'test@example.org')
+        self.commit()
+
+    def git(self, *args):
+        return subprocess.check_output(['git', *args], cwd=self.root, text=True).strip()
+
+    def commit(self):
+        self.git('add', '.')
+        self.git('commit', '--allow-empty', '-qm', 'Change')
+
+    def prepare(self, *args, success=True):
+        result = subprocess.run(
+            [sys.executable, '-B', 'scripts/advance_plugin_version.py', 'HEAD^1', *args],
+            cwd=self.root, capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode == 0, success, result.stderr)
+        return result.stderr
+
+    def test_merge_counts_once_and_release_resumes_after_last_version(self):
+        self.git('checkout', '-qb', 'feature')
+        self.commit()
+        self.commit()
+        self.git('checkout', '-q', 'master')
+        self.git('merge', '--no-ff', '-qm', 'Merge', 'feature')
+        self.commit()
+        (self.root / 'unrelated').touch()
+        self.prepare('--stage')
+        self.assertEqual(self.version.read_text().strip(), f'{self.major}.{self.minor}.{self.patch + 2}')
+        self.assertEqual(len(self.git('diff', '--cached', '--name-only').splitlines()), 9)
+        self.assertEqual(self.git('ls-files', '--others'), 'unrelated')
+        self.git('commit', '-qm', 'Release')
+        self.commit()
+        self.prepare()
+        self.assertEqual(self.version.read_text().strip(), f'{self.major}.{self.minor}.{self.patch + 3}')
+        self.assertFalse(self.git('diff', '--cached', '--name-only'))
+        self.assertIn('fresh checkout', self.prepare('--stage', success=False))
+        self.assertEqual(self.version.read_text().strip(), f'{self.major}.{self.minor}.{self.patch + 3}')
+
+    def test_migration_resets_patch_then_next_change_increments_it(self):
+        stem = f'{self.major}_{self.minor + 1}_0'
+        for suffix in ('.md', '.zh-CN.md', '.py'):
+            (self.root / GUIDES / (stem + suffix)).touch()
+        self.commit()
+        self.commit()
+        self.prepare('--stage')
+        self.assertEqual(self.version.read_text().strip(), f'{self.major}.{self.minor + 1}.1')
+        self.assertIn(CATALOG.as_posix(), self.git('diff', '--cached', '--name-only'))
+        self.assertEqual(json.loads((self.root / CATALOG).read_bytes())['migrations'][-1], {
+            'version': f'{self.major}.{self.minor + 1}.0',
+            'guide': f'references/migrations/{stem}.md',
+            'script': f'references/migrations/{stem}.py',
+        })
+
+    def test_reverted_unpublished_migration_does_not_block_release(self):
+        stem = f'{self.major}_{self.minor + 1}_0'
+        for suffix in ('.md', '.zh-CN.md'):
+            (self.root / GUIDES / (stem + suffix)).touch()
+        self.commit()
+        self.git('revert', '--no-edit', 'HEAD')
+        self.prepare('--stage')
+        self.assertEqual(self.version.read_text().strip(), f'{self.major}.{self.minor}.{self.patch + 2}')
+        self.assertNotIn(CATALOG.as_posix(), self.git('diff', '--cached', '--name-only'))
+
+    def test_reintroduced_guide_advances_minor_at_the_last_addition(self):
+        stem = f'{self.major}_{self.minor + 1}_0'
+        for suffix in ('.md', '.zh-CN.md'):
+            (self.root / GUIDES / (stem + suffix)).touch()
+        self.commit()
+        self.git('revert', '--no-edit', 'HEAD')
+        self.git('checkout', '-qb', 'feature')
+        self.git('revert', '--no-edit', 'HEAD')
+        self.git('checkout', '-q', 'master')
+        self.git('merge', '--no-ff', '-qm', 'Reintroduce', 'feature')
+        self.prepare()
+        self.assertEqual(self.version.read_text().strip(), f'{self.major}.{self.minor + 1}.0')
+
+    def test_invalid_guide_and_manual_version_fail_before_staging(self):
+        (self.root / GUIDES / '99_1_0.md').touch()
+        self.commit()
+        self.assertIn('Expected next migration', self.prepare('--stage', success=False))
+        self.version.write_text('99.0.0\n')
+        self.commit()
+        self.assertIn('Only the release job', self.prepare('--stage', success=False))
+        self.assertFalse(self.git('status', '--porcelain'))

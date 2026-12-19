@@ -16,10 +16,10 @@ When retiring a current contract, remove its implementation, documentation, test
 
 ## Advance the SmartKit version
 
-Include a version increase (`a.b.c`) in each change merged into SmartKit. Choose the increment based on whether projects already set up with SmartKit must migrate. Leave `a` unchanged for ordinary updates.
+Assess whether existing projects must migrate. Leave `VERSION`, synchronized version fields and `setup-assets/catalog/migrations.json` unchanged in the PR. After CI passes on `master`, GitHub Actions advances `a.b.c` for each change along the first-parent history and commits the generated files.
 
-- If existing projects do not need to migrate, increment `c`.
-- If existing projects must migrate, increment `b`, reset `c` to `0`, and provide a [versioned Setup migration guide](../../skills/setup-project-agents/references/migrations.md) and any scripts the migration requires.
+- Without a new migration guide, Actions increments `c`.
+- When migration is required, add a [Setup migration guide](../../skills/setup-project-agents/references/migrations.md) for the next minor version, its Simplified-Chinese mirror and any required script with the same version stem. Actions increments `b`, resets `c` to `0` and registers the migration.
 
 ## Reuse resources through supported plugin routes
 
