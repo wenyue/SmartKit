@@ -1289,8 +1289,8 @@ class MaintenanceModeTest(unittest.TestCase):
         }), encoding='utf-8')
         self.project_ignore_entry = checkout / 'projects/app'
         self.project_ignore_entry.mkdir(parents=True)
-        self.write('.agents/config.json', configuration._json({'maintenance': self.project_ignore_binding,
-                                                              'setupVersion': '1.2.35'}).decode('utf-8'))
+        document = {'maintenance': self.project_ignore_binding, 'setupVersion': '1.2.35'}
+        (self.target / '.agents/config.json').write_bytes(configuration._json(document))
         configuration.initialize_entry(self.target, self.project_ignore_entry, ['.agents', 'AGENTS.md'])
         (checkout / 'projects/another-project.txt').write_text('Unrelated private work\n', encoding='utf-8')
         git('add', 'projects/app')
