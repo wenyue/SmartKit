@@ -21,7 +21,7 @@ from project_state.paths import confined_target, is_link_like
 from . import project_configuration as configuration
 from . import repository
 from .catalog import load_project_config, parse_maintenance
-from .models import DesiredFile
+from .models import DesiredFile, MaintenanceConfig
 from .planner import build_plan
 from .project_sync import synchronize_project
 from .project_rules import synchronize_project_rules
@@ -58,7 +58,7 @@ def add_arguments(parser: argparse.ArgumentParser, *, include_sync: bool = False
             command.add_argument('--create-repository', action='store_true', help='Record existing user authorization to create this named private repository')
             command.add_argument('--file', action='append', default=[], help='Complete configuration directory or standalone root file; repeat. Omit for defaults')
             command.add_argument('--replace-binding', action='store_true', help='Record an explicit maintenance-mode/source switch; current source must converge first')
-        if name in ('inspect', 'apply'):
+        if name in ('bind', 'inspect', 'apply'):
             command.add_argument('--project-gitignore', action='store_true',
                                  help='Require effective rules in each project root .gitignore; do not write Git exclusions')
         if name == 'apply':
@@ -280,7 +280,8 @@ def _personal_scope(target: Path, mode: str, catalog: Catalog, paths: Sequence[s
 
 def _check_linked_ownership(target: Path, mode: str, catalog: Catalog, scope: dict | None = None, *,
                             changing_entry: Path | None = None,
-                            project_gitignore: bool = False) -> None:
+                            project_gitignore: bool = False,
+                            project_rules: dict[Path, bytes | None] | None = None) -> None:
     """A shared Git exclusion block needs the same project-relative scope in each linked tree."""
     root = _git_root(target)
     if root is None:
@@ -315,7 +316,7 @@ def _check_linked_ownership(target: Path, mode: str, catalog: Catalog, scope: di
                 raise ValueError(f'linked worktree has different configuration scope: {project}')
             # A peer can have its own .gitignore even when the manifest is shared.
             if project_gitignore:
-                _require_project_gitignore(project, _personal_exclusions(other))
+                _require_project_gitignore(project, _personal_exclusions(other), project_rules=project_rules)
             else:
                 exclude_local(project, _personal_exclusions(other), replace=True, check_only=True)
 
@@ -328,12 +329,15 @@ def _personal_exclusions(scope: dict) -> list[str]:
     return paths
 
 
-def _require_project_gitignore(target: Path, paths: Sequence[str]) -> None:
+def _require_project_gitignore(target: Path, paths: Sequence[str], *,
+                               project_rules: dict[Path, bytes | None] | None = None) -> None:
     root = _git_root(target)
     if root is None:
         raise ValueError(f'project .gitignore verification needs a Git worktree: {target}')
     prefix = target.absolute().relative_to(root)
-    project_rules = confined_target(target, PurePosixPath('.gitignore'))
+    rules_path = confined_target(target, PurePosixPath('.gitignore'))
+    if project_rules is not None:
+        project_rules[rules_path] = backup.read_file(target, PurePosixPath('.gitignore'))
     git = ['git', '--no-optional-locks', '-C', str(root)]
     environment = _git_environment()
     units: dict[str, tuple[str, bool]] = {}
@@ -371,7 +375,7 @@ def _require_project_gitignore(target: Path, paths: Sequence[str]) -> None:
                 probes[name] = value
                 break
 
-    expected = project_rules.relative_to(root).as_posix()
+    expected = rules_path.relative_to(root).as_posix()
     missing = _project_gitignore_gaps(git, probes, expected, environment)
     if absent_directories:
         # Git needs the directory type to evaluate directory-only rules.
@@ -466,6 +470,56 @@ def sync_git_exclusions(target: Path, catalog: Catalog, paths: list[str] | None 
     return exclude_local(target, _personal_exclusions(scope), replace=True, check_only=check_only)
 
 
+def _bind_with_project_gitignore(args: argparse.Namespace, catalog: Catalog, target: Path,
+                                 current: dict, binding: MaintenanceConfig) -> dict:
+    previous = parse_maintenance(current.get('maintenance'))
+    if (previous is None or previous.mode != 'local-only'
+            or binding.mode != 'repository' or not args.replace_binding):
+        raise ValueError('--project-gitignore binding requires an explicit local-only to repository switch')
+    if args.initialize_entry or args.create_repository or args.file:
+        raise ValueError('--project-gitignore binding requires an existing entry and does not import files')
+    receipt_path = configuration.STATE
+
+    def verify(expected_config: bytes) -> tuple[Path, str, str, dict[Path, bytes | None]]:
+        if configuration._read(target, configuration.CONFIG) != expected_config:
+            raise ValueError('project config changed during project .gitignore binding')
+        if configuration._read(target, receipt_path) is not None:
+            raise ValueError('existing synchronization receipt must be resolved before project .gitignore binding')
+        checkout = repository.open_checkout(binding.repository, binding.branch)
+        _, entry = configuration.resolve_entry(checkout, binding)
+        source_commit = repository._git(checkout, 'rev-parse', 'HEAD')
+        manifest, files = backup.read_backup(entry)
+        backup.require_current_scope(manifest)
+        configuration.require_backup_binding(files, binding)
+        roots, directories = backup.manifest_paths(manifest)
+        if any(path.casefold() == '.gitignore' for path in [*roots, *directories]):
+            raise ValueError('project .gitignore must remain outside the backup configuration')
+        rules: dict[Path, bytes | None] = {}
+        _require_project_gitignore(target, _personal_exclusions(manifest), project_rules=rules)
+        _check_linked_ownership(target, binding.mode, catalog, manifest, project_gitignore=True,
+                                project_rules=rules)
+        if any(backup.read_file(path.parent, PurePosixPath('.gitignore')) != content
+               for path, content in rules.items()):
+            raise ValueError('project .gitignore rules changed during verification')
+        return entry, source_commit, backup.fingerprint(manifest, files), rules
+
+    before = configuration._read(target, configuration.CONFIG)
+    if before is None or json.loads(before) != current:
+        raise ValueError('project config changed before project .gitignore binding')
+    verified = verify(before)
+    desired = configuration._json({**current, 'maintenance': configuration.binding_document(binding)})
+    plan = build_plan(target, [DesiredFile(configuration.CONFIG, desired)])
+    if verify(before) != verified:
+        raise ValueError('configuration source or project .gitignore rules changed while binding was prepared')
+
+    def postcondition() -> None:
+        if verify(desired) != verified:
+            raise ValueError('configuration source or project .gitignore rules changed during binding')
+
+    apply_plan(target, plan, postcondition=postcondition)
+    return {'mode': 'repository', 'source': str(verified[0]), 'bound': True, 'tracked_paths': []}
+
+
 def _bind(args: argparse.Namespace, catalog: Catalog) -> dict:
     target = args.target.absolute()
     if args.mode in {'local', 'local-only'}:
@@ -477,6 +531,8 @@ def _bind(args: argparse.Namespace, catalog: Catalog) -> dict:
                     'entryDirectory': args.entry_directory}
     selected_binding = parse_maintenance(selected)
     current = configuration._document(target, configuration.CONFIG, missing=True)
+    if args.project_gitignore:
+        return _bind_with_project_gitignore(args, catalog, target, current, selected_binding)
     selected = configuration.binding_document(selected_binding)
     previous = current.get('maintenance')
     previous_binding = parse_maintenance(previous)
