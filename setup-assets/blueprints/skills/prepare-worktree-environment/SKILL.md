@@ -35,7 +35,7 @@ A linked-worktree location or an invalid cached preparation record does not by i
 
 The selected root and the caller's authority for its preparation effects are prerequisites. Before mutation, prove the lexical path, effective physical root, registration, repository identity, and Git common directory. Reject the primary checkout and ambiguous, unregistered, or different roots. Resolve commands from current target-owner evidence, binding their working directory or explicit repository argument to that physical root.
 
-The **Git preservation invariant** protects the pre-effect `HEAD`, attachment state, current commit tree, and complete index state; an attached branch's name/ref and target also remain exact. No commit is created; no ref is created, deleted, or retargeted. Capture the baseline before any effect and prove this invariant immediately before and after every attempted effect and at the final census. An effect envelope cannot authorize changing protected Git state.
+The **Git preservation invariant** protects the pre-effect `HEAD`, attachment state, current commit tree, and complete index state; an attached branch's name/ref and target also remain exact. No commit is created; no ref is created, deleted, or retargeted. Capture the baseline before any effect and prove this invariant immediately before and after every attempted effect and at the final census. An effect envelope cannot authorize changing protected Git state. Use non-writing probes throughout, including before the baseline. For Git reads such as `status` and `diff`, set `GIT_OPTIONAL_LOCKS=0` to prevent optional index refreshes.
 
 ### Preparation and effects
 
@@ -72,9 +72,27 @@ Document each script's invocation, root binding, inputs and outputs, failure and
 
 The public writer owns authoring roles, review, Candidate evidence, and terminal results. The following requirements supply task-specific acceptance for the authored target Skill. Each supported runtime input must select exactly one environment result, and every accepted obligation needs evidence. Run every applicable owner-supported deterministic non-fixing check; omitting one requires qualified evidence that it does not apply.
 
-Bind effectful acceptance to accepted authority for the actual roots, creation and cleanup losses, and preparation envelopes; reuse authority already covering those effects. For a new or modified target preparation script, acceptance must execute the complete real-target lifecycle. Make the frozen Candidate, including its scripts, discoverable to `smartkit:create-worktree` in an authorized isolated test source of the actual target repository, recording how that invocation binds to this fingerprint. Invoke `smartkit:create-worktree` to create a dedicated test worktree and actually invoke this Candidate's environment Skill. Observe creation, the preparation invocation and functional readiness, and `smartkit:create-worktree`'s final `ready` result for that same root. Then invoke `smartkit:cleanup-worktree` for that test worktree alone, with explicit authority to discard its test-owned contents and remove its temporary branch. Verify both removals and the resource owner's cleanup of test-owned processes and resources. Preserve shared caches and resources outside that loss boundary.
+### Select the required evidence
 
-A mocked command, script syntax check, manually prepared worktree, or separate preparation invocation after creation cannot substitute for this full-chain evidence. If scripts are unchanged, exercise the default environment path in a representative linked worktree or reuse still-applicable evidence bound to the reviewed Candidate. In every case, prove primary-checkout rejection before mutation. Record the fingerprint, real repository and test source, exact invocations and results, pre-effect baseline, functional evidence, environment Git preservation, lifecycle effects, cleanup and retained state. Prove the original checkout's HEAD, branch, complete index, tracked, untracked and ignored contents unchanged by the test. A failed, interrupted, uncertain, or incompletely cleaned-up lifecycle cannot pass acceptance; retain diagnostics and partial state, and complete only safe, authorized cleanup without masking the original failure.
+Bind acceptance to the complete frozen Candidate. For every route, use non-writing probes to record the business repository, source state and Candidate fingerprint. Invoke the Candidate against the primary checkout and verify that it returns `environment-non-ready` because of that identity, before any mutation. Establish authority for each preparation effect separately from authority over the worktree.
+
+| Authoring context | Default path to verify |
+| --- | --- |
+| Full Setup, including unchanged and scriptless Candidates | Run the complete lifecycle below with the scoped authority passed by Setup. |
+| Independent authoring with a new or modified preparation script | Run the same lifecycle with explicit agreement on the target, creation and cleanup losses. |
+| Other independent authoring | Exercise the Candidate in an authorized representative linked worktree or reuse still-applicable evidence for this fingerprint. |
+
+### Verify the complete lifecycle
+
+1. **Check the inputs.** Verify that the business checkout’s recorded `HEAD` supplies the required project inputs. The Candidate may reside elsewhere. If an essential project change exists only in local edits, leave it in place and report the gap before creation.
+2. **Exercise the Candidate.** Ask `smartkit:create-worktree` for a disposable worktree at that commit and supply the frozen `prepare-worktree-environment` entry, resources and fingerprint as the preparation source. Observe actual creation and invocation, with Skill resources resolved from the Candidate and project operations bound to the registered test root. Require functional readiness, `environment-ready` and final `ready` for that root. A mock, syntax check, installed substitute or separate invocation after creation cannot prove this path.
+3. **Account for every attempt.** On success, failure or interruption, have resource owners stop test processes and release test resources. Pass the creation record, observed effects and scoped disposal authority to `smartkit:cleanup-worktree`, even if creation only partially succeeded. Verify removal of the test checkout, registration and temporary branch. Preserve shared caches and anything outside the proven test scope.
+
+Stop on failure, interruption, uncertainty or unexpected effects. Keep diagnostics and partial state for recovery and perform only safe, authorized cleanup. Acceptance requires both a successful run and verified cleanup.
+
+### Report coverage and remaining gaps
+
+Record exact invocations, results, pre-effect baselines, functional checks, Git preservation during preparation, lifecycle effects, cleanup and residual state. Verify that the original checkout’s `HEAD`, branch, complete index and tracked, untracked and ignored contents remain unchanged.
 
 Every accepted optional branch with materially distinct behavior, effects, or risk needs its own acceptance or owner-supported deterministic proof of its control path, envelope, preservation, and result. Qualified evidence may share proof across equivalent branches only. Unaccepted or unreachable branches are reported outside the accepted capability; an unproved accepted distinct branch blocks readiness.
 

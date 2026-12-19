@@ -20,8 +20,9 @@ Read the bundled [Simplified-Chinese mirrors](../../write-rules-and-skills/refer
 | --- | --- |
 | The blueprint, its complete resources and fixed-content declarations, exact authorized paths, canonical existing content and applied project evidence. | A final `COMPLETE` for the exact Candidate, including supporting files, its fingerprint, required blueprint checks and review results. |
 | A common plan with responsibilities, dependencies, qualified evidence and its limits, applicable project constraints and accepted upstream handoffs. | The accepted result against that plan, or the missing input or authority that prevents acceptance. |
+| For `prepare-worktree-environment`, the business checkout and frozen `HEAD` separately from the Candidate root. Give the testing roles full Setup's scoped permission to select, create and clean up a disposable worktree for the attempt. Verify and pass along the separate grants for preparation effects. | The blueprint's acceptance evidence for the complete current fingerprint before installation. |
 
-During upgrades the writer edits canonical files at their accepted locations. Initialization uses the session's input bundle and `GENERATED` root. A test checkout required by a blueprint supplies validation evidence. Rendered adapters, the generated Rule index and delivered assets stay with their owners.
+During upgrades the writer edits canonical files at their accepted locations. Initialization uses the session's input bundle and `GENERATED` root. A disposable worktree supplies validation evidence only. It leaves the authoring location unchanged and grants no early application. Rendered adapters, the generated Rule index and delivered assets stay with their owners.
 
 When a repository backup selects individual English files, check whether its manifest covers each new companion. For any companion outside the current selection, obtain acceptance for the exact target-relative path through `smartkit:maintain-project-config` and include it in the backup selection before inspecting and applying the authored changes. Preserve the rest of the selected scope.
 
