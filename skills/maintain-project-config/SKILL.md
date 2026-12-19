@@ -30,7 +30,7 @@ python "<maintain>" inspect --target "<target-root>"
 | This machine only | `local-only` | In the project with local Git exclusions. |
 | Separate configuration repository | `repository` | In the project with local exclusions, backed up in a personal private GitHub repository. |
 
-Bind the chosen mode. A repository binding identifies one personal private repository, branch and exact configuration directory. Confirm all three. Use Git and `gh` authenticated as the personal owner on the matching GitHub or GitHub Enterprise host. Specify `owner/repository` for github.com or a credential-free HTTPS URL for the selected host. Creating the named repository requires explicit permission for `--create-repository`. The `bind` and `publish` commands check ownership and privacy. A successful `update` verifies checkout and fetch; verify ownership or privacy separately if still uncertain.
+Bind the chosen mode. A repository binding identifies one personal private repository, branch and exact configuration directory. Confirm all three. Use Git and `gh` authenticated as the personal owner on the matching GitHub or GitHub Enterprise host. Specify `owner/repository` for github.com or a credential-free HTTPS URL for the selected host. Creating the named repository requires explicit permission for `--create-repository`. Ordinary `bind` and `publish` check ownership and privacy. A successful `update` verifies checkout and fetch; verify ownership or privacy separately if still uncertain.
 
 ```text
 python "<maintain>" bind --target "<target-root>" --mode local
@@ -125,7 +125,15 @@ python "<maintain>" apply --target "<target-root>"
 
 #### Use the project's own Git ignore rules
 
-When the project owns its ignore rules and its parent's Git exclusions must stay as they are, use this route for an existing repository binding:
+When the project owns its ignore rules and its parent's Git exclusions must stay as they are, a project currently in `local-only` mode can bind to an existing entry in a previously verified local configuration checkout:
+
+```text
+python "<maintain>" bind --target "<target-root>" --mode repository --repository "<repository>" --branch "<branch>" --entry-directory "<relative-directory>" --replace-binding --project-gitignore
+```
+
+Confirm the repository, branch and existing entry before binding. This explicit switch uses the local checkout without fetching or writing it. It does not create or initialize a repository or entry, import files, restore a backup, or write a synchronization receipt. An existing receipt must be resolved first. It checks the selected backup and effective rules in the project and applicable linked worktrees before binding and again within the local binding transaction. Missing coverage is reported without editing ignore rules or the parent's Git or Wiki state.
+
+After binding, or when the repository binding already exists, use the explicit maintenance route:
 
 ```text
 python "<maintain>" inspect --target "<target-root>" --project-gitignore
@@ -134,7 +142,7 @@ python "<maintain>" apply --target "<target-root>" --project-gitignore
 
 Keep effective rules in the project's root `.gitignore`. If inspection reports missing coverage, review that file and add only the necessary rules to the appropriate existing group when authorized. Use a rule for each whole configuration directory and a separate rule for each managed root file; do not append a generated block or change the parent. A parent's rules, local Git exclusions, and global ignores do not count. Resolve tracked paths, negations, inconsistent bound worktrees, or paths leaving the prior configuration scope before applying; never untrack files to pass the check. Keep the project’s `.gitignore` out of the backup scope for this route.
 
-Repeat inspection after an edit. Reuse the reviewed inspection fingerprint with `--accept-existing` if project files differ. Apply rechecks the effective rules and uses the normal local receipt; neither command in this route writes `.gitignore` or Git exclusions. This option applies to the current invocation only; it is not saved in the binding. A bare `apply` and startup synchronization keep their existing Git-exclusion behavior. `sync-project`, `sync-project-rules`, full Setup, and publication do not use this option.
+Repeat inspection after an edit. Reuse the reviewed inspection fingerprint with `--accept-existing` if project files differ. Apply rechecks the effective rules and uses the normal local receipt; these explicit commands do not write `.gitignore` or Git exclusions. This option applies to the current invocation only; it is not saved in the binding. A bare `apply` and startup synchronization keep their existing Git-exclusion behavior. `sync-project`, `sync-project-rules`, full Setup, and publication do not use this option.
 
 ### Publish or retry the verified scope
 

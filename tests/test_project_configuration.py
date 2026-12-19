@@ -1259,6 +1259,190 @@ class MaintenanceModeTest(unittest.TestCase):
         result = self.git('check-ignore', '--quiet', '--', 'services/app/' + relative, check=False)
         self.assertEqual(result.returncode, 0 if expected else 1, result.stderr)
 
+    def existing_project_ignore_source(self):
+        import os
+        import subprocess
+        from project_config import repository
+        from project_config import project_configuration as configuration
+
+        source_home = tempfile.TemporaryDirectory()
+        self.addCleanup(source_home.cleanup)
+        home = Path(source_home.name)
+        environment = mock.patch.dict(os.environ, {'XDG_DATA_HOME': str(home), 'LOCALAPPDATA': str(home),
+                                                   'GIT_ALLOW_PROTOCOL': ''})
+        environment.start()
+        self.addCleanup(environment.stop)
+        self.project_ignore_binding = {'mode': 'repository', 'repository': 'https://github.com/alice/config', 'branch': 'main',
+                                       'entryDirectory': 'projects/app'}
+        key = self.project_ignore_binding['repository']
+        self.project_ignore_checkout = repository._checkout_path(key, 'main')
+        checkout = self.project_ignore_checkout
+        checkout.mkdir(parents=True)
+
+        def git(*arguments):
+            return subprocess.check_output(['git', '-C', str(checkout), *arguments], text=True, stderr=subprocess.PIPE)
+
+        git('init', '--initial-branch=main')
+        git('remote', 'add', 'origin', 'https://github.com/alice/config.git')
+        (checkout / '.git/smartkit-project-config.json').write_text(json.dumps({
+            'repository': 'https://github.com/alice/config.git', 'branch': 'main',
+        }), encoding='utf-8')
+        self.project_ignore_entry = checkout / 'projects/app'
+        self.project_ignore_entry.mkdir(parents=True)
+        self.write('.agents/config.json', json.dumps({'maintenance': self.project_ignore_binding,
+                                                     'setupVersion': '1.2.35'}))
+        configuration.initialize_entry(self.target, self.project_ignore_entry, ['.agents', 'AGENTS.md'])
+        (checkout / 'projects/another-project.txt').write_text('Unrelated private work\n', encoding='utf-8')
+        git('add', 'projects/app')
+        git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-m', 'Existing source')
+        self.write('.agents/config.json', '{"maintenance":{"mode":"local-only"},"setupVersion":"1.2.35"}')
+        self.write('.gitignore', '/.agents/\n/AGENTS.md\n')
+        (self.root / '.gitignore').write_text('# Parent business rules\n', encoding='utf-8')
+        other = self.root / 'services/other/keep.txt'
+        other.parent.mkdir()
+        other.write_text('Other project\n', encoding='utf-8')
+        self.git('add', '.gitignore', 'services/app/.gitignore', 'services/other/keep.txt')
+        return self.project_ignore_entry
+
+    def project_ignore_bind_arguments(self, *extra):
+        return ('bind', '--project-gitignore', '--replace-binding', '--mode', 'repository',
+                '--repository', 'alice/config', '--branch', 'main', '--entry-directory', 'projects/app', *extra)
+
+    def project_ignore_bind_subprocess(self, *extra):
+        import subprocess
+        command = ROOT / 'skills/maintain-project-config/scripts/maintain.py'
+        return subprocess.run([sys.executable, '-B', str(command), *self.project_ignore_bind_arguments(*extra),
+                               '--target', str(self.target)], capture_output=True, text=True)
+
+    def project_ignore_bytes(self):
+        return {path: path.read_bytes() for root in (self.root, self.project_ignore_checkout)
+                for path in root.rglob('*') if path.is_file()}
+
+    def test_project_gitignore_binds_only_target_without_retiring_parent_wiki_receipt(self):
+        from project_state.config_backup import WIKI_SYNC_PATH
+        self.existing_project_ignore_source()
+        wiki = self.root / WIKI_SYNC_PATH
+        wiki.parent.mkdir(exist_ok=True)
+        wiki.write_text(json.dumps({'binding': self.project_ignore_binding, 'source': 'previous OpenWiki source',
+                                    'sourceFingerprint': None, 'appliedPaths': [], 'automatic': False}),
+                        encoding='utf-8')
+        before = self.project_ignore_bytes()
+        result = self.project_ignore_bind_subprocess()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(json.loads(result.stdout)['bound'])
+        current = json.loads((self.target / '.agents/config.json').read_text(encoding='utf-8'))
+        self.assertEqual(current['maintenance'], self.project_ignore_binding)
+        self.assertEqual(current['setupVersion'], '1.2.35')
+        before.pop(self.target / '.agents/config.json')
+        after = self.project_ignore_bytes()
+        after.pop(self.target / '.agents/config.json')
+        self.assertEqual(after, before)
+        self.assertFalse((self.target / '.agents/project-config-sync.json').exists())
+
+    def test_project_gitignore_bind_rejects_nonproject_rules_negation_and_tracked_files(self):
+        self.existing_project_ignore_source()
+        rules = self.target / '.gitignore'
+        for name, policy in (('missing', ''), ('parent', ''), ('global', ''), ('negation', '/.agents/\n!/AGENTS.md\n')):
+            with self.subTest(name=name):
+                rules.write_text(policy, encoding='utf-8')
+                if name == 'parent':
+                    (self.root / '.gitignore').write_text('/services/app/.agents/\n/services/app/AGENTS.md\n', encoding='utf-8')
+                elif name == 'global':
+                    global_rules = self.root / 'global-ignore'
+                    global_rules.write_text('services/app/.agents/\nservices/app/AGENTS.md\n', encoding='utf-8')
+                    self.git('config', 'core.excludesFile', str(global_rules))
+                before = self.project_ignore_bytes()
+                result = self.project_ignore_bind_subprocess()
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn('project .gitignore lacks effective coverage', result.stderr)
+                self.assertEqual(self.project_ignore_bytes(), before)
+        rules.write_text('/.agents/\n/AGENTS.md\n', encoding='utf-8')
+        self.git('add', '-f', 'services/app/.agents/rules/example.md')
+        before = self.project_ignore_bytes()
+        result = self.project_ignore_bind_subprocess()
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn('tracked configuration paths', result.stderr)
+        self.assertEqual(self.project_ignore_bytes(), before)
+
+    def test_project_gitignore_bind_preserves_linked_worktree_policy(self):
+        import subprocess
+        self.existing_project_ignore_source()
+        self.git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-m', 'Fixture')
+        worktree = self.project_ignore_checkout.parent / 'linked'
+        self.git('worktree', 'add', '--detach', str(worktree), 'HEAD')
+        peer = worktree / 'services/app'
+        (peer / '.agents').mkdir()
+        (peer / '.agents/config.json').write_text(json.dumps({'maintenance': self.project_ignore_binding}), encoding='utf-8')
+        (peer / '.gitignore').write_text('/.agents/\n!/AGENTS.md\n', encoding='utf-8')
+        peer_before = {p: p.read_bytes() for p in peer.rglob('*') if p.is_file()}
+        before = self.project_ignore_bytes()
+        result = self.project_ignore_bind_subprocess()
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn('project .gitignore lacks effective coverage', result.stderr)
+        self.assertEqual({p: p.read_bytes() for p in peer.rglob('*') if p.is_file()}, peer_before)
+        self.assertEqual(self.project_ignore_bytes(), before)
+        self.assertTrue(subprocess.check_output(['git', '-C', str(worktree), 'rev-parse', 'HEAD']).strip())
+
+    def test_project_gitignore_bind_refuses_legacy_source_and_existing_receipt(self):
+        entry = self.existing_project_ignore_source()
+        saved = entry / 'files/.agents/config.json'
+        current = json.loads(saved.read_text(encoding='utf-8'))
+        del current['maintenance']['entryDirectory']
+        current['maintenance']['entry'] = 'app'
+        saved.write_text(json.dumps(current), encoding='utf-8')
+        before = self.project_ignore_bytes()
+        result = self.project_ignore_bind_subprocess()
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn('complete repository binding', result.stderr)
+        self.assertEqual(self.project_ignore_bytes(), before)
+        current['maintenance'] = self.project_ignore_binding
+        saved.write_text(json.dumps(current), encoding='utf-8')
+        self.write('.agents/project-config-sync.json', '{}')
+        before = self.project_ignore_bytes()
+        result = self.project_ignore_bind_subprocess()
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn('existing synchronization receipt', result.stderr)
+        self.assertEqual(self.project_ignore_bytes(), before)
+
+    def test_project_gitignore_bind_does_not_create_import_or_switch_other_modes(self):
+        self.existing_project_ignore_source()
+        before = self.project_ignore_bytes()
+        for flag in ('--create-repository', '--initialize-entry'):
+            with self.subTest(flag=flag):
+                result = self.project_ignore_bind_subprocess(flag)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn('existing entry', result.stderr)
+                self.assertEqual(self.project_ignore_bytes(), before)
+        self.write('.agents/config.json', '{"maintenance":{"mode":"local"}}')
+        before = self.project_ignore_bytes()
+        result = self.project_ignore_bind_subprocess()
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn('local-only to repository switch', result.stderr)
+        self.assertEqual(self.project_ignore_bytes(), before)
+
+    def test_project_gitignore_bind_rolls_back_after_rules_or_source_drift(self):
+        from project_config import project_configuration_cli as cli
+        entry = self.existing_project_ignore_source()
+        for changed in (self.target / '.gitignore', entry / 'files/.agents/rules/example.md'):
+            with self.subTest(changed=changed.name):
+                before = self.project_ignore_bytes()
+                real_apply = cli.apply_plan
+
+                def drift(target, plan, *, postcondition):
+                    def postcondition_after_drift():
+                        changed.write_bytes(before[changed] + b'\n# Concurrent change\n')
+                        postcondition()
+                    return real_apply(target, plan, postcondition=postcondition_after_drift)
+
+                with mock.patch.object(cli, 'apply_plan', side_effect=drift):
+                    rc, _, err = self.command(*self.project_ignore_bind_arguments())
+                self.assertEqual(rc, 2, err)
+                self.assertIn('changed during binding', err)
+                after = self.project_ignore_bytes()
+                self.assertEqual(after.pop(changed), before[changed] + b'\n# Concurrent change\n')
+                self.assertEqual(after, {path: data for path, data in before.items() if path != changed})
+                changed.write_bytes(before[changed])
+
     def test_shared_and_machine_only_are_complete_choices_without_repository_access(self):
         from project_config import project_configuration_cli as cli
         original = self.exclude.read_bytes()

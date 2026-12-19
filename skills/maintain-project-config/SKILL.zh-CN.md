@@ -30,7 +30,7 @@ python "<maintain>" inspect --target "<target-root>"
 | 仅本机 | `local-only` | 保存在项目中，使用本地 Git 排除。 |
 | 独立配置仓库 | `repository` | 保存在项目中并使用本地排除，另备份到私人 GitHub 仓库。 |
 
-绑定选定模式。仓库绑定指定一个个人私有仓库、分支和确切配置目录，三项都需确认。使用已在对应 GitHub 或 GitHub Enterprise 主机上以个人所有者身份认证的 Git 和 `gh`。github.com 使用 `owner/repository`，其他选定主机使用不含凭据的 HTTPS URL。用 `--create-repository` 创建指定仓库前需要明确授权。`bind` 和 `publish` 会核验所有权和私有性。`update` 成功会核实检出和获取结果，所有权或私有性仍有疑问时另行核实。
+绑定选定模式。仓库绑定指定一个个人私有仓库、分支和确切配置目录，三项都需确认。使用已在对应 GitHub 或 GitHub Enterprise 主机上以个人所有者身份认证的 Git 和 `gh`。github.com 使用 `owner/repository`，其他选定主机使用不含凭据的 HTTPS URL。用 `--create-repository` 创建指定仓库前需要明确授权。普通 `bind` 和 `publish` 会核验所有权和私有性。`update` 成功会核实检出和获取结果，所有权或私有性仍有疑问时另行核实。
 
 ```text
 python "<maintain>" bind --target "<target-root>" --mode local
@@ -125,7 +125,15 @@ python "<maintain>" apply --target "<target-root>"
 
 #### 使用项目自身的 Git 忽略规则 <a id="use-the-projects-own-git-ignore-rules"></a>
 
-已绑定配置仓库的项目自行维护忽略规则，且父仓的 Git 本地排除必须保持原样时，使用下面的流程：
+项目自行维护忽略规则且父仓的 Git 本地排除必须保持原样时，处于 `local-only` 模式的项目可以绑定到此前已核验的本地配置仓检出中的现有条目：
+
+```text
+python "<maintain>" bind --target "<target-root>" --mode repository --repository "<repository>" --branch "<branch>" --entry-directory "<relative-directory>" --replace-binding --project-gitignore
+```
+
+绑定前确认仓库、分支和已有条目。此显式切换只读取本地检出，不获取远端更新、不写配置仓，不创建或初始化仓库或条目、不导入文件、不恢复备份，也不写同步回执。须先处理已有回执。绑定前以及本地绑定事务内都会核查选定的备份、本项目和适用关联工作树中的生效规则。遗漏时只报告，不编辑忽略规则，也不更改父仓 Git 或 Wiki 状态。
+
+绑定之后，或者已有配置仓绑定时，使用以下显式维护流程：
 
 ```text
 python "<maintain>" inspect --target "<target-root>" --project-gitignore
@@ -134,7 +142,7 @@ python "<maintain>" apply --target "<target-root>" --project-gitignore
 
 保留项目根目录 `.gitignore` 中已经生效的规则。检查报告有遗漏时，阅读该文件并在获得授权后只把必要规则补到相应的已有分组。每个配置目录按整目录设置规则，受管的根目录独立文件单独设置；不要追加自动生成的规则块，也不要修改父仓。父级规则、Git 本地排除和全局忽略均不计入。有已跟踪路径、反向纳入规则、已绑定工作树不一致或路径退出旧受管范围时，先解决再应用；不能为通过检查而取消跟踪。使用此流程时，项目根 `.gitignore` 不纳入配置备份范围。
 
-修改后重新检查。若项目文件与备份有差异，通过 `--accept-existing` 提供已审阅的检查指纹。应用会复验规则并按正常流程写本地回执；这两个命令都不写 `.gitignore` 或 Git 排除。此选项只对当次命令生效，不保存在绑定中。不带该选项的 `apply` 和启动同步仍使用原有 Git 排除行为。`sync-project`、`sync-project-rules`、完整 Setup 和发布不使用此选项。
+修改后重新检查。若项目文件与备份有差异，通过 `--accept-existing` 提供已审阅的检查指纹。应用会复验规则并按正常流程写本地回执；这些显式命令都不写 `.gitignore` 或 Git 排除。此选项只对当次命令生效，不保存在绑定中。不带该选项的 `apply` 和启动同步仍使用原有 Git 排除行为。`sync-project`、`sync-project-rules`、完整 Setup 和发布不使用此选项。
 
 ### 发布或重试已验证的范围 <a id="publish-or-retry-the-verified-scope"></a>
 
