@@ -4,19 +4,22 @@ Preserve pre-existing staged, unstaged, and untracked changes in the current che
 
 ## Choose and agree on the checkout
 
-Use the current checkout unless preserving existing work, parallel work, the user, the Harness, or an applicable Skill requires isolation. Read-only inspection and remote-only PR operations normally need no new checkout. When isolation is needed, use `smartkit:create-worktree` to select or create the worktree and establish readiness. Prefer a compatible existing task worktree. Weigh the benefit of a new checkout against the cost of restoring dependencies and generating files.
+Use the current checkout unless preserving existing work, parallel work, the user, the Harness, or an applicable Skill requires isolation. Read-only inspection and remote-only PR operations normally need no new checkout. When isolation is needed, use `smartkit:create-worktree` to select or create the worktree and establish readiness.
 
-Before creating a worktree or branch, switching branches, or doing task analysis or edits in another worktree, explain the planned operations, concrete target path and branch as applicable, and effects on existing work. Obtain explicit user agreement for those operations and that target. Reuse a direct instruction or a choice already made in the conversation, including through another Skill, when it covers them. One choice can cover both a worktree and its branch. General permission to implement is insufficient.
+Explain the planned operations, concrete target path and branch as applicable, and effects on existing work before creating a worktree or branch, switching branches, or doing task analysis or edits in another worktree. Obtain the user's explicit agreement to the operations and target. Reuse a direct user instruction or choice in the conversation that already covers them, including one made through another Skill. One choice can cover both a worktree and its branch. General permission to implement is insufficient.
 
-The sole exception to target confirmation is acceptance of `prepare-worktree-environment` during authorized full Setup. Let `smartkit:create-worktree` select and explain a fresh temporary path and local branch, create a clean worktree at the frozen business checkout `HEAD` and run the Candidate. No separate confirmation is needed for those choices or for `smartkit:cleanup-worktree` to remove that worktree, its proven test-owned contents and its unmoved temporary branch. This grant excludes reuse, carry, commits and remote operations. Host restrictions still apply and additional preparation effects need their own authority.
+- **Task worktree.** Prefer a compatible existing task worktree. Weigh the benefit of a new checkout against the cost of restoring dependencies and generating files.
+- **Disposable worktree.** Agree on the bounded operation and the losses allowed at cleanup before creation. A temporary purpose alone grants no permission to choose the target or discard work.
+
+Only authorized full Setup acceptance of `prepare-worktree-environment` delegates target choice and disposal without separate confirmation. The grant covers a fresh clean worktree at the business checkout's recorded `HEAD`, its temporary path and local branch, and removal of that worktree, contents proven to belong to that operation and the unmoved branch. It excludes reuse, carry, commits and remote operations. Host restrictions still apply and preparation effects require their own authority.
 
 ## Scope local commits and remote writes
 
 Leave task changes uncommitted unless an applicable Rule, Skill, or conversation instruction explicitly permits or requires a commit. Follow the scope and conditions of that authority.
 
-After rechecking a ready result from `smartkit:create-worktree`, the owning workflow may make Checkpoint Commits in that exact worktree through normal repository commit hooks. Include only task-owned changes. Changes carried into the worktree keep their original ownership.
+After rechecking a ready result from `smartkit:create-worktree` for a task worktree, the owning workflow may make Checkpoint Commits in that exact worktree through normal repository commit hooks. Include only task-owned changes. Changes carried into the worktree keep their original ownership.
 
-A later Agent may continue making Checkpoint Commits only if the accepted workflow identifies the exact worktree and base, and current Git evidence shows that every intervening commit and local change belongs to the same scope.
+A later Agent may continue making Checkpoint Commits in a task worktree only if the accepted workflow identifies the exact worktree and base, and current Git evidence shows that every intervening commit and local change belongs to the same scope.
 
 Changing remote Git state requires an explicit user request for the remote outcome. Read-only remote queries follow ordinary tool and network permissions.
 
