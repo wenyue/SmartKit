@@ -11,7 +11,11 @@ Select or create one linked Git worktree and establish its Agent configuration a
 
 Start from the established need for isolation and the accepted task scope. Use existing choices of source, target, base, and permitted effects. Ask for unresolved required choices or permission, reusing decisions that already cover the operation. Resolve the source checkout, primary project checkout, and physical Git common directory from repository topology; the invoking linked checkout need not be the primary checkout.
 
-Before creating a worktree, check whether an existing task worktree can serve the accepted work. Verify a candidate's physical path, Git registration, branch, `HEAD`, base relationship, and local changes against the task context. Reuse it when they agree, preserving its inherited and task changes. Do not repurpose another task's worktree or copy fresh source changes over a continued one. If a selected worktree's identity or ownership is unclear, return `non-ready`; otherwise skip creation and assess configuration and environment readiness.
+**For lifecycle acceptance of `prepare-worktree-environment`**, create a new clean worktree at the frozen business checkout `HEAD`, even with local changes. Select, record and explain a private temporary path outside all checkouts and a unique local test branch. Authorized full Setup covers these choices without further confirmation. For standalone acceptance obtain explicit agreement on the target, creation and cleanup first. In both cases skip reuse, ordinary placement, exclusion edits and carry procedures. Still verify absence of the path, branch and registration. On a collision, unexpected effect or uncertain isolation, preserve the evidence and return `non-ready`.
+
+Throughout acceptance use non-writing probes. Set `GIT_OPTIONAL_LOCKS=0` for probes such as `git status` and `git diff` to prevent index refreshes. Capture the complete source index bytes before the first such probe and verify that the index and all working contents, including ignored files, remain unchanged.
+
+For ordinary tasks, before creating a worktree, check whether an existing task worktree can serve the accepted work. Verify a candidate's physical path, Git registration, branch, `HEAD`, base relationship, and local changes against the task context. Reuse it when they agree, preserving its inherited and task changes. Do not repurpose another task's worktree or copy fresh source changes over a continued one. If a selected worktree's identity or ownership is unclear, return `non-ready`; otherwise skip creation and assess configuration and environment readiness.
 
 For a new worktree, resolve the base to an immutable commit and choose the starting state:
 
@@ -63,7 +67,7 @@ Verify the registered target path, named branch, and `HEAD` at the chosen base. 
 
 ### Start the new worktree's CodeGraph index in the background
 
-After creation and verification succeed, use the registered physical target as `<target-root>`. This step applies once to every new worktree, including short tasks. Skip it entirely on reuse. Within existing authorization, check for an installed CodeGraph CLI and its target-local database (normally `<target-root>/.codegraph/codegraph.db`, subject to the CLI's data-directory choice). Inspect the local path directly because CodeGraph status can resolve a parent index. Skip initialization if the database exists or any index writes would follow a link or change inherited files or their Git state.
+After creation and verification succeed, use the registered physical target as `<target-root>`. Skip this step on reuse and for lifecycle acceptance. It applies once to every other new worktree, including short tasks. Within existing authorization, check for an installed CodeGraph CLI and its target-local database (normally `<target-root>/.codegraph/codegraph.db`, subject to the CLI's data-directory choice). Inspect the local path directly because CodeGraph status can resolve a parent index. Skip initialization if the database exists or any index writes would follow a link or change inherited files or their Git state.
 
 Use the installed CLI's supported noninteractive options to keep generated index files local, Git hooks intact, and the scan within its existing scope. With CodeGraph 1.6.5, set `CODEGRAPH_NO_DOWNLOAD=1` for checks and launch. When creating fresh index metadata, run `codegraph init --local-only --yes "<target-root>"`. If the target already has an index-directory `.gitignore` that keeps generated files ignored and ordinary init preserves it (including the current stock file), use `codegraph init --yes "<target-root>"` to preserve its contents and Git status. Skip when neither mode preserves the verified state. For the init process alone, set `CODEGRAPH_NO_WATCH=0` and `CODEGRAPH_FORCE_WATCH=1` to suppress the hook fallback that `--yes` could otherwise accept.
 
@@ -75,9 +79,11 @@ Inspect what actually exists before retrying after interruption or failure. Reta
 
 ## 4. Establish Agent configuration readiness
 
+For lifecycle acceptance in every configuration mode, load the frozen Candidate's English `SKILL.md` directly at the caller's exact path, even before installation. Resolve bundled resources and scripts relative to that entry and verify the complete fingerprint. This replaces normal configuration transfer and discovery by name. Do not copy or link live configuration. Still verify all other required instructions and host capabilities.
+
 Before discovering target project Skills, establish which project instructions, Rules, Skills, custom Agents, MCP declarations, and host settings the accepted task requires. Check the selected worktree first and preserve its usable configuration on reuse. When no project configuration is required, report configuration `not-needed` and continue.
 
-Git-shared configuration (`local`) arrives through checkout or carry and needs no extra transfer. For `local-only` and `repository`, use the accepted, initialized source checkout and follow [Worktree configuration](references/configuration.md) to prepare missing configuration and handle later edits and cleanup of linked or copied configuration. Resolve corresponding project directories through Git topology; the source need not be a physical parent. Keep code and project operations rooted in the selected worktree.
+For ordinary tasks, Git-shared configuration (`local`) arrives through checkout or carry and needs no extra transfer. For `local-only` and `repository`, use the accepted, initialized source checkout and follow [Worktree configuration](references/configuration.md) to prepare missing configuration and handle later edits and cleanup of linked or copied configuration. Resolve corresponding project directories through Git topology; the source need not be a physical parent. Keep code and project operations rooted in the selected worktree.
 
 Treat configuration preparation separately from clean or carry transfer, within the caller's accepted permissions. Preserve usable target configuration. Missing required source content, unresolved scope or conflicts, and incomplete preparation yield `non-ready`; retain the worktree and report the needed resolution.
 
@@ -86,6 +92,8 @@ Make the selected configuration available through the active host's supported lo
 ## 5. Assess environment readiness
 
 Preparation applies on a newly created worktree's first use, when evidence shows a missing or stale environment prerequisite for the current task, or when the user explicitly requests preparation. Otherwise report `not-needed` and use the existing environment. A linked-worktree location or invalid cached preparation record alone establishes no preparation need.
+
+For lifecycle acceptance, actually invoke that Candidate during creation. Bind project operations to the verified physical test root within authorized preparation limits. Record the entry, fingerprint, invocation and result in the handoff. Require `environment-ready` for that root to proceed to final readiness checks. Failed verification, loading or invocation yields `non-ready`. Use the following discovery path only in other cases.
 
 When preparation applies, discover the selected target's project `prepare-worktree-environment` Skill. If present, invoke it within accepted preparation permissions, marking inherited modifications as protected, or reuse a still-valid result for this target. Use its `environment-ready` or `environment-non-ready` result. A required Skill that is unavailable, or preparation that fails, is interrupted, or remains ambiguous yields `non-ready`.
 

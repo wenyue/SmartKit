@@ -13,9 +13,13 @@ From any checkout, use Git's shared repository identity and registered worktree 
 
 An assessment is read-only. A request to clean up the repository and publish worthwhile work authorizes both removal of eligible trees and creation or reuse of PRs. The same choices apply to a named worktree. If cleanup was requested without authority to publish, carry out eligible removals and report the PR recommendations locally. Reuse any explicit publication authority already covering the work.
 
+After failed or interrupted acceptance worktree creation or removal, check the recorded temporary branch even without a registration. If only the branch remains, apply the ref removal safeguards below only when before-and-after evidence proves this attempt created it and it has stayed unmoved. Name and commit ID alone cannot establish ownership. Preserve colliding paths and uncertain refs.
+
 ## Account for all the work
 
 For each selected registration, identify its physical path, branch or detached HEAD, commit range, staged and unstaged changes, and untracked and ignored contents. Include changes inside nested repositories and locally edited configuration copies. Separate task work from reproducible outputs and unrelated or private files. Identify active users, shared outputs, and any other checkout that depends on a file in this tree, such as a linked configuration file. Account for unique evidence, incomplete operations and working-file transfers awaiting acceptance.
+
+**For authorized lifecycle cleanup of a `prepare-worktree-environment` test worktree**, limit disposal to the recorded attempt. Use non-writing probes with `GIT_OPTIONAL_LOCKS=0` for Git inspections. Match the inventory against the recorded repository, physical path, registration, temporary branch, base commit and expected test effects. Only proven test-owned items within the discard grant qualify. After interruption, establish provenance for each remnant independently of its name. Stop and preserve recovery state on unexpected data, effects, branch movement or uncertain ownership. Apply the removal safeguards below to eligible remnants and report the result, skipping delivery assessment, remote access and publication.
 
 Determine the intended destination and establish current authoritative tips of the repository's existing `main` and `master` branches. Use verified live refs or local refs established as authoritative.
 

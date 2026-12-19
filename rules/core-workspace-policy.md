@@ -8,6 +8,8 @@ Use the current checkout unless preserving existing work, parallel work, the use
 
 Before creating a worktree or branch, switching branches, or doing task analysis or edits in another worktree, explain the planned operations, concrete target path and branch as applicable, and effects on existing work. Obtain explicit user agreement for those operations and that target. Reuse a direct instruction or a choice already made in the conversation, including through another Skill, when it covers them. One choice can cover both a worktree and its branch. General permission to implement is insufficient.
 
+The sole exception to target confirmation is acceptance of `prepare-worktree-environment` during authorized full Setup. Let `smartkit:create-worktree` select and explain a fresh temporary path and local branch, create a clean worktree at the frozen business checkout `HEAD` and run the Candidate. No separate confirmation is needed for those choices or for `smartkit:cleanup-worktree` to remove that worktree, its proven test-owned contents and its unmoved temporary branch. This grant excludes reuse, carry, commits and remote operations. Host restrictions still apply and additional preparation effects need their own authority.
+
 ## Scope local commits and remote writes
 
 Leave task changes uncommitted unless an applicable Rule, Skill, or conversation instruction explicitly permits or requires a commit. Follow the scope and conditions of that authority.

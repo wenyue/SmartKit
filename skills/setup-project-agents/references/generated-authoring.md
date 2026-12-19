@@ -23,6 +23,8 @@ Read the bundled [Simplified-Chinese mirrors](../../write-rules-and-skills/refer
 
 During upgrades the writer edits canonical files at their accepted locations. Initialization uses the session's input bundle and `GENERATED` root. A test checkout required by a blueprint supplies validation evidence. Rendered adapters, the generated Rule index and delivered assets stay with their owners.
 
+For `prepare-worktree-environment`, give the writer the business checkout and frozen `HEAD` separately from the Candidate root. Require the blueprint's pre-installation lifecycle evidence for the complete current fingerprint, including unchanged and scriptless Candidates. Pass full Setup's disposable worktree creation and cleanup authority through to the testing roles without asking again about the test path, branch or scoped disposal. Verify authority for preparation effects separately. Acceptance leaves the authoring location unchanged and grants no early application.
+
 When a repository backup selects individual English files, check whether its manifest covers each new companion. For any companion outside the current selection, obtain acceptance for the exact target-relative path through `smartkit:maintain-project-config` and include it in the backup selection before inspecting and applying the authored changes. Preserve the rest of the selected scope.
 
 For a staged or backed-up Candidate, the writer's mapped check takes its Candidate root, business-project target and all exact Candidate paths, including deleted endpoints. Supply accepted sibling paths sharing that root as `--context-path`. The target supplies other project context. The writer verifies fixed content against its frozen declaration and sources.
