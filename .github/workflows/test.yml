@@ -33,6 +33,7 @@ jobs:
           python-version: '3.8'
       - run: python -m pip install -r tests/requirements.txt
       - name: Preview release
+        id: preview
         if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/master')
         shell: bash
         run: python scripts/advance_plugin_version.py "$RELEASE_BASE"
@@ -40,14 +41,9 @@ jobs:
       - id: plan
         env:
           # PR checkout is the test merge commit. Compare the merged tree to its base.
-          DIFF_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          DIFF_BASE: ${{ github.event.pull_request.base.sha || steps.preview.outputs.release_base || github.event.before }}
           FORCE_FULL: ${{ github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' }}
-        run: |
-          # Include untested changes from earlier pushes that have not yet released.
-          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/master ]]; then
-            export DIFF_BASE="$(git log --first-parent -1 --format=%H -- VERSION)"
-          fi
-          python .github/ci_tests.py plan
+        run: python .github/ci_tests.py plan
 
   test:
     name: ${{ matrix.os }} / Python 3.8

@@ -1,11 +1,12 @@
 """Prepare the release in a disposable CI checkout with full master history."""
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
 
-from sync_plugin_version import synchronize
+from sync_plugin_version import CATALOG_PATH, MANIFEST_PATHS, MARKETPLACE_PATHS, synchronize
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'runtime'))
@@ -23,8 +24,29 @@ def additions(base: str, tip: str) -> set[str]:
                    base, tip, '--', GUIDES).splitlines())
 
 
+def release_base(base: str) -> str:
+    # A later push can start on top of a rejected version edit. Only trust the
+    # generated release commit or the baseline predating automation.
+    outputs = {'VERSION', *(p.as_posix() for p in (*MANIFEST_PATHS, *MARKETPLACE_PATHS, CATALOG_PATH))}
+    history = git('log', '--first-parent', '--format=%H', base, '--', 'VERSION')
+    for commit in history.splitlines():
+        parents = git('show', '-s', '--format=%P', commit).split()
+        if not parents or not git('ls-tree', '--name-only', commit, '--', 'scripts/advance_plugin_version.py'):
+            return commit
+        if len(parents) != 1:
+            continue
+        version = git('show', commit + ':VERSION')
+        if git('show', '-s', '--format=%s', commit) != f'Release SmartKit {version}':
+            continue
+        paths = git('diff', '--no-renames', '--name-only', parents[0], commit)
+        if set(paths.splitlines()) == outputs:
+            return commit
+    raise ValueError('Cannot identify the preceding SmartKit release')
+
+
 def prepare(base: str) -> None:
-    if git('diff', '--name-only', base, 'HEAD', '--', 'VERSION'):
+    # A net diff misses edits reverted within the same push.
+    if git('rev-list', '--first-parent', '-1', f'{base}..HEAD', '--', 'VERSION'):
         raise ValueError('Only the release job may change VERSION')
     if git('diff', '--name-only', 'HEAD', '--', 'VERSION'):
         raise ValueError('Release preparation requires a fresh checkout')
@@ -35,7 +57,9 @@ def prepare(base: str) -> None:
 
     # A newer push can overtake a slow run. Replay every unreleased mainline
     # change in order, counting a merged branch only once.
-    last = git('log', '--first-parent', '-1', '--format=%H', '--', 'VERSION')
+    last = release_base(base)
+    if version != git('show', last + ':VERSION'):
+        raise ValueError('Restore VERSION to the preceding release before retrying')
     pending = git('rev-list', '--first-parent', '--reverse', f'{last}..HEAD')
     deleted = git('diff', '--no-renames', '--diff-filter=D', '--name-only', last, 'HEAD', '--', GUIDES)
     if deleted:
@@ -67,6 +91,9 @@ def prepare(base: str) -> None:
     (ROOT / 'VERSION').write_bytes((target + '\n').encode())
     _, changed = synchronize(ROOT)
     load_migrations(ROOT)
+    if os.environ.get('GITHUB_OUTPUT'):
+        with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
+            print(f'release_base={last}', file=output)
     print(f'Prepared SmartKit {target}')
     if '--stage' in sys.argv:
         subprocess.run(['git', 'add', '--', 'VERSION', *changed], cwd=ROOT, check=True)
