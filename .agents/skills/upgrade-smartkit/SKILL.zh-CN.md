@@ -34,9 +34,9 @@ disable-model-invocation: true
 
 ## 3. 维护必要迁移指令
 
-编辑记录前，阅读[迁移指南](../../../skills/setup-project-agents/references/migrations.zh-CN.md)和[目录](../../../setup-assets/catalog/migrations.json)。决定行动前，阅读适用版本指南。概览负责适用性和发现，目录将每个必要迁移版本关联到独立指南。
+确定项目必须采取的行动前，阅读[迁移概览](../../../skills/setup-project-agents/references/migrations.zh-CN.md)和适用版本的指南。
 
-需要迁移时，在 `skills/setup-project-agents/references/migrations/` 下为下一个次版本新增英文指南。例如，从 `1.2.38` 升级到 `1.3.0` 时，添加 `1_3_0.md` 和 `1_3_0.zh-CN.md`，需要脚本时一并添加 `1_3_0.py`。GitHub Actions 根据新增指南生成迁移声明。不要在概览中添加版本条目。
+需要迁移时，在 `skills/setup-project-agents/references/migrations/` 下为下一个次版本新增英文指南。例如，从 `1.2.38` 升级到 `1.3.0` 时，添加 `1_3_0.md` 和 `1_3_0.zh-CN.md`，需要脚本时一并添加 `1_3_0.py`。只有英文指南标识该迁移。不要在概览中添加版本条目。
 
 面向升级受影响项目的 Agent 编写：哪些项目状态受影响、必须改变什么、怎样识别完成。只有确实影响升级成功时，才包括前提、顺序约束或手动源修改。setup 或被调用 writer 已提供执行细节时，引用所属指令。排除仅内部变化，以及该 Agent 无需关注的变化。仅有 changelog 无法让必要行动可执行，也不能揭示缺失的项目决定。
 
@@ -48,7 +48,7 @@ disable-model-invocation: true
 
 ## 4. 验证自动升级并交接
 
-PR 中的 `VERSION`、同步的版本字段和 `setup-assets/catalog/migrations.json` 保持不变。在仓库根目录检查现有版本是否一致。检查失败时，先查明并报告差异。
+PR 中的 `VERSION` 和同步的版本字段保持不变。在仓库根目录检查现有版本是否一致。检查失败时，先查明并报告差异。
 
 ```bash
 python scripts/sync_plugin_version.py --check
@@ -56,6 +56,6 @@ python scripts/sync_plugin_version.py --check
 
 范围内新增或变更的第一方英文 Skill 参考文档定稿后，或移除未发布指南后，通过 `smartkit:write-rules-and-skills` 的镜像维护路径同步对应的中文文档。提供已授权的源文件与镜像映射，包括移动或删除操作；保留已发布的指南历史。
 
-运行 [CI](../../../.github/workflows/test.yml) 定义的适用检查，审查 PR 的升级预览。确认普通改动只提升补丁版本，新增迁移指南则提升次版本并将补丁版本归零。验证生成的声明指向匹配的指南和所需脚本，并保留历史迁移。若其他迁移先合入，重新确认目标版本并核对草稿文件名。预览缺失或检查失败时，报告尚未验证的内容。
+运行 [CI](../../../.github/workflows/test.yml) 定义的适用检查，审查 PR 的升级预览。确认普通改动只提升补丁版本，新增迁移指南则提升次版本并将补丁版本归零。新增迁移时，确认版本号和中英文指南通过 CI 检查，并确认 Setup 能在预览中找到英文指南及其配套脚本。确认所有已发布的迁移仍然可用。若其他迁移先合入，重新确认目标版本并核对草稿文件名。预览缺失或检查失败时，报告尚未验证的内容。
 
 对照已发布基线和已有工作记录审查完整差异。运行 `git diff <comparison-point> --check`，也覆盖新文件。报告基线、预期版本、改动路径、迁移决定及原因、适用指南和验证结果。只有 `master` 上的 CI 通过后，GitHub Actions 才会提交生成的文件。PR 预览无法证明发布已完成，也无法证明项目记录的 Setup 版本已更新。

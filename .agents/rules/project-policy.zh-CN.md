@@ -16,10 +16,10 @@
 
 ## 提升 SmartKit 版本
 
-评估现有项目是否必须迁移。PR 中的 `VERSION`、同步的版本字段和 `setup-assets/catalog/migrations.json` 保持不变。`master` 上的 CI 通过后，GitHub Actions 沿第一父提交历史逐项提升版本号 `a.b.c`，并提交生成的文件。
+评估现有项目是否必须迁移。PR 中的 `VERSION` 和同步的版本字段保持不变。`master` 上的 CI 通过后，GitHub Actions 沿第一父提交历史逐项提升版本号 `a.b.c`，并提交生成的文件。
 
 - 没有新增迁移指南时，Actions 将 `c` 加一。
-- 必须迁移时，为下一个次版本添加 [Setup 迁移指南](../../skills/setup-project-agents/references/migrations.zh-CN.md)、对应的简体中文镜像和所需的同版本脚本。Actions 将 `b` 加一，将 `c` 重置为 `0`，并登记该迁移。
+- 必须迁移时，为下一个次版本添加 [Setup 迁移指南](../../skills/setup-project-agents/references/migrations.zh-CN.md)、对应的简体中文镜像和所需的同版本脚本。Actions 将 `b` 加一，将 `c` 重置为 `0`。
 
 ## 通过受支持的插件路径复用资源
 

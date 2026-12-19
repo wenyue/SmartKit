@@ -1,12 +1,12 @@
 # Project Migrations
 
-Version-specific migration guides live in `migrations/`, beside this file, with one guide such as `1_2_35.md` (replace version dots with underscores in the filename only) per release that requires migration. Read the applicable guides from the implementation performing this configuration operation before authoring project content. The machine-readable declarations in `setup-assets/catalog/migrations.json` identify releases that require project changes; a newer SmartKit release alone does not require migration. Apply every entry after the project's successful `setupVersion` through the selected source release, in order, in one full setup. No intermediate plugin installation is needed.
+The `migrations/` directory beside this file is the sole source of migration versions. Each English `major_minor_patch.md` guide identifies one migration. For example, `1_2_35.md` identifies `1.2.35`. Its `1_2_35.zh-CN.md` mirror adds no migration. A matching `1_2_35.py` is optional. Discovery never runs it. Invoke it explicitly through Setup as directed by the guide, observing its preview and approval requirements.
 
-## Gate setup by declared migrations
+## Select migrations by version
 
-If no migration guide is newer than the project's successful `setupVersion`, the project needs no migration.
+Inspection and in-place upgrades discover guides in the installed SmartKit release without consulting Git history. Baseline establishment follows the initialization session protocol.
 
-Inspection and in-place upgrades use the loaded SmartKit release. Baseline establishment follows the initialization session protocol.
+Before authoring project content, read every guide after the project's successful `setupVersion` up to and including the selected source release. Apply them in version order in one full setup without installing intermediate releases. If no guide falls in that range, the project needs no migration.
 
 ## Establish the baseline without inventing history
 
@@ -20,6 +20,6 @@ Full setup and both local operations reject legacy conditional Rule declarations
 
 ## Retain necessary guides and apply them to the right source
 
-Keep historical necessary declarations and their guide files. Each version file explains the change and required project action; shared Skill changes and wording-only edits do not belong here. Add new version guides to the directory without duplicating a release list in this entry.
+Preserve published migration guides and their accompanying scripts. Each version file explains the change and required project action; shared Skill changes and wording-only edits do not belong here. Add new version guides to the directory without duplicating a release list in this entry.
 
 In repository mode, assess each migration against the business project and its bound configuration entry. The entry owns the selected backup files. An ordinary migration retains that binding; a requested source switch requires a separate comparison of the two sources.

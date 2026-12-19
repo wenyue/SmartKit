@@ -1,5 +1,4 @@
 """Exercise the release job against real first-parent Git history."""
-import json
 import shutil
 import subprocess
 import sys
@@ -9,7 +8,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 GUIDES = Path('skills/setup-project-agents/references/migrations')
-CATALOG = Path('setup-assets/catalog/migrations.json')
 
 
 class AdvancePluginVersionTest(unittest.TestCase):
@@ -79,12 +77,17 @@ class AdvancePluginVersionTest(unittest.TestCase):
         self.commit()
         self.prepare('--stage')
         self.assertEqual(self.version.read_text().strip(), f'{self.major}.{self.minor + 1}.1')
-        self.assertIn(CATALOG.as_posix(), self.git('diff', '--cached', '--name-only'))
-        self.assertEqual(json.loads((self.root / CATALOG).read_bytes())['migrations'][-1], {
-            'version': f'{self.major}.{self.minor + 1}.0',
-            'guide': f'references/migrations/{stem}.md',
-            'script': f'references/migrations/{stem}.py',
-        })
+        self.assertEqual(len(self.git('diff', '--cached', '--name-only').splitlines()), 9)
+
+    def test_deletion_of_published_guide_mirror_or_script_blocks_release(self):
+        for suffix in ('.md', '.zh-CN.md', '.py'):
+            with self.subTest(suffix=suffix):
+                path = GUIDES / ('1_2_35' + suffix)
+                (self.root / path).unlink()
+                self.commit()
+                self.assertIn(path.as_posix(), self.prepare('--stage', success=False))
+                self.assertFalse(self.git('status', '--porcelain'))
+                self.git('revert', '--no-edit', 'HEAD')
 
     def test_reverted_unpublished_migration_does_not_block_release(self):
         stem = f'{self.major}_{self.minor + 1}_0'
@@ -94,7 +97,6 @@ class AdvancePluginVersionTest(unittest.TestCase):
         self.git('revert', '--no-edit', 'HEAD')
         self.prepare('--stage')
         self.assertEqual(self.version.read_text().strip(), f'{self.major}.{self.minor}.{self.patch + 2}')
-        self.assertNotIn(CATALOG.as_posix(), self.git('diff', '--cached', '--name-only'))
 
     def test_reintroduced_guide_advances_minor_at_the_last_addition(self):
         stem = f'{self.major}_{self.minor + 1}_0'

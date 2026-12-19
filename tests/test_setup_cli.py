@@ -603,7 +603,8 @@ class SetupCliTest(unittest.TestCase):
             baseline = setup_project_agents._source_fingerprint(source, catalog)
             for relative in (
                 'skills/write-rules-and-skills/SKILL.md',
-                'setup-assets/catalog/migrations.json',
+                'skills/setup-project-agents/references/migrations/1_2_35.md',
+                'skills/setup-project-agents/references/migrations/1_2_35.py',
                 'skills/setup-project-agents/scripts/adopt_project_agents.py',
                 'skills/maintain-project-config/scripts/maintain.py',
                 'skills/maintain-project-config/scripts/project_config/repository.py',

@@ -34,9 +34,9 @@ Account for every relevant release change as requiring migration or remaining us
 
 ## 3. Maintain necessary migration instructions
 
-Before editing records, read [the migration guide](../../../skills/setup-project-agents/references/migrations.md) and [catalog](../../../setup-assets/catalog/migrations.json). Read applicable version guides before deciding their actions. The overview owns applicability and discovery; the catalog associates each necessary migration version with its independent guide.
+Read the [migration overview](../../../skills/setup-project-agents/references/migrations.md) and applicable version guides before deciding what projects must do.
 
-When migration is necessary, add an English guide for the next minor version under `skills/setup-project-agents/references/migrations/`. For example, to advance from `1.2.38` to `1.3.0`, add `1_3_0.md` and `1_3_0.zh-CN.md`, plus `1_3_0.py` if a script is required. GitHub Actions generates the migration declaration from the new guide. Keep the overview free of version entries.
+When migration is necessary, add an English guide for the next minor version under `skills/setup-project-agents/references/migrations/`. For example, to advance from `1.2.38` to `1.3.0`, add `1_3_0.md` and `1_3_0.zh-CN.md`, plus `1_3_0.py` if a script is required. The English guide alone identifies the migration. Keep the overview free of version entries.
 
 Write for the Agent upgrading an affected project: which project state is affected, what must change, and how to recognize completion. Include prerequisites, ordering constraints, or manual source changes only when they matter to successful upgrade. Refer to owning instructions for execution details already supplied by setup or an invoked writer. Exclude internal-only changes and changes needing no attention from that Agent. A changelog alone cannot make the required action executable or expose the missing project decision.
 
@@ -48,7 +48,7 @@ Before editing a draft, confirm it belongs to the same unpublished release. If i
 
 ## 4. Verify the automated upgrade and hand off
 
-Leave `VERSION`, synchronized version fields and `setup-assets/catalog/migrations.json` unchanged in the PR. Check existing version agreement from the repository root. If the check fails, identify and report the drift before proceeding.
+Leave `VERSION` and synchronized version fields unchanged in the PR. Check existing version agreement from the repository root. If the check fails, identify and report the drift before proceeding.
 
 ```bash
 python scripts/sync_plugin_version.py --check
@@ -56,6 +56,6 @@ python scripts/sync_plugin_version.py --check
 
 Once new or changed first-party English Skill references in this release are final, or an unpublished guide has been retired, use the mirror-only route of `smartkit:write-rules-and-skills` for their Chinese companions. Supply the authorized source-to-mirror mappings, including any moves or deletions, and preserve published guide history.
 
-Run applicable checks from [CI](../../../.github/workflows/test.yml) and review the PR's upgrade preview. Confirm that an ordinary change increments only the patch version and that a new migration guide increments the minor version and resets the patch to zero. Verify generated declarations resolve to matching guides and required scripts and preserve migration history. If another migration lands first, recheck the target version and draft filenames. Report any verification gaps if the preview is unavailable or checks fail.
+Run applicable checks from [CI](../../../.github/workflows/test.yml) and review the PR's upgrade preview. Confirm that an ordinary change increments only the patch version and that a new migration guide increments the minor version and resets the patch to zero. For a new migration, verify that CI accepts the version and guide pair and that Setup discovers the English guide and any matching script in the preview. Confirm that all published migrations remain available. If another migration lands first, recheck the target version and draft filenames. Report any verification gaps if the preview is unavailable or checks fail.
 
 Review the complete diff against the published baseline and existing-work record. Run `git diff <comparison-point> --check`, covering new files too. Report the baseline, expected version, changed paths, migration decision and reasons, applicable guides and verification results. GitHub Actions commits the generated files only after CI passes on `master`. The PR preview establishes neither publication nor advancement of any project's recorded Setup version.
