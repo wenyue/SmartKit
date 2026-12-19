@@ -248,7 +248,7 @@ class RepositoryGitTests(unittest.TestCase):
         self.assertIn('.cursor/', self.run_project_gitignore_cli(target, 'apply', status=2))
         self.assertFalse((target / '.agents/project-config-sync.json').exists())
 
-    def test_project_gitignore_cli_checks_each_bound_worktree_and_tracked_paths(self):
+    def test_project_gitignore_cli_checks_rules_and_tracked_paths_only_in_the_target(self):
         project, target = self.project_gitignore_fixture()
         rules = '/.agents/\n/.cursor/\n/AGENTS.md\n'
         (target / '.gitignore').write_text(rules, encoding='utf-8')
@@ -261,20 +261,25 @@ class RepositoryGitTests(unittest.TestCase):
         shared = project / '.git/info/exclude'
         shared.write_text('/services/app/.cursor/\n', encoding='utf-8')
         before = shared.read_bytes()
+        receipt = '.agents/project-config-sync.json'
         for value in ('/.agents/\n/AGENTS.md\n', rules + '!/.cursor/\n'):
             linked_ignore.write_text(value, encoding='utf-8')
-            error = self.run_project_gitignore_cli(target, 'apply', status=2)
+            self.assertEqual(self.run_project_gitignore_cli(target, 'inspect')['changes'], [])
+            self.run_project_gitignore_cli(target, 'apply')
+            error = self.run_project_gitignore_cli(linked_target, 'apply', status=2)
             self.assertIn(str(linked_target), error)
             self.assertIn('.cursor/', error)
             self.assertEqual(linked_ignore.read_text(encoding='utf-8'), value)
             self.assertEqual(shared.read_bytes(), before)
-            self.assertFalse((target / '.agents/project-config-sync.json').exists())
-            self.assertFalse((linked_target / '.agents/project-config-sync.json').exists())
+            self.assertTrue((target / receipt).is_file())
+            self.assertFalse((linked_target / receipt).exists())
+
         linked_ignore.write_text(rules, encoding='utf-8')
         self.git(project, 'add', '-f', 'services/app/.cursor/cli.json')
+        prior_receipt = (target / receipt).read_bytes()
         self.assertIn('tracked configuration paths', self.run_project_gitignore_cli(target, 'apply', status=2))
         self.assertEqual(shared.read_bytes(), before)
-        self.assertFalse((target / '.agents/project-config-sync.json').exists())
+        self.assertEqual((target / receipt).read_bytes(), prior_receipt)
 
     def test_project_gitignore_cli_does_not_restore_unreviewed_differences_or_links(self):
         project, target = self.project_gitignore_fixture()
