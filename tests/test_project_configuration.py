@@ -1289,8 +1289,8 @@ class MaintenanceModeTest(unittest.TestCase):
         }), encoding='utf-8')
         self.project_ignore_entry = checkout / 'projects/app'
         self.project_ignore_entry.mkdir(parents=True)
-        self.write('.agents/config.json', json.dumps({'maintenance': self.project_ignore_binding,
-                                                     'setupVersion': '1.2.35'}))
+        document = {'maintenance': self.project_ignore_binding, 'setupVersion': '1.2.35'}
+        (self.target / '.agents/config.json').write_bytes(configuration._json(document))
         configuration.initialize_entry(self.target, self.project_ignore_entry, ['.agents', 'AGENTS.md'])
         (checkout / 'projects/another-project.txt').write_text('Unrelated private work\n', encoding='utf-8')
         git('add', 'projects/app')
@@ -1364,24 +1364,84 @@ class MaintenanceModeTest(unittest.TestCase):
         self.assertIn('tracked configuration paths', result.stderr)
         self.assertEqual(self.project_ignore_bytes(), before)
 
-    def test_project_gitignore_bind_preserves_linked_worktree_policy(self):
+    def test_project_gitignore_commands_ignore_linked_configs_without_writing_shared_state(self):
+        import os
         import subprocess
+        from project_state.config_backup import WIKI_SYNC_PATH
         self.existing_project_ignore_source()
         self.git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-m', 'Fixture')
-        worktree = self.project_ignore_checkout.parent / 'linked'
-        self.git('worktree', 'add', '--detach', str(worktree), 'HEAD')
-        peer = worktree / 'services/app'
-        (peer / '.agents').mkdir()
-        (peer / '.agents/config.json').write_text(json.dumps({'maintenance': self.project_ignore_binding}), encoding='utf-8')
-        (peer / '.gitignore').write_text('/.agents/\n!/AGENTS.md\n', encoding='utf-8')
-        peer_before = {p: p.read_bytes() for p in peer.rglob('*') if p.is_file()}
+        wiki = self.root / WIKI_SYNC_PATH
+        wiki.parent.mkdir(exist_ok=True)
+        wiki.write_bytes(b'{"fixture":"unrelated parent Wiki receipt"}\n')
+        legacy = dict(self.project_ignore_binding)
+        legacy['entry'] = legacy.pop('entryDirectory')
+        peers = {}
+        for label, data in (
+                ('legacy', json.dumps({'maintenance': legacy}).encode('utf-8')),
+                ('malformed', b'{not JSON\n'),
+                ('linked', b'')):
+            worktree = self.project_ignore_checkout.parent / label
+            self.git('worktree', 'add', '--detach', str(worktree), 'HEAD')
+            peer = worktree / 'services/app/.agents/config.json'
+            peer.parent.mkdir()
+            if label == 'linked':
+                destination = worktree / 'outside-configuration.json'
+                destination.write_bytes(b'# Unrelated file\n')
+                try:
+                    peer.symlink_to(destination)
+                except (OSError, NotImplementedError):
+                    # Other peer shapes must still be exercised without symlink privileges.
+                    peer.write_bytes(data)
+                peers[destination] = (False, destination.read_bytes())
+            else:
+                peer.write_bytes(data)
+            peers[peer] = ((True, os.readlink(peer)) if peer.is_symlink()
+                           else (False, peer.read_bytes()))
+
         before = self.project_ignore_bytes()
-        result = self.project_ignore_bind_subprocess()
-        self.assertEqual(result.returncode, 2, result.stderr)
-        self.assertIn('project .gitignore lacks effective coverage', result.stderr)
-        self.assertEqual({p: p.read_bytes() for p in peer.rglob('*') if p.is_file()}, peer_before)
+        tool = ROOT / 'skills/maintain-project-config/scripts/maintain.py'
+        legacy_bind = [arg for arg in self.project_ignore_bind_arguments() if arg != '--project-gitignore']
+        ordinary = subprocess.run([sys.executable, '-B', str(tool), *legacy_bind,
+                                   '--target', str(self.target)], capture_output=True, text=True)
+        self.assertEqual(ordinary.returncode, 2, ordinary.stderr)
+        self.assertIn('cannot verify linked worktree configuration', ordinary.stderr)
         self.assertEqual(self.project_ignore_bytes(), before)
-        self.assertTrue(subprocess.check_output(['git', '-C', str(worktree), 'rev-parse', 'HEAD']).strip())
+
+        trace = self.project_ignore_checkout.parent / 'git-current-workspace.trace'
+        with mock.patch.dict(os.environ, {'GIT_TRACE': str(trace)}):
+            result = self.project_ignore_bind_subprocess()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue(json.loads(result.stdout)['bound'])
+            receipt = self.target / '.agents/project-config-sync.json'
+            self.assertFalse(receipt.exists())
+
+            code, report, error = self.command('inspect', '--project-gitignore')
+            self.assertEqual(code, 0, error)
+            self.assertEqual(report['changes'], [])
+            code, result, error = self.command('apply', '--project-gitignore')
+            self.assertEqual(code, 0, error)
+            self.assertEqual(result['changed_paths'], ['.agents/project-config-sync.json'])
+        git_trace = trace.read_text(encoding='utf-8')
+        self.assertIn('check-ignore', git_trace)
+        self.assertNotIn('worktree list', git_trace)
+
+        saved = json.loads(receipt.read_bytes())
+        self.assertEqual(saved['binding'], self.project_ignore_binding)
+        self.assertEqual(saved['sourceFingerprint'], report['source_fingerprint'])
+        self.assertFalse(saved['automatic'])
+        code, _, error = self.command('apply')
+        self.assertEqual(code, 2, error)
+        self.assertIn('cannot verify linked worktree configuration', error)
+
+        before.pop(self.target / '.agents/config.json')
+        after = self.project_ignore_bytes()
+        after.pop(self.target / '.agents/config.json')
+        after.pop(receipt)
+        self.assertEqual(after, before)
+        for path, expected in peers.items():
+            actual = ((True, os.readlink(path)) if path.is_symlink()
+                      else (False, path.read_bytes()))
+            self.assertEqual(actual, expected)
 
     def test_project_gitignore_bind_refuses_legacy_source_and_existing_receipt(self):
         entry = self.existing_project_ignore_source()
