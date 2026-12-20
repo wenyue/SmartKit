@@ -21,8 +21,6 @@ Handle useful prerequisites and likely omissions within the authorized task. Mak
 
 For authorized work, load and follow the dedicated execution workflow Skill that clearly applies. If none applies or the choice is unclear, load and follow `smartkit:implement`.
 
-In every workflow, including dedicated Skills, load and apply Implement’s [Delegating work](../skills/implement/references/delegation.md) before choosing who will carry out authorized work, delegating it, or waiting for workers. The selected workflow still governs roles, permissions, required results, and acceptance criteria.
-
 ## Gather evidence for the next decision
 
 Start with the target and directly affected files, artifacts, or processes. Resolve prerequisites first; widen the investigation to answer a specific material question about approach, permission, or verification. Spend effort in proportion to uncertainty, consequences, and recovery difficulty.
