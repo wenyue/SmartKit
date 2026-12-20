@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path, PurePosixPath
 
 from project_state.config_backup import read_object
-from project_state.migrations import version_key
+from project_state.migrations import setup_series
 
 
 _ORIGIN = 'refs/remotes/origin/'
@@ -48,7 +48,7 @@ def origin_covers_migration(project: Path, required_version: str) -> bool:
         if not isinstance(document, dict):
             raise ValueError('upstream project configuration must be an object')
         version = document.get('setupVersion')
-        return version is not None and version_key(version) >= version_key(required_version)
+        return version is not None and setup_series(version) >= setup_series(required_version)
 
     def cached_covers(ref: str) -> bool:
         try:

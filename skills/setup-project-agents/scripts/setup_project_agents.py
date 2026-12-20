@@ -1222,9 +1222,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         return int(error.code)
     try:
         # The installed launcher owns cleanup and the final version write, even with a newer source.
-        if args.completion_protocol != 'setup-version-codegraph-v1':
+        if args.completion_protocol != 'setup-version-codegraph-v2':
             raise SetupError(
-                'setup source requires a launcher that records the successful setup version and verifies CodeGraph readiness; '
+                'setup source requires a launcher that records the major.minor.0 setup baseline and verifies CodeGraph readiness; '
                 'update the installed SmartKit plugin and start a fresh setup invocation'
             )
         session = _private_session(args.session)

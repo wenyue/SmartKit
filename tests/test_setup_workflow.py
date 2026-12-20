@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from dataclasses import replace
 from io import StringIO
 from pathlib import Path, PurePosixPath
 from unittest import mock
@@ -128,7 +129,7 @@ class SetupWorkflowTest(unittest.TestCase):
             self.assertTrue(result['generation_requests'])
             self.assertEqual(before, {p: p.read_bytes() for p in target.rglob('*') if p.is_file()})
 
-    def test_previous_release_starts_in_place_verifier_migration(self):
+    def test_previous_release_starts_consolidated_in_place_migration(self):
         with tempfile.TemporaryDirectory() as directory:
             target = Path(directory)
             self.write_matt_context(target)
@@ -147,7 +148,7 @@ class SetupWorkflowTest(unittest.TestCase):
             self.assertNotIn('session', result)
             self.assertTrue(result['fingerprint'])
             self.assertIn({
-                'version': '1.2.33', 'guide': 'references/migrations/1_2_33.md',
+                'version': '1.3.0', 'guide': 'references/migrations/1_3_0.md',
             }, result['migrations'])
             self.assertTrue(any(request['id'] == 'blueprint-change-set-verification'
                                 for request in result['generation_requests']))
@@ -373,7 +374,8 @@ class SetupWorkflowTest(unittest.TestCase):
 
             def legacy_prepare(arguments):
                 index = arguments.index('--completion-protocol')
-                return bootstrap_main(arguments[:index] + arguments[index + 2:])
+                arguments[index + 1] = 'setup-version-codegraph-v1'
+                return bootstrap_main(arguments)
 
             error = StringIO()
             with mock.patch.object(workflow, '_create_session', return_value=session), \
@@ -487,7 +489,8 @@ class SetupWorkflowTest(unittest.TestCase):
                     self.assertEqual(status, 2 if fail_backup else 0, error.getvalue())
                     self.assertFalse(session.exists())
                     self.assertEqual(config_path.read_bytes(), (entry / 'files/.agents/config.json').read_bytes())
-                    expected_version = '1.2.22' if fail_backup else workflow.load_catalog(REPO_ROOT).plugin_version
+                    release = workflow.load_catalog(REPO_ROOT).plugin_version
+                    expected_version = '1.2.22' if fail_backup else release.rsplit('.', 1)[0] + '.0'
                     self.assertEqual(json.loads(config_path.read_bytes())['setupVersion'], expected_version)
                     self.assertEqual(configuration.inspect(target)['changes'], [])
                     scope, files = configuration.backup.read_backup(entry)
@@ -644,7 +647,8 @@ class SetupWorkflowTest(unittest.TestCase):
             self.assertEqual(finish['check'], 'clean')
             self.assertIn('AGENTS.local.md', finish['changed_paths'])
             self.assertNotIn('AGENTS.md', finish['changed_paths'])
-            self.assertEqual(json.loads(config.read_bytes())['setupVersion'], workflow.load_catalog(REPO_ROOT).plugin_version)
+            release = workflow.load_catalog(REPO_ROOT).plugin_version
+            self.assertEqual(json.loads(config.read_bytes())['setupVersion'], release.rsplit('.', 1)[0] + '.0')
             self.assertFalse(session.exists())
             self.assertEqual(shared.read_bytes(), original)
             self.assertIn(b'- `.agents/rules/constraints.md`', (target / 'AGENTS.local.md').read_bytes())
@@ -1104,10 +1108,12 @@ class SetupVersionCommitTest(unittest.TestCase):
             status = workflow.main(['finish', '--session', str(self.session)])
         return status, output.getvalue(), error.getvalue()
 
-    def test_success_commits_only_version_after_cleanup_and_repeat_keeps_exact_bytes(self):
-        status, output, _ = self.run_finish()
+    def test_patch_releases_record_one_baseline_without_rewriting_configuration(self):
+        catalog = workflow.load_catalog(REPO_ROOT)
+        with mock.patch.object(workflow, 'load_catalog', return_value=replace(catalog, plugin_version='1.3.7')):
+            status, output, _ = self.run_finish()
         self.assertEqual(status, 0)
-        version = workflow.load_catalog(REPO_ROOT).plugin_version
+        version = '1.3.0'
         self.assertEqual(json.loads(self.config.read_bytes()), {'setupVersion': version, 'agents': [], 'mcp': []})
         self.assertEqual(json.loads(output)['setup_version'], version)
         self.assertTrue(json.loads(output)['codegraph']['ready'])
@@ -1115,7 +1121,8 @@ class SetupVersionCommitTest(unittest.TestCase):
         before = self.config.read_bytes()
         modified = self.config.stat().st_mtime_ns
         self.session = workflow._create_session()
-        status, output, _ = self.run_finish()
+        with mock.patch.object(workflow, 'load_catalog', return_value=replace(catalog, plugin_version='1.3.8')):
+            status, output, _ = self.run_finish()
         self.assertEqual(status, 0)
         self.assertEqual(self.config.read_bytes(), before)
         self.assertEqual(self.config.stat().st_mtime_ns, modified)

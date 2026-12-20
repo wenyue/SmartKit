@@ -41,7 +41,7 @@ class InPlaceUpgradeTest(unittest.TestCase):
             'maintenance': {'mode': 'local'}, 'setupVersion': '1.2.32',
         }), encoding='utf-8')
         catalog = workflow.load_catalog(ROOT)
-        self.version = catalog.plugin_version
+        self.version = catalog.plugin_version.rsplit('.', 1)[0] + '.0'
         self.contracts = tuple(
             replace(item, outputs=(item.target, item.target.with_suffix('.zh-CN.md')))
             for item in current_contracts(ROOT, catalog)
@@ -248,7 +248,7 @@ class InPlaceUpgradeTest(unittest.TestCase):
             original = self.snapshot()
             first = inspect()
             self.assertEqual(first['migration_decision'], 'choose_repository_relative_directory')
-            self.assertEqual(first['migrations']['entries'][0]['script'], 'references/migrations/1_2_35.py')
+            self.assertEqual(first['migrations']['entries'][0]['script'], 'references/migrations/1_3_0.py')
             args = ('--migration-entry-directory', 'actual-directory')
             preview = self.upgrade(*args)
             self.assertEqual(preview['phase'], 'upgrade-migration')
@@ -300,10 +300,10 @@ class InPlaceUpgradeTest(unittest.TestCase):
             'files': ['.cursor/cli.json'], 'directories': [],
         }), encoding='utf-8')
         with mock.patch.object(configuration, 'entry_root', return_value=entry):
-            preview = self.upgrade('--migration-version', '1.2.36')
+            preview = self.upgrade('--migration-version', '1.3.0')
             self.assertEqual(preview['scope'], {'files': [], 'directories': ['.cursor']})
             self.assertEqual(preview['status'], 'preview')
-            result = self.upgrade('--migration-version', '1.2.36',
+            result = self.upgrade('--migration-version', '1.3.0',
                                   '--accept-migration-plan', preview['fingerprint'])
             self.assertEqual(result['status'], 'migrated')
             self.assertEqual(configuration.inspect(self.target)['changes'], [])

@@ -4,7 +4,7 @@
   "additionalProperties": false,
   "properties": {
     "$schema": {"type": "string"},
-    "setupVersion": {"type": "string", "description": "SmartKit release recorded by the most recent successful setup finish command.", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(?:\\.(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"},
+    "setupVersion": {"type": "string", "description": "SmartKit project baseline (major.minor.0) recorded after successful Setup. Earlier records may include the plugin patch version.", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(?:\\.(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"},
     "ruleEntry": {
       "enum": ["AGENTS.md", "AGENTS.local.md"],
       "default": "AGENTS.md",

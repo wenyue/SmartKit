@@ -1036,7 +1036,7 @@ class SetupSourceTest(unittest.TestCase):
                     'prepare', '--target', str(target), '--session', str(session),
                     '--source-root', str(setup_test_source()),
                     '--source-commit', 'offline', '--no-bootstrap',
-                    '--completion-protocol', 'setup-version-codegraph-v1',
+                    '--completion-protocol', 'setup-version-codegraph-v2',
                 ]
             )
             self.assertEqual(result, 0)
