@@ -816,20 +816,20 @@ class SetupMigrationTest(unittest.TestCase):
 
     def test_directory_drives_selection_in_version_order_without_executing_scripts(self):
         from project_state.migrations import Migration, applicable_migrations, load_migrations
-        for name in ('1_10_0.md', '1_10_0.zh-CN.md', '1_2_9.md', '1_11_0.md'):
+        for name in ('1_10_0.md', '1_10_0.zh-CN.md', '1_2_0.md', '1_11_0.md'):
             (self.guides / name).touch()
         (self.guides / '1_10_0.py').write_text('raise AssertionError()')
         latest = Migration('1.10.0', 'references/migrations/1_10_0.md', 'references/migrations/1_10_0.py')
         self.assertEqual(load_migrations(self.source), (
-            Migration('1.2.9', 'references/migrations/1_2_9.md'), latest,
+            Migration('1.2.0', 'references/migrations/1_2_0.md'), latest,
         ))
         self.assertEqual(applicable_migrations(self.source, '1.2.9'), (latest,))
         self.assertEqual(applicable_migrations(self.source, '1.10.0'), ())
 
     def test_rejects_invalid_names_or_unpaired_files(self):
         from project_state.migrations import load_migrations
-        (self.guides / '1_2_9.md').touch()
-        for name in ('1.2.3.md', '01_2_3.md', '1_2.md', '1_2_3.py', '1_2_3.zh-CN.md', 'draft.md'):
+        (self.guides / '1_2_0.md').touch()
+        for name in ('1.2.3.md', '01_2_0.md', '1_2_1.md', '1_2.md', '1_3_0.py', '1_3_0.zh-CN.md', 'draft.md'):
             with self.subTest(name=name):
                 path = self.guides / name
                 path.touch()
@@ -843,30 +843,32 @@ class SetupMigrationTest(unittest.TestCase):
         with self.assertRaises(ContractError):
             load_migrations(self.source)
         self.guides.mkdir()
-        (self.guides / '1_2_9.md').write_bytes(b'\xff')
+        (self.guides / '1_2_0.md').write_bytes(b'\xff')
         with self.assertRaises(ContractError):
             load_migrations(self.source)
 
 
 class PublishedMigrationTest(unittest.TestCase):
-    def test_historical_executables_and_guides_remain_available(self):
-        from project_state.migrations import applicable_migrations
-        selected = applicable_migrations(REPO_ROOT, '1.2.9')
-        self.assertEqual([x.version for x in selected[:2]], ['1.2.19', '1.2.20'])
-        for version in ('1.2.35', '1.2.36'):
-            item = next(x for x in selected if x.version == version)
-            self.assertEqual(item.script, 'references/migrations/' + version.replace('.', '_') + '.py')
+    def test_consolidated_guide_covers_all_supported_previous_baselines(self):
+        from project_state.migrations import Migration, applicable_migrations
+        migration = Migration('1.3.0', 'references/migrations/1_3_0.md', 'references/migrations/1_3_0.py')
+        for baseline in ('1.2.30', '1.2.35', '1.2.36', '1.2.41'):
+            self.assertEqual(applicable_migrations(REPO_ROOT, baseline)[0], migration)
+        for baseline in ('1.3.0', '1.3.0-rc.1', '1.3.41+build'):
+            self.assertNotIn(migration, applicable_migrations(REPO_ROOT, baseline))
+
+    def test_setup_baseline_discards_patch_and_release_metadata(self):
+        from project_state.migrations import setup_baseline
+        self.assertEqual(setup_baseline('1.3.41-rc.1+build'), '1.3.0')
+        self.assertEqual(setup_baseline('2.0.1'), '2.0.0')
 
     def test_version_guides_select_all_crossed_migrations_not_every_new_version(self):
-        from project_state.migrations import applicable_migrations, load_migrations, version_key
+        from project_state.migrations import applicable_migrations, load_migrations
         migrations = load_migrations(REPO_ROOT)
         self.assertEqual([item.version for item in applicable_migrations(REPO_ROOT, '1.0.0')],
                          [item.version for item in migrations])
         self.assertEqual(applicable_migrations(REPO_ROOT, migrations[-1].version), ())
         self.assertEqual(applicable_migrations(REPO_ROOT, '9.0.0'), ())
-        self.assertLess(version_key('1.2.19-rc.2'), version_key('1.2.19-rc.10'))
-        self.assertLess(version_key('1.2.19-rc.10'), version_key('1.2.19'))
-        self.assertEqual(version_key('1.2.19+build'), version_key('1.2.19'))
 
     def test_project_setup_baseline_is_not_inferred_from_plugin_version(self):
         from project_state.migrations import SetupStatus, SetupVersion, project_setup_version

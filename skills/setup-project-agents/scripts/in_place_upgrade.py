@@ -23,7 +23,7 @@ from project_config.project_rules import validate_project_rule_index
 from project_config.transaction import apply_plan
 from project_state import config_backup
 from project_state.catalog import load_catalog, safe_relative
-from project_state.migrations import SetupVersion, applicable_migrations, project_setup_version
+from project_state.migrations import SetupVersion, applicable_migrations, project_setup_version, setup_baseline
 from project_state.models import Catalog, Harness
 from project_state.ownership import OWNERSHIP_PATH
 from project_state.paths import confined_target, is_contract_output, is_project_mirror
@@ -132,7 +132,7 @@ def _observe(target: Path, source: Path, requested: Sequence[str], *, preview: b
     report = {
         'phase': 'upgrade', 'target': str(target), 'authoring_root': str(authoring_root),
         'source_root': str(source), 'source_mode': 'installed', 'source_fingerprint': source_digest,
-        'previous_setup_version': version.version, 'target_setup_version': catalog.plugin_version,
+        'previous_setup_version': version.version, 'target_setup_version': setup_baseline(catalog.plugin_version),
         'outputs': [str(path) for path in paths],
         'retired_outputs': sorted(str(path) for path in old_outputs - outputs),
         'generation_requests': requests,
@@ -200,7 +200,7 @@ def finish_upgrade(target: Path, source_root: Path, outputs: Sequence[str], fing
         apply_plan(target, plan, postcondition=verify)
     tracked = project_configuration_cli.sync_git_exclusions(target, upgrade.catalog)
     config_bytes = rendered_files['.agents/config.json']
-    version = upgrade.catalog.plugin_version
+    version = upgrade.report['target_setup_version']
     updated = prepare_version(target, version, hashlib.sha256(config_bytes).hexdigest()).apply()
     return {
         **upgrade.report, 'check': 'clean', 'setup_version': version, 'codegraph': codegraph,

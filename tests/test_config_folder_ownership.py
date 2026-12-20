@@ -368,7 +368,7 @@ class ConfigFolderOwnershipTest(unittest.TestCase):
         self.write(self.entry, 'manifest.json', json.dumps({'files': ['.cursor/cli.json'], 'directories': []}))
         self.write(self.entry, 'files/.cursor/cli.json', 'previous')
         added = self.write(self.target, '.cursor/rules/new.md', 'new')
-        migrate = runpy.run_path(str(ROOT / 'skills/setup-project-agents/references/migrations/1_2_36.py'))['migrate']
+        migrate = runpy.run_path(str(ROOT / 'skills/setup-project-agents/references/migrations/1_3_0.py'))['migrate_folders']
         with self.assertRaisesRegex(ValueError, 'migrate this backup'):
             config.inspect(self.target)
         plan = migrate(self.target, None)

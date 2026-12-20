@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -22,6 +23,22 @@ def git(*args: str) -> str:
 def additions(base: str, tip: str) -> set[str]:
     return set(git('diff', '--no-renames', '--diff-filter=A', '--name-only',
                    base, tip, '--', GUIDES).splitlines())
+
+
+def is_1_3_consolidation(last: str, commit: str, deleted: str) -> bool:
+    # Only the first-parent change introducing 1.3 can retire the complete
+    # published 1.2 set. A net diff alone could hide a separate deletion.
+    published = git('ls-tree', '--name-only', f'{last}:{GUIDES}')
+    legacy = {
+        f'{GUIDES}/{name}' for name in published.splitlines()
+        if re.fullmatch(r'1_2_[0-9]+(?:\.md|\.zh-CN\.md|\.py)', name)
+    }
+    if set(deleted.splitlines()) != legacy:
+        return False
+    changes = git('diff', '--no-renames', '--name-status', commit + '^1', commit, '--', GUIDES)
+    expected = {f'D\t{path}' for path in legacy}
+    expected.update(f'A\t{GUIDES}/1_3_0{suffix}' for suffix in ('.md', '.zh-CN.md', '.py'))
+    return set(changes.splitlines()) == expected
 
 
 def release_base(base: str) -> str:
@@ -62,8 +79,6 @@ def prepare(base: str) -> None:
         raise ValueError('Restore VERSION to the preceding release before retrying')
     pending = git('rev-list', '--first-parent', '--reverse', f'{last}..HEAD')
     deleted = git('diff', '--no-renames', '--diff-filter=D', '--name-only', last, 'HEAD', '--', GUIDES)
-    if deleted:
-        raise ValueError(f'Cannot remove published migration files: {deleted}')
 
     # Count surviving guides at their latest addition so a reverted draft is harmless.
     remaining = additions(last, 'HEAD')
@@ -72,6 +87,16 @@ def prepare(base: str) -> None:
                   '--format=%H', f'{last}..HEAD', '--', path)
         for path in remaining if path.endswith('.md') and not path.endswith('.zh-CN.md')
     }
+    if deleted:
+        consolidation = introduced.get(f'{GUIDES}/1_3_0.md')
+        if (
+            (major, minor) != (1, 2)
+            or not consolidation
+            or f'{GUIDES}/1_3_0.py' not in remaining
+            or not is_1_3_consolidation(last, consolidation, deleted)
+        ):
+            raise ValueError(f'Cannot remove published migration files: {deleted}')
+
     for commit in pending.splitlines():
         if commit not in introduced.values():
             patch += 1

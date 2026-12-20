@@ -1,12 +1,12 @@
 # Project Migrations
 
-The `migrations/` directory beside this file is the sole source of migration versions. Each English `major_minor_patch.md` guide identifies one migration. For example, `1_2_35.md` identifies `1.2.35`. Its `1_2_35.zh-CN.md` mirror adds no migration. A matching `1_2_35.py` is optional. Discovery never runs it. Invoke it explicitly through Setup as directed by the guide, observing its preview and approval requirements.
+The adjacent `migrations/` directory is the sole source of migration versions. Each English `major_minor_0.md` identifies one migration. Its `major_minor_0.zh-CN.md` mirror and optional `major_minor_0.py` script add no migrations. Discovery never runs scripts. Use Setup to invoke them only as directed by their guides, respecting preview and approval requirements.
 
 ## Select migrations by version
 
 Inspection and in-place upgrades discover guides in the installed SmartKit release without consulting Git history. Baseline establishment follows the initialization session protocol.
 
-Before authoring project content, read every guide after the project's successful `setupVersion` up to and including the selected source release. Apply them in version order in one full setup without installing intermediate releases. If no guide falls in that range, the project needs no migration.
+Compare the numeric major and minor components (`a.b`) only. Select every guide after the recorded `setupVersion` through the selected source release, inclusive of the source. Read them before affected operations and apply them in ascending order in one full Setup. Keep the original recorded value available for guide-specific decisions. When no guide applies to an initialized project, leave its version unchanged. Successful initialization or upgrade with `a.b.c` records `a.b.0`.
 
 ## Establish the baseline without inventing history
 
@@ -20,6 +20,6 @@ Full setup and both local operations reject legacy conditional Rule declarations
 
 ## Retain necessary guides and apply them to the right source
 
-Preserve published migration guides and their accompanying scripts. Each version file explains the change and required project action; shared Skill changes and wording-only edits do not belong here. Add new version guides to the directory without duplicating a release list in this entry.
+Keep each required guide and its accompanying script available for supported upgrades. Explain the affected project state, required actions and completion checks in the guide. Omit wording-only changes and shared Skill changes requiring no project action.
 
 In repository mode, assess each migration against the business project and its bound configuration entry. The entry owns the selected backup files. An ordinary migration retains that binding; a requested source switch requires a separate comparison of the two sources.

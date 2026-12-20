@@ -10,7 +10,10 @@ ROOT = Path(__file__).resolve().parents[1]
 GUIDES = Path('skills/setup-project-agents/references/migrations')
 
 
-class AdvancePluginVersionTest(unittest.TestCase):
+class ReleaseHistory(unittest.TestCase):
+    baseline = '1.3.1'
+    published = ('1_3_0',)
+
     def setUp(self) -> None:
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
@@ -18,11 +21,11 @@ class AdvancePluginVersionTest(unittest.TestCase):
         for folder in ('.claude-plugin', '.codex-plugin', '.cursor-plugin', '.qoder-plugin',
                        '.github/plugin', 'setup-assets/catalog', 'runtime/project_state'):
             shutil.copytree(ROOT / folder, self.root / folder)
-        # Keep unpublished guides from the developer's checkout out of the baseline.
+        # Recreate a release independently of the checkout or CI preview version.
         (self.root / GUIDES).mkdir(parents=True)
-        for suffix in ('.md', '.zh-CN.md', '.py'):
-            relative = GUIDES / ('1_2_35' + suffix)
-            shutil.copyfile(ROOT / relative, self.root / relative)
+        for stem in self.published:
+            for suffix in ('.md', '.zh-CN.md', '.py'):
+                (self.root / GUIDES / (stem + suffix)).touch()
         for name in ('advance_plugin_version.py', 'sync_plugin_version.py'):
             (self.root / 'scripts').mkdir(exist_ok=True)
             shutil.copyfile(ROOT / 'scripts' / name, self.root / 'scripts' / name)
@@ -32,7 +35,9 @@ class AdvancePluginVersionTest(unittest.TestCase):
             target.parent.mkdir(parents=True)
             shutil.copyfile(entry, target)
         self.version = self.root / 'VERSION'
-        shutil.copyfile(ROOT / 'VERSION', self.version)
+        self.version.write_text(self.baseline + '\n')
+        subprocess.run([sys.executable, '-B', 'scripts/sync_plugin_version.py'], cwd=self.root,
+                       check=True, stdout=subprocess.DEVNULL)
         self.major, self.minor, self.patch = map(int, self.version.read_text().split('.'))
         self.git('init', '-q', '-b', 'master')
         self.git('config', 'user.name', 'Test')
@@ -54,6 +59,13 @@ class AdvancePluginVersionTest(unittest.TestCase):
         self.assertEqual(result.returncode == 0, success, result.stderr)
         return result.stderr
 
+    def add_next_migration(self, *, script: bool = False) -> None:
+        stem = f'{self.major}_{self.minor + 1}_0'
+        for suffix in ('.md', '.zh-CN.md', '.py') if script else ('.md', '.zh-CN.md'):
+            (self.root / GUIDES / (stem + suffix)).touch(exist_ok=False)
+
+
+class AdvancePluginVersionTest(ReleaseHistory):
     def test_merge_counts_once_and_release_resumes_after_last_version(self):
         self.git('checkout', '-qb', 'feature')
         self.commit()
@@ -74,11 +86,6 @@ class AdvancePluginVersionTest(unittest.TestCase):
         self.assertIn('fresh checkout', self.prepare('--stage', success=False))
         self.assertEqual(self.version.read_text().strip(), f'{self.major}.{self.minor}.{self.patch + 3}')
 
-    def add_next_migration(self, *, script: bool = False) -> None:
-        stem = f'{self.major}_{self.minor + 1}_0'
-        for suffix in ('.md', '.zh-CN.md', '.py') if script else ('.md', '.zh-CN.md'):
-            (self.root / GUIDES / (stem + suffix)).touch(exist_ok=False)
-
     def test_migration_resets_patch_then_next_change_increments_it(self):
         self.add_next_migration(script=True)
         self.commit()
@@ -90,7 +97,7 @@ class AdvancePluginVersionTest(unittest.TestCase):
     def test_deletion_of_published_guide_mirror_or_script_blocks_release(self):
         for suffix in ('.md', '.zh-CN.md', '.py'):
             with self.subTest(suffix=suffix):
-                path = GUIDES / ('1_2_35' + suffix)
+                path = GUIDES / ('1_3_0' + suffix)
                 (self.root / path).unlink()
                 self.commit()
                 self.assertIn(path.as_posix(), self.prepare('--stage', success=False))
@@ -119,7 +126,7 @@ class AdvancePluginVersionTest(unittest.TestCase):
         base = self.git('rev-parse', 'HEAD')
         original = self.version.read_bytes()
         for suffix in ('.md', '.zh-CN.md', '.py'):
-            (self.root / GUIDES / ('1_2_35' + suffix)).unlink()
+            (self.root / GUIDES / ('1_3_0' + suffix)).unlink()
         self.version.write_text('99.0.0\n')
         self.commit()
         self.version.write_bytes(original)
@@ -138,3 +145,59 @@ class AdvancePluginVersionTest(unittest.TestCase):
         self.commit()
         self.assertIn('Only the release job', self.prepare('--stage', success=False))
         self.assertFalse(self.git('status', '--porcelain'))
+
+
+class ConsolidationTest(ReleaseHistory):
+    baseline = '1.2.41'
+    published = ('1_1_0', '1_2_35', '1_2_36')
+
+    def remove_legacy_migrations(self) -> None:
+        for path in (self.root / GUIDES).glob('1_2_*'):
+            path.unlink()
+
+    def test_consolidation_advances_to_1_3_and_protects_the_replacement(self) -> None:
+        self.git('checkout', '-qb', 'feature')
+        self.remove_legacy_migrations()
+        self.commit()
+        self.add_next_migration(script=True)
+        self.commit()
+        self.git('checkout', '-q', 'master')
+        self.git('merge', '--no-ff', '-qm', 'Consolidate', 'feature')
+        self.prepare('--stage')
+        self.assertEqual(self.version.read_text().strip(), '1.3.0')
+        self.git('commit', '-qm', 'Release SmartKit 1.3.0')
+        (self.root / GUIDES / '1_3_0.py').unlink()
+        self.commit()
+        self.assertIn('Cannot remove published', self.prepare('--stage', success=False))
+        self.assertFalse(self.git('status', '--porcelain'))
+
+    def test_consolidation_cannot_remove_unrelated_migrations(self) -> None:
+        self.remove_legacy_migrations()
+        (self.root / GUIDES / '1_1_0.md').unlink()
+        self.add_next_migration(script=True)
+        self.commit()
+        self.assertIn('Cannot remove published', self.prepare('--stage', success=False))
+
+    def test_consolidation_cannot_retire_only_some_guides(self) -> None:
+        for path in (self.root / GUIDES).glob('1_2_35.*'):
+            path.unlink()
+        self.add_next_migration(script=True)
+        self.commit()
+        self.assertIn('Cannot remove published', self.prepare('--stage', success=False))
+
+    def test_consolidation_requires_script_in_same_mainline_change(self) -> None:
+        self.remove_legacy_migrations()
+        self.add_next_migration()
+        self.commit()
+        self.assertIn('Cannot remove published', self.prepare('--stage', success=False))
+        (self.root / GUIDES / '1_3_0.py').touch()
+        self.commit()
+        self.assertIn('Cannot remove published', self.prepare('--stage', success=False))
+
+    def test_consolidation_cannot_hide_a_separate_mainline_deletion(self) -> None:
+        (self.root / GUIDES / '1_2_35.py').unlink()
+        self.commit()
+        self.remove_legacy_migrations()
+        self.add_next_migration(script=True)
+        self.commit()
+        self.assertIn('Cannot remove published', self.prepare('--stage', success=False))

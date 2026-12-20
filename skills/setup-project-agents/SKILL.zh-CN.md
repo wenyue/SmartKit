@@ -27,13 +27,20 @@ disable-model-invocation: true
 python "<skill-root>/scripts/workflow.py" inspect --target "<target-root>"
 ```
 
-如果 Setup 检查返回 `migration_decision: choose_repository_relative_directory`，先处理这项迁移，再进入常规维护或升级。和用户确认已核仓库及分支中的确切相对目录；缺 Matt 项目上下文时，按[项目上下文](references/confirm-project-context.zh-CN.md)取得原有授权。先运行 `python "<skill-root>/scripts/workflow.py" upgrade --target "<target-root>" --migration-entry-directory "<confirmed-directory>"` 预览，不传接受参数。核对拟改路径和指纹，明确获准后才在同一命令加 `--accept-migration-plan "<fingerprint>"` 执行。重新运行 Setup 检查，确认不再要求这项决定后才继续原流程。其他情况按所选操作需要检查维护状态：
+完整设置时，先检查 Setup 状态，结合当前结果查阅[项目迁移](references/migrations.zh-CN.md)。在维护、作出迁移决定或写入前，阅读已安装插件中的适用指南。
+
+- 若返回 `next_command: upgrade`，以已安装的 `<skill-root>` 为起点，逐一阅读 `migrations.entries` 中的 `guide`。
+- 若返回 `next_command: start` 且已有仓库绑定或备份，即使 `migrations.entries` 为空，也要阅读[仓库迁移指南](references/migrations/1_3_0.zh-CN.md)。在初始化前落实适用的仓库前置条件。
+
+按指南预览并获得批准。若检查返回 `migration_decision: choose_repository_relative_directory`，重新检查 Setup，确认不再要求这项决定后，方可继续常规维护或升级。
+
+按所选操作的需要检查维护状态。若只检查状态，报告待决定的迁移事项，不执行迁移。
 
 ```text
 python "<maintain>" inspect --target "<target-root>"
 ```
 
-根据[项目迁移](references/migrations.zh-CN.md)和当前检查结果确定配置工作。仍然有效的检查结果可直接复用。完整设置先检查 Setup 状态，所选操作需要时再检查维护状态。
+复用仍然有效的检查结果来确定配置工作。
 
 | Setup 检查结果 | 需取得的配置结果 |
 | --- | --- |
@@ -51,7 +58,7 @@ python "<maintain>" inspect --target "<target-root>"
 
 ## 编写并验证配置
 
-按当前成功的检查结果运行 `python "<skill-root>/scripts/workflow.py" <next_command> --target "<target-root>"`。从返回的 `source_root` 阅读选定的迁移指南。结合项目实际情况规划整套输出，核对已有的暂存、未暂存和未跟踪改动。保留旧输出供查阅，以确定每项迁移必须保留的内容。
+按当前成功的检查结果运行 `python "<skill-root>/scripts/workflow.py" <next_command> --target "<target-root>"`。执行 `start` 时，从会话返回的固定来源 `source_root` 阅读选定的迁移指南。结合项目实际情况规划整套输出，核对已有的暂存、未暂存和未跟踪改动。保留旧输出供查阅，以确定每项迁移必须保留的内容。
 
 | 路径 | 准备阶段交给编写和完成阶段的内容 |
 | --- | --- |

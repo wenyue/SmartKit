@@ -54,7 +54,7 @@ def scope_manifest(files: Sequence[str], directories: Sequence[str]) -> dict:
 def require_current_scope(manifest: dict) -> None:
     files, directories = manifest_paths(manifest)
     if {'files': sorted(files), 'directories': sorted(directories)} != scope_manifest(files, directories):
-        raise ValueError('migrate this backup to configuration directories using Setup 1.2.36')
+        raise ValueError('migrate this backup to configuration directories using Setup')
 
 
 def git_ignore_paths(manifest: dict) -> list[str]:

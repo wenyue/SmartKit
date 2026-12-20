@@ -20,7 +20,7 @@ The user explicitly selects initialization/upgrade or restoration through Setup.
 
 ### Setup completion and source validation
 
-`setupVersion` records the SmartKit release of the last successful local configuration finish. Leave updates to the public workflow, which writes it only after CodeGraph readiness and configuration convergence (and session cleanup when establishing a baseline) while preserving other project configuration values. The [Setup entry](../SKILL.md#9-complete-openwiki-and-hand-off) governs overall completion, including the OpenWiki result and any applicable publication. Session hooks use the durable project record to require a fresh local CodeGraph check.
+On successful local configuration finish with SmartKit `a.b.c`, Setup records the migration baseline `a.b.0` in `setupVersion`. Leave updates to the public workflow, which writes it only after CodeGraph readiness and configuration convergence (and session cleanup when establishing a baseline) while preserving other project configuration values. The [Setup entry](../SKILL.md#9-complete-openwiki-and-hand-off) governs overall completion, including the OpenWiki result and any applicable publication. Session hooks use the durable project record to require a fresh local CodeGraph check.
 
 When establishing a baseline, `start` validates input against its selected canonical or installed-fallback source before freezing the request. If that source rejects input prepared under the loaded schema, follow [Preflight](session-protocol.md#preflight): correct the reported cause within accepted authority and start a fresh invocation. The returned source and request stay immutable.
 

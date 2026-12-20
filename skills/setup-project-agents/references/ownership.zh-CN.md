@@ -20,7 +20,7 @@ schema 的可选字段 `ruleEntry` 选择包含生成 `Project rules` 章节的�
 
 ### Setup 完成与来源验证
 
-`setupVersion` 记录上次成功完成本地配置时使用的 SmartKit 发布版本。由公开工作流在确认 CodeGraph 就绪、配置收敛后写入（建立基线时还须完成会话清理），并保留其他项目配置值。[Setup 入口](../SKILL.zh-CN.md#9-complete-openwiki-and-hand-off)规定整体完成条件，包括 OpenWiki 结果和适用的发布。会话 hook 根据该持久项目记录要求重新检查本地 CodeGraph。
+使用 SmartKit `a.b.c` 成功完成本地配置时，Setup 将迁移基线 `a.b.0` 记入 `setupVersion`。由公开工作流在确认 CodeGraph 就绪、配置收敛后写入（建立基线时还须完成会话清理），并保留其他项目配置值。[Setup 入口](../SKILL.zh-CN.md#9-complete-openwiki-and-hand-off)规定整体完成条件，包括 OpenWiki 结果和适用的发布。会话 hook 根据该持久项目记录要求重新检查本地 CodeGraph。
 
 建立基线时，`start` 在冻结请求前，根据选定规范来源或已安装回退来源验证输入。如果该来源拒绝按已加载 schema 准备的输入，遵循[预检](session-protocol.zh-CN.md#preflight)：在已接受权限内修正报告的原因，并启动新调用。返回来源和请求保持不可变。
 

@@ -38,7 +38,7 @@ class SetupRegistrationTest(unittest.TestCase):
         self.addCleanup(lambda: workflow._remove_session(session) if session.exists() else None)
         self.arguments = [
             '--target', str(self.target), '--session', str(session),
-            '--source-root', str(setup_test_source()), '--source-commit', 'offline', '--no-bootstrap', '--completion-protocol', 'setup-version-codegraph-v1',
+            '--source-root', str(setup_test_source()), '--source-commit', 'offline', '--no-bootstrap', '--completion-protocol', 'setup-version-codegraph-v2',
         ]
         self.assertEqual(setup.main(['prepare', *self.arguments]), 0)
         request_path = session / 'request.json'

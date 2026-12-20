@@ -55,7 +55,7 @@ class SetupCliTest(unittest.TestCase):
         return [
             '--source-root', str(setup_test_source()),
             '--source-commit', self.source_commit,
-            '--no-bootstrap', '--completion-protocol', 'setup-version-codegraph-v1',
+            '--no-bootstrap', '--completion-protocol', 'setup-version-codegraph-v2',
         ]
 
     def private_session(self, root: Path) -> Path:
@@ -150,7 +150,8 @@ class SetupCliTest(unittest.TestCase):
             before = self.snapshot_tree(target)
 
             def refuse(phase):
-                for extra in ([], ['--completion-protocol', 'unknown']):
+                for extra in ([], ['--completion-protocol', 'setup-version-codegraph-v1'],
+                              ['--completion-protocol', 'unknown']):
                     with self.subTest(phase=phase, extra=extra), redirect_stderr(StringIO()) as error:
                         status = setup_project_agents.main([
                             phase, '--target', str(target), '--session', str(session),
@@ -483,7 +484,7 @@ class SetupCliTest(unittest.TestCase):
             target.mkdir()
             source_args = [
                 '--source-root', str(source), '--source-commit', self.source_commit,
-                '--no-bootstrap', '--completion-protocol', 'setup-version-codegraph-v1',
+                '--no-bootstrap', '--completion-protocol', 'setup-version-codegraph-v2',
             ]
 
             def sync():
@@ -561,7 +562,7 @@ class SetupCliTest(unittest.TestCase):
             source_args = [
                 '--source-root', str(source),
                 '--source-commit', self.source_commit,
-                '--no-bootstrap', '--completion-protocol', 'setup-version-codegraph-v1',
+                '--no-bootstrap', '--completion-protocol', 'setup-version-codegraph-v2',
             ]
             self.assertEqual(
                 setup_project_agents.main([
@@ -603,8 +604,8 @@ class SetupCliTest(unittest.TestCase):
             baseline = setup_project_agents._source_fingerprint(source, catalog)
             for relative in (
                 'skills/write-rules-and-skills/SKILL.md',
-                'skills/setup-project-agents/references/migrations/1_2_35.md',
-                'skills/setup-project-agents/references/migrations/1_2_35.py',
+                'skills/setup-project-agents/references/migrations/1_3_0.md',
+                'skills/setup-project-agents/references/migrations/1_3_0.py',
                 'skills/setup-project-agents/scripts/adopt_project_agents.py',
                 'skills/maintain-project-config/scripts/maintain.py',
                 'skills/maintain-project-config/scripts/project_config/repository.py',
@@ -802,7 +803,7 @@ class SetupCliTest(unittest.TestCase):
             target.mkdir()
             session = self.private_session(root)
             arguments = ['--target', str(target), '--session', str(session), '--source-root', str(source),
-                         '--source-commit', 'offline', '--no-bootstrap', '--completion-protocol', 'setup-version-codegraph-v1']
+                         '--source-commit', 'offline', '--no-bootstrap', '--completion-protocol', 'setup-version-codegraph-v2']
             with redirect_stdout(StringIO()):
                 self.assertEqual(setup_project_agents.main(['prepare', *arguments]), 0)
             plan = root / 'plan.md'
@@ -840,7 +841,7 @@ class SetupCliTest(unittest.TestCase):
             target.mkdir()
             session = self.private_session(root)
             arguments = ['--target', str(target), '--session', str(session), '--source-root', str(source),
-                         '--source-commit', 'offline', '--no-bootstrap', '--completion-protocol', 'setup-version-codegraph-v1']
+                         '--source-commit', 'offline', '--no-bootstrap', '--completion-protocol', 'setup-version-codegraph-v2']
             with redirect_stdout(StringIO()):
                 self.assertEqual(setup_project_agents.main(['prepare', *arguments]), 0)
             request = json.loads((session / 'request.json').read_bytes())
@@ -1884,7 +1885,7 @@ class SetupEndToEndTest(unittest.TestCase):
             self.assertEqual(
                 bootstrap.main([
                     'prepare', '--target', str(target), '--session', str(session),
-                    '--completion-protocol', 'setup-version-codegraph-v1',
+                    '--completion-protocol', 'setup-version-codegraph-v2',
                 ]),
                 0,
             )
@@ -1898,7 +1899,7 @@ class SetupEndToEndTest(unittest.TestCase):
                 str(source_root / 'skills/setup-project-agents/scripts/setup_project_agents.py'),
                 'finish', '--target', str(target), '--session', str(session),
                 '--source-root', str(source_root),
-                '--source-commit', request['source_commit'] or 'offline', '--no-bootstrap', '--completion-protocol', 'setup-version-codegraph-v1',
+                '--source-commit', request['source_commit'] or 'offline', '--no-bootstrap', '--completion-protocol', 'setup-version-codegraph-v2',
             ),
             check=False,
             stdout=subprocess.PIPE,
@@ -1913,7 +1914,7 @@ class SetupEndToEndTest(unittest.TestCase):
         return setup_project_agents.main([
             'finish', '--target', str(target), '--session', str(session),
             '--source-root', request['source_root'],
-            '--source-commit', request['source_commit'] or 'offline', '--no-bootstrap', '--completion-protocol', 'setup-version-codegraph-v1',
+            '--source-commit', request['source_commit'] or 'offline', '--no-bootstrap', '--completion-protocol', 'setup-version-codegraph-v2',
         ])
 
     def test_remote_master_upgrade_is_idempotent_and_keeps_setup_control_plane_out_of_snapshot(self):
@@ -2008,7 +2009,7 @@ class SetupEndToEndTest(unittest.TestCase):
                 self.assertEqual(
                     bootstrap.main([
                         'prepare', '--target', str(offline_target), '--session', str(offline_session),
-                        '--completion-protocol', 'setup-version-codegraph-v1',
+                        '--completion-protocol', 'setup-version-codegraph-v2',
                     ], installed_root=setup_test_source()),
                     0,
                 )
@@ -2020,7 +2021,7 @@ class SetupEndToEndTest(unittest.TestCase):
             self.assertEqual(setup_project_agents.main([
                 'prepare', '--target', str(target), '--session', str(baseline_session),
                 '--source-root', str(source),
-                '--source-commit', 'a' * 40, '--no-bootstrap', '--completion-protocol', 'setup-version-codegraph-v1',
+                '--source-commit', 'a' * 40, '--no-bootstrap', '--completion-protocol', 'setup-version-codegraph-v2',
             ]), 0)
             self.write_generated_outputs(baseline_session)
             self.assertEqual(self.finish_pinned(target, baseline_session)[0], 0)
@@ -2035,7 +2036,7 @@ class SetupEndToEndTest(unittest.TestCase):
             self.assertEqual(setup_project_agents.main([
                 'prepare', '--target', str(collision_target), '--session', str(collision_session),
                 '--source-root', str(source),
-                '--source-commit', 'a' * 40, '--no-bootstrap', '--completion-protocol', 'setup-version-codegraph-v1',
+                '--source-commit', 'a' * 40, '--no-bootstrap', '--completion-protocol', 'setup-version-codegraph-v2',
             ]), 0)
             self.write_generated_outputs(collision_session)
             self.assertEqual(self.finish_pinned(collision_target, collision_session)[0], 2)
@@ -2062,7 +2063,7 @@ class SetupEndToEndTest(unittest.TestCase):
             self.assertEqual(setup_project_agents.main([
                 'prepare', '--target', str(target), '--session', str(rollback_session),
                 '--source-root', str(source),
-                '--source-commit', 'b' * 40, '--no-bootstrap', '--completion-protocol', 'setup-version-codegraph-v1',
+                '--source-commit', 'b' * 40, '--no-bootstrap', '--completion-protocol', 'setup-version-codegraph-v2',
             ]), 0)
             self.write_generated_outputs(rollback_session)
             before_rollback = self.snapshot_tree(target)

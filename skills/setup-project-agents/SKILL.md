@@ -27,13 +27,20 @@ If the outcome is open, inspect setup and the maintenance binding before any fet
 python "<skill-root>/scripts/workflow.py" inspect --target "<target-root>"
 ```
 
-If Setup inspection returns `migration_decision: choose_repository_relative_directory`, handle it **before** ordinary maintenance or upgrade. Confirm the exact directory on the verified repository and branch with the user; if Matt context is missing, follow [project context](references/confirm-project-context.md) with its usual authority. Preview using `python "<skill-root>/scripts/workflow.py" upgrade --target "<target-root>" --migration-entry-directory "<confirmed-directory>"` without an acceptance flag. Review the proposed paths and fingerprint. Only with approval, repeat that exact command with `--accept-migration-plan "<fingerprint>"`. Run Setup inspection again and continue the normal route only when the decision is cleared. Otherwise, use maintenance inspection when the chosen operation needs it:
+For full setup, inspect Setup first and use [Project Migrations](references/migrations.md) with the current result. Before maintenance, migration decisions or writes, read the applicable installed guidance.
+
+- For `next_command: upgrade`, read every `guide` in `migrations.entries` relative to the installed `<skill-root>`.
+- For `next_command: start` with an existing repository binding or backup, read the [repository migration guidance](references/migrations/1_3_0.md) even if `migrations.entries` is empty. Resolve applicable repository prerequisites before initialization.
+
+Follow the guides' preview and approval steps. If inspection returns `migration_decision: choose_repository_relative_directory`, resume ordinary maintenance or upgrade only after Setup inspection clears the decision.
+
+Use maintenance inspection when the selected operation needs it. For inspection only, report any pending migration decision without acting on it.
 
 ```text
 python "<maintain>" inspect --target "<target-root>"
 ```
 
-Use [Project Migrations](references/migrations.md) and the current inspection result to choose the configuration work. Reuse valid inspection evidence. For full setup, run setup inspection first and consult maintenance when the selected work needs it.
+Reuse valid inspection evidence to choose the configuration work.
 
 | Setup inspection | Configuration result to establish |
 | --- | --- |
@@ -51,7 +58,7 @@ Resolve inspection errors affecting the selected work before acting. A successfu
 
 ## Author and verify the configuration
 
-Run `python "<skill-root>/scripts/workflow.py" <next_command> --target "<target-root>"` using the successful current inspection. Read the selected migration guides from the returned `source_root`. Plan the whole set against the actual project, including existing staged, unstaged and untracked work. Keep previous outputs available to assess what each migration must preserve.
+Run `python "<skill-root>/scripts/workflow.py" <next_command> --target "<target-root>"` using the successful current inspection. For `start`, read the selected guides from the pinned `source_root` returned by the session. Plan the whole set against the actual project, including existing staged, unstaged and untracked work. Keep previous outputs available to assess what each migration must preserve.
 
 | Route | Handoff from preparation to authoring and finish |
 | --- | --- |

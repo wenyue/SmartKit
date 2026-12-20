@@ -42,7 +42,7 @@ Before running `bind`, confirm and pass the exact repository-relative `--entry-d
 
 Verify the selected manifest in the state the command will use after refresh. On a fresh clone, check the selected remote branch. With an existing persistent source checkout, verify the entry there, including accepted unpublished work. Ordinary `bind` stops if the manifest is missing. For an authorized first import, pass `--initialize-entry`; `--create-repository` alone never imports local files. For an intended new import, use the [initial import](#initial-import) procedure below. Use `--replace-binding` only for an accepted switch after resolving outstanding differences, including any Git-root Wiki owned by a nested project. Preserve existing work and entries.
 
-Migrate an old [binding](../setup-project-agents/references/migrations/1_2_35.md) or a [file-level backup scope](../setup-project-agents/references/migrations/1_2_36.md) in Setup before normal maintenance.
+Migrate an old [binding or file-level backup scope](../setup-project-agents/references/migrations/1_3_0.md) in Setup before normal maintenance.
 
 ### Complete contents and Git treatment
 

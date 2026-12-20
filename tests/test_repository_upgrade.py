@@ -34,6 +34,7 @@ class RepositoryUpgradeTest(unittest.TestCase):
             'maintenance': {'mode': 'repository', 'repository': 'test/config', 'branch': 'main', 'entryDirectory': 'projects/app'},
         }), encoding='utf-8')
         self.catalog = workflow.load_catalog(setup_fixtures.REPO_ROOT)
+        self.expected_version = self.catalog.plugin_version.rsplit('.', 1)[0] + '.0'
         contracts = []
         for item in current_contracts(setup_fixtures.REPO_ROOT, self.catalog):
             path = self.target / item.target
@@ -98,7 +99,7 @@ class RepositoryUpgradeTest(unittest.TestCase):
         self.assertEqual((self.target / self.rule).read_bytes(), revised)
         self.assertEqual(self.source_rule.read_bytes(), revised)
         self.assertEqual((self.target / self.rule).with_suffix('.zh-CN.md').read_bytes(), revised_mirror)
-        self.assertEqual(json.loads(self.config.read_bytes())['setupVersion'], self.catalog.plugin_version)
+        self.assertEqual(json.loads(self.config.read_bytes())['setupVersion'], self.expected_version)
         self.assertEqual(self.config.read_bytes(), (self.entry / 'files/.agents/config.json').read_bytes())
         scope, files = project_configuration.backup.read_backup(self.entry)
         receipt = json.loads(self.receipt.read_bytes())
@@ -130,7 +131,7 @@ class RepositoryUpgradeTest(unittest.TestCase):
         def reject_final_backup(root, plan, *, postcondition=None):
             if root == self.entry and any(
                 str(change.path) == 'files/.agents/config.json' and change.content is not None
-                and json.loads(change.content)['setupVersion'] == self.catalog.plugin_version
+                and json.loads(change.content)['setupVersion'] == self.expected_version
                 for change in plan.changes
             ):
                 raise workflow.TransactionError(OSError('backup unavailable during final version write'))
@@ -144,7 +145,7 @@ class RepositoryUpgradeTest(unittest.TestCase):
         self.assertEqual(project_configuration.inspect(self.target)['changes'], [])
 
         retry = self.upgrade()['fingerprint']
-        self.assertEqual(self.upgrade('--finish', retry)['setup_version'], self.catalog.plugin_version)
+        self.assertEqual(self.upgrade('--finish', retry)['setup_version'], self.expected_version)
         self.assertEqual(self.config.read_bytes(), (self.entry / 'files/.agents/config.json').read_bytes())
 
     def test_backup_output_changed_after_preview_is_preserved(self):

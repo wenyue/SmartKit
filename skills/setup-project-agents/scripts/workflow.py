@@ -30,6 +30,7 @@ from project_state.migrations import (
     SetupVersion,
     applicable_migrations,
     project_setup_version,
+    setup_baseline,
 )
 from project_state.paths import confined_target
 from project_config.project import inspect_project
@@ -41,6 +42,7 @@ from project_config.ownership import load_ownership, verify_ownership
 from agents_setup.source import InvalidFetchedSource, setup_entrypoint
 
 
+_REPOSITORY_MIGRATION_VERSION = '1.3.0'
 _SESSION_PREFIX = 'setup-project-agents-'
 _SESSION_MARKER = '.workflow-session'
 _SESSION_MARKER_CONTENT = b'setup-project-agents-workflow-v1\n'
@@ -264,23 +266,24 @@ def _migration_details(item) -> dict:
     return result
 
 
-def _run_upgrade_migration(target: Path, source: Path, directory: str | None, accept: str | None,
-                           version: str = '1.2.35') -> dict:
+def _run_upgrade_migration(target: Path, source: Path, directory: str | None, accept: str | None) -> dict:
     baseline = project_setup_version(target, source)
     # A bound backup can predate the first successful Setup. Only the explicitly
     # requested migration runs, and its own evidence must justify every write.
     recorded = baseline.version if isinstance(baseline, SetupVersion) else None
     executable = [item for item in applicable_migrations(source, recorded)
-                  if item.script and item.version == version]
+                  if item.script and item.version == _REPOSITORY_MIGRATION_VERSION]
     if len(executable) != 1:
         raise ValueError('no matching executable setup migration')
     item = executable[0]
     path = confined_target(source / 'skills/setup-project-agents', PurePosixPath(item.script))
-    handler = runpy.run_path(str(path))['migrate']
-    if version == '1.2.35':
-        result = handler(target, directory, accept, git_root=project_configuration_cli._git_root(target))
+    migration = runpy.run_path(str(path))
+    if directory is not None:
+        result = migration['migrate_binding'](
+            target, directory, accept, git_root=project_configuration_cli._git_root(target),
+        )
     else:
-        result = handler(target, accept)
+        result = migration['migrate_folders'](target, accept)
     return {'phase': 'upgrade-migration', 'version': item.version, **result}
 
 
@@ -320,7 +323,7 @@ def _start(args: argparse.Namespace) -> int:
         forwarded = [
             'prepare', '--target', str(target),
             '--session', str(session),
-            '--completion-protocol', 'setup-version-codegraph-v1',
+            '--completion-protocol', 'setup-version-codegraph-v2',
         ]
         result = bootstrap.main(forwarded)
         if result != 0:
@@ -350,7 +353,7 @@ def _start(args: argparse.Namespace) -> int:
             'harnesses': request.get('harnesses'),
             'generation_requests': request.get('generation_requests'),
             'setup_version': setup_version,
-            'target_setup_version': load_catalog(source).plugin_version,
+            'target_setup_version': setup_baseline(load_catalog(source).plugin_version),
             'migrations': [
                 _migration_details(item) for item in migrations
             ],
@@ -539,7 +542,7 @@ def _run_pinned(
         '--source-root', str(source),
         '--source-commit', commit,
         '--no-bootstrap',
-        '--completion-protocol', 'setup-version-codegraph-v1',
+        '--completion-protocol', 'setup-version-codegraph-v2',
         *extra_args,
     )
     try:
@@ -680,7 +683,7 @@ def _finish(args: argparse.Namespace) -> int:
     try:
         request, target, source, commit = _request_context(session)
         catalog = load_catalog(source)
-        setup_version = catalog.plugin_version
+        setup_version = setup_baseline(catalog.plugin_version)
         project_configuration_cli.sync_git_exclusions(target, catalog, check_only=True)
         codegraph = _verify_codegraph(target)
         finish_result = _run_pinned(
@@ -782,7 +785,7 @@ def build_parser() -> argparse.ArgumentParser:
     upgrade = phases.add_parser('upgrade', help='Preview or finish an in-place migration using the installed SmartKit release', allow_abbrev=False)
     upgrade.add_argument('--target', type=Path, required=True)
     upgrade.add_argument('--migration-entry-directory', metavar='PATH')
-    upgrade.add_argument('--migration-version', choices=('1.2.36',))
+    upgrade.add_argument('--migration-version', choices=(_REPOSITORY_MIGRATION_VERSION,))
     upgrade.add_argument('--accept-migration-plan', metavar='FINGERPRINT')
     upgrade.add_argument('--output', action='append', default=[], metavar='PATH',
                          help='Repeat for every blueprint entry, its .zh-CN.md mirror, and any Skill resources')
@@ -847,13 +850,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.phase == 'upgrade':
         if args.migration_entry_directory is not None or args.migration_version or args.accept_migration_plan is not None:
             try:
-                if (bool(args.migration_entry_directory) == bool(args.migration_version)
+                if ((args.migration_entry_directory is not None) == (args.migration_version is not None)
                         or args.finish is not None or args.output):
                     raise ValueError('select one migration separately from generated outputs and final setup')
                 _require_matt_context(args.target.absolute())
                 _emit(_run_upgrade_migration(args.target.absolute(), Path(__file__).resolve().parents[3],
-                                             args.migration_entry_directory, args.accept_migration_plan,
-                                             args.migration_version or '1.2.35'))
+                                             args.migration_entry_directory, args.accept_migration_plan))
                 return 0
             except (OSError, ValueError, TransactionError, subprocess.TimeoutExpired) as error:
                 print(f'ERROR: {error}', file=sys.stderr)

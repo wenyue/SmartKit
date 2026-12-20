@@ -41,7 +41,9 @@ class ConfigLockMigrationTest(unittest.TestCase):
         patcher = mock.patch.object(config, 'entry_root', return_value=self.entry)
         patcher.start()
         self.addCleanup(patcher.stop)
-        self.migrate = runpy.run_path(str(MIGRATIONS / '1_2_36.py'))['migrate']
+        migration = runpy.run_path(str(MIGRATIONS / '1_3_0.py'))
+        self.migrate = migration['migrate_folders']
+        self.bind = migration['migrate_binding']
 
     def record_snapshot(self, binding: dict) -> None:
         files = {LOCK: self.stored_lock.read_bytes(), str(config.CONFIG): self.config.read_bytes()}
@@ -147,15 +149,16 @@ class ConfigLockMigrationTest(unittest.TestCase):
         self.record_snapshot(old)
         current = {**self.binding, 'repository': 'https://github.com/user/config'}
         (self.entry / 'files' / config.CONFIG).write_bytes(config._json({'maintenance': current}))
-        bind = runpy.run_path(str(MIGRATIONS / '1_2_35.py'))['migrate']
         with mock.patch.object(config.repository, 'open_checkout', return_value=self.entry.parent):
-            plan = bind(self.target, 'app', None, git_root=None)
+            plan = self.bind(self.target, 'app', None, git_root=None)
             self.stored_lock.write_bytes(b'edited')
             with self.assertRaisesRegex(ValueError, 'agreed baseline'):
-                bind(self.target, 'app', plan['fingerprint'], git_root=None)
+                self.bind(self.target, 'app', plan['fingerprint'], git_root=None)
             self.stored_lock.write_bytes(b'original backup')
-            bind(self.target, 'app', plan['fingerprint'], git_root=None)
-            self.assertEqual(bind(self.target, 'app', None, git_root=None)['status'], 'already-migrated')
+            self.bind(self.target, 'app', plan['fingerprint'], git_root=None)
+            self.assertEqual(self.bind(self.target, 'app', None, git_root=None)['status'], 'already-migrated')
+        with self.assertRaisesRegex(ValueError, 'migration preview no longer matches'):
+            self.migrate(self.target, plan['fingerprint'])
         plan = self.migrate(self.target, None)
         self.migrate(self.target, plan['fingerprint'])
         self.assertEqual(config.inspect(self.target)['changes'], [])

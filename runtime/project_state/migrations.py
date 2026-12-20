@@ -31,24 +31,25 @@ class SetupVersion:
     version: str
 
 
-def version_key(value: str) -> tuple:
-    """Order validated SemVer releases, ignoring build metadata."""
-    if not isinstance(value, str) or _SEMVER.fullmatch(value) is None:
+def setup_series(value: str) -> tuple[int, int]:
+    """Compare project baselines by major and minor while validating the full record."""
+    match = _SEMVER.fullmatch(value) if isinstance(value, str) else None
+    if not match:
         raise ContractError('setup version must be a semantic version')
-    release, _, prerelease = value.split('+', 1)[0].partition('-')
-    identifiers = tuple(
-        (0, int(part)) if part.isdigit() else (1, part)
-        for part in prerelease.split('.') if part
-    )
-    return tuple(int(part) for part in release.split('.')), not prerelease, identifiers
+    return int(match[1]), int(match[2])
+
+
+def setup_baseline(plugin_version: str) -> str:
+    major, minor = setup_series(plugin_version)
+    return f'{major}.{minor}.0'
 
 
 MIGRATION_DIRECTORY = PurePosixPath('skills/setup-project-agents/references/migrations')
-_MIGRATION_FILE = re.compile(r'([0-9]+_[0-9]+_[0-9]+)(\.md|\.zh-CN\.md|\.py)')
+_MIGRATION_FILE = re.compile(r'([0-9]+_[0-9]+_0)(\.md|\.zh-CN\.md|\.py)')
 
 
 def load_migrations(source_root: Path) -> tuple[Migration, ...]:
-    current = version_key(load_catalog(source_root).plugin_version)
+    current = setup_series(load_catalog(source_root).plugin_version)
     directory = confined_target(source_root, MIGRATION_DIRECTORY)
     files: dict[str, set[str]] = {}
     try:
@@ -69,7 +70,7 @@ def load_migrations(source_root: Path) -> tuple[Migration, ...]:
         if '.md' not in suffixes:
             raise ContractError(f'missing migration guide: {stem}.md')
         # master can contain the next guide before the release job advances VERSION.
-        if version_key(version) > current:
+        if setup_series(version) > current:
             continue
         try:
             (directory / (stem + '.md')).read_text(encoding='utf-8')
@@ -77,15 +78,15 @@ def load_migrations(source_root: Path) -> tuple[Migration, ...]:
             raise ContractError(f'project migration guide is unavailable: {stem}.md') from error
         base = f'references/migrations/{stem}'
         result.append(Migration(version, base + '.md', base + '.py' if '.py' in suffixes else None))
-    return tuple(sorted(result, key=lambda item: version_key(item.version)))
+    return tuple(sorted(result, key=lambda item: setup_series(item.version)))
 
 
 def applicable_migrations(source_root: Path, setup_version: str | None) -> tuple[Migration, ...]:
     migrations = load_migrations(source_root)
     if setup_version is None:
         return migrations
-    baseline = version_key(setup_version)
-    return tuple(item for item in migrations if version_key(item.version) > baseline)
+    baseline = setup_series(setup_version)
+    return tuple(item for item in migrations if setup_series(item.version) > baseline)
 
 
 def project_setup_version(target_root: Path, source_root: Path) -> SetupStatus | SetupVersion:
@@ -106,6 +107,6 @@ def project_setup_version(target_root: Path, source_root: Path) -> SetupStatus |
         raise ContractError('project config must contain an object')
     value = document.get('setupVersion')
     if value is not None:
-        version_key(value)
+        setup_series(value)
         return SetupVersion(value)
     return SetupStatus.BASELINE_REQUIRED
