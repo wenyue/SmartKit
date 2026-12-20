@@ -9,7 +9,7 @@
 
  - **Standards**: does the code conform to this repo's documented coding standards?
  - **Spec**: does the code faithfully implement the originating issue / spec?
-@@ -14,13 +14,17 @@
+@@ -14,13 +14,13 @@
 
  ## Process
 
@@ -23,15 +23,11 @@
 +For any scope that includes commits, capture `git log <fixed-point>..HEAD --oneline`; use an empty commit list for uncommitted work alone. For committed-only scope, capture `git diff <fixed-point>...HEAD`, excluding unrelated working-tree changes. For work-in-progress since a fixed point, use `git merge-base <fixed-point> HEAD` as `<baseline>`; for uncommitted work alone, use the recorded `HEAD`. Capture `git diff <baseline>`, `git diff --cached`, and `git diff` to cover the final tracked state and distinguish staged from unstaged changes. Include contents of relevant nonignored untracked files listed by `git ls-files --others --exclude-standard`. Retain index differences even when staged and unstaged changes cancel in the final working-tree diff.
 
 -Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty. A bad ref or empty diff should fail here, not inside two parallel sub-agents.
-+After a full review, you may narrow step 1’s review scope only for an intermediate repair check. Compare the last reviewed snapshot with the current capture across every selected layer. Include all intervening changes and affected callers, contracts and tests. Give each reviewer their axis’s prior findings to check for resolution and regressions.
-+
-+Use the full scope if the baseline or requirements changed, prior evidence is incomplete or stale, impact is uncertain or systemic, or repairs affect public contracts, lifecycle, concurrency, security or permissions. Label a limited report as interim and carry forward unresolved findings. Final acceptance still requires a full review of the corrected changes against the agreed baseline and all required verification.
-+
 +Give both reviewers the same captured scope, diffs, relevant file contents, and commit list, rather than commands against a changing workspace. If the workspace changes during capture, refresh the material before dispatch. Stop as empty only when the complete selected scope is empty, including index differences and relevant untracked files for work-in-progress.
 
  ### 2. Identify the spec source
 
-@@ -59,12 +63,12 @@
+@@ -59,12 +59,12 @@
 
  **Standards sub-agent prompt** should include:
 

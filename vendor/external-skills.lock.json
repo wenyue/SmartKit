@@ -355,7 +355,7 @@
           "source_path": "skills/engineering/code-review",
           "destination": "skills/code-review",
           "files": {
-            "SKILL.md": "2ae11bc0cd0a339b8c7a22dfb0600e782399d15decda8c2aa64130b74d05d1c2",
+            "SKILL.md": "0104d3a6303312f83ef7d4676d92086d030bbbf8573edc283c81e63da2bde8ec",
             "agents/openai.yaml": "916063ab21aacbc1666dde564264160357ab07314c638b3a7f56f37de8d72e22",
             "assets/icon.svg": "109246fe7fcd65c6856938511d8f0072aff5ceee2cc7ebe23b9dabae4e63a0b7"
           },
@@ -366,7 +366,7 @@
             },
             {
               "path": "vendor/patches/mattpocock/code-review.wip.patch",
-              "sha256": "cb9d051a77ca1dee86b14add0c4fc3d92e42e54d166754bbd105e710a95f835f"
+              "sha256": "f75c19197fe74d19672bef30ff9d26b2cfbedb407ac089cf6c28441d0af836ff"
             },
             {
               "path": "vendor/patches/mattpocock/code-review.findings.patch",
