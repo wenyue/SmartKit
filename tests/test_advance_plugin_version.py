@@ -40,6 +40,8 @@ class ReleaseHistory(unittest.TestCase):
                        check=True, stdout=subprocess.DEVNULL)
         self.major, self.minor, self.patch = map(int, self.version.read_text().split('.'))
         self.git('init', '-q', '-b', 'master')
+        # The synthetic repository must not inherit host line-ending conversion.
+        self.git('config', 'core.autocrlf', 'false')
         self.git('config', 'user.name', 'Test')
         self.git('config', 'user.email', 'test@example.org')
         self.commit()
