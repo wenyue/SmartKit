@@ -81,7 +81,11 @@ Reassess readiness when new evidence, failed verification, or changed scope mate
 
 ### Keep execution observable
 
-Run supported independent read-only operations concurrently. Sequence state changes, approvals, and waits in dependency and permission order. Run state changes concurrently only when the governing workflow supports it, the changes are independently authorized, and their effects are isolated.
+Run independent read-only operations concurrently where supported, batching them when possible. Sequence state changes, approvals, and waits in dependency and permission order. Run state changes concurrently only when the governing workflow supports it, the changes are independently authorized, and their effects are isolated.
+
+Keep required reads and checks complete. For verbose tools, bring only decision-relevant output into context. Retain full diagnostics and inspect them to investigate failures or resolve uncertainty.
+
+When idle, prefer completion notifications or wait until the next useful check, within host limits and progress reporting requirements.
 
 Preserve long-running operations and their output. A timeout, bounded wait, or lost control channel does not establish completion. When uncertain, inspect the original operation and its saved output. Retry only after confirming it ended and repetition is safe; claim process-backed success only from authoritative final status.
 
