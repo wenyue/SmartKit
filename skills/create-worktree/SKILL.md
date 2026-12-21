@@ -1,6 +1,6 @@
 ---
 name: create-worktree
-description: Use when state-changing repository work needs an isolated linked Git worktree.
+description: Choose or create a linked Git worktree when an authorized repository task needs a different workspace.
 ---
 
 # Create Worktree
@@ -11,7 +11,7 @@ Select or create one linked Git worktree, verify its configuration and environme
 
 Start from the established need for isolation and the accepted task scope. Use existing choices of source, target, base, and permitted effects. Ask for unresolved required choices or permission, reusing decisions that already cover the operation. Resolve the source checkout, primary project checkout, and physical Git common directory from repository topology; the invoking linked checkout need not be the primary checkout.
 
-Use non-writing probes throughout. Set `GIT_OPTIONAL_LOCKS=0` for inspections such as `git status` and `git diff` to avoid refreshing protected indexes.
+Use non-writing probes throughout. For Git status and working-tree diffs, follow `smartkit/core-workspace-policy`.
 
 A supplied Candidate is valid only for its authorized acceptance in a disposable worktree. If its purpose or scope is invalid or unclear, return `non-ready` before creation or reuse. Never fall back to project discovery for a supplied Candidate.
 
@@ -23,7 +23,7 @@ Create clean at the recorded source `HEAD` even when local changes exist. Go dir
 
 ### Task worktree
 
-Check whether an existing task worktree can serve the accepted work. Verify its physical path, Git registration, branch, `HEAD`, base relationship and local changes against the task. If identity or ownership is unclear, return `non-ready`. On a match, preserve inherited and task changes and go directly to step 4. Never repurpose another task’s worktree or copy fresh changes over a continued one.
+Find existing registered worktrees through the task repository's Git topology, regardless of the invoking directory. Apply `smartkit/core-workspace-policy` to select a matching task worktree, including checking its relationship to the task base. On a match, continue in that directory directly at step 4, preserving inherited and task changes. Return `non-ready` for unresolved evidence. Leave other tasks' worktrees untouched; a continued worktree needs no new transfer.
 
 For a new worktree, resolve the base to an immutable commit and choose the starting state:
 

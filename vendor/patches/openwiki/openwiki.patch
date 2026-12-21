@@ -1,6 +1,6 @@
 --- a/SKILL.md
 +++ b/SKILL.md
-@@ -49,15 +49,46 @@
+@@ -49,20 +49,54 @@
  provenance, and finalization. You own semantic repository research and the prose
  for the single page OpenWiki assigns you.
 
@@ -52,7 +52,17 @@
  4. If it returns `phase: "planning"`:
     - long lists in the result are capped, with exact totals in `changedPathCount`
       and `claimIssueCount`. When a `changedPathsTruncated` flag is true, find the
-@@ -81,7 +112,8 @@
+      rest with `git diff --name-only <baseGitHead>..HEAD` (not on a `fullReview`
+-     window), `git diff --name-only HEAD` and
+-     `git ls-files --others --exclude-standard`, leaving out `openwiki/` and
++     window). For local tracked paths, use the working-tree diff in
++     `smartkit/core-workspace-policy` with
++     `--numstat -z --no-renames --no-ext-diff --no-textconv HEAD`.
++     Take the path after the first two tabs of each NUL-separated record.
++     Include `git ls-files --others --exclude-standard`, leaving out `openwiki/` and
+      `.openwikiignore` paths. `claimIssuePages` names every page with a Claims
+      issue; OpenWiki adds those pages to the plan and each page job lists the
+@@ -81,7 +115,8 @@
       unrelated top-level pages; do not plan generated `index.md` pages;
     - populate `relatedPages` with useful conceptual and workflow neighbors so
       readers can navigate across system boundaries;
@@ -62,7 +72,7 @@
     - for update, never delete `/openwiki/quickstart.md`; if the update adds,
       deletes, moves, or materially regroups wiki pages, include quickstart so its
       task-routing map is refreshed;
-@@ -114,7 +146,8 @@
+@@ -114,7 +149,8 @@
       and retry; completion requires one successful submission.
  7. When `openwiki_next_page` returns `status: "complete"`, call
     `openwiki_finish`.

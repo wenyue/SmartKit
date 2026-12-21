@@ -12,7 +12,7 @@ The review is read-only. Invocation authorizes the inspection needed for the rep
 
 ## Reconstruct intent from the active conversation
 
-Use the conversation and explicitly referenced source artifacts needed to understand its intended changes. Inspect repository paths read-only when that helps identify affected files or modules. Reconcile later decisions with earlier suggestions, rejected ideas, superseded plans, and completed work so the report describes what remains to be done.
+Use the conversation and explicitly referenced source artifacts needed to understand its intended changes. Inspect repository paths read-only when that helps identify affected files or modules, following `smartkit/core-workspace-policy` for Git inspections. Reconcile later decisions with earlier suggestions, rejected ideas, superseded plans, and completed work so the report describes what remains to be done.
 
 Classify each item by its current status, not its age or origin:
 

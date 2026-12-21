@@ -93,8 +93,11 @@ incomplete; the Markdown retrieval fallback above remains available.
    - long lists in the result are capped, with exact totals in `changedPathCount`
      and `claimIssueCount`. When a `changedPathsTruncated` flag is true, find the
      rest with `git diff --name-only <baseGitHead>..HEAD` (not on a `fullReview`
-     window), `git diff --name-only HEAD` and
-     `git ls-files --others --exclude-standard`, leaving out `openwiki/` and
+     window). For local tracked paths, use the working-tree diff in
+     `smartkit/core-workspace-policy` with
+     `--numstat -z --no-renames --no-ext-diff --no-textconv HEAD`.
+     Take the path after the first two tabs of each NUL-separated record.
+     Include `git ls-files --others --exclude-standard`, leaving out `openwiki/` and
      `.openwikiignore` paths. `claimIssuePages` names every page with a Claims
      issue; OpenWiki adds those pages to the plan and each page job lists the
      Claims that need attention;

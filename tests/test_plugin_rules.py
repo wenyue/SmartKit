@@ -152,6 +152,48 @@ class PluginRuleContractTest(unittest.TestCase):
                 self.assertLess(len(context.encode()), 50000)
         self.assertFalse(self.state_root.exists())
 
+    def test_ordinary_git_report_gets_index_safe_probes_without_a_worktree_skill(self):
+        repo = Path(self.temporary.name) / 'report'
+        repo.mkdir()
+
+        def git(*args):
+            return subprocess.check_output(
+                ['git', *args], cwd=repo,
+                env={**os.environ, 'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': os.devnull},
+            )
+
+        git('init', '-q')
+        (repo / 'unchanged.txt').write_bytes(b'unchanged')
+        (repo / 'edited.txt').write_bytes(b'before')
+        git('add', '.')
+        git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+            '-c', 'commit.gpgsign=false', 'commit', '-qm', 'fixture')
+        oid = git('rev-parse', ':unchanged.txt').decode().strip()
+        git('update-index', '--cacheinfo', f'100644,{oid},unchanged.txt')
+        (repo / 'edited.txt').write_bytes(b'after')
+        index = repo / '.git/index'
+        before = index.read_bytes()
+        probes = (
+            ('--no-optional-locks', 'status', '--porcelain=v1'),
+            ('--no-optional-locks', '-c', 'diff.autoRefreshIndex=false', 'diff', '--binary'),
+        )
+        marker = '<smartkit-rule-file path="rules/core-workspace-policy.md">'
+        for harness in HARNESSES:
+            with self.subTest(harness=harness):
+                context = self.session_context(
+                    harness, {'prompt': 'What would the next commit contain? Do not change the index.'},
+                    cwd=repo,
+                )
+                self.assertIn(marker, context)
+                self.assertNotIn('skills/create-worktree/SKILL.md', context)
+                rule = context.split(marker, 1)[1].split('</smartkit-rule-file>', 1)[0]
+                for probe in probes:
+                    self.assertIn('`git ' + ' '.join(probe[:-1]) + '`', rule)
+        for probe in probes:
+            with self.subTest(probe=probe):
+                self.assertIn(b'edited.txt', git(*probe))
+                self.assertEqual(index.read_bytes(), before)
+
     def test_explicit_indexed_delivery_preserves_core_identity_and_loading_pointer(self):
         root = self.fixture_root()
         path = root / 'rules/registry.json'

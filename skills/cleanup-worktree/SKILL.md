@@ -9,7 +9,7 @@ Use each worktree's purpose and the caller's authority to decide what can safely
 
 ## Identify the scope and inventory
 
-An assessment is read-only. From any checkout, verify the shared Git repository identity and registered worktrees. Use non-writing probes throughout inspection, setting `GIT_OPTIONAL_LOCKS=0` for Git reads. Keep the primary checkout outside the removal set.
+An assessment is read-only. From any checkout, verify the shared Git repository identity and registered worktrees. Use non-writing probes throughout inspection, following `smartkit/core-workspace-policy` for Git status and working-tree diffs. Keep the primary checkout outside the removal set.
 
 Repository cleanup covers every linked worktree, including detached checkouts and work merged manually or in another session. A named target limits cleanup to that worktree. For disposal, follow only the recorded attempt, checking its path, registration and temporary branch independently even after partial creation or removal. Preserve any target whose purpose or ownership is uncertain.
 

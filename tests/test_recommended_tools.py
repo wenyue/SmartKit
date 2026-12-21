@@ -1150,12 +1150,56 @@ class RecommendedToolCheckerTest(unittest.TestCase):
             tool_check.assert_called_once()
             mcp_check.assert_called_once()
 
-    def test_smartkit_version_reports_only_a_newer_latest_release(self):
+    def test_patch_release_is_silent_in_session_start_but_existing_migration_still_prompts(self):
+        checker = self.checker
+        installed = (REPO_ROOT / 'VERSION').read_text().strip()
+        major, minor, patch = map(int, installed.split('.'))
+        latest_patch = f'{major}.{minor}.{patch + 1}'
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            project = root / 'project'
+            agents = project / '.agents'
+            agents.mkdir(parents=True)
+            (agents / 'smartkit.lock.json').write_text('{"sources":[],"assets":[]}')
+            (project / '.git').mkdir()
+            config = agents / 'config.json'
+            policy = root / 'policy.json'
+            policy.write_text('{"harness":"codex","tools":[]}')
+            with mock.patch.object(checker, '_start_latest_smartkit_version_fetch',
+                                   return_value=lambda: latest_patch), \
+                    mock.patch.object(checker, 'check_mcp_readiness', return_value=[]), \
+                    mock.patch.object(checker, 'check_project_codegraph', return_value=()), \
+                    mock.patch('project_state.user_config.load', return_value=(None, {'language': 'en'})):
+                for baseline, expected in ((installed, []), ('1.0.0', ['setup-required'])):
+                    with self.subTest(baseline=baseline):
+                        content = json.dumps({'setupVersion': baseline})
+                        config.write_text(content)
+                        result = checker.run_hook('codex', policy, root / 'cache',
+                                                  project_root=project, force=True)
+                        self.assertTrue(result.ran)
+                        self.assertFalse(result.internal_error)
+                        self.assertEqual([f.code for f in result.findings], expected)
+                        output = checker.render_hook_result(result, 'codex')
+                        if expected:
+                            payload = json.loads(output)
+                            self.assertIn('migration', payload['systemMessage'])
+                            self.assertIn('❓', payload['systemMessage'])
+                            self.assertNotIn('smartkit@wenyue', output)
+                        else:
+                            self.assertEqual(output, '')
+                        self.assertEqual(config.read_text(), content)
+
+    def test_smartkit_version_reports_only_a_newer_setup_series(self):
         checker = self.checker
         installed = (REPO_ROOT / 'VERSION').read_text(encoding='utf-8').strip()
 
         self.assertEqual(checker.check_smartkit_version('copilot', None), [])
-        self.assertEqual(checker.check_smartkit_version('copilot', installed), [])
+        major, minor, patch = map(int, installed.split('.'))
+        for latest in (installed, f'{major}.{minor}.{patch + 1}', f'{major}.{minor}.{patch + 100}'):
+            with self.subTest(latest=latest):
+                self.assertEqual(checker.check_smartkit_version('copilot', latest), [])
+        self.assertEqual([f.code for f in checker.check_smartkit_version('copilot', f'{major}.{minor + 1}.0')],
+                         ['smartkit-outdated'])
         self.assertEqual(checker.check_smartkit_version('copilot', '0.0.1'), [])
         findings = checker.check_smartkit_version('copilot', '999.0.0')
 

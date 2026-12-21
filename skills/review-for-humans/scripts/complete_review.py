@@ -356,6 +356,10 @@ class Commands:
     def git(self, *arguments: str, **options: object) -> bytes:
         return self.call(['git', '-C', str(self.repository)] + list(arguments), **options)
 
+    def worktree_diff(self, *arguments: str) -> bytes:
+        # Optional locks alone do not prevent working-tree diff from refreshing the index.
+        return self.git('--no-optional-locks', '-c', 'diff.autoRefreshIndex=false', 'diff', *arguments)
+
     def graphql(self, query: str, variables: dict, *, timeout: Optional[float] = None) -> dict:
         viewed = query in (PR_QUERY, MARK_QUERY)
         arguments = ['gh', 'api', 'graphql', '--hostname', 'github.com', '--input', '-']
@@ -592,11 +596,13 @@ def workspace(commands: Commands) -> dict:
     flags = commands.git('ls-files', '-v', '-z').split(b'\0')
     require(all(not item or item[:1] == b'H' for item in flags),
             'Special index flags need the existing manual workflow')
-    names = set()
-    for arguments in (('diff', '--name-only', '-z', '--no-renames', 'HEAD'),
-                      ('diff', '--cached', '--name-only', '-z', '--no-renames'),
-                      ('ls-files', '--others', '--exclude-standard', '-z')):
-        names.update(os.fsdecode(name) for name in commands.git(*arguments).split(b'\0') if name)
+    # With index refresh disabled, --name-only can mistake stale stat data for changes.
+    stats = commands.worktree_diff('--numstat', '-z', '--no-renames',
+                                   '--no-ext-diff', '--no-textconv', 'HEAD')
+    names = {os.fsdecode(entry.split(b'\t', 2)[2]) for entry in stats.split(b'\0') if entry}
+    for paths in (commands.git('diff', '--cached', '--name-only', '-z', '--no-renames'),
+                  commands.git('ls-files', '--others', '--exclude-standard', '-z')):
+        names.update(os.fsdecode(name) for name in paths.split(b'\0') if name)
     return {'branch': branch, 'head': head, 'index_sha256': digest(index),
             'index_path': str(index_path.resolve()),
             'files': {name: file_state(root, name) for name in sorted(names)}}
@@ -649,7 +655,7 @@ def prepare(input_path: Path, state: Path) -> dict:
         index_bytes = Path(before['index_path']).read_bytes()
         (state / 'original.index').write_bytes(index_bytes)
         commands.git('diff', '--binary', '--cached', 'HEAD')
-        commands.git('diff', '--binary')
+        commands.worktree_diff('--binary')
         recovery = state / 'working-files'
         recovery.mkdir(mode=0o700)
         for number, (name, item) in enumerate(before['files'].items()):
