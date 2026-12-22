@@ -197,6 +197,23 @@ class ReviewCompletionTests(CompletionFixture, unittest.TestCase):
         self.run_completion(prepared)
         self.assertEqual(self.github.marked, ['file.txt'])
 
+    def test_viewed_only_ignores_binary_stat_drift_after_preparation(self):
+        binary = self.repository / 'unchanged.bin'
+        binary.write_bytes(b'\x00original')
+        self.git('add', 'unchanged.bin')
+        self.git('commit', '-m', 'Binary fixture')
+        self.base = self.git('rev-parse', 'HEAD')
+        self.github.override_head = self.base
+        prepared = self.prepare()
+        index = self.repository / '.git/index'
+        before = index.read_bytes()
+
+        timestamp = binary.stat().st_mtime - 60
+        os.utime(binary, (timestamp, timestamp))
+
+        self.assertEqual(self.run_completion(prepared)['status'], 'complete')
+        self.assertEqual(index.read_bytes(), before)
+
     def test_prepare_preserves_raw_index_and_lists_only_actual_changes(self):
         binary_name = '图片 binary\tname.bin' if os.name == 'posix' else '图片 binary name.bin'
         binary = self.repository / binary_name
@@ -217,6 +234,8 @@ class ReviewCompletionTests(CompletionFixture, unittest.TestCase):
         oid = self.git('rev-parse', ':already.txt')
         self.git('update-index', '--cacheinfo', f'100644,{oid},already.txt')
         (self.repository / 'file.txt').write_bytes(b'local edit\n')
+        untracked = '新增\nfile.txt' if os.name == 'posix' else '新增 file.txt'
+        (self.repository / untracked).write_bytes(b'new')
         binary.write_bytes(b'\x00edited')
         deleted.unlink()
         if os.name == 'posix':
@@ -232,6 +251,7 @@ class ReviewCompletionTests(CompletionFixture, unittest.TestCase):
         files = completion.read_json(self.state / 'plan.json')['workspace']['files']
         expected = {
             'file.txt': {'kind': 'file', 'sha256': completion.digest(b'local edit\n'), 'executable': False},
+            untracked: {'kind': 'file', 'sha256': completion.digest(b'new'), 'executable': False},
             binary_name: {'kind': 'file', 'sha256': completion.digest(b'\x00edited'), 'executable': False},
             'deleted.txt': {'kind': 'absent'},
         }

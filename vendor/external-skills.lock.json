@@ -988,7 +988,7 @@
           "source_path": "integrations/openwiki",
           "destination": "skills/openwiki",
           "files": {
-            "SKILL.md": "c42fa7cc009f6f33e8c00d0ec93fe6fa3e34564c2a659e1207b6b67102bceefa",
+            "SKILL.md": "17b50ef490ecf1ce90c2a7cb3bb59adcb6424d849fecf6f663813b2de87a48af",
             "agents/bob.yaml": "01eeaf2b7f709ae511f444e2b8e34f27a4a38885fc9b34a1ef8b2bb158d41362",
             "agents/openai.yaml": "5bdf980b10f3eeb7c07cc975fb99cee79b6fd08f9c26be60f45cd453ec2f2b7d",
             "assets/icon.svg": "7d65d5a290ba3c6a821870fdf43874faf23ca22be4cf34a5993158d3e6b51ef0"
@@ -996,7 +996,7 @@
           "patches": [
             {
               "path": "vendor/patches/openwiki/openwiki.patch",
-              "sha256": "9166c60c596afd34a4be723275329c7591c6696d8b2d26aab6dda1187b01c1f3"
+              "sha256": "2313830c46f9e020cc43c32516f8d045ced0c1c825bddafd647e8cd13a8b619d"
             },
             {
               "path": "vendor/patches/openwiki/openwiki.openai.patch",

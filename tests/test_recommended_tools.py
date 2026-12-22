@@ -1170,7 +1170,7 @@ class RecommendedToolCheckerTest(unittest.TestCase):
                     mock.patch.object(checker, 'check_mcp_readiness', return_value=[]), \
                     mock.patch.object(checker, 'check_project_codegraph', return_value=()), \
                     mock.patch('project_state.user_config.load', return_value=(None, {'language': 'en'})):
-                for baseline, expected in ((installed, []), ('1.0.0', ['setup-required'])):
+                for baseline, expected in ((installed, []), ('1.2.30', ['setup-required'])):
                     with self.subTest(baseline=baseline):
                         content = json.dumps({'setupVersion': baseline})
                         config.write_text(content)
