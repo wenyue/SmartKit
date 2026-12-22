@@ -976,6 +976,42 @@ class PrDiffTests(DiffFixture, unittest.TestCase):
         self.assertEqual([entry["repo"] for entry in result["worktrees"]], [str(linked.resolve())])
         self.assertEqual(result["worktrees"][0]["branch_status"], "matching")
 
+    def test_inspect_from_another_task_finds_registered_pr_workspace_without_changes(self):
+        context = self.source_context()
+        self.run_git("checkout", "-b", "main-fixture", self.before)
+        target = self.base / "existing PR task"
+        self.run_git("worktree", "add", str(target), "review/target")
+        current = self.base / "another task"
+        self.run_git("worktree", "add", "-b", "another-task", str(current), self.before)
+        current_file = current / self.name
+        current_file.write_bytes(b"unrelated task edit\n")
+        (target / self.name).write_bytes(b"local PR task edit\n")
+
+        def state(path):
+            index = Path(os.fsdecode(self.run_git(
+                "-C", str(path), "rev-parse", "--path-format=absolute", "--git-path", "index",
+            )).strip())
+            return (
+                self.run_git("-C", str(path), "symbolic-ref", "HEAD"),
+                self.run_git("-C", str(path), "rev-parse", "HEAD"),
+                index.read_bytes(),
+                (path / self.name).read_bytes(),
+            )
+
+        tree_list = self.run_git("worktree", "list", "--porcelain")
+        before = (state(current), state(target))
+        result = diff.inspect(self.inspect_context(replace(context, repo=current)))
+        self.assertEqual(result["current"]["repo"], str(current.resolve()))
+        self.assertEqual(result["current"]["branch_status"], "different")
+        self.assertTrue(result["current"]["dirty"])
+        selected, = result["worktrees"]
+        self.assertEqual(selected["repo"], str(target.resolve()))
+        self.assertEqual((selected["branch_status"], selected["status"]), ("matching", "same"))
+        self.assertEqual(selected["changes"]["unstaged"], [{"path": self.name, "status": "M"}])
+        self.assertEqual(selected["changes"]["conflicted"], [])
+        self.assertEqual((state(current), state(target)), before)
+        self.assertEqual(self.run_git("worktree", "list", "--porcelain"), tree_list)
+
     def test_inspect_same_name_with_ambiguous_remotes_needs_source_evidence(self):
         context = self.source_context()
         self.run_git("remote", "add", "fork", "https://github.com/contributor/r.git")

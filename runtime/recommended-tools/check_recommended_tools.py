@@ -1428,14 +1428,16 @@ def _start_latest_smartkit_version_fetch() -> Callable[[], str | None]:
 
 
 def check_smartkit_version(harness: str, latest: str | None) -> list[Finding]:
-    """Report an installed plugin older than GitHub; unknown versions stay silent."""
+    """Only a newer setup series warrants a plugin update prompt at startup."""
+    from project_state.migrations import setup_series
+
     if latest is None:
         return []
     try:
         installed = (Path(__file__).resolve().parents[2] / 'VERSION').read_text(
             encoding='utf-8'
         ).strip()
-        outdated = is_strictly_greater(latest, installed)
+        outdated = setup_series(latest) > setup_series(installed)
     except (OSError, ValueError):
         return []
     if not outdated:

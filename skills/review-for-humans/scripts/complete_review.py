@@ -592,11 +592,10 @@ def workspace(commands: Commands) -> dict:
     flags = commands.git('ls-files', '-v', '-z').split(b'\0')
     require(all(not item or item[:1] == b'H' for item in flags),
             'Special index flags need the existing manual workflow')
-    names = set()
-    for arguments in (('diff', '--name-only', '-z', '--no-renames', 'HEAD'),
-                      ('diff', '--cached', '--name-only', '-z', '--no-renames'),
-                      ('ls-files', '--others', '--exclude-standard', '-z')):
-        names.update(os.fsdecode(name) for name in commands.git(*arguments).split(b'\0') if name)
+    # Status checks stale binary entries in memory. Disable renames for one XY-prefixed path per record.
+    status = commands.git('--no-optional-locks', 'status', '--porcelain=v1', '-z',
+                          '--no-renames', '--untracked-files=all')
+    names = {os.fsdecode(entry[3:]) for entry in status.split(b'\0') if entry}
     return {'branch': branch, 'head': head, 'index_sha256': digest(index),
             'index_path': str(index_path.resolve()),
             'files': {name: file_state(root, name) for name in sorted(names)}}
@@ -649,7 +648,7 @@ def prepare(input_path: Path, state: Path) -> dict:
         index_bytes = Path(before['index_path']).read_bytes()
         (state / 'original.index').write_bytes(index_bytes)
         commands.git('diff', '--binary', '--cached', 'HEAD')
-        commands.git('diff', '--binary')
+        commands.git('--no-optional-locks', '-c', 'diff.autoRefreshIndex=false', 'diff', '--binary')
         recovery = state / 'working-files'
         recovery.mkdir(mode=0o700)
         for number, (name, item) in enumerate(before['files'].items()):

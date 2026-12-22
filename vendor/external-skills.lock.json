@@ -355,7 +355,7 @@
           "source_path": "skills/engineering/code-review",
           "destination": "skills/code-review",
           "files": {
-            "SKILL.md": "0104d3a6303312f83ef7d4676d92086d030bbbf8573edc283c81e63da2bde8ec",
+            "SKILL.md": "7cdda0ac1b10af6bd682caa88c039e94ce97f3092c634f4626c531bafe0a93de",
             "agents/openai.yaml": "916063ab21aacbc1666dde564264160357ab07314c638b3a7f56f37de8d72e22",
             "assets/icon.svg": "109246fe7fcd65c6856938511d8f0072aff5ceee2cc7ebe23b9dabae4e63a0b7"
           },
@@ -366,7 +366,7 @@
             },
             {
               "path": "vendor/patches/mattpocock/code-review.wip.patch",
-              "sha256": "f75c19197fe74d19672bef30ff9d26b2cfbedb407ac089cf6c28441d0af836ff"
+              "sha256": "fa9e3e156a121d8d4f9f110a9f976e80dca63dbbf38b412c338d6129c2548a6b"
             },
             {
               "path": "vendor/patches/mattpocock/code-review.findings.patch",
@@ -988,7 +988,7 @@
           "source_path": "integrations/openwiki",
           "destination": "skills/openwiki",
           "files": {
-            "SKILL.md": "778ba65bca59b73d82f5c21153b6b58b3c457b89edffef5651201bd2077e6132",
+            "SKILL.md": "17b50ef490ecf1ce90c2a7cb3bb59adcb6424d849fecf6f663813b2de87a48af",
             "agents/bob.yaml": "01eeaf2b7f709ae511f444e2b8e34f27a4a38885fc9b34a1ef8b2bb158d41362",
             "agents/openai.yaml": "5bdf980b10f3eeb7c07cc975fb99cee79b6fd08f9c26be60f45cd453ec2f2b7d",
             "assets/icon.svg": "7d65d5a290ba3c6a821870fdf43874faf23ca22be4cf34a5993158d3e6b51ef0"
@@ -996,7 +996,7 @@
           "patches": [
             {
               "path": "vendor/patches/openwiki/openwiki.patch",
-              "sha256": "8f5cb09fa0eea3bbffbb355cd4850ef94670964adf4f4a42376d7b7d1c167336"
+              "sha256": "2313830c46f9e020cc43c32516f8d045ced0c1c825bddafd647e8cd13a8b619d"
             },
             {
               "path": "vendor/patches/openwiki/openwiki.openai.patch",

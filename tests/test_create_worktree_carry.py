@@ -56,16 +56,22 @@ class NativeCarrySeamTests(unittest.TestCase):
         (self.source / "ignored").mkdir()
         (self.source / "ignored/private").write_bytes(b"fixture-only private input\n")
 
+        # Record a clean entry without cached stat data so an index refresh is observable.
+        oid = git(self.source, "rev-parse", ":.gitignore").decode().strip()
+        git(self.source, "update-index", "--cacheinfo", f"100644,{oid},.gitignore")
+        self.source_before = self.source_state()
+
         self.staged_patch = self.root / "staged.patch"
         self.working_patch = self.root / "working.patch"
         options = ("--binary", "--full-index", "--no-ext-diff", "--no-textconv", "--no-renames")
         self.staged_patch.write_bytes(git(self.source, "diff", "--cached", *options))
-        self.working_patch.write_bytes(git(self.source, "diff", *options))
+        self.working_patch.write_bytes(
+            git(self.source, "-c", "diff.autoRefreshIndex=false", "diff", *options)
+        )
         self.carried_modes = {
             name: stat.S_IMODE((self.source / name).stat().st_mode)
             for name in ("layered.txt", "binary.bin", "renamed.txt", "run.sh")
         }
-        self.source_before = self.source_state()
 
     def source_state(self):
         files = {}

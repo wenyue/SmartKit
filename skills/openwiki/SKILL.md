@@ -92,9 +92,14 @@ incomplete; the Markdown retrieval fallback above remains available.
 4. If it returns `phase: "planning"`:
    - long lists in the result are capped, with exact totals in `changedPathCount`
      and `claimIssueCount`. When a `changedPathsTruncated` flag is true, find the
-     rest with `git diff --name-only <baseGitHead>..HEAD` (not on a `fullReview`
-     window), `git diff --name-only HEAD` and
-     `git ls-files --others --exclude-standard`, leaving out `openwiki/` and
+     rest with `git diff --name-only -z <baseGitHead>..HEAD` (skip this on a
+     `fullReview` window). For local paths run
+     `git --no-optional-locks status --porcelain=v1 -z --no-renames --untracked-files=all`.
+     Read both lists as NUL-delimited paths, stripping only the three-byte
+     `XY ` prefix from each status record. For tracked paths changed in both
+     columns, use the working-tree diff from `smartkit/core-workspace-policy`
+     with `--no-ext-diff --no-textconv HEAD -- ":(literal)<path>"` and omit local
+     changes that cancel out. Exclude `openwiki/` and
      `.openwikiignore` paths. `claimIssuePages` names every page with a Claims
      issue; OpenWiki adds those pages to the plan and each page job lists the
      Claims that need attention;
