@@ -47,7 +47,7 @@ Differing live links require verified fixed evidence and explicit disclosure. Th
 
 ## Choose a workspace route for the actual task
 
-Honor an explicitly selected viable route first. A fixed comparison needs no local alignment. Otherwise apply `smartkit/core-workspace-policy`: when the current workspace or a uniquely identified registered worktree matches the repository, source branch, and reviewed version without a local conflict, use that directory and begin the review. Report the path, mapping, commit, and relevant local changes without asking the user to choose **Use**. Preserve earlier workspace and view choices; only changed facts or a new task requirement reopen their affected parts.
+Honor an explicitly selected viable route first. Skip local alignment for a fixed comparison only if the user explicitly selects that comparison. Otherwise apply `smartkit/core-workspace-policy`: when the current workspace or a uniquely identified registered worktree matches the repository, source branch, and reviewed version without a local conflict, use that directory and begin the review. Report the path, mapping, commit, and relevant local changes without asking the user to choose **Use**. Preserve earlier workspace and view choices; only changed facts or a new task requirement reopen their affected parts.
 
 Otherwise inspect the available routes before offering them. For external previews, introduce the first menu with the notice described in “Provide links to the assessed version” in the Skill entry. These actions prepare a workspace or comparison; none delivers changes or advances a review group.
 
