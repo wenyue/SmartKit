@@ -592,9 +592,10 @@ def workspace(commands: Commands) -> dict:
     flags = commands.git('ls-files', '-v', '-z').split(b'\0')
     require(all(not item or item[:1] == b'H' for item in flags),
             'Special index flags need the existing manual workflow')
-    # Status checks stale binary entries in memory. Disable renames for one XY-prefixed path per record.
+    # Check stale entries in memory and include submodule work that normal status may hide.
+    # Disable renames to keep one XY-prefixed path per record.
     status = commands.git('--no-optional-locks', 'status', '--porcelain=v1', '-z',
-                          '--no-renames', '--untracked-files=all')
+                          '--no-renames', '--untracked-files=all', '--ignore-submodules=none')
     names = {os.fsdecode(entry[3:]) for entry in status.split(b'\0') if entry}
     return {'branch': branch, 'head': head, 'index_sha256': digest(index),
             'index_path': str(index_path.resolve()),
