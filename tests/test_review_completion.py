@@ -184,6 +184,66 @@ class ReviewCompletionTests(CompletionFixture, unittest.TestCase):
     def run_completion(self, prepared, transport='git'):
         return completion.run(self.state, prepared['plan_id'], transport)
 
+    def add_submodule_fixture(self):
+        source = self.directory / 'submodule source'
+        self.call_git('init', str(source))
+        self.call_git('-C', str(source), 'config', 'user.email', 'test@example.invalid')
+        self.call_git('-C', str(source), 'config', 'user.name', 'Completion Test')
+        self.call_git('-C', str(source), 'config', 'commit.gpgSign', 'false')
+        (source / 'tracked.txt').write_bytes(b'original\n')
+        self.call_git('-C', str(source), 'add', '-A')
+        self.call_git('-C', str(source), 'commit', '-m', 'Submodule fixture')
+        self.git('-c', 'protocol.file.allow=always', 'submodule', 'add', str(source), 'parts/layout')
+        self.git('commit', '-m', 'Record submodule')
+        self.base = self.git('rev-parse', 'HEAD')
+        self.github.override_head = self.base
+        return self.repository / 'parts/layout'
+
+    def test_prepare_stops_for_submodule_work_even_when_status_ignores_it(self):
+        child = self.add_submodule_fixture()
+        indexes = (self.repository / '.git/index', self.repository / '.git/modules/parts/layout/index')
+        tracked = child / 'tracked.txt'
+        untracked = child / 'local.txt'
+        for ignore in (None, 'dirty', 'all'):
+            if ignore is not None:
+                self.git('config', 'submodule.parts/layout.ignore', ignore)
+            for changed in (tracked, untracked):
+                with self.subTest(ignore=ignore, changed=changed.name):
+                    before = tuple(index.read_bytes() for index in indexes)
+                    changed.write_bytes(b'local work\n')
+                    request = self.request()
+                    state = self.directory / f'prepare-{ignore}-{changed.name}'
+                    with self.assertRaisesRegex(ValueError, r'manual workflow: parts/layout'):
+                        completion.prepare(request, state)
+                    self.assertEqual(changed.read_bytes(), b'local work\n')
+                    self.assertEqual(tuple(index.read_bytes() for index in indexes), before)
+                    self.assertFalse((state / 'plan.json').exists())
+                    if changed == tracked:
+                        tracked.write_bytes(b'original\n')
+                    else:
+                        untracked.unlink()
+        self.assertEqual(self.git('config', '--local', '--get', 'submodule.parts/layout.ignore'), 'all')
+        self.assertFalse(self.github.marked)
+
+    def test_completion_rechecks_submodule_before_marking_viewed(self):
+        child = self.add_submodule_fixture()
+        self.git('config', 'submodule.parts/layout.ignore', 'all')
+        prepared = self.prepare()
+        self.assertEqual(prepared['status'], 'prepared')
+
+        tracked = child / 'tracked.txt'
+        tracked.write_bytes(b'after preparation\n')
+        indexes = (self.repository / '.git/index', self.repository / '.git/modules/parts/layout/index')
+        before = tuple(index.read_bytes() for index in indexes)
+        with self.assertRaisesRegex(ValueError, r'manual workflow: parts/layout'):
+            self.run_completion(prepared)
+        self.assertEqual(tuple(index.read_bytes() for index in indexes), before)
+        self.assertEqual(tracked.read_bytes(), b'after preparation\n')
+        self.assertFalse(self.github.marked)
+        self.assertFalse((self.state / 'result.json').exists())
+        self.assertEqual(self.git('rev-parse', 'HEAD'), self.base)
+        self.assertEqual(self.git('config', '--local', '--get', 'submodule.parts/layout.ignore'), 'all')
+
     def test_viewed_only_preserves_unrelated_dirty_index_and_worktree(self):
         (self.repository / 'unrelated.txt').write_bytes(b'local\n')
         self.git('add', 'unrelated.txt')
