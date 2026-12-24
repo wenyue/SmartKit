@@ -1,14 +1,14 @@
 :root {
   color-scheme: light dark;
   --bg:#fff; --fg:#202936; --muted:#5b687a; --edge:#d9e0e9; --panel:#f5f7fa;
-  --red:#a32a35; --green:#136740; --minus:#ffebe9; --plus:#e2f8e9;
+  --red:#982430; --green:#136740; --minus:#ffdfdf; --plus:#caf5d6;
   --del:#ffbcb9; --add:#94e5af; --blue:#175cbc; --tint:#e4efff;
   --key:#8242ab; --string:#0a6674;
 }
 @media(prefers-color-scheme:dark) {
   :root {
     --bg:#10151c; --fg:#e1e7ef; --muted:#a3b1c3; --edge:#303c4b; --panel:#19212c;
-    --red:#ff9a9f; --green:#76dfa1; --minus:#361f29; --plus:#123429;
+    --red:#ffadb0; --green:#80eaaa; --minus:#502631; --plus:#104632;
     --del:#803243; --add:#146340; --blue:#91beff; --tint:#213958;
     --key:#d0aeff; --string:#78d9e6;
   }
@@ -43,8 +43,8 @@ section,.head { background:var(--panel); color:var(--muted) }
 code { white-space:pre-wrap; overflow-wrap:anywhere; min-width:0; padding:0 8px; tab-size:4; font:inherit }
 .change .old { background:var(--minus) }
 .change .new { background:var(--plus) }
-.change .old .number { color:var(--red) }
-.change .new .number { color:var(--green) }
+.change .old .number { background:var(--del); color:var(--red) }
+.change .new .number { background:var(--add); color:var(--green) }
 .keyword { color:var(--key); font-weight:600 }
 .string { color:var(--string) }
 .comment { color:var(--muted) }
