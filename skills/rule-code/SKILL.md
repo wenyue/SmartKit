@@ -48,7 +48,9 @@ Keep side effects, failure modes, retries, fallbacks, and lifecycle transitions 
 
 ## Align implementation style with comparable code
 
-Keep code of the same kind consistent in organization and style. Use the codebase's existing implementations and project conventions as references for clarity, cohesion, and visual appeal.
+Before adding or changing code, look for comparable implementations in the codebase. Compare responsibilities, naming, structure, control flow, and failure handling. Align the organization and style of corresponding parts while preserving differences required by their contracts. Use existing implementations and project conventions as references for clarity, cohesion, and visual appeal.
+
+When a change to one rule would require edits across multiple implementations, consider reusing or extracting the logic that enforces it. Similarity alone does not justify a shared abstraction.
 
 When adding or changing a function, variable, or other declaration, check its placement within its scope. Group related declarations and use a consistent relative order for corresponding operations. Where practical, match declaration order between public interfaces and their internal implementations and across comparable implementations. Preserve initialization dependencies and runtime behavior when reordering declarations.
 
