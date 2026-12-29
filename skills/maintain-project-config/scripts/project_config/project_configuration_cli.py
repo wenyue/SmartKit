@@ -19,7 +19,7 @@ from project_state.models import Catalog
 from project_state.paths import confined_target, is_link_like
 
 from . import project_configuration as configuration
-from . import repository
+from . import repository, portable
 from .catalog import load_project_config, parse_maintenance
 from .models import DesiredFile, MaintenanceConfig
 from .planner import build_plan
@@ -70,6 +70,9 @@ def add_arguments(parser: argparse.ArgumentParser, *, include_sync: bool = False
             command.add_argument('--accept-existing', help='Require the exact current inspect fingerprint before adopting')
         if name == 'publish':
             _publication_arguments(command)
+    if include_sync:
+        portable.add_arguments(commands.add_parser(
+            'portable', help='Review explicit public portable Markdown configuration', allow_abbrev=False))
     wiki = commands.add_parser('wiki', help='Maintain the Git-root OpenWiki with this project binding', allow_abbrev=False)
     phases = wiki.add_subparsers(dest='wiki_phase', required=True)
     prepare = phases.add_parser('prepare', help='Reconcile a refreshed Wiki backup and set Git treatment', allow_abbrev=False)
@@ -754,7 +757,9 @@ def run(args: argparse.Namespace) -> int:
         catalog = load_catalog(Path(__file__).resolve().parents[4])
         target = args.target.absolute()
         command = args.configuration_command
-        if command == 'bind':
+        if command == 'portable':
+            result = portable.run(args, Path(__file__).resolve().parents[4])
+        elif command == 'bind':
             result = _bind(args, catalog)
         elif command == 'inspect':
             result = (_verify_project_gitignore(target) if args.project_gitignore

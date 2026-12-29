@@ -4,7 +4,7 @@ import json
 import re
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import Callable
+from typing import Callable, Mapping
 
 from project_state.catalog import load_catalog
 from project_state.models import ContractError, Catalog
@@ -18,6 +18,7 @@ from .markdown import live_headings, live_text
 from .models import ChangeKind, DesiredFile, Plan, ProjectConfig, ProjectRuleSpec
 from .ownership import load_ownership
 from .planner import PlanningError, _read_current, build_plan
+from .rule_metadata import reject_conditional_rule
 from .transaction import TransactionError, apply_plan
 
 
@@ -309,7 +310,11 @@ def _changed_paths(plan: Plan) -> tuple[str, ...]:
     )
 
 
-def _plan_project_rule_sync(source_root: Path, target_root: Path) -> Plan:
+def _plan_project_rule_sync(
+    source_root: Path, target_root: Path, *,
+    rule_updates: Mapping[PurePosixPath, bytes | None] | None = None,
+) -> Plan:
+    """Plan the owned Rule index, optionally against a proposed Rule-file transaction."""
     source = Path(source_root).resolve()
     target = Path(target_root).absolute()
     catalog = load_catalog(source)
@@ -337,7 +342,16 @@ def _plan_project_rule_sync(source_root: Path, target_root: Path) -> Plan:
         if not path.is_file():
             continue
         required.append(f'`{relative}`')
-    required.extend(f'`{rule.path}`' for rule in project_rules)
+    project_paths = {rule.path for rule in project_rules}
+    for path, content in (rule_updates or {}).items():
+        if path.parent != PurePosixPath('.agents/rules') or path.suffix != '.md' or path in managed:
+            raise ProjectRuleSyncError('unsupported projected Rule path')
+        if content is None:
+            project_paths.discard(path)
+        elif not is_project_mirror(path):
+            reject_conditional_rule(content.decode('utf-8'), path.as_posix())
+            project_paths.add(path)
+    required.extend(f'`{path}`' for path in sorted(project_paths))
     template = (
         source / 'setup-assets/templates/entry-files/AGENTS.md'
     ).read_text(encoding='utf-8')
