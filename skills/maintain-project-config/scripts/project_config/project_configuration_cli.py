@@ -36,7 +36,7 @@ def add_arguments(parser: argparse.ArgumentParser, *, include_sync: bool = False
     for name, help_text in (
         ('inspect', 'Show backup binding, scope and source/target differences without fetching'),
         ('reconcile', 'Classify changes since synchronization; optionally plan an accepted local save'),
-        ('bind', 'Record a chosen mode; connect/create private source and explicitly import selected files'),
+        ('bind', 'Record a chosen mode; connect/create personal source and explicitly import selected files'),
         ('update', 'Fetch and safely fast-forward the persistent source before editing'),
         ('apply', 'Restore complete backup files; no MCP generation or full setup'),
         ('adopt', 'Back up selected complete target files/directories into the source'),
@@ -51,7 +51,7 @@ def add_arguments(parser: argparse.ArgumentParser, *, include_sync: bool = False
         if name == 'bind':
             command.add_argument('--mode', required=True, choices=('local', 'local-only', 'repository'),
                                  help='local: project shared; local-only: this machine only; repository: separate configuration repository')
-            command.add_argument('--repository', help='Personal private GitHub owner/repo (github.com) or full HTTPS repository URL (including Enterprise)')
+            command.add_argument('--repository', help='Personal GitHub owner/repo (github.com) or full HTTPS repository URL (including Enterprise)')
             command.add_argument('--branch', help='Explicit branch; confirm the remote default if desired')
             command.add_argument('--entry-directory', help='Required repository-relative configuration directory')
             command.add_argument('--initialize-entry', action='store_true', help='Authorize importing local files into the selected new empty directory')

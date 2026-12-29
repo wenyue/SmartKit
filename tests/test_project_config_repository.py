@@ -147,6 +147,7 @@ class RepositoryGitTests(unittest.TestCase):
                 }), '')
             if list(arguments[:3]) == ['gh', 'repo', 'create']:
                 self.exists = True
+                self.assertEqual(arguments[-1], '--private')
                 self.created = True
                 return subprocess.CompletedProcess(arguments, 0, '', '')
             if list(arguments[:3]) == ['gh', 'repo', 'clone']:
@@ -362,6 +363,13 @@ class RepositoryGitTests(unittest.TestCase):
         self.assertEqual([p.read_bytes() for p in (rules, exclude, receipt, note)], protected)
 
     def test_explicit_entry_cli_refresh_review_restore_and_publish_use_one_directory(self):
+        self.check_entry_round_trip()
+
+    def test_public_repository_uses_the_same_commands_as_private(self):
+        self.private = False
+        self.check_entry_round_trip()
+
+    def check_entry_round_trip(self):
         source = self.author / 'app'
         rules = source / 'files/.agents/rules'
         rules.mkdir(parents=True)
@@ -840,19 +848,17 @@ class RepositoryGitTests(unittest.TestCase):
                 repository.update(path, 'main')
         self.assertEqual(repository.open_checkout('alice/config', 'main'), public)
 
-    def test_enterprise_creation_and_private_owner_checks_use_selected_host(self):
+    def test_enterprise_creation_and_owner_checks_use_selected_host(self):
         url = 'https://enterprise.example/alice/config.git'
         self.git(self.root, 'config', '--global', '--add', 'url.' + self.remote.as_uri() + '.insteadOf', url)
         self.exists = False
         with self.assertRaises(OSError):
             repository.checkout(url, 'main')
         self.assertFalse(self.created)
-        repository.checkout(url, 'main', create=True)
+        path = repository.checkout(url, 'main', create=True)
         self.assertTrue(self.created)
         self.private = False
-        with self.assertRaises(ValueError):
-            repository.checkout(url, 'main')
-        self.private = True
+        self.assertEqual(repository.checkout(url, 'main'), path)
         self.owner = 'other'
         with self.assertRaises(ValueError):
             repository.checkout(url, 'main')
@@ -886,14 +892,12 @@ class RepositoryGitTests(unittest.TestCase):
                 repository.publish(path, 'main', commit)
         self.assertNotEqual(self.git(self.remote, 'rev-parse', 'main'), commit)
 
-    def test_checkout_rejects_public_or_other_owned_repository(self):
-        self.private = False
-        with self.assertRaises(ValueError):
-            self.connect()
-        self.private = True
+    def test_checkout_rejects_other_owned_repository_regardless_of_visibility(self):
         self.owner = 'other'
-        with self.assertRaises(ValueError):
-            self.connect()
+        for private in (True, False):
+            self.private = private
+            with self.subTest(private=private), self.assertRaises(ValueError):
+                self.connect()
 
 
 if __name__ == '__main__':

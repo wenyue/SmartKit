@@ -28,9 +28,11 @@ python "<maintain>" inspect --target "<target-root>"
 | --- | --- | --- |
 | Project shared | `local` | In the project for sharing through business Git. |
 | This machine only | `local-only` | In the project with local Git exclusions. |
-| Separate configuration repository | `repository` | In the project with local exclusions, backed up in a personal private GitHub repository. |
+| Separate configuration repository | `repository` | In the project with local exclusions, backed up in a personally owned GitHub repository. |
 
-Bind the chosen mode. A repository binding identifies one personal private repository, branch and exact configuration directory. Confirm all three. Use Git and `gh` authenticated as the personal owner on the matching GitHub or GitHub Enterprise host. Specify `owner/repository` for github.com or a credential-free HTTPS URL for the selected host. Creating the named repository requires explicit permission for `--create-repository`. Ordinary `bind` and `publish` check ownership and privacy. A successful `update` verifies checkout and fetch; verify ownership or privacy separately if still uncertain.
+Bind the chosen mode. For repository mode, confirm the personal repository, branch and exact configuration directory. Use Git and `gh` authenticated as the personal owner on the matching GitHub or GitHub Enterprise host. Specify `owner/repository` for github.com or a credential-free HTTPS URL for the selected host. Ordinary repository `bind`, `publish` and `wiki publish` verify repository identity and personal ownership regardless of visibility. A successful `update` verifies checkout and fetch. Verify ownership separately if still uncertain.
+
+Create a missing repository only with explicit permission. Use `bind --create-repository` for private creation by default. For explicitly authorized public creation, first check that `gh api --hostname "<host>" user --jq .login` matches the selected owner. Run `gh repo create "<owner>/<repository>" --public` with `GH_HOST` set to the selected host for that command only, without pushing. Verify the new repository's identity, owner and public visibility on that host before binding without `--create-repository`.
 
 ```text
 python "<maintain>" bind --target "<target-root>" --mode local
@@ -38,7 +40,7 @@ python "<maintain>" bind --target "<target-root>" --mode local-only
 python "<maintain>" bind --target "<target-root>" --mode repository --repository "<repository>" --branch "<branch>" --entry-directory "<relative-directory>"
 ```
 
-Before running `bind`, confirm and pass the exact repository-relative `--entry-directory "<relative-directory>"` (stored as `maintenance.entryDirectory`). Connect to an existing regular `manifest.json`, or explicitly authorize initializing a new empty directory with selected or default local files. Never infer the directory from the project identity. A backed-up `.agents/config.json`, when present, must declare the same binding.
+Before running `bind` in repository mode, confirm and pass the exact repository-relative `--entry-directory "<relative-directory>"` (stored as `maintenance.entryDirectory`). Connect to an existing regular `manifest.json`, or explicitly authorize initializing a new empty directory with selected or default local files. Never infer the directory from the project identity. A backed-up `.agents/config.json`, when present, must declare the same binding.
 
 Verify the selected manifest in the state the command will use after refresh. On a fresh clone, check the selected remote branch. With an existing persistent source checkout, verify the entry there, including accepted unpublished work. Ordinary `bind` stops if the manifest is missing. For an authorized first import, pass `--initialize-entry`; `--create-repository` alone never imports local files. For an intended new import, use the [initial import](#initial-import) procedure below. Use `--replace-binding` only for an accepted switch after resolving outstanding differences, including any Git-root Wiki owned by a nested project. Preserve existing work and entries.
 
@@ -93,7 +95,7 @@ For ordinary maintenance, review and verify complete selected files before the f
 
 ### Existing entry
 
-Establish the [repository access requirements](#inspect-or-choose-a-binding) for this binding before refreshing or adopting, reusing valid evidence and checking ownership or privacy if uncertain. Reuse current refresh and reconciliation evidence for this binding or run the commands below. Stop the backup if refresh fails. Read-only `reconcile` compares the two sides with their last agreement. Compare the entry's `source_fingerprint` and `scope` with any reliable earlier observation. When `local_updates_only` is true and that earlier evidence does not contradict it, save the verified files already authorized by the task. If the entry changed upstream or direction remains unknown, [review the current differences and obtain a choice](#choose-between-differing-copies) before saving.
+Establish the [repository access requirements](#inspect-or-choose-a-binding) for this binding before refreshing or adopting, reusing valid evidence and checking ownership if uncertain. Reuse current refresh and reconciliation evidence for this binding or run the commands below. Stop the backup if refresh fails. Read-only `reconcile` compares the two sides with their last agreement. Compare the entry's `source_fingerprint` and `scope` with any reliable earlier observation. When `local_updates_only` is true and that earlier evidence does not contradict it, save the verified files already authorized by the task. If the entry changed upstream or direction remains unknown, [review the current differences and obtain a choice](#choose-between-differing-copies) before saving.
 
 ```text
 python "<maintain>" update --target "<target-root>"
@@ -145,6 +147,8 @@ Keep effective rules in the project's root `.gitignore`. If inspection reports m
 Repeat inspection after an edit. Reuse the reviewed inspection fingerprint with `--accept-existing` if project files differ. Apply rechecks the effective rules and uses the normal local receipt; these explicit commands do not write `.gitignore` or Git exclusions. This option applies to the current invocation only; it is not saved in the binding. A bare `apply` and startup synchronization keep their existing Git-exclusion behavior. `sync-project`, `sync-project-rules`, full Setup, and publication do not use this option.
 
 ### Publish or retry the verified scope
+
+Before `publish` or `wiki publish`, including retries, check the bound repository's current visibility with `gh api --hostname "<host>" "repos/<owner>/<repository>"`. Defer publication if visibility is unknown. For a public repository, remind the user that complete selected files, Git history and any included OpenWiki content can expose sensitive information. Binding alone grants no publication authority. Reuse authorization that covers this push.
 
 When required checks, agreement, and repository access are established, use the accepted adoption JSON with `--plan` or name each accepted repository-relative path with `--path`. Include owned imports, manifest changes, and deletions. Leave unrelated Git work out of the request. A save can have nothing new to publish. The command checks plan digests, exact scope, convergence, and the remote result.
 
@@ -202,7 +206,7 @@ If `wiki prepare` reports `needs-choice`, [review the exact differences](#choose
 
 Apply an accepted backup with `wiki prepare --accept-existing` and the reviewed inspection fingerprint. Keeping the current state leaves preparation pending. After a save chosen during preparation, confirm agreement and rerun `wiki prepare`.
 
-To save a finished Wiki in repository mode, verify it and review the save plan for `openwiki/`, `.openwikiignore`, and any explicitly selected Git-root `AGENTS.md` or `CLAUDE.md`. Save with the same selections and the reviewed plan fingerprint. Publish only this operation's verified scope.
+To save a finished Wiki in repository mode, verify it and review the save plan for `openwiki/`, `.openwikiignore`, and any explicitly selected Git-root `AGENTS.md` or `CLAUDE.md`. Save with the same selections and the reviewed plan fingerprint. [Publish](#publish-or-retry-the-verified-scope) only this operation's verified scope.
 
 ```text
 python "<maintain>" wiki prepare --target "<target-root>"

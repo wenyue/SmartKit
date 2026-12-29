@@ -174,19 +174,18 @@ def _personal_repository(repository: str, *, create: bool) -> None:
         _checked(('gh', 'repo', 'create', name, '--private'), host=host)
         result = _run(('gh', 'api', 'repos/' + name), host=host)
     if result.returncode:
-        raise OSError('cannot verify private configuration repository: ' + result.stderr.strip())
+        raise OSError('cannot verify configuration repository: ' + result.stderr.strip())
     document = json.loads(result.stdout)
     repo_owner = document.get('owner') if isinstance(document, dict) else None
     if (not isinstance(repo_owner, dict) or repo_owner.get('type') != 'User'
             or not isinstance(repo_owner.get('login'), str)
             or repo_owner['login'].lower() != owner.lower()
-            or document.get('private') is not True
             or str(document.get('full_name', '')).lower() != name.lower()):
-        raise ValueError('configuration repository must be private and owned by the authenticated user')
+        raise ValueError('configuration repository must be owned by the authenticated user')
 
 
 def checkout(repository: str, branch: str, *, create: bool = False) -> Path:
-    """Connect a private personal repo; creation needs the explicit create flag.
+    """Connect a personal repo. Explicitly authorized creation defaults to private.
 
     Local changes remain intact when no fast-forward is needed; dirty advancement
     and divergence are refused. Failed clones remain available for inspection.

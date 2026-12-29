@@ -10,6 +10,6 @@ Reserve the Git address for [Choose the configuration repository](choose-configu
 >
 > - **A. With the project.** Keep the files here so you can version them with the project.
 > - **B. On this machine only.** Keep the files here and exclude the configuration paths from this project's Git locally.
-> - **C. In a separate private GitHub repository.** Keep a backup there and exclude the local configuration paths from this project's Git. After setup succeeds, I'll commit and push the agreed backup unless you ask to keep the result local.
+> - **C. In a separate personal GitHub repository.** Keep a backup there and exclude the local configuration paths from this project's Git. After setup succeeds, I'll commit and push the agreed backup unless you ask to keep the result local.
 >
 > You can reply **A**, **B**, or **C**.
