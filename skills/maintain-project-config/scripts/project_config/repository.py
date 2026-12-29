@@ -163,37 +163,40 @@ def open_checkout(repository: str, branch: str) -> Path:
     return _verify(_checkout_path(repository, branch), branch, repository)
 
 
-def _personal_repository(repository: str, *, create: bool) -> None:
+def _personal_repository(repository: str, *, create: bool, public: bool) -> None:
     host, name = _repository_parts(repository)
     user = json.loads(_checked(('gh', 'api', 'user'), host=host))
     owner = name.split('/')[0]
     if not isinstance(user, dict) or not isinstance(user.get('login'), str) or user['login'].lower() != owner.lower():
         raise ValueError('configuration repository must belong to the authenticated personal account')
+    visibility = 'public' if public else 'private'
     result = _run(('gh', 'api', 'repos/' + name), host=host)
     if result.returncode and create and 'HTTP 404' in result.stderr:
-        _checked(('gh', 'repo', 'create', name, '--private'), host=host)
+        _checked(('gh', 'repo', 'create', name, '--' + visibility), host=host)
         result = _run(('gh', 'api', 'repos/' + name), host=host)
     if result.returncode:
-        raise OSError('cannot verify private configuration repository: ' + result.stderr.strip())
+        raise OSError('cannot verify configuration repository: ' + result.stderr.strip())
     document = json.loads(result.stdout)
     repo_owner = document.get('owner') if isinstance(document, dict) else None
     if (not isinstance(repo_owner, dict) or repo_owner.get('type') != 'User'
             or not isinstance(repo_owner.get('login'), str)
             or repo_owner['login'].lower() != owner.lower()
-            or document.get('private') is not True
             or str(document.get('full_name', '')).lower() != name.lower()):
-        raise ValueError('configuration repository must be private and owned by the authenticated user')
+        raise ValueError('configuration repository must be owned by the authenticated user')
+    expected_private = not public
+    if document.get('private') is not expected_private or document.get('visibility', 'private') != visibility:
+        raise ValueError(f'expected a {visibility} configuration repository. Verify visibility before proceeding')
 
 
-def checkout(repository: str, branch: str, *, create: bool = False) -> Path:
-    """Connect a private personal repo; creation needs the explicit create flag.
+def checkout(repository: str, branch: str, *, create: bool = False, public: bool = False) -> Path:
+    """Connect a personal repo at the requested visibility. Creation requires explicit permission.
 
     Local changes remain intact when no fast-forward is needed; dirty advancement
     and divergence are refused. Failed clones remain available for inspection.
     """
     repository = validate_repository(repository)
     branch = validate_branch(branch)
-    _personal_repository(repository, create=create)
+    _personal_repository(repository, create=create, public=public)
     path = _safe_path(_checkout_path(repository, branch))
     if path.exists():
         _verify(path, branch, repository)
@@ -375,7 +378,7 @@ def _check_outgoing(path: Path, commit: str, remote: str) -> None:
         raise ValueError('the requested commit is not the sole outgoing configuration commit')
 
 
-def publish(path: Path, branch: str, commit: str, *,
+def publish(path: Path, branch: str, commit: str, *, public: bool = False,
             verify_scope: Callable[[Sequence[str]], None] | None = None) -> dict:
     """Normally push one explicitly selected commit and confirm remote reachability.
 
@@ -396,7 +399,7 @@ def publish(path: Path, branch: str, commit: str, *,
     selected = _check_receipt(path, branch, commit)
     if verify_scope is not None:
         verify_scope(selected)
-    _personal_repository(_origin(path), create=False)
+    _personal_repository(_origin(path), create=False, public=public)
     remote = _fetch(path, branch)
     if remote and _ancestor(path, commit, remote):
         return {'commit': commit, 'remoteCommit': remote, 'published': True}

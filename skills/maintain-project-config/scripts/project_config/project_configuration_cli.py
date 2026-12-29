@@ -19,7 +19,7 @@ from project_state.models import Catalog
 from project_state.paths import confined_target, is_link_like
 
 from . import project_configuration as configuration
-from . import repository, portable
+from . import repository
 from .catalog import load_project_config, parse_maintenance
 from .models import DesiredFile, MaintenanceConfig
 from .planner import build_plan
@@ -36,7 +36,7 @@ def add_arguments(parser: argparse.ArgumentParser, *, include_sync: bool = False
     for name, help_text in (
         ('inspect', 'Show backup binding, scope and source/target differences without fetching'),
         ('reconcile', 'Classify changes since synchronization; optionally plan an accepted local save'),
-        ('bind', 'Record a chosen mode; connect/create private source and explicitly import selected files'),
+        ('bind', 'Record a chosen mode; connect/create personal source and explicitly import selected files'),
         ('update', 'Fetch and safely fast-forward the persistent source before editing'),
         ('apply', 'Restore complete backup files; no MCP generation or full setup'),
         ('adopt', 'Back up selected complete target files/directories into the source'),
@@ -51,11 +51,12 @@ def add_arguments(parser: argparse.ArgumentParser, *, include_sync: bool = False
         if name == 'bind':
             command.add_argument('--mode', required=True, choices=('local', 'local-only', 'repository'),
                                  help='local: project shared; local-only: this machine only; repository: separate configuration repository')
-            command.add_argument('--repository', help='Personal private GitHub owner/repo (github.com) or full HTTPS repository URL (including Enterprise)')
+            command.add_argument('--repository', help='Personal GitHub owner/repo (github.com) or full HTTPS repository URL (including Enterprise)')
             command.add_argument('--branch', help='Explicit branch; confirm the remote default if desired')
             command.add_argument('--entry-directory', help='Required repository-relative configuration directory')
             command.add_argument('--initialize-entry', action='store_true', help='Authorize importing local files into the selected new empty directory')
-            command.add_argument('--create-repository', action='store_true', help='Record existing user authorization to create this named private repository')
+            command.add_argument('--public', action='store_true', help='Expect or create a public repository (default: private)')
+            command.add_argument('--create-repository', action='store_true', help='Record existing user authorization to create this named repository')
             command.add_argument('--file', action='append', default=[], help='Complete configuration directory or standalone root file; repeat. Omit for defaults')
             command.add_argument('--replace-binding', action='store_true', help='Record an explicit maintenance-mode/source switch; current source must converge first')
         if name in ('bind', 'inspect', 'apply'):
@@ -70,9 +71,6 @@ def add_arguments(parser: argparse.ArgumentParser, *, include_sync: bool = False
             command.add_argument('--accept-existing', help='Require the exact current inspect fingerprint before adopting')
         if name == 'publish':
             _publication_arguments(command)
-    if include_sync:
-        portable.add_arguments(commands.add_parser(
-            'portable', help='Review explicit public portable Markdown configuration', allow_abbrev=False))
     wiki = commands.add_parser('wiki', help='Maintain the Git-root OpenWiki with this project binding', allow_abbrev=False)
     phases = wiki.add_subparsers(dest='wiki_phase', required=True)
     prepare = phases.add_parser('prepare', help='Reconcile a refreshed Wiki backup and set Git treatment', allow_abbrev=False)
@@ -98,6 +96,7 @@ def add_arguments(parser: argparse.ArgumentParser, *, include_sync: bool = False
 
 
 def _publication_arguments(command: argparse.ArgumentParser) -> None:
+    command.add_argument('--public', action='store_true', help='Expect a public repository. Requires approval to share the selected contents (default: private)')
     command.add_argument('--path', action='append', default=[], help='Exact accepted repository-relative file; repeat')
     command.add_argument('--plan', type=Path, help='Accepted adoption result JSON with exact source paths and digests')
     command.add_argument('--message', help='Commit message for the selected scope')
@@ -469,8 +468,8 @@ def _bind_with_project_gitignore(args: argparse.Namespace, target: Path, current
     if (previous is None or previous.mode != 'local-only'
             or binding.mode != 'repository' or not args.replace_binding):
         raise ValueError('--project-gitignore binding requires an explicit local-only to repository switch')
-    if args.initialize_entry or args.create_repository or args.file:
-        raise ValueError('--project-gitignore binding requires an existing entry and does not import files')
+    if args.initialize_entry or args.create_repository or args.file or args.public:
+        raise ValueError('--project-gitignore binding uses an existing entry offline without import or visibility checks')
     receipt_path = configuration.STATE
 
     def verify(expected_config: bytes) -> tuple[Path, str, str, bytes | None]:
@@ -514,7 +513,8 @@ def _bind_with_project_gitignore(args: argparse.Namespace, target: Path, current
 def _bind(args: argparse.Namespace, catalog: Catalog) -> dict:
     target = args.target.absolute()
     if args.mode in {'local', 'local-only'}:
-        if args.repository or args.branch or args.entry_directory is not None or args.file or args.create_repository or args.initialize_entry:
+        if (args.repository or args.branch or args.entry_directory is not None or args.file
+                or args.create_repository or args.initialize_entry or args.public):
             raise ValueError('local and local-only modes do not accept repository arguments')
         selected = {'mode': args.mode}
     else:
@@ -559,7 +559,7 @@ def _bind(args: argparse.Namespace, catalog: Catalog) -> dict:
     config_before = configuration._json(current)
     result = {'mode': args.mode}
     if args.mode == 'repository':
-        root = repository.checkout(args.repository, args.branch, create=args.create_repository)
+        root = repository.checkout(args.repository, args.branch, create=args.create_repository, public=args.public)
         initialize = args.initialize_entry
         _, entry = configuration.resolve_entry(root, selected_binding, allow_initialize=initialize)
         if initialize and not (entry / 'manifest.json').exists():
@@ -647,7 +647,8 @@ def _publish(args: argparse.Namespace, *, wiki_root: Path | None) -> dict:
     try:
         # Hooks may modify source inputs; those bytes must reach the target before publication.
         configuration.require_converged(target, wiki_root=wiki_root)
-        return {'local_applied': True, **repository.publish(checkout, selected.branch, commit, verify_scope=verify_scope)}
+        result = repository.publish(checkout, selected.branch, commit, public=args.public, verify_scope=verify_scope)
+        return {'local_applied': True, **result}
     except (OSError, ValueError, subprocess.SubprocessError):
         # Supply retained-effect evidence; run() still owns the final failure diagnostic.
         print(f'Publication incomplete; local commit {commit} is retained. '
@@ -757,9 +758,7 @@ def run(args: argparse.Namespace) -> int:
         catalog = load_catalog(Path(__file__).resolve().parents[4])
         target = args.target.absolute()
         command = args.configuration_command
-        if command == 'portable':
-            result = portable.run(args, Path(__file__).resolve().parents[4])
-        elif command == 'bind':
+        if command == 'bind':
             result = _bind(args, catalog)
         elif command == 'inspect':
             result = (_verify_project_gitignore(target) if args.project_gitignore

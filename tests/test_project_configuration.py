@@ -1467,7 +1467,7 @@ class MaintenanceModeTest(unittest.TestCase):
     def test_project_gitignore_bind_does_not_create_import_or_switch_other_modes(self):
         self.existing_project_ignore_source()
         before = self.project_ignore_bytes()
-        for flag in ('--create-repository', '--initialize-entry'):
+        for flag in ('--create-repository', '--initialize-entry', '--public'):
             with self.subTest(flag=flag):
                 result = self.project_ignore_bind_subprocess(flag)
                 self.assertEqual(result.returncode, 2, result.stderr)
