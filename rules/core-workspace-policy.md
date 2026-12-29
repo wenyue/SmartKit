@@ -6,9 +6,13 @@ To avoid refreshing the index, use `git --no-optional-locks status` for status a
 
 ## Choose and agree on the checkout
 
-To reuse a registered worktree from any directory, verify its physical path, repository, checked-out branch, `HEAD`, and staged, unstaged, and untracked changes. If it clearly matches the authorized task or PR, is suitable, and lets you preserve existing work, run commands there without asking again. Reuse grants no additional authority. Ask only about unresolved ownership, target, or preservation conflicts.
+If the user specifies a checkout or a file to edit, make all related task edits directly in that checkout, even if it serves another purpose.
 
-Otherwise use the current checkout unless preservation, parallel work, the user, the Harness, or an applicable Skill requires isolation. Read-only inspection and remote-only PR operations normally need no new checkout. For isolation, use `smartkit:create-worktree` to select or create a worktree and establish readiness. Weigh the benefits of a new checkout against the cost of restoring dependencies and generating files.
+Otherwise, before editing, check whether the current checkout or another registered worktree clearly matches the task or PR. Treat a clean `main` or `master` as unassigned. If no suitable match exists and isolation is optional, ask whether to edit in the current checkout or create a separate worktree. Recommend the latter.
+
+Before reusing a registered worktree from any directory, verify its physical path, repository, checked-out branch, `HEAD`, and staged, unstaged, and untracked changes. Use a suitable match without asking again. Ask only about unresolved ownership, target, or preservation conflicts. Reuse grants no additional authority.
+
+When preservation, parallel work, the user, the Harness, or an applicable Skill requires isolation, use `smartkit:create-worktree` to select or create a worktree and establish readiness. Weigh the benefits of a new checkout against the cost of restoring dependencies and generating files. Read-only inspection and remote-only PR operations normally need no new checkout.
 
 Before creating a worktree or branch, switching branches, or repurposing a worktree, explain the operations, specific path and branch as applicable, and effects on existing work. Obtain explicit user agreement to the operations and target. Reuse direct user instructions or choices in the conversation that cover them, including through another Skill. One choice can cover both worktree and branch. General implementation permission is insufficient.
 
