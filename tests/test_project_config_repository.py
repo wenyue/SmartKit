@@ -142,15 +142,13 @@ class RepositoryGitTests(unittest.TestCase):
                 if not self.exists:
                     return subprocess.CompletedProcess(arguments, 1, '', 'HTTP 404')
                 return subprocess.CompletedProcess(arguments, 0, json.dumps({
-                    'visibility': 'private' if self.private else 'public',
                     'private': self.private, 'owner': {'login': self.owner, 'type': 'User'},
                     'full_name': self.owner + '/config',
                 }), '')
             if list(arguments[:3]) == ['gh', 'repo', 'create']:
                 self.exists = True
+                self.assertEqual(arguments[-1], '--private')
                 self.created = True
-                self.private = arguments[-1] == '--private'
-                self.assertIn(arguments[-1], ('--private', '--public'))
                 return subprocess.CompletedProcess(arguments, 0, '', '')
             if list(arguments[:3]) == ['gh', 'repo', 'clone']:
                 url = 'https://' + kwargs['env']['GH_HOST'] + '/alice/config.git'
@@ -365,6 +363,13 @@ class RepositoryGitTests(unittest.TestCase):
         self.assertEqual([p.read_bytes() for p in (rules, exclude, receipt, note)], protected)
 
     def test_explicit_entry_cli_refresh_review_restore_and_publish_use_one_directory(self):
+        self.check_entry_round_trip()
+
+    def test_public_repository_uses_the_same_commands_as_private(self):
+        self.private = False
+        self.check_entry_round_trip()
+
+    def check_entry_round_trip(self):
         source = self.author / 'app'
         rules = source / 'files/.agents/rules'
         rules.mkdir(parents=True)
@@ -843,19 +848,17 @@ class RepositoryGitTests(unittest.TestCase):
                 repository.update(path, 'main')
         self.assertEqual(repository.open_checkout('alice/config', 'main'), public)
 
-    def test_enterprise_creation_and_private_owner_checks_use_selected_host(self):
+    def test_enterprise_creation_and_owner_checks_use_selected_host(self):
         url = 'https://enterprise.example/alice/config.git'
         self.git(self.root, 'config', '--global', '--add', 'url.' + self.remote.as_uri() + '.insteadOf', url)
         self.exists = False
         with self.assertRaises(OSError):
             repository.checkout(url, 'main')
         self.assertFalse(self.created)
-        repository.checkout(url, 'main', create=True)
+        path = repository.checkout(url, 'main', create=True)
         self.assertTrue(self.created)
         self.private = False
-        with self.assertRaises(ValueError):
-            repository.checkout(url, 'main')
-        self.private = True
+        self.assertEqual(repository.checkout(url, 'main'), path)
         self.owner = 'other'
         with self.assertRaises(ValueError):
             repository.checkout(url, 'main')
@@ -889,44 +892,12 @@ class RepositoryGitTests(unittest.TestCase):
                 repository.publish(path, 'main', commit)
         self.assertNotEqual(self.git(self.remote, 'rev-parse', 'main'), commit)
 
-    def test_public_binding_and_publication_require_separate_opt_in(self):
-        target = self.root / 'target'
-        self.git(self.root, 'init', str(target))
-        (target / 'AGENTS.md').write_text('Shared rules')
-        self.exists = False
-        args = ('bind', '--mode', 'repository', '--repository', 'alice/config',
-                '--branch', 'main', '--entry-directory', 'app', '--public')
-        self.run_maintenance(target, *args, '--create-repository', '--initialize-entry', '--file', 'AGENTS.md')
-        self.assertTrue(self.created)
-        self.assertFalse(self.private)
-        source = Path(self.run_maintenance(target, *args)['source'])
-        self.run_maintenance(target, 'apply')
-        before = self.git(self.remote, 'rev-parse', 'main')
-        refused = self.run_maintenance(target, 'publish', '--path', 'app/manifest.json',
-                                       '--path', 'app/files/AGENTS.md', '--message', 'Share rules', status=2)
-        self.assertIn('private', refused)
-        self.assertEqual(self.git(self.remote, 'rev-parse', 'main'), before)
-        commit = self.git(source, 'rev-parse', 'HEAD')
-        result = self.run_maintenance(target, 'publish', '--public', '--commit', commit)
-        self.assertTrue(result['published'])
-        self.assertEqual(self.git(self.remote, 'show', 'main:app/files/AGENTS.md'), 'Shared rules')
-
-    def test_public_flag_requires_matching_visibility_and_personal_owner(self):
-        with self.assertRaises(ValueError):
-            repository.checkout('alice/config', 'main', public=True)
-        self.private = False
+    def test_checkout_rejects_other_owned_repository_regardless_of_visibility(self):
         self.owner = 'other'
-        with self.assertRaises(ValueError):
-            repository.checkout('alice/config', 'main', public=True)
-
-    def test_default_checkout_rejects_public_or_other_owned_repository(self):
-        self.private = False
-        with self.assertRaises(ValueError):
-            self.connect()
-        self.private = True
-        self.owner = 'other'
-        with self.assertRaises(ValueError):
-            self.connect()
+        for private in (True, False):
+            self.private = private
+            with self.subTest(private=private), self.assertRaises(ValueError):
+                self.connect()
 
 
 if __name__ == '__main__':

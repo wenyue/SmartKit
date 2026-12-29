@@ -28,13 +28,11 @@ python "<maintain>" inspect --target "<target-root>"
 | --- | --- | --- |
 | 项目共享 | `local` | 保存在项目中，通过业务 Git 共享。 |
 | 仅本机 | `local-only` | 保存在项目中，使用本地 Git 排除。 |
-| 独立配置仓库 | `repository` | 保存在项目中并使用本地排除，另备份到个人所有的 GitHub 仓库，默认为私有，也可明确选择公开。 |
+| 独立配置仓库 | `repository` | 保存在项目中并使用本地排除，另备份到个人所有的 GitHub 仓库。 |
 
-绑定选定模式。使用仓库模式时，确认个人仓库、分支和确切的配置目录。使用已在对应 GitHub 或 GitHub Enterprise 主机上以个人所有者身份认证的 Git 和 `gh`。github.com 使用 `owner/repository`，其他选定主机使用不含凭据的 HTTPS URL。只有明确获准按选定的可见性创建指定仓库时，才使用 `--create-repository`。
+绑定选定模式。使用仓库模式时，确认个人仓库、分支和确切的配置目录。使用已在对应 GitHub 或 GitHub Enterprise 主机上以个人所有者身份认证的 Git 和 `gh`。github.com 使用 `owner/repository`，其他选定主机使用不含凭据的 HTTPS URL。无论仓库可见性如何，常规仓库绑定 `bind`、`publish` 和 `wiki publish` 都会核验仓库身份和个人所有权。`update` 成功会核实检出和获取结果，所有权仍有疑问时另行核实。
 
-使用公开仓库时，每次执行普通仓库绑定 `bind`（含创建仓库）、`publish` 或 `wiki publish` 都要传入 `--public`，重试时也一样。省略时，这些命令要求仓库为私有。命令会核验所有权和可见性，不匹配时停止，不会更改仓库的可见性。两种本地模式和离线绑定 `bind --project-gitignore` 都拒绝 `--public`。`update` 成功会核实检出和获取结果，所有权或可见性仍有疑问时另行核实。
-
-创建公开仓库或向其发布前，确认用户的授权涵盖该公开操作和准备公开的内容。审阅推送会公开的所选文件全文、随附的 OpenWiki 内容和 Git 历史。绑定本身不授予发布权限，也不保存公开选项。
+仅在明确获准后创建缺失的仓库。默认用 `bind --create-repository` 创建私有仓库。明确获准创建公开仓库时，先核实 `gh api --hostname "<host>" user --jq .login` 返回的账号与选定的所有者一致。运行 `gh repo create "<owner>/<repository>" --public`，仅为这条命令将 `GH_HOST` 设为选定主机，不推送任何内容。在该主机上核实新仓库的身份、所有者和公开状态后，执行绑定，省略 `--create-repository`。
 
 ```text
 python "<maintain>" bind --target "<target-root>" --mode local
@@ -42,7 +40,7 @@ python "<maintain>" bind --target "<target-root>" --mode local-only
 python "<maintain>" bind --target "<target-root>" --mode repository --repository "<repository>" --branch "<branch>" --entry-directory "<relative-directory>"
 ```
 
-运行 `bind` 前，确认并传入确切的仓库相对目录 `--entry-directory "<relative-directory>"`（保存为 `maintenance.entryDirectory`）。连接含普通文件 `manifest.json` 的目录，或明确授权在新空目录中用指定或默认的本地文件初始化。不得由项目标识推导目录。备份如包含 `.agents/config.json`，该文件必须声明相同的绑定。
+在仓库模式下运行 `bind` 前，确认并传入确切的仓库相对目录 `--entry-directory "<relative-directory>"`（保存为 `maintenance.entryDirectory`）。连接含普通文件 `manifest.json` 的目录，或明确授权在新空目录中用指定或默认的本地文件初始化。不得由项目标识推导目录。备份如包含 `.agents/config.json`，该文件必须声明相同的绑定。
 
 在刷新后命令实际会使用的状态中核实所选清单。首次克隆时检查选定的远端分支。已有持久源检出时，在该检出中验证条目，包括已经接受的未发布工作。普通 `bind` 在清单缺失时停止。首次导入须获授权并传入 `--initialize-entry`；单独使用 `--create-repository` 不导入本地文件。需要新导入时，按下文[首次导入](#initial-import)处理。解决待处理的差异后，仅在切换已获同意时使用 `--replace-binding`。差异也包括嵌套项目所拥有的 Git 根目录 Wiki。保留已有工作和条目。
 
@@ -97,7 +95,7 @@ python "<maintain>" sync-project-rules --target "<target-root>" --check
 
 ### 已有条目 <a id="existing-entry"></a>
 
-刷新或采纳前，为当前绑定确认[仓库访问条件](#inspect-or-choose-a-binding)，复用仍然有效的证据，并在所有权或可见性存疑时核实。复用当前绑定有效的刷新和核对证据，或运行下列命令。刷新失败时停止备份。只读的 `reconcile` 将两侧与上次一致状态做比较。把条目的 `source_fingerprint` 和 `scope` 与任何可靠的早期观察比较。`local_updates_only` 为真且已有证据与之无冲突时，保存任务已授权且已验证的文件。条目在上游发生变化或方向仍不明确时，保存前[审阅当前差异并取得选择](#choose-between-differing-copies)。
+刷新或采纳前，为当前绑定确认[仓库访问条件](#inspect-or-choose-a-binding)，复用仍然有效的证据，并在所有权存疑时核实。复用当前绑定有效的刷新和核对证据，或运行下列命令。刷新失败时停止备份。只读的 `reconcile` 将两侧与上次一致状态做比较。把条目的 `source_fingerprint` 和 `scope` 与任何可靠的早期观察比较。`local_updates_only` 为真且已有证据与之无冲突时，保存任务已授权且已验证的文件。条目在上游发生变化或方向仍不明确时，保存前[审阅当前差异并取得选择](#choose-between-differing-copies)。
 
 ```text
 python "<maintain>" update --target "<target-root>"
@@ -150,7 +148,9 @@ python "<maintain>" apply --target "<target-root>" --project-gitignore
 
 ### 发布或重试已验证的范围 <a id="publish-or-retry-the-verified-scope"></a>
 
-完成必要检查、确认一致并核实[仓库访问条件和发布授权](#inspect-or-choose-a-binding)后，用 `--plan` 传入已接受的采纳 JSON，或用 `--path` 逐个指定已接受的仓库相对路径。包括本次操作负责的导入内容、清单改动和删除。请求只包含相关 Git 工作。保存时可能没有新内容需要发布。命令会检查计划摘要、确切范围、两侧一致和远端结果。
+每次执行 `publish` 或 `wiki publish` 前，包括重试时，都用 `gh api --hostname "<host>" "repos/<owner>/<repository>"` 查询所绑定仓库当前的可见性。无法确定可见性时暂缓发布。如果仓库公开，提醒用户，所选文件的全部内容、Git 历史和随附的 OpenWiki 内容都可能泄露敏感信息。绑定本身不授予发布权限。已有授权涵盖此次推送时，沿用该授权。
+
+完成必要检查、确认一致并建立仓库访问条件后，用 `--plan` 传入已接受的采纳 JSON，或用 `--path` 逐个指定已接受的仓库相对路径。包括本次操作负责的导入内容、清单改动和删除。请求只包含相关 Git 工作。保存时可能没有新内容需要发布。命令会检查计划摘要、确切范围、两侧一致和远端结果。
 
 ```text
 python "<maintain>" publish --target "<target-root>" --plan "<adoption-result.json>" --message "Update project configuration"
@@ -206,7 +206,7 @@ Git 根目录下的项目使用普通项目快照。嵌套项目使用所选配�
 
 应用已接受的备份时，把已审阅的检查指纹传给 `wiki prepare --accept-existing`。选择保留现状时，准备仍待处理。准备阶段选择保存时，保存后确认两侧一致，再次运行 `wiki prepare`。
 
-仓库模式下保存已完成的 Wiki 时，先验证 Wiki，再审阅 `openwiki/`、`.openwikiignore` 以及明确选定的 Git 根目录 `AGENTS.md` 或 `CLAUDE.md` 的保存计划。保存时沿用相同选择和已审阅的计划指纹。仅发布本次操作已验证的范围。
+仓库模式下保存已完成的 Wiki 时，先验证 Wiki，再审阅 `openwiki/`、`.openwikiignore` 以及明确选定的 Git 根目录 `AGENTS.md` 或 `CLAUDE.md` 的保存计划。保存时沿用相同选择和已审阅的计划指纹。仅[发布](#publish-or-retry-the-verified-scope)本次操作已验证的范围。
 
 ```text
 python "<maintain>" wiki prepare --target "<target-root>"

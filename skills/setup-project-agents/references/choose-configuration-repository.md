@@ -4,9 +4,7 @@ Use this step after the user selects separate repository maintenance or restorat
 
 Lead with the Git address if missing. Ask for any still-missing branch. Confirm the exact directory relative to the repository. Include that directory when proposing or confirming a saved binding. Accept the applicable values in one reply if the user knows them. When proposing a verified default branch or entry, show the value and ask the user to confirm it. Use only the user's accepted values for binding. A business remote, another repository, or a different checkout supplies no source authority.
 
-Use a credential-free HTTPS repository address for GitHub or GitHub Enterprise. The `owner/repository` shorthand means github.com. The repository must belong to the authenticated personal account, and credentials stay in the existing credential facilities. Restoration requires an existing repository and backup entry. For initialization, obtain explicit authority to create the named repository at the stated visibility when creation is needed, even if the user has supplied the owner and name. A new project entry also needs an accepted backup scope.
-
-Default to private. Use a public repository only by explicit choice. Explain that a public push exposes complete selected files, any included OpenWiki content and the pushed Git history. Choosing a source alone does not authorize publication.
+Use a credential-free HTTPS repository address for GitHub or GitHub Enterprise. The `owner/repository` shorthand means github.com. The repository must belong to the authenticated personal account, and credentials stay in the existing credential facilities. Restoration requires an existing repository and backup entry. If initialization requires a new repository, obtain explicit permission to create it under the chosen name, even if the user has supplied the owner and name. Propose private creation by default and public creation only when requested. A new project entry also needs an accepted backup scope.
 
 ## Prompt for a missing address
 

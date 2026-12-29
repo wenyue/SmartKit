@@ -55,8 +55,7 @@ def add_arguments(parser: argparse.ArgumentParser, *, include_sync: bool = False
             command.add_argument('--branch', help='Explicit branch; confirm the remote default if desired')
             command.add_argument('--entry-directory', help='Required repository-relative configuration directory')
             command.add_argument('--initialize-entry', action='store_true', help='Authorize importing local files into the selected new empty directory')
-            command.add_argument('--public', action='store_true', help='Expect or create a public repository (default: private)')
-            command.add_argument('--create-repository', action='store_true', help='Record existing user authorization to create this named repository')
+            command.add_argument('--create-repository', action='store_true', help='Record existing user authorization to create this named private repository')
             command.add_argument('--file', action='append', default=[], help='Complete configuration directory or standalone root file; repeat. Omit for defaults')
             command.add_argument('--replace-binding', action='store_true', help='Record an explicit maintenance-mode/source switch; current source must converge first')
         if name in ('bind', 'inspect', 'apply'):
@@ -96,7 +95,6 @@ def add_arguments(parser: argparse.ArgumentParser, *, include_sync: bool = False
 
 
 def _publication_arguments(command: argparse.ArgumentParser) -> None:
-    command.add_argument('--public', action='store_true', help='Expect a public repository. Requires approval to share the selected contents (default: private)')
     command.add_argument('--path', action='append', default=[], help='Exact accepted repository-relative file; repeat')
     command.add_argument('--plan', type=Path, help='Accepted adoption result JSON with exact source paths and digests')
     command.add_argument('--message', help='Commit message for the selected scope')
@@ -468,8 +466,8 @@ def _bind_with_project_gitignore(args: argparse.Namespace, target: Path, current
     if (previous is None or previous.mode != 'local-only'
             or binding.mode != 'repository' or not args.replace_binding):
         raise ValueError('--project-gitignore binding requires an explicit local-only to repository switch')
-    if args.initialize_entry or args.create_repository or args.file or args.public:
-        raise ValueError('--project-gitignore binding uses an existing entry offline without import or visibility checks')
+    if args.initialize_entry or args.create_repository or args.file:
+        raise ValueError('--project-gitignore binding requires an existing entry and does not import files')
     receipt_path = configuration.STATE
 
     def verify(expected_config: bytes) -> tuple[Path, str, str, bytes | None]:
@@ -513,8 +511,7 @@ def _bind_with_project_gitignore(args: argparse.Namespace, target: Path, current
 def _bind(args: argparse.Namespace, catalog: Catalog) -> dict:
     target = args.target.absolute()
     if args.mode in {'local', 'local-only'}:
-        if (args.repository or args.branch or args.entry_directory is not None or args.file
-                or args.create_repository or args.initialize_entry or args.public):
+        if args.repository or args.branch or args.entry_directory is not None or args.file or args.create_repository or args.initialize_entry:
             raise ValueError('local and local-only modes do not accept repository arguments')
         selected = {'mode': args.mode}
     else:
@@ -559,7 +556,7 @@ def _bind(args: argparse.Namespace, catalog: Catalog) -> dict:
     config_before = configuration._json(current)
     result = {'mode': args.mode}
     if args.mode == 'repository':
-        root = repository.checkout(args.repository, args.branch, create=args.create_repository, public=args.public)
+        root = repository.checkout(args.repository, args.branch, create=args.create_repository)
         initialize = args.initialize_entry
         _, entry = configuration.resolve_entry(root, selected_binding, allow_initialize=initialize)
         if initialize and not (entry / 'manifest.json').exists():
@@ -647,8 +644,7 @@ def _publish(args: argparse.Namespace, *, wiki_root: Path | None) -> dict:
     try:
         # Hooks may modify source inputs; those bytes must reach the target before publication.
         configuration.require_converged(target, wiki_root=wiki_root)
-        result = repository.publish(checkout, selected.branch, commit, public=args.public, verify_scope=verify_scope)
-        return {'local_applied': True, **result}
+        return {'local_applied': True, **repository.publish(checkout, selected.branch, commit, verify_scope=verify_scope)}
     except (OSError, ValueError, subprocess.SubprocessError):
         # Supply retained-effect evidence; run() still owns the final failure diagnostic.
         print(f'Publication incomplete; local commit {commit} is retained. '
