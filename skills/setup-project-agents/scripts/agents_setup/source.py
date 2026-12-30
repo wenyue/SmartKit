@@ -52,6 +52,7 @@ _PROJECT_STATE_FILES = tuple(
     for name in (
         '__init__.py', 'catalog.py', 'config_backup.py', 'migrations.py', 'models.py', 'ownership.py',
         'paths.py', 'skill_metadata.py', 'skill_registry.py', 'sources.py', 'structured.py',
+        'worktree_configuration.py',
     )
 )
 _MANIFESTS = (

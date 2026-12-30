@@ -78,6 +78,7 @@ def write_valid_source(root: Path, *, version: str = '0.1.0') -> None:
         'runtime/project_state/skill_registry.py',
         'runtime/project_state/sources.py',
         'runtime/project_state/structured.py',
+        'runtime/project_state/worktree_configuration.py',
         'skills/write-rules-and-skills/SKILL.md',
         'skills/write-rules-and-skills/references/author.md',
         'skills/writing-for-agents/SKILL.md',
