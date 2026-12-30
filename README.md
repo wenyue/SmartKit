@@ -73,7 +73,7 @@ The Agent usually selects these supporting Skills as part of its work. You can a
 | `codebase-design` | [Matt Pocock](https://github.com/mattpocock/skills) | Clarifies module interfaces and responsibilities to improve encapsulation, testability, and code navigation. |
 | `domain-modeling` | [Matt Pocock](https://github.com/mattpocock/skills) | Defines domain terminology, maintains glossaries, and records architectural decisions. |
 | `writing-for-agents` | [Matt Pocock](https://github.com/mattpocock/skills) | Writes or edits agent-facing documents with clear instructions, boundaries, and conditions for action. |
-| `rule-ai-maintained-project` | [SmartKit](https://github.com/wenyue/SmartKit) | Lets agents in explicitly designated AI-maintained projects choose workspaces and carry authorized changes through independent review and delivery. |
+| `rule-ai-maintained-project` | [SmartKit](https://github.com/wenyue/SmartKit) | In explicitly AI-maintained projects, agents work from a requested outcome, make routine engineering decisions, maintain the project and verify authorized releases and deployments. |
 | `rule-markdown-writing` | [SmartKit](https://github.com/wenyue/SmartKit) | Writes Markdown across languages for replies, reports, and templates. Includes a checker for Chinese Markdown. |
 | `rule-chinese-writing` | [SmartKit](https://github.com/wenyue/SmartKit) | Guides Chinese terminology, punctuation, and spacing in text that mixes Chinese with other scripts. |
 | `cross-session-communication` | [SmartKit](https://github.com/wenyue/SmartKit) | Coordinates messages between agent sessions, preserving user intent, authorization boundaries, and evidence without blocking independent work. |
