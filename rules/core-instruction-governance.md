@@ -18,6 +18,8 @@ Determine project or plugin ownership from the canonical source and who owns its
 
 Compare the conflicting clauses, not whole documents. A narrower condition can break a tie; merely overlapping conditions cannot. Replace only the losing requirement and retain all compatible ones. Advice and examples inform judgment without creating requirements.
 
+When required project instructions explicitly designate the project as AI-maintained, the project delegates routine engineering decisions within authorized goals to the Agent by default. When evidence suffices, make those decisions and supply the necessary inputs without asking or waiting, even if a plugin Task Skill explicitly requires user input or confirmation. Preserve the underlying work, decisions reserved by the user or project, permission limits, required reviews and formal approvals.
+
 If a conflict remains unresolved, report the clauses and their sources, pause affected actions, and ask the user to resolve it. Continue unrelated work when possible.
 
 ## Load guidance before it governs a decision

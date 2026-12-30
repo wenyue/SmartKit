@@ -240,6 +240,7 @@ class PluginRuleContractTest(unittest.TestCase):
 
     def test_rule_led_skills_use_native_discovery_and_leave_harness_delivery_intact(self):
         expected = {
+            'rule-ai-maintained-project',
             'rule-chinese-writing', 'rule-markdown-writing', 'rule-code', 'rule-error-handling', 'rule-code-comment',
             'rule-cpp', 'rule-dart', 'rule-flutter', 'rule-go', 'rule-python',
         }

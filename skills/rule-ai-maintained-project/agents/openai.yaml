@@ -1,0 +1,7 @@
+interface:
+  display_name: "Rule AI-Maintained Project"
+  short_description: "在明确由 AI 维护的项目中，自主完成工程和维护工作，交付用户能直接验收的结果。"
+  icon_small: "./assets/rule.svg"
+  icon_large: "./assets/rule.svg"
+  brand_color: "#64748B"
+  default_prompt: "使用 $rule-ai-maintained-project，围绕我的目标完成已授权的工作，并说明我可以怎样验收结果。"

@@ -206,6 +206,7 @@ class PluginManifestTest(unittest.TestCase):
             'write-rules-and-skills',
             'cross-session-communication',
             'rule-code', 'rule-error-handling', 'rule-code-comment',
+            'rule-ai-maintained-project',
             'rule-chinese-writing', 'rule-markdown-writing', 'rule-cpp', 'rule-dart', 'rule-flutter', 'rule-go', 'rule-python',
         )
         source_roots = (
@@ -725,6 +726,7 @@ class PluginManifestTest(unittest.TestCase):
             'write-rules-and-skills',
             'cross-session-communication',
             'rule-code', 'rule-error-handling', 'rule-code-comment',
+            'rule-ai-maintained-project',
             'rule-chinese-writing', 'rule-markdown-writing', 'rule-cpp', 'rule-dart', 'rule-flutter', 'rule-go', 'rule-python',
         }
         self.assertEqual(
