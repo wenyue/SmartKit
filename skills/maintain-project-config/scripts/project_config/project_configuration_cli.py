@@ -17,6 +17,7 @@ from project_state import config_backup as backup
 from project_state.catalog import load_catalog, safe_relative
 from project_state.models import Catalog
 from project_state.paths import confined_target, is_link_like
+from project_state.worktree_configuration import PrimaryLinks, primary_links
 
 from . import project_configuration as configuration
 from . import repository
@@ -195,12 +196,15 @@ def _check_missing_directories(worktree: Path, paths: list[str], environment: di
 
 
 def exclude_local(target: Path, paths: list[str], *, enabled: bool = True, check_only: bool = False,
-                  wiki_owner: Path | None = None, replace: bool = False) -> list[str]:
+                  wiki_owner: Path | None = None, replace: bool = False,
+                  peer_links: PrimaryLinks | None = None) -> list[str]:
     """Maintain this target's local exclusions, reporting tracked files without untracking.
 
     Disabling removes only its intact generated block. Existing user and legacy
     ignore rules remain authoritative; no business index or .gitignore is changed.
     """
+    if peer_links and (not check_only or peer_links.project != target):
+        raise ValueError('prepared links are only valid for read-only peer checks')
     # Local excludes belong to this worktree even when the caller runs from a Git hook.
     environment = _git_environment()
     result = subprocess.run(['git', '-C', str(target), 'rev-parse', '--show-toplevel'],
@@ -226,7 +230,9 @@ def exclude_local(target: Path, paths: list[str], *, enabled: bool = True, check
     tracked, patterns = [], list(previous) if enabled and not replace else []
     for value in sorted(set(paths)) if enabled else []:
         relative_path = safe_relative(value, 'local exclude path')
-        destination = confined_target(target, relative_path)
+        # Only the type comes from the source. Git still checks the peer's own paths and rules.
+        linked = peer_links is not None and is_link_like(target / relative_path)
+        destination = peer_links.source_path(relative_path) if linked else confined_target(target, relative_path)
         directory = value.endswith('/') or (not replace and destination.is_dir())
         if destination.exists() and not (destination.is_dir() if directory else destination.is_file()):
             raise ValueError(f'configuration ownership conflicts with the existing path: {relative_path}')
@@ -234,6 +240,8 @@ def exclude_local(target: Path, paths: list[str], *, enabled: bool = True, check
                                  capture_output=True, text=True, timeout=30, env=environment)
         if command.returncode:
             raise ValueError('cannot inspect tracked configuration paths: ' + command.stderr)
+        if linked and command.stdout:
+            raise ValueError(f'prepared configuration link is tracked: {relative_path}')
         tracked.extend(command.stdout.rstrip('\0').split('\0') if command.stdout else [])
         if command.stdout and not directory and not replace:
             continue
@@ -295,7 +303,10 @@ def _check_linked_ownership(target: Path, mode: str, catalog: Catalog, scope: di
             continue
         project = peer / relative
         try:
-            binding = configuration.binding(project)
+            links = primary_links(project, target, configuration.CONFIG)
+            binding = configuration.binding(target if links else project)
+            if links and (binding is None or binding.mode == 'local'):
+                raise ValueError('prepared configuration needs a personal maintenance binding')
         except (OSError, ValueError) as error:
             raise ValueError(f'cannot verify linked worktree configuration at {project}: {error}') from error
         if binding is None:
@@ -304,15 +315,16 @@ def _check_linked_ownership(target: Path, mode: str, catalog: Catalog, scope: di
             raise ValueError(f'linked worktree has different configuration ownership: {project}')
         if scope is not None:
             try:
-                # A shared entry will publish the same new manifest to both worktrees.
-                shared = (changing_entry is not None and binding.mode == 'repository'
+                # A direct consumer follows the primary's proposed binding, even before
+                # the transaction writes it. Separate bindings still require a scope comparison.
+                shared = (not links and changing_entry is not None and binding.mode == 'repository'
                           and configuration.entry_root(project).resolve() == changing_entry)
-                other = scope if shared else _personal_scope(project, binding.mode, catalog)
+                other = scope if links or shared else _personal_scope(project, binding.mode, catalog)
             except (OSError, ValueError) as error:
                 raise ValueError(f'cannot verify linked worktree configuration scope at {project}: {error}') from error
             if set(backup.git_ignore_paths(scope)) != set(backup.git_ignore_paths(other)):
                 raise ValueError(f'linked worktree has different configuration scope: {project}')
-            exclude_local(project, _personal_exclusions(other), replace=True, check_only=True)
+            exclude_local(project, _personal_exclusions(other), replace=True, check_only=True, peer_links=links)
 
 
 def _personal_exclusions(scope: dict) -> list[str]:

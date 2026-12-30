@@ -14,73 +14,26 @@ from pathlib import Path, PurePosixPath
 from typing import Sequence
 
 
-RECORD = 'smartkit-worktree-configuration.json'
-SKIP_NAMES = {'.git', '.hg', '.svn', '.codegraph', '__pycache__', '.pytest_cache',
-              '.mypy_cache', '.ruff_cache', '.cache', '.venv', 'node_modules', '.DS_Store'}
-LOCAL_STATE = {'.agents/project-config-sync.json', 'openwiki/.run.json'}
+_RUNTIME = Path(__file__).resolve().parents[3] / 'runtime'
+if str(_RUNTIME) not in sys.path:
+    sys.path.insert(0, str(_RUNTIME))
+
+from project_state.paths import is_link_like
+from project_state.worktree_configuration import (
+    RECORD, WORKTREE_STATE, git, identity, ignored, read_record, reject_redirected, relative_path,
+)
+
+
 LINK_UNAVAILABLE = {errno.EPERM, errno.EACCES, errno.ENOSYS, errno.EOPNOTSUPP}
-REPARSE_POINT = getattr(stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0x400)
-
-
-def _git(root: Path, *arguments: str) -> str:
-    environment = os.environ.copy()
-    for key in ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 'GIT_PREFIX',
-                'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES'):
-        environment.pop(key, None)
-    result = subprocess.run(['git', '-C', str(root), *arguments], env=environment,
-                            capture_output=True, text=True, check=True, timeout=30)
-    return result.stdout[:-1] if result.stdout.endswith('\n') else result.stdout
-
-
-def _identity(project: Path) -> tuple[Path, Path, Path]:
-    root = Path(_git(project, 'rev-parse', '--show-toplevel')).resolve()
-    directories = []
-    for argument in ('--git-common-dir', '--git-dir'):
-        directory = Path(_git(project, 'rev-parse', argument))
-        directories.append((directory if directory.is_absolute() else project / directory).resolve())
-    registered = {Path(part[len('worktree '):]).resolve()
-                  for part in _git(project, 'worktree', 'list', '--porcelain', '-z').split('\0')
-                  if part.startswith('worktree ')}
-    if root not in registered:
-        raise ValueError('project is not in a registered Git worktree')
-    return root, directories[0], directories[1]
-
-
-def _relative(value: str, *, project: bool = False) -> PurePosixPath:
-    if not isinstance(value, str) or not value or any(char in value for char in '\\\0\r\n:'):
-        raise ValueError('configuration paths must be nonempty relative POSIX paths')
-    path = PurePosixPath(value)
-    if path.is_absolute() or '..' in path.parts or str(path) != value or (path == PurePosixPath('.') and not project):
-        raise ValueError('invalid project-relative configuration path: ' + value)
-    return path
-
-
-def _ignored(path: PurePosixPath) -> bool:
-    return any(part in SKIP_NAMES for part in path.parts) or str(path) in LOCAL_STATE
-
-
-def _redirected(path: Path) -> bool:
-    try:
-        status = path.lstat()
-    except FileNotFoundError:
-        return False
-    # Python 3.8 does not classify Windows junctions as symbolic links.
-    return stat.S_ISLNK(status.st_mode) or bool(getattr(status, 'st_file_attributes', 0) & REPARSE_POINT)
-
-
-def _reject_redirected(path: Path) -> None:
-    for item in (path.absolute(), *path.absolute().parents):
-        if _redirected(item):
-            raise ValueError('configuration destination is redirected: ' + str(item))
 
 
 def _destination(target: Path, relative: PurePosixPath) -> Path:
     result = target / relative
     for parent in relative.parents:
         directory = target / parent
-        if _redirected(directory) or (directory.exists() and not directory.is_dir()):
+        if is_link_like(directory) or (directory.exists() and not directory.is_dir()):
             raise ValueError('target configuration parent is not a local directory: ' + str(directory))
-    if _redirected(result) and not result.is_symlink():
+    if is_link_like(result) and not result.is_symlink():
         raise ValueError('target configuration is a reparse point: ' + str(result))
     return result
 
@@ -94,29 +47,8 @@ def _mode(project: Path) -> str:
     return mode
 
 
-def _read_record(path: Path) -> dict:
-    _reject_redirected(path)
-    if not path.exists():
-        return {'projects': {}}
-    if not path.is_file():
-        raise ValueError('configuration origin record must be a regular file')
-    value = json.loads(path.read_text(encoding='utf-8'))
-    if not isinstance(value, dict) or set(value) != {'projects'} or not isinstance(value['projects'], dict):
-        raise ValueError('invalid configuration origin record')
-    for relative, entry in value['projects'].items():
-        _relative(relative, project=True)
-        if (not isinstance(entry, dict) or set(entry) != {'source', 'paths'}
-                or not isinstance(entry['source'], str) or not Path(entry['source']).is_absolute()
-                or not isinstance(entry['paths'], dict)):
-            raise ValueError('invalid project configuration origin')
-        for item, method in entry['paths'].items():
-            if _ignored(_relative(item)) or method not in {'link', 'copy'}:
-                raise ValueError('invalid configuration origin path or method')
-    return value
-
-
 def _write_record(path: Path, value: dict) -> None:
-    _reject_redirected(path)
+    reject_redirected(path)
     descriptor, temporary = tempfile.mkstemp(prefix=RECORD + '.', dir=str(path.parent))
     try:
         with os.fdopen(descriptor, 'w', encoding='utf-8') as output:
@@ -134,7 +66,7 @@ def _source_tree(source: Path, relative: PurePosixPath) -> dict[str, tuple[Path,
     entries = {}
 
     def visit(path: Path, name: PurePosixPath, ancestors: set[Path]) -> None:
-        if _ignored(name):
+        if ignored(name):
             return
         physical = path.resolve(strict=True)
         if selected.is_dir() and physical != anchor and anchor not in physical.parents:
@@ -159,11 +91,11 @@ def _copy_missing(source: Path, target: Path, relative: PurePosixPath) -> None:
     for name, (original, mode) in entries.items():
         destination = _destination(target, PurePosixPath(name))
         if original.is_dir():
-            if _redirected(destination) or (destination.exists() and (not destination.is_dir()
+            if is_link_like(destination) or (destination.exists() and (not destination.is_dir()
                     or (os.name == 'posix' and stat.S_IMODE(destination.stat().st_mode) & 0o777 != mode))):
                 raise ValueError('configuration directory conflicts with existing target: ' + name)
             continue
-        if _redirected(destination) or (destination.exists() and (
+        if is_link_like(destination) or (destination.exists() and (
                 not destination.is_file() or destination.read_bytes() != original.read_bytes()
                 or (os.name == 'posix' and stat.S_IMODE(destination.stat().st_mode) & 0o777 != mode))):
             raise ValueError('configuration copy conflicts with existing target: ' + name)
@@ -187,20 +119,20 @@ def _copy_missing(source: Path, target: Path, relative: PurePosixPath) -> None:
             raise ValueError('source configuration changed while copying: ' + name)
     if os.name == 'posix':
         for directory, mode in reversed(created_directories):
-            _reject_redirected(directory)
+            reject_redirected(directory)
             directory.chmod(mode)
 
 
 def _exclude(target: Path, root: Path, paths: Sequence[PurePosixPath]) -> None:
     relative_project = target.relative_to(root)
-    ignore = Path(_git(target, 'rev-parse', '--git-path', 'info/exclude'))
+    ignore = Path(git(target, 'rev-parse', '--git-path', 'info/exclude'))
     ignore = ignore if ignore.is_absolute() else target / ignore
-    _reject_redirected(ignore)
+    reject_redirected(ignore)
     original = ignore.read_bytes() if ignore.exists() else b''
     patterns = []
     for path in paths:
         try:
-            _git(target, 'check-ignore', '--quiet', '--no-index', '--', str(path))
+            git(target, 'check-ignore', '--quiet', '--no-index', '--', str(path))
             continue
         except subprocess.CalledProcessError as error:
             if error.returncode != 1:
@@ -221,22 +153,23 @@ def _exclude(target: Path, root: Path, paths: Sequence[PurePosixPath]) -> None:
 def prepare(source: Path, target: Path, selections: Sequence[str], *, copy_only: bool = False) -> dict:
     """Prepare selected configuration; failures retain paths and their origin record."""
     source, target = source.resolve(strict=True), target.resolve(strict=True)
-    source_root, common, _ = _identity(source)
-    target_root, target_common, target_git = _identity(target)
+    source_root, common, source_git = identity(source)
+    target_root, target_common, target_git = identity(target)
     if source_root == target_root or common != target_common or target_git == target_common:
         raise ValueError('configuration preparation needs distinct same-repository checkouts and a linked target')
     project = source.relative_to(source_root).as_posix()
     if project != target.relative_to(target_root).as_posix():
         raise ValueError('source and target must name corresponding project directories')
-    paths = [_relative(value) for value in selections]
+    paths = [relative_path(value) for value in selections]
     if not paths or len(set(paths)) != len(paths):
         raise ValueError('select distinct required configuration paths')
     for path in paths:
-        if (_ignored(path) or any(path in PurePosixPath(state).parents for state in LOCAL_STATE)
+        if (ignored(path) or path in WORKTREE_STATE or any(path in state.parents for state in WORKTREE_STATE)
                 or any(path in other.parents for other in paths if path != other)):
             raise ValueError('select nonoverlapping configuration paths without worktree state: ' + str(path))
         if not (source / path).is_file() and not (source / path).is_dir():
             raise ValueError('required source configuration is missing: ' + str(path))
+    reject_redirected(source / '.agents/config.json')
     mode = _mode(source)
     if _destination(target, PurePosixPath('.agents/config.json')).exists() and _mode(target) != mode:
         raise ValueError('source and target configuration modes differ')
@@ -244,8 +177,10 @@ def prepare(source: Path, target: Path, selections: Sequence[str], *, copy_only:
         if any(not (target / path).exists() for path in paths):
             raise ValueError('Git-shared configuration is missing from the target; no configuration was transferred')
         return {'mode': mode, 'source': str(source), 'target': str(target), 'paths': {}, 'transferred': False}
+    if source_git != common:
+        raise ValueError('prepare personal configuration from the primary checkout')
     record_path = target_git / RECORD
-    record = _read_record(record_path)
+    record = read_record(record_path)
     entry = record['projects'].get(project, {'source': str(source), 'paths': {}})
     if entry['source'] != str(source):
         raise ValueError('target configuration already records a different source')
@@ -256,7 +191,7 @@ def prepare(source: Path, target: Path, selections: Sequence[str], *, copy_only:
             other = PurePosixPath(known)
             if path != other and (path in other.parents or other in path.parents):
                 raise ValueError('selection overlaps an existing origin; reuse its recorded root: ' + known)
-        if _git(target, '--literal-pathspecs', 'ls-files', '--', name):
+        if git(target, '--literal-pathspecs', 'ls-files', '--', name):
             raise ValueError('preserve tracked configuration; narrow the selected scope: ' + name)
         if destination.exists() or destination.is_symlink():
             if name not in entry['paths']:
@@ -296,14 +231,14 @@ def prepare(source: Path, target: Path, selections: Sequence[str], *, copy_only:
 
 def inspect(target: Path) -> dict:
     """Read all project origins in the selected worktree, including missing sources."""
-    root, common, git_dir = _identity(target.resolve(strict=True))
+    root, common, git_dir = identity(target.resolve(strict=True))
     record_path = git_dir / RECORD
     projects = []
-    for relative, entry in _read_record(record_path)['projects'].items():
+    for relative, entry in read_record(record_path)['projects'].items():
         source = Path(entry['source'])
         available = False
         try:
-            source_root, source_common, _ = _identity(source)
+            source_root, source_common, _ = identity(source)
             available = (source_root != root and source_common == common
                          and source.relative_to(source_root).as_posix() == relative)
         except (OSError, ValueError, subprocess.SubprocessError):

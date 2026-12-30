@@ -362,6 +362,68 @@ class RepositoryGitTests(unittest.TestCase):
             self.assertIn('previous configuration scope', error)
         self.assertEqual([p.read_bytes() for p in (rules, exclude, receipt, note)], protected)
 
+    def test_primary_maintains_repository_while_nested_worktree_consumes_links(self):
+        project = self.root / 'project'
+        target = project / 'services/app'
+        (target / '.agents').mkdir(parents=True)
+        (target / '.cursor').mkdir()
+        (target / '.cursor/cli.json').write_text('{}', encoding='utf-8')
+        (target / 'AGENTS.md').write_text('# Instructions', encoding='utf-8')
+        self.git(project, 'init')
+        self.git(project, 'commit', '--allow-empty', '-m', 'Synthetic project')
+        config = '.agents/config.json'
+        (target / config).write_text('{"maintenance":{"mode":"local-only"}}', encoding='utf-8')
+        peer = self.root / 'task'
+        self.git(project, 'worktree', 'add', '--detach', str(peer))
+        consumer = peer / 'services/app'
+        consumer.mkdir(parents=True)
+        prepare = ROOT / 'skills/create-worktree/scripts/prepare_configuration.py'
+        result = subprocess.run(
+            [sys.executable, '-B', str(prepare), 'prepare', '--source', str(target), '--target', str(consumer),
+             '--path', config, '--path', 'AGENTS.md', '--path', '.cursor'],
+            capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(result.stdout)['paths'], {config: 'link', 'AGENTS.md': 'link', '.cursor': 'link'})
+        origin = Path(self.git(peer, 'rev-parse', '--absolute-git-dir')) / 'smartkit-worktree-configuration.json'
+        before = origin.read_bytes(), self.git(peer, 'ls-files', '--stage')
+
+        self.run_maintenance(target, 'bind', '--mode', 'repository', '--repository', 'alice/config',
+                             '--branch', 'main', '--entry-directory', 'app', '--replace-binding',
+                             '--initialize-entry', '--file', 'AGENTS.md', '--file', '.cursor')
+        self.assertEqual(json.loads((consumer / config).read_bytes())['maintenance']['mode'], 'repository')
+        maintain = ROOT / 'skills/maintain-project-config/scripts/maintain.py'
+        applied = subprocess.run([sys.executable, '-B', str(maintain), 'apply', '--target', str(target)],
+                                 cwd=consumer, capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(applied.stdout)['tracked_paths'], [])
+
+        # A separate fallback copy retains its own binding while the shared scope expands.
+        fallback = self.root / 'fallback'
+        self.git(project, 'worktree', 'add', '--detach', str(fallback))
+        copy = fallback / 'services/app'
+        copy.mkdir(parents=True)
+        subprocess.run([sys.executable, '-B', str(prepare), 'prepare', '--source', str(target),
+                        '--target', str(copy), '--path', config, '--copy'], capture_output=True, check=True)
+        copied_config = (copy / config).read_bytes()
+        self.run_maintenance(target, 'adopt', '--file', '.agents')
+        self.run_maintenance(target, 'apply')
+        (target / 'AGENTS.md').write_text('# Root update\n', encoding='utf-8')
+        plan = self.run_maintenance(target, 'reconcile', '--adopt-local')
+        self.run_maintenance(target, 'reconcile', '--adopt-local', '--accept-plan', plan['plan_fingerprint'])
+        self.run_maintenance(target, 'apply')
+        self.run_maintenance(target, 'publish', '--message', 'Save primary configuration',
+                             '--path', 'app/manifest.json', '--path', 'app/files/AGENTS.md',
+                             '--path', 'app/files/.cursor/cli.json', '--path', 'app/files/.agents/config.json')
+        self.assertEqual(self.git(self.remote, 'show', 'main:app/files/AGENTS.md'), '# Root update')
+        self.assertEqual((consumer / 'AGENTS.md').read_text(encoding='utf-8'), '# Root update\n')
+        self.assertEqual(self.run_maintenance(target, 'reconcile')['status'], 'in-sync')
+        for name in (config, 'AGENTS.md', '.cursor'):
+            self.assertTrue((consumer / name).is_symlink())
+            self.assertTrue(self.git(consumer, 'check-ignore', '--', name))
+        self.assertEqual((origin.read_bytes(), self.git(peer, 'ls-files', '--stage')), before)
+        self.assertFalse((consumer / '.agents/project-config-sync.json').exists())
+        self.assertFalse((copy / config).is_symlink())
+        self.assertEqual((copy / config).read_bytes(), copied_config)
+        self.assertFalse((copy / '.agents/project-config-sync.json').exists())
+
     def test_explicit_entry_cli_refresh_review_restore_and_publish_use_one_directory(self):
         self.check_entry_round_trip()
 
