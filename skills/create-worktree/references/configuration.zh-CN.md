@@ -10,16 +10,18 @@
 
 ```text
 python "<prepare>" --help
-python "<prepare>" prepare --source "<source-project>" --target "<target-project>" --path ".agents/config.json" --path ".agents/skills"
+python "<prepare>" prepare --source "<source-project>" --target "<target-project>" --path ".agents/rules" --path ".agents/skills"
 ```
 
 辅助脚本优先使用符号链接；平台不允许链接时，退回普通复制。复制会在遍历前排除 Git 元数据、已知缓存及依赖目录，以及 worktree 本地同步状态；必要的源文件必须位于所选范围内。已有目标内容会保留。辅助脚本在 worktree 私有 Git 目录中记录每条路径的实际方式和来源，并仅将已准备路径从业务 Git 中排除，不改变索引。
 
-必要的宿主使用方不能使用链接时，对受影响路径使用 `--copy` 准备。它只能替换已记录且仍指向已接受来源的链接。
+必要的宿主使用方不能使用链接时，对受影响路径使用 `--copy` 准备。对于 `repository` 模式，如果必要的配置维护使用方不能使用符号链接形式的 `.agents/config.json`，则单独使用 `--copy` 准备目标中缺失的该文件，其他所选路径采用通常的准备方式。
 
 ```text
 python "<prepare>" prepare --source "<source-project>" --target "<target-project>" --path ".agents/config.json" --copy
 ```
+
+转换现有链接前，使用下文的来源检查来核实该路径的记录及已接受且完成初始化的源。在已接受的范围内，仅替换已记录且仍指向该来源的链接。记录或源无法核实，或存在未解决的冲突时，停止操作；配置准备不能代替必要使用方自身的检查。
 
 失败会保留来源记录和部分路径。重试前先检查：保留相符的已复制文件，补齐缺失文件，冲突则需要解决。准备成功只证明所选文件可用；声明 worktree 就绪前，验证指令、Skill 和宿主实际可用。
 

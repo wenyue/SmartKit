@@ -10,16 +10,18 @@ Select exact files or configuration directories, such as `.agents/config.json`, 
 
 ```text
 python "<prepare>" --help
-python "<prepare>" prepare --source "<source-project>" --target "<target-project>" --path ".agents/config.json" --path ".agents/skills"
+python "<prepare>" prepare --source "<source-project>" --target "<target-project>" --path ".agents/rules" --path ".agents/skills"
 ```
 
 The helper prefers symbolic links and falls back to regular copies when the platform denies linking. Copies prune Git metadata, known caches and dependency directories, and worktree-local synchronization state before traversal; required source files must remain within the selected scope. Existing target content is preserved. The helper records each path's actual method and source in the worktree's private Git directory and narrowly excludes prepared paths from business Git without changing the index.
 
-If a required host consumer cannot use a link, prepare that affected path with `--copy`. It can replace only a recorded link that still points to its accepted source.
+If a required host consumer cannot use a link, prepare the affected path with `--copy`. In `repository` mode, when the required configuration maintenance consumer cannot use a linked `.agents/config.json`, prepare that missing target file separately with `--copy` and use the normal preparation method for the other selected paths.
 
 ```text
 python "<prepare>" prepare --source "<source-project>" --target "<target-project>" --path ".agents/config.json" --copy
 ```
+
+To convert an existing link, use the origin inspection below to verify the recorded path and its accepted, initialized source. Within the accepted scope, replace only a recorded link that still points to that source. Stop if the record or source cannot be verified or a conflict remains; preparation does not replace the required consumer's checks.
 
 A failure retains its origin record and partial paths. Inspect them before retrying; matching copied files are retained, missing files are added, and conflicts require resolution. Successful preparation establishes selected file availability; verify actual instruction, Skill and host usability before declaring the worktree ready.
 
