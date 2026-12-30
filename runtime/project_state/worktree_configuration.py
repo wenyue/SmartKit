@@ -122,7 +122,7 @@ def primary_links(project: Path, source: Path, config: PurePosixPath) -> Primary
         raise ValueError(f'configuration must come from the corresponding primary project: {project}')
     entry = read_record(peer_git / RECORD)['projects'].get(relative.as_posix())
     if not entry or Path(entry['source']) != source:
-        raise ValueError(f'cannot establish primary configuration origin: {project}')
+        raise ValueError(f'cannot verify primary origin for configuration symlink: {path}')
     links = PrimaryLinks(project, source, frozenset(
         name for name, method in entry['paths'].items() if method == 'link'
     ))

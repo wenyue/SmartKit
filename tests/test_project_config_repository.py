@@ -402,6 +402,7 @@ class RepositoryGitTests(unittest.TestCase):
         copy.mkdir(parents=True)
         subprocess.run([sys.executable, '-B', str(prepare), 'prepare', '--source', str(target),
                         '--target', str(copy), '--path', config, '--copy'], capture_output=True, check=True)
+        copied_config = (copy / config).read_bytes()
         self.run_maintenance(target, 'adopt', '--file', '.agents')
         self.run_maintenance(target, 'apply')
         (target / 'AGENTS.md').write_text('# Root update\n', encoding='utf-8')
@@ -420,7 +421,8 @@ class RepositoryGitTests(unittest.TestCase):
         self.assertEqual((origin.read_bytes(), self.git(peer, 'ls-files', '--stage')), before)
         self.assertFalse((consumer / '.agents/project-config-sync.json').exists())
         self.assertFalse((copy / config).is_symlink())
-        self.assertEqual((copy / config).read_bytes(), (target / config).read_bytes())
+        self.assertEqual((copy / config).read_bytes(), copied_config)
+        self.assertFalse((copy / '.agents/project-config-sync.json').exists())
 
     def test_explicit_entry_cli_refresh_review_restore_and_publish_use_one_directory(self):
         self.check_entry_round_trip()
