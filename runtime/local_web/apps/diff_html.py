@@ -7,7 +7,7 @@ import hashlib
 import html
 from pathlib import Path
 import re
-from typing import Optional
+from typing import Dict, Iterator, Optional, Sequence, Tuple
 
 
 def content_id(data: Optional[bytes]) -> str:
@@ -69,10 +69,68 @@ def _code(text: str, other: Optional[str]) -> str:
     return "".join(parts)
 
 
+class DiffLimitExceeded(ValueError):
+    """A complete comparison cannot fit the preview budget."""
+
+
+def _repeated_matches(old: Sequence[str], new: Sequence[str]) -> Tuple[difflib.Match, ...]:
+    """Find short edit scripts where SequenceMatcher discarded frequent anchors."""
+    # Bound Myers' search to sparse edits. Each diagonal keeps only its furthest
+    # position and the matching runs on that path, never a full edit matrix.
+    max_edits = 128
+    if abs(len(old) - len(new)) > max_edits or set(old).isdisjoint(new):
+        return ()
+    frontier: Dict[int, Tuple[int, Tuple[difflib.Match, ...]]] = {1: (0, ())}
+    for edits in range(max_edits + 1):
+        for diagonal in range(-edits, edits + 1, 2):
+            if diagonal == -edits or (diagonal != edits and
+                                      frontier[diagonal-1][0] < frontier[diagonal+1][0]):
+                i, runs = frontier[diagonal+1]
+            else:
+                i, runs = frontier[diagonal-1]
+                i += 1
+            j = i - diagonal
+            start = i
+            while i < len(old) and j < len(new) and old[i] == new[j]:
+                i += 1
+                j += 1
+            if i > start:
+                runs += (difflib.Match(start, start - diagonal, i - start),)
+            if i >= len(old) and j >= len(new):
+                return runs
+            frontier[diagonal] = i, runs
+    return ()
+
+
+def _opcodes(old: Sequence[str], new: Sequence[str], compact: bool) -> Iterator[Tuple[str, int, int, int, int]]:
+    for tag, a, b, c, d in difflib.SequenceMatcher(None, old, new).get_opcodes():
+        if not compact or tag != "replace":
+            yield tag, a, b, c, d
+            continue
+
+        # Keep an identical suffix together so a substitution among repeated
+        # lines does not look like an insertion and a deletion at the file end.
+        left, right = b, d
+        while left > a and right > c and old[left-1] == new[right-1]:
+            left -= 1
+            right -= 1
+        i, j = a, c
+        for x, y, length in _repeated_matches(old[a:left], new[c:right]):
+            if i < a+x or j < c+y:
+                yield "replace", i, a+x, j, c+y
+            i, j = a+x+length, c+y+length
+            yield "equal", a+x, i, c+y, j
+        if i < left or j < right:
+            yield "replace", i, left, j, right
+        if left < b:
+            yield "equal", left, b, right, d
+
+
 def render(title: str, before: Optional[bytes], after: Optional[bytes], right: str, description: str = "",
-           *, github: Optional[str] = None) -> bytes:
+           *, github: Optional[str] = None, max_lines: Optional[int] = None) -> bytes:
     old = (before or b"").decode("utf-8").splitlines()
     new = (after or b"").decode("utf-8").splitlines()
+    compact = max_lines is not None and max(len(old), len(new)) > max_lines
 
     def line(text: str, number: int, side: str, sign: str = "", row: int = 1,
              other: Optional[str] = None) -> str:
@@ -82,13 +140,22 @@ def render(title: str, before: Optional[bytes], after: Optional[bytes], right: s
                 f'<code>{_code(text, other)}</code></div>')
 
     chunks = []
-    additions = deletions = changes = 0
-    for tag, a, b, c, d in difflib.SequenceMatcher(None, old, new).get_opcodes():
+    additions = deletions = changes = omitted = 0
+    for tag, a, b, c, d in _opcodes(old, new, compact):
+        # Only unchanged lines can be omitted, so both sides skip the same count.
+        start = a + (5 if a or c else 0)
+        end = b - (5 if b < len(old) or d < len(new) else 0)
+        if compact and tag == "equal":
+            omitted += max(0, end - start)
+        if max_lines is not None and max(b, d) - omitted > max_lines:
+            raise DiffLimitExceeded(f"改动及上下文超过每侧 {max_lines} 行的预览上限。")
         if tag == "equal":
-            start = a + (5 if a or c else 0)
-            end = b - (5 if b < len(old) or d < len(new) else 0)
             fold = end > start and (a > 0 or c > 0 or b < len(old) or d < len(new))
             for i, j in zip(range(a, b), range(c, d)):
+                if compact and start <= i < end:
+                    if i == start:
+                        chunks.append(f'<section>已省略 {end-start} 行未修改代码</section>')
+                    continue
                 if fold and i == start:
                     chunks.append(f'<details class="fold"><summary>展开 {end-start} 行未修改代码</summary>')
                 chunks.append('<div class="pair context">' + line(old[i], i+1, "old")

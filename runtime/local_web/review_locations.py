@@ -23,8 +23,8 @@ from typing import Dict, Iterator, Optional, Sequence, Tuple
 from project_state.models import Harness
 
 from . import artifacts, preview_paths, preview_trust
-from .apps.comparisons import Target, pin_baseline, read_comparison, target_from_query
-from .apps.diff import published_snapshot
+from .apps.comparisons import LiveFileTooLarge, Target, pin_baseline, read_comparison, target_from_query
+from .apps.diff import published_destination, published_snapshot, render_unavailable
 from .apps.diff_html import content_id
 from .apps.presentation import page
 from .config import LocalWebConfig
@@ -33,10 +33,11 @@ from .config import LocalWebConfig
 ROUTE = re.compile(r"/diff/(artifact-[0-9a-f]{32})\.([0-9a-f]{64})")
 _NAME = "comparison.json"
 _TIMEOUT = 5
-_MAX_BASELINE = 256 * 1024
 _MAX_RECORD = 900 * 1024
-_MAX_HTML = 8 * 1024 * 1024
 _RENDER_SLOTS = BoundedSemaphore(8)
+MAX_FILE = 256 * 1024
+MAX_HTML = 8 * 1024 * 1024
+FILE_LIMIT_MESSAGE = f"源文件超过每侧 {MAX_FILE // 1024} KiB 的预览上限。"
 
 
 def _seal(identity: str, settings: LocalWebConfig) -> str:
@@ -64,11 +65,11 @@ def _render_in_worker(query: str, device: int, inode: int, before: Optional[str]
                     remaining = deadline - time.monotonic()
                     if remaining <= 0 or not selector.select(remaining):
                         raise TimeoutError("The render worker timed out")
-                    chunk = os.read(stream.fileno(), min(65536, _MAX_HTML + 1 - len(output)))
+                    chunk = os.read(stream.fileno(), min(65536, MAX_HTML + 1 - len(output)))
                     if not chunk:
                         break
                     output.extend(chunk)
-                    if len(output) > _MAX_HTML:
+                    if len(output) > MAX_HTML:
                         raise ValueError("The render worker exceeded its output limit")
                 code = worker.wait(timeout=max(0, deadline - time.monotonic()))
                 if (code != 0 or time.monotonic() >= deadline or not output.startswith(b"<!doctype html")
@@ -87,7 +88,7 @@ def _render_in_worker(query: str, device: int, inode: int, before: Optional[str]
 def _encode(data: Optional[bytes]) -> Optional[str]:
     if data is None:
         return None
-    if len(data) > _MAX_BASELINE:
+    if len(data) > MAX_FILE:
         raise ValueError("Comparison exceeds the review file size limit")
     return base64.b64encode(data).decode("ascii")
 
@@ -115,17 +116,22 @@ def capture(target: Target, access: preview_trust.PreviewAccess) -> Tuple[Target
     with _checkout(target.repo, access, files=paths) as (root, anchor, checkout):
         identity = preview_paths.identity(checkout)
         target = pin_baseline(target, checkout_fd=checkout)
-        comparison = read_comparison(target, checkout_fd=checkout, limit=_MAX_BASELINE)
-        fixed = None
-        if target.view == "worktree":
-            fixed = published_snapshot(target, checkout_fd=checkout, limit=_MAX_BASELINE)
-        current = target.repo.stat()
-        if identity != (current.st_dev, current.st_ino):
-            raise ValueError("The worktree changed during review link generation")
-        record = {"query": target.query(), "before": _encode(comparison.before)}
-        if target.view == "snapshot":
-            record["after"] = _encode(comparison.after)
+        record: Dict[str, object] = {"query": target.query()}
+        try:
+            comparison = read_comparison(target, checkout_fd=checkout, limit=MAX_FILE)
+        except LiveFileTooLarge as error:
+            # The worker reopens the live path on every request, even after it shrinks.
+            record["before"] = _encode(error.before)
+        except preview_paths.FileTooLarge:
+            if not target.head:
+                raise
+            record["too_large"] = True
         else:
+            record["before"] = _encode(comparison.before)
+            if target.view == "snapshot":
+                record["after"] = _encode(comparison.after)
+        if target.view != "snapshot" and "before" in record:
+            fixed = published_snapshot(target, checkout_fd=checkout, limit=MAX_FILE)
             if fixed is not None:
                 record["published_id"] = content_id(fixed.after)
             record.update(root=str(root), anchor=preview_paths.identity(anchor), checkout=identity,
@@ -133,6 +139,9 @@ def capture(target: Target, access: preview_trust.PreviewAccess) -> Tuple[Target
             # Pinning a staged change can drop the rename source from the public query.
             if len(paths) == 2 and target.base_path is None:
                 record["source_path"] = paths[1]
+        current = target.repo.stat()
+        if identity != (current.st_dev, current.st_ino):
+            raise ValueError("The worktree changed during review link generation")
         return target, record
 
 
@@ -162,9 +171,11 @@ def render(identity: str, signature: str, settings: LocalWebConfig) -> bytes:
         items = "".join('<li><a href="' + html.escape(url, quote=True) + '">' + html.escape(label) + "</a></li>"
                         for label, url in record["choices"])
         return page("选择工作区", "<h1>选择工作区</h1><ul>" + items + "</ul>", label="文件对比")
+    if record.get("too_large"):
+        target = target_from_query(record["query"])
+        github = published_destination(target.fields()) if target.view == "snapshot" else None
+        return render_unavailable(target.fields(), FILE_LIMIT_MESSAGE, github)
     if record.get("unavailable"):
-        from .apps.diff import render_unavailable
-
         return render_unavailable(target_from_query(record["query"]).fields(), "本地比较不可用。")
     if "after" not in record:
         # A shared service may have started under another Harness. Never read a path

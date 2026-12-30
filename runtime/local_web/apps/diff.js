@@ -43,7 +43,11 @@ find("#prev").disabled = find("#next").disabled = !changes.length;
 find("#prev").onclick = () => navigate(-1);
 find("#next").onclick = () => navigate(1);
 
-const lines = {old: main.querySelectorAll(".old"), new: main.querySelectorAll(".new")};
+// Large comparisons omit unchanged rows. Keep links in source coordinates.
+function sourceLines(side) {
+  return new Map([...main.querySelectorAll("." + side)].map(row => [Number(row.dataset.n), row]));
+}
+const lines = {old: sourceLines("old"), new: sourceLines("new")};
 let side, anchor, start, end, dragging, touchButton;
 function clearRange() {
   for (const row of main.querySelectorAll(".selected")) row.classList.remove("selected");
@@ -63,7 +67,7 @@ function select(row, extend) {
   start = Math.min(anchor, n);
   end = Math.max(anchor, n);
   for (const selected of main.querySelectorAll(".selected")) selected.classList.remove("selected");
-  for (let i = start; i <= end; ++i) lines[side][i-1].classList.add("selected");
+  for (let i = start; i <= end; ++i) lines[side].get(i)?.classList.add("selected");
 }
 
 async function writeLink(url) {
@@ -114,13 +118,13 @@ function openLink() {
   const rows = lines[match[1]];
   const first = Number(match[2]);
   const last = Number(match[3] || match[2]);
-  if (last < first || last > rows.length) return;
-  select(rows[first-1], false);
-  select(rows[last-1], true);
+  if (last < first || !rows.has(first) || !rows.has(last)) return;
+  select(rows.get(first), false);
+  select(rows.get(last), true);
   for (const fold of folds) {
     if (fold.querySelector(".selected")) fold.open = true;
   }
-  rows[first-1].scrollIntoView({block: "center"});
+  rows.get(first).scrollIntoView({block: "center"});
 }
 window.addEventListener("hashchange", openLink);
 openLink();

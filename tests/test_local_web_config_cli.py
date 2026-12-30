@@ -262,6 +262,136 @@ class LocalWebConfigCliTests(unittest.TestCase):
 
         return port, repo, codex, trusted
 
+    def owner_comparison(self, before: str, after: str) -> tuple[int, Path, dict, dict, str]:
+        port, repo, _, _ = self.start_codex_review()
+        source = repo / "sample.txt"
+
+        def git(*args: str) -> str:
+            return subprocess.check_output(["git", "-C", str(repo), *args], env=self.env, timeout=10).decode().strip()
+
+        def commit(text: str) -> str:
+            source.write_text(text, encoding="utf-8")
+            git("add", "sample.txt")
+            git("-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "commit", "-m", "fixture")
+            return git("rev-parse", "HEAD")
+
+        base, head = commit(before), commit(after)
+        batch = {"repo": str(repo), "base": "commit:" + base,
+                 "pr": {"repository": "fixture/repo", "number": 1, "head": head},
+                 "files": [{"id": "F1", "path": "sample.txt"}]}
+        paths = {}
+        for view in ("snapshot", "worktree"):
+            url = self.output("diff", "--input", "-", payload=dict(batch, view=view))[0]["url"]
+            paths[view] = urlsplit(url).path[len("/smartkit"):]
+        headers = {"Host": "preview.example.invalid", "X-SmartKit-Proxy": "2" * 64}
+        return port, source, paths, headers, f"https://github.com/fixture/repo/compare/{base}..{head}#diff-"
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "authenticated deployment is Linux-only")
+    def test_owner_large_file_shows_changes_with_original_line_numbers(self) -> None:
+        lines = [f"original{i}\n" for i in range(1, 2597)]
+        edited = lines[:2200] + [f"inserted{i}\n" for i in range(19)] + lines[2204:]
+        port, source, paths, headers, _ = self.owner_comparison("".join(lines), "".join(edited))
+        source.write_text("".join(edited) + "laterEdit\n", encoding="utf-8")
+        for view, path in paths.items():
+            with self.subTest(view=view):
+                status, body = self.request(port, path, headers=headers)
+                self.assertEqual(status, 200)
+                page = body.decode()
+                self.assertIn('class="plus">+19' if view == "snapshot" else 'class="plus">+20', page)
+                self.assertIn('class="minus">−4', page)
+                self.assertIn('修改前第 2204 行">2204 −</button><code>original2204', page)
+                self.assertIn('修改后第 2219 行">2219 +</button><code>inserted18', page)
+                self.assertIn('修改后第 2220 行">2220 </button><code>original2205', page)
+                self.assertNotIn("original1000", page)
+                self.assertEqual("laterEdit" in page, view == "worktree")
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "authenticated deployment is Linux-only")
+    def test_owner_large_file_keeps_repeated_context_out_of_change_counts(self) -> None:
+        before = "same\n" * 5907
+        after = "same\n" * 2100 + "changed\n" + "same\n" * 3806
+        port, source, paths, headers, _ = self.owner_comparison(before, after)
+        status, body = self.request(port, paths["worktree"], headers=headers)
+        self.assertEqual(status, 200)
+        page = body.decode()
+        self.assertIn('class="plus">+1<', page)
+        self.assertIn('class="minus">−1<', page)
+        self.assertIn("已省略 3801 行未修改代码", page)
+        self.assertIn('修改后第 2101 行">2101 +</button><code>changed', page)
+        for second in (2201, 4801):
+            with self.subTest(second=second):
+                lines = after.splitlines(keepends=True)
+                lines[second - 1] = "anotherEdit\n"
+                source.write_text("".join(lines), encoding="utf-8")
+                status, body = self.request(port, paths["worktree"], headers=headers)
+                self.assertEqual(status, 200)
+                page = body.decode()
+                self.assertIn('class="plus">+2<', page)
+                self.assertIn('class="minus">−2<', page)
+                self.assertIn(f'修改后第 {second} 行">{second} +</button><code>anotherEdit', page)
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "authenticated deployment is Linux-only")
+    def test_owner_large_insertions_between_repeated_lines_keep_source_coordinates(self) -> None:
+        lines = ["a\n", "b\n"] * 2954
+        edited = lines[:2100] + ["firstEdit\n"] + lines[2100:4800] + ["secondEdit\n"] + lines[4800:]
+        port, _, paths, headers, _ = self.owner_comparison("".join(lines), "".join(edited))
+        for view, path in paths.items():
+            with self.subTest(view=view):
+                status, body = self.request(port, path, headers=headers)
+                self.assertEqual(status, 200)
+                page = body.decode()
+                self.assertIn('class="plus">+2<', page)
+                self.assertIn('class="minus">−0<', page)
+                self.assertIn('修改后第 2101 行">2101 +</button><code>firstEdit', page)
+                self.assertIn('修改后第 4802 行">4802 +</button><code>secondEdit', page)
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "authenticated deployment is Linux-only")
+    def test_owner_large_changes_offer_only_the_matching_published_comparison(self) -> None:
+        port, source, paths, headers, fixed = self.owner_comparison("old\n", "new\n" * 2001)
+
+        def open_review(view: str) -> str:
+            status, body = self.request(port, paths[view], headers=headers)
+            self.assertEqual(status, 200)
+            return body.decode()
+
+        for view in paths:
+            page = open_review(view)
+            self.assertIn("超过每侧 2000 行", page)
+            self.assertIn(fixed, page)
+            self.assertNotIn('class="pair change"', page)
+        source.write_text("local\n" * 2001, encoding="utf-8")
+        page = open_review("worktree")
+        self.assertIn("超过每侧 2000 行", page)
+        self.assertNotIn("github.com", page)
+        self.assertIn(fixed, open_review("snapshot"))
+        source.write_text("local\n" * 2000, encoding="utf-8")
+        self.assertIn('class="plus">+2000', open_review("worktree"))
+        for text, limit in (("local\n" * 20001, "20000 行"), ("x" * 2049, "2048 个字符"),
+                            ("x" * (256 * 1024 + 1), "256 KiB")):
+            source.write_text(text, encoding="utf-8")
+            page = open_review("worktree")
+            self.assertIn(limit, page)
+            self.assertNotIn("github.com", page)
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "authenticated deployment is Linux-only")
+    def test_owner_review_reports_byte_limit_at_link_creation(self) -> None:
+        port, source, paths, headers, fixed = self.owner_comparison("old\n", "x" * (256 * 1024 + 1))
+        for view, path in paths.items():
+            with self.subTest(view=view):
+                status, body = self.request(port, path, headers=headers)
+                self.assertEqual(status, 200)
+                self.assertIn("256 KiB", body.decode())
+                self.assertEqual(fixed in body.decode(), view == "snapshot")
+        source.write_text("smaller\n", encoding="utf-8")
+        status, body = self.request(port, paths["worktree"], headers=headers)
+        self.assertEqual(status, 200)
+        self.assertIn(b"<code>smaller</code>", body)
+        self.assertNotIn(b"github.com", body)
+        source.unlink()
+        status, body = self.request(port, paths["worktree"], headers=headers)
+        self.assertEqual(status, 200)
+        self.assertIn('class="minus">−1<', body.decode())
+        self.assertIn(b"256 KiB", self.request(port, paths["snapshot"], headers=headers)[1])
+
     @unittest.skipUnless(sys.platform.startswith("linux"), "authenticated deployment is Linux-only")
     def test_live_index_renames_keep_separate_source_permissions(self) -> None:
         port, repo, codex, trusted = self.start_codex_review()
