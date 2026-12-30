@@ -7,6 +7,10 @@ import stat
 from typing import Iterator, Sequence, Tuple
 
 
+class FileTooLarge(ValueError):
+    """The source exceeds the caller's preview byte limit."""
+
+
 def identity(fd: int) -> Tuple[int, int]:
     info = os.fstat(fd)
     return info.st_dev, info.st_ino
@@ -48,14 +52,16 @@ def read_file(parent: int, parts: Sequence[str], limit: int) -> bytes:
         try:
             info = os.fstat(fd)
             # A hard link can name content whose other directory entry is outside an approved root.
-            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > limit:
-                raise ValueError("Preview source must be a single-link regular file within the byte limit")
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                raise ValueError("Preview source must be a single-link regular file")
+            if info.st_size > limit:
+                raise FileTooLarge("Preview source exceeds the byte limit")
             with os.fdopen(fd, "rb", closefd=False) as stream:
                 result = stream.read(limit + 1)
         finally:
             os.close(fd)
     if len(result) > limit:
-        raise ValueError("Preview source exceeds the byte limit")
+        raise FileTooLarge("Preview source exceeds the byte limit")
     return result
 
 

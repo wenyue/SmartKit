@@ -15,17 +15,17 @@ from typing import Optional
 
 from . import preview_paths
 from .apps.comparisons import target_from_query
-from .apps.diff import published_destination
-from .apps.diff_html import content_id, render
+from .apps.diff import published_destination, render_unavailable
+from .apps.diff_html import DiffLimitExceeded, content_id, render
+from .review_locations import FILE_LIMIT_MESSAGE, MAX_FILE, MAX_HTML
 
 
-_MAX_FILE = 256 * 1024
-_MAX_BASE64 = 4 * ((_MAX_FILE + 2) // 3)
+_MAX_BASE64 = 4 * ((MAX_FILE + 2) // 3)
 _MAX_QUERY = 32768 - len("/diff/html?")
 _MAX_REQUEST = 900 * 1024
-_MAX_LINES = 2000
+_MAX_SOURCE_LINES = 20000
+_MAX_DISPLAY_LINES = 2000
 _MAX_LINE = 2048
-_MAX_HTML = 8 * 1024 * 1024
 
 
 def _baseline(base: str, encoded: object) -> Optional[bytes]:
@@ -36,7 +36,7 @@ def _baseline(base: str, encoded: object) -> Optional[bytes]:
     if not isinstance(encoded, str) or len(encoded) > _MAX_BASE64:
         raise ValueError("Invalid fixed baseline content")
     data = base64.b64decode(encoded, validate=True)
-    if len(data) > _MAX_FILE:
+    if len(data) > MAX_FILE:
         raise ValueError("Baseline exceeds size limit")
     oid = base[5:]
     # The worker never opens .git; the CLI captures immutable Git bytes when creating the locator.
@@ -46,11 +46,16 @@ def _baseline(base: str, encoded: object) -> Optional[bytes]:
     return data
 
 
-def _source(data: Optional[bytes]) -> str:
-    # HtmlDiff reserves NUL and SOH for its internal change markers.
-    if data is not None and (b"\0" in data or b"\x01" in data):
+def _check_source(data: Optional[bytes]) -> None:
+    if data is None:
+        return
+    if b"\0" in data or b"\x01" in data:
         raise ValueError("Unsupported text comparison")
-    return "" if data is None else data.decode("utf-8")
+    lines = data.decode("utf-8").splitlines()
+    if len(lines) > _MAX_SOURCE_LINES:
+        raise DiffLimitExceeded(f"源文件超过 {_MAX_SOURCE_LINES} 行的预览上限。")
+    if any(len(line) > _MAX_LINE for line in lines):
+        raise DiffLimitExceeded(f"源文件中有单行超过 {_MAX_LINE} 个字符的预览上限。")
 
 
 def _render(request: bytes) -> bytes:
@@ -84,7 +89,7 @@ def _render(request: bytes) -> bytes:
         if encoded is not None and (not isinstance(encoded, str) or len(encoded) > _MAX_BASE64):
             raise ValueError("Invalid fixed file")
         after = None if encoded is None else base64.b64decode(encoded, validate=True)
-        if after is not None and len(after) > _MAX_FILE:
+        if after is not None and len(after) > MAX_FILE:
             raise ValueError("Fixed file exceeds size limit")
     else:
         root = Path(fields["root"])
@@ -95,25 +100,29 @@ def _render(request: bytes) -> bytes:
                 if preview_paths.identity(checkout) != (device, inode):
                     raise ValueError("Worktree identity has changed")
                 try:
-                    after = preview_paths.read_file(checkout, target.path.split("/"), _MAX_FILE)
+                    after = preview_paths.read_file(checkout, target.path.split("/"), MAX_FILE)
                 except FileNotFoundError:
                     after = None
+                except preview_paths.FileTooLarge:
+                    return render_unavailable(target.fields(), FILE_LIMIT_MESSAGE)
     if before is None and after is None:
         raise ValueError("Neither comparison side exists")
 
-    old, new = _source(before), _source(after)
-    old_lines, new_lines = old.splitlines(), new.splitlines()
-    for lines in (old_lines, new_lines):
-        if len(lines) > _MAX_LINES or any(len(line) > _MAX_LINE for line in lines):
-            raise ValueError("Comparison exceeds line limits")
     github = None
     if target.view == "snapshot" or published_id == content_id(after):
         github = published_destination(replace(target, view="snapshot").fields())
-    page = render(target.path, before, after, "固定 PR head" if target.view == "snapshot" else "当前工作区",
-                  github=github)
-    if len(page) > _MAX_HTML:
-        raise ValueError("Rendered comparison exceeds output limit")
-    return page
+    try:
+        _check_source(before)
+        _check_source(after)
+        page = render(target.path, before, after, "固定 PR head" if target.view == "snapshot" else "当前工作区",
+                      github=github, max_lines=_MAX_DISPLAY_LINES)
+        if len(page) > MAX_HTML:
+            raise DiffLimitExceeded(f"生成的比较页面超过 {MAX_HTML // 1024**2} MiB 的预览上限。")
+        return page
+    except DiffLimitExceeded as error:
+        return render_unavailable(target.fields(), str(error), github)
+    except (TimeoutError, MemoryError, RecursionError):
+        return render_unavailable(target.fields(), "生成比较页面超出了预览服务的计算资源限制。", github)
 
 
 def _deadline(signum: int, frame: object) -> None:

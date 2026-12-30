@@ -12,6 +12,7 @@ from typing import Callable, Dict, List, Literal, Mapping, Optional, Sequence, T
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from .. import config
+from ..preview_paths import FileTooLarge
 from ..storage import redirected
 
 
@@ -527,12 +528,20 @@ def resolve_targets(target: Target, *, allow_repo: Optional[Callable[[Path], Non
     return Resolution((bound,))
 
 
+class LiveFileTooLarge(FileTooLarge):
+    """Only the mutable side exceeded its limit. The fixed baseline is usable."""
+
+    def __init__(self, before: Optional[bytes]) -> None:
+        super().__init__("Worktree file exceeds the review file size limit")
+        self.before = before
+
+
 def _read_blob(lookup: Callable[..., bytes], base: str, limit: Optional[int]) -> Optional[bytes]:
     if base == "absent":
         return None
     oid = base[5:]
     if limit is not None and int(lookup("cat-file", "-s", oid)) > limit:
-        raise ValueError("Review blob exceeds the file size limit")
+        raise FileTooLarge("Review blob exceeds the file size limit")
     return lookup("cat-file", "blob", oid)
 
 
@@ -542,12 +551,14 @@ def read_comparison(target: Target, *, checkout_fd: Optional[int] = None, limit:
         raise ValueError("resolve review context before reading its comparison")
     root = worktree_root(target.repo, checkout_fd=checkout_fd)
     lookup = partial(git, root) if checkout_fd is None else partial(git, root, checkout_fd=checkout_fd)
-    before = _read_blob(lookup, target.base, limit)
     if target.view == "snapshot":
+        # Verify both commit paths before either blob can hit the preview limit.
         after_target = pin_baseline(replace(target, base="commit:" + target.head, base_path=None, base_commit=None),
                                     checkout_fd=checkout_fd)
+        before = _read_blob(lookup, target.base, limit)
         after = _read_blob(lookup, after_target.base, limit)
         return Comparison(target, before, after, None)
+    before = _read_blob(lookup, target.base, limit)
     if checkout_fd is not None:
         from ..preview_paths import read_file
 
@@ -557,6 +568,8 @@ def read_comparison(target: Target, *, checkout_fd: Optional[int] = None, limit:
             after = read_file(checkout_fd, target.path.split("/"), limit)
         except FileNotFoundError:
             after = None
+        except FileTooLarge as error:
+            raise LiveFileTooLarge(before) from error
         return Comparison(target, before, after, None)
     current = root
     for part in target.path.split("/"):
