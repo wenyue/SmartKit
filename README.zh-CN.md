@@ -73,7 +73,7 @@ Agent 通常会在工作过程中自行选用这些辅助 Skill。用户也可�
 | `codebase-design` | [Matt Pocock](https://github.com/mattpocock/skills) | 梳理模块接口与职责，改善封装、可测试性和代码导航。 |
 | `domain-modeling` | [Matt Pocock](https://github.com/mattpocock/skills) | 明确领域术语、维护术语表并记录架构决策。 |
 | `writing-for-agents` | [Matt Pocock](https://github.com/mattpocock/skills) | 编写或修改面向 Agent 的文档，使指令、边界和行动条件清晰可执行。 |
-| `rule-ai-maintained-project` | [SmartKit](https://github.com/wenyue/SmartKit) | 在明确指定由 AI 维护的项目中，用户提出目标，Agent 自主做出日常工程决策、维护项目，并在授权范围内完成发布、部署和效果验证。 |
+| `rule-ai-maintained-project` | [SmartKit](https://github.com/wenyue/SmartKit) | 在明确指定由 AI 维护的项目中，Agent 自主负责工程实施和日常维护，按授权执行或协调发布与部署，并验证是否达到用户期望的效果。 |
 | `rule-markdown-writing` | [SmartKit](https://github.com/wenyue/SmartKit) | 编写适用于多种语言的 Markdown 回复、报告和模板，提供中文 Markdown 检查脚本。 |
 | `rule-chinese-writing` | [SmartKit](https://github.com/wenyue/SmartKit) | 撰写或审校中文时，选用合适的术语和标点，处理好中西文混排时的间距。 |
 | `cross-session-communication` | [SmartKit](https://github.com/wenyue/SmartKit) | 协调 Agent 会话间的消息，保留用户意图、授权边界与证据，不阻塞独立工作。 |
