@@ -194,7 +194,8 @@ def read_receipt(target: Path, selected: dict, *, path: PurePosixPath = SYNC_PAT
 
 def validate_receipt(state: dict, selected: dict) -> dict:
     required = {'binding', 'source', 'sourceFingerprint', 'appliedPaths', 'automatic'}
-    if (not required <= set(state) <= required | {'sourceManifest'}
+    if (not required <= set(state) <= required | {'sourceManifest', 'hostSettings'}
+            or state.get('hostSettings', 'sync') not in ('keep', 'sync')
             or state['binding'] != selected
             or not isinstance(state['source'], str) or not Path(state['source']).is_absolute()
             or not isinstance(state['automatic'], bool) or not isinstance(state['appliedPaths'], list)):

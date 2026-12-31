@@ -1,77 +1,37 @@
 # Confirm configuration changes
 
-Ask when the maintenance contract requires a source/target decision, a backup-scope choice, or acceptance of a save plan. Show the direction and the paths and content that would be added, replaced, or removed, including binary differences where relevant. Identify the selected backup as the repository, branch, and project entry. Use a concise summary with the actual changes available for review. If the inspected contents change, show the new differences and obtain a choice for that version.
+Reuse acceptance covering the current effects. For open choices, identify the repository, branch and entry. Summarize the proposed direction and make the actual additions, overwrites and deletions available by path, including binary differences. Renew the choice if either side changes.
 
-## Choose the direction
+## Establish the scope
 
-Choose the prompt for the observed state and operation. Every option applies to the whole reviewed scope. Keeping local skips synchronization, preserves the then-current target and any remaining receipt, and leaves work requiring convergence pending. Any separately accepted binding or Git exclusion changes stay in effect. Retain the chosen direction and exact inspection fingerprint for guarded application or adoption.
+For initial import or expansion, show the exact paths and review full files and complete directory contents under the maintenance contract. Obtain acceptance before including them.
 
-In each save prompt, state the effect that applies to this operation. For a publishing result, say that the reviewed changes will be committed and pushed after validation. For a local result, say that the changes will be saved in the local configuration checkout and publication deferred.
+For an existing repository entry use the host-settings choice in `smartkit:maintain-project-config`. If the user wants local host settings preserved, inspect with `--host-settings keep` and show the three exclusions. To resume normal selection inspect with `--host-settings sync`. Use the same option on `apply`. Otherwise follow the receipt or default. A proposed choice takes effect only on successful application.
 
-### Apply the backup or keep local
+## Choose a direction
 
-Use this for a differing restore-only operation or for differing full-setup application after `source-updated`. The startup exception for repository-only updates does not apply to these operations.
+Use `inspect` with the proposed scope for the application decision. `reconcile` still describes the recorded scope, so even `in-sync` can hide differences when resuming host synchronization. If `changes` is empty, record the accepted scope with `apply` without a difference token. Otherwise use the following choices.
 
-> Applying the backup from `<repository>` (`<branch>`, `<entry>`) would make these changes in `<project>`.
->
-> \<Reviewed changes by path\>
->
-> - **A. Keep the local files.** Skip applying the backup.
-> - **B. Apply the backup.** Make the changes shown above.
->
-> You can reply **A** or **B**.
+Each choice covers the entire reviewed scope. Always offer deferral. Deferring leaves the current files and remaining receipt in place, keeps accepted binding and Git changes and pauses dependent work. Preserving host settings still synchronizes the other selected files.
 
-### Save local changes or keep local
+| Operation and evidence | Other choices to offer |
+| --- | --- |
+| Differing restoration or full Setup with `source_updates_only` | Apply the reviewed backup. The automatic startup exception does not apply here. |
+| Full Setup, `local_updates_only` | Save the reviewed local changes. |
+| Full Setup, neither flag set or direction uncertain | Explain both sets of effects. Offer saving local changes or applying the backup within authority. |
 
-Use this for project reconciliation returning `needs-choice` with proven local-only changes in full setup. Show which complete source files the save affects.
+> I can restore `<paths>` from `<repository>` (`<branch>`, `<entry>`) and leave the three host files untouched. Should I apply those changes or defer?
 
-> Only the local configuration changed since the last sync.
->
-> \<Reviewed changes by path\>
->
-> - **A. Save the local changes.** \<Save effect for this operation\>
-> - **B. Keep them here for now.** Leave synchronization pending.
->
-> You can reply **A** or **B**.
+Adoption still uses the recorded scope. Offer a save only for authorized paths supported by that scope, using its own inspection and fingerprint. After saving, inspect the proposed scope again before applying.
 
-### Choose a direction when the changes cannot be reconciled automatically
+For saves show complete affected source files and explain whether validation leads to commit and push or only a local save with publication deferred. If the exact save plan still needs acceptance, show all source changes and retain the accepted plan and fingerprint before execution.
 
-Use this for project reconciliation returning `needs-choice` in full setup when both sides changed or the direction is unknown. Explain the concrete effects of each direction, including source or target overwrites and removals.
+Apply differences only with the reviewed fingerprint for the proposed scope.
 
-> \<What changed or why the direction is uncertain\>
->
-> \<Reviewed changes in each direction\>
->
-> - **A. Save the local configuration to the backup.** \<Save effect for this operation\>
-> - **B. Apply the backup to this project.** Apply the reviewed changes locally.
-> - **C. Keep the local files for now.** Skip this synchronization.
->
-> You can reply **A**, **B**, or **C**.
+## Prepare the OpenWiki backup
 
-### Prepare the OpenWiki backup
+For `wiki prepare` returning `needs-choice`, use ordinary `reconcile` and the corresponding choices above for a Git-root project. To save when both sides changed or direction is unknown, use `adopt --accept-existing` for the reviewed files. For plan-based saves use the accepted plan fingerprint. Record agreement after saving and rerun `wiki prepare`.
 
-`wiki prepare` reports `needs-choice` for any differing backup. When the project is the Git root, run ordinary project `reconcile` on that shared snapshot and use the matching prompt above. When the user chooses to save and both sides changed or the direction is unknown, use the reviewed files and inspection fingerprint for guarded `adopt --accept-existing`. For a plan-based save, use the accepted plan's fingerprint. Record agreement and rerun `wiki prepare` after a save.
+For a nested Wiki use the exact Git-root paths and `source_updates_only` evidence from preparation. Offer application or deferral. Offer saving only if the source is unchanged since synchronization and the nested `wiki save` plan passes maintenance checks.
 
-For a nested Wiki, use the apply/keep prompt with the exact Git-root paths and the `source_updates_only` evidence from `wiki prepare`. Offer a save only when the source has not changed since the last sync and a `wiki save` plan for the nested scope passes the maintenance contract's checks. In either case, if the user accepts applying the backup, run `wiki prepare --accept-existing` with the exact reviewed inspection fingerprint. If the user keeps local, leave preparation pending and retain the recovery evidence.
-
-## Backup scope
-
-For an initial import or scope addition, show the exact files and directory roots and review their complete contents under the maintenance contract. Reuse an existing acceptance covering the same scope and contents.
-
-> I can include these paths in the backup for `<project>`. This will save the full files and everything under any listed directory.
->
-> \<Proposed paths and effects\>
->
-> Reply **include these** or tell me which paths to change.
-
-## Save plan
-
-If acceptance of the exact save plan is still needed, show the complete source changes and retain the accepted plan and fingerprint before executing it.
-
-> Saving the local configuration would make these changes in the backup at `<repository>` (`<branch>`, `<entry>`).
->
-> \<Reviewed source changes by path\>
->
-> \<Save effect for this operation\>
->
-> Reply **save these changes** to accept this plan, or **keep local** to defer it.
+In either case apply with `wiki prepare --accept-existing` and the reviewed inspection fingerprint. Deferral leaves preparation pending. Retain recovery evidence.

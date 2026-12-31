@@ -14,7 +14,9 @@ The schema's optional `ruleEntry` selects the file containing the generated `Pro
 
 Use `smartkit:maintain-project-config` for source selection, binding, backup scope, restoration, local synchronization, Git exclusions and publication. In `local` and `local-only` modes author in the business project. In `repository` mode use evidence from that project to edit the selected source entry and apply accepted changes through maintenance.
 
-Restore selected files intact, including native configuration, generated files and the Rule entry. The rendering lock neither filters nor regenerates them. A restored `.agents/config.json` may carry a binding and `setupVersion`. Only a matching successful local receipt establishes prior application. Copied records prove neither setup nor runtime readiness.
+Restore files in the effective scope intact, including selected native configuration, generated files and the Rule entry. The rendering lock neither filters nor regenerates them. Under the maintenance receipt’s `keep` choice, exclude the same host files from rendering. Stop if declarations or previous ownership would write or retire them. Resolve the conflict with the owner before proceeding.
+
+A restored `.agents/config.json` may carry a binding and `setupVersion`. Only a matching successful local receipt establishes prior application. It grants no rendering ownership. A copied version cannot establish a local baseline or runtime readiness.
 
 Session hooks do not discover missing configuration or prompt for restoration. Repository startup synchronization defaults off and requires a valid binding and explicit local opt-in. Preserve the recorded preference.
 
@@ -44,7 +46,9 @@ Changes to when a Rule loads require separate authorization. Fenced examples are
 
 For each generated Rule or Skill, `.agents/smartkit.lock.json` records its blueprint fingerprint and exact output paths, including supporting files. It stores no persistent digests of their contents. Every full session requests the complete current blueprint set; use existing content and current project evidence to preserve qualified intent during assessment and any necessary revision. An unchanged complete handoff preserves exact bytes.
 
-New full-setup handoffs record the English entry and its exact Chinese sibling together, including the sibling of a Rule as a supporting output. Older ownership records containing only the English entry remain readable and retain their recorded scope. Independent files at proposed mirror destinations receive the same collision protection as other proposed outputs.
+Record the English entry and its Chinese sibling together, including the Rule mirror as a supporting output. Earlier English-only records retain their scope.
+
+During first initialization, an existing unrecorded mirror can stay in place only when the repository binding, local receipt, current source and applied scope agree and the accepted output matches the backed-up and local bytes exactly. Preserve independent files, even identical ones without that evidence. If a backed-up mirror needs revision, resolve it separately through verified configuration maintenance, apply the accepted revision and reinspect before a new session. Leave unresolved collisions pending.
 
 A Skill blueprint's fingerprint covers its complete source directory; a Rule blueprint's covers its entry file. Private-session registration separately seals output bytes until finish. This temporary seal protects the accepted handoff during application without preventing project-owned edits between sessions.
 

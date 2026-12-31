@@ -59,6 +59,9 @@ def add_arguments(parser: argparse.ArgumentParser, *, include_sync: bool = False
             command.add_argument('--create-repository', action='store_true', help='Record existing user authorization to create this named private repository')
             command.add_argument('--file', action='append', default=[], help='Complete configuration directory or standalone root file; repeat. Omit for defaults')
             command.add_argument('--replace-binding', action='store_true', help='Record an explicit maintenance-mode/source switch; current source must converge first')
+        if name in ('inspect', 'apply'):
+            command.add_argument('--host-settings', choices=('keep', 'sync'),
+                                 help='Keep Codex and Cursor settings local or sync them. Apply remembers the choice for this checkout.')
         if name in ('bind', 'inspect', 'apply'):
             command.add_argument('--project-gitignore', action='store_true',
                                  help='Require effective rules in the target project .gitignore; do not write Git exclusions')
@@ -442,18 +445,18 @@ def _project_gitignore_gaps(git: list[str], probes: dict[str, str], expected: st
     return missing
 
 
-def _verify_project_gitignore(target: Path) -> dict:
+def _verify_project_gitignore(target: Path, *, host_settings: str | None = None) -> dict:
     binding = configuration.binding(target)
     if binding is None or binding.mode != 'repository':
         raise ValueError('--project-gitignore requires a repository maintenance binding')
-    _, _, state, report = configuration._observe(target)
+    _, _, state, report = configuration._observe(target, host_settings=host_settings)
     scope = report['scope']
     saved_files, directories = backup.manifest_paths(scope)
     owned_directories = [PurePosixPath(path) for path in directories]
     # Apply considers the observed differences as well as previously applied
     # paths. A local file in a formerly selected directory need not be in the
     # previous receipt's appliedPaths (for example, after an empty snapshot).
-    affected = set(state['appliedPaths']) | set(report['changes'])
+    affected = (set(state['appliedPaths']) | set(report['changes'])) - set(report.get('excluded_paths', ()))
     if any(path.casefold() == '.gitignore' for path in [*saved_files, *directories, *affected]):
         raise ValueError('project .gitignore must remain outside the restored configuration')
     relinquished = sorted(path for path in affected if path not in saved_files
@@ -653,11 +656,16 @@ def _publish(args: argparse.Namespace, *, wiki_root: Path | None) -> dict:
     if not args.commit and (not paths or not args.message):
         raise ValueError('publication requires exact --plan or --path scope and --message, or --commit retry')
 
+    kept = configuration.kept_host_paths(target) if not wiki_root else ()
+    excluded = {str(prefix / 'files' / name).casefold() for name in kept}
+
     def verify_scope(selected_paths: Sequence[str]) -> None:
         if expected is not None and set(selected_paths) != set(expected):
             raise ValueError('publication scope differs from the accepted plan')
         for value in selected_paths:
             path = safe_relative(value, 'publication path')
+            if str(path).casefold() in excluded:
+                raise ValueError('cannot publish preserved host settings')
             if prefix not in path.parents:
                 raise ValueError('publication scope must stay inside the bound project entry')
             if (wiki_prefix in path.parents) != (wiki_root is not None):
@@ -789,8 +797,8 @@ def run(args: argparse.Namespace) -> int:
         if command == 'bind':
             result = _bind(args, catalog)
         elif command == 'inspect':
-            result = (_verify_project_gitignore(target) if args.project_gitignore
-                      else configuration.inspect(target))
+            inspector = _verify_project_gitignore if args.project_gitignore else configuration.inspect
+            result = inspector(target, host_settings=args.host_settings)
         elif command == 'reconcile':
             if args.accept_plan is not None and not args.adopt_local:
                 raise ValueError('--accept-plan requires --adopt-local')
@@ -801,17 +809,17 @@ def run(args: argparse.Namespace) -> int:
         elif command == 'apply':
             automatic = None if args.auto_sync is None else args.auto_sync == 'on'
             if args.project_gitignore:
-                verify = partial(_verify_project_gitignore, target)
+                verify = partial(_verify_project_gitignore, target, host_settings=args.host_settings)
                 report = verify()
                 if report['changes'] and args.accept_existing is None:
                     raise ValueError('inspect and accept the exact configuration differences before applying')
                 result = configuration.apply(target, accept_existing=args.accept_existing or report['fingerprint'],
-                                             automatic=automatic, verify_restored=verify)
+                                             automatic=automatic, host_settings=args.host_settings, verify_restored=verify)
                 result['tracked_paths'] = []
             else:
                 sync_git_exclusions(target, catalog, check_only=True)
                 result = configuration.apply(target, accept_existing=args.accept_existing, automatic=automatic,
-                                             verify_restored=lambda: sync_git_exclusions(target, catalog, check_only=True))
+                                             host_settings=args.host_settings, verify_restored=lambda: sync_git_exclusions(target, catalog, check_only=True))
                 result['tracked_paths'] = sync_git_exclusions(target, catalog, result['managed_paths'])
         elif command == 'adopt':
             result = configuration.adopt(target, args.file, all_paths=args.all,

@@ -395,6 +395,20 @@ class ProjectConfigurationTest(unittest.TestCase):
         self.assertEqual(self.module.inspect(self.target)['changes'], [])
         self.assertEqual((self.entry / 'files' / sibling).read_text(), 'local addition')
 
+    def test_guarded_adoption_of_retired_directory_ignores_kept_settings_on_both_sides(self):
+        self.write(self.target, '.cursor/mcp.json', '{}')
+        self.write(self.target, '.cursor/cli.json', 'source')
+        self.module.initialize_entry(self.target, self.entry, ['.cursor'])
+        self.module.apply(self.target, host_settings='keep')
+        self.write(self.entry, 'manifest.json', '{"files":[],"directories":[]}')
+        self.write(self.target, '.cursor/cli.json', 'local')
+        report = self.module.inspect(self.target)
+        self.assertEqual(report['changes'], ['.cursor/mcp.json'])
+        self.module.adopt(self.target, report['changes'], accept_existing=report['fingerprint'])
+        self.assertEqual(self.module.inspect(self.target)['changes'], [])
+        self.assertEqual((self.entry / 'files/.cursor/cli.json').read_text(), 'source')
+        self.assertEqual((self.target / '.cursor/cli.json').read_text(), 'local')
+
     def test_guarded_adoption_preserves_unreviewed_retired_destination(self):
         selected = '.cursor/a'
         self.write(self.target, selected, 'local')
@@ -482,6 +496,87 @@ class ProjectConfigurationTest(unittest.TestCase):
             self.module.apply(self.target)
         self.assertEqual(path.read_bytes(), before)
         self.assertEqual(rule.read_bytes(), local)
+
+    def test_reuse_requires_current_receipt_even_when_local_and_source_agree(self):
+        path = '.agents/rules/constraints.md'
+        self.write(self.target, path, '# Initial')
+        self.module.initialize_entry(self.target, self.entry, ['.agents'])
+        self.assertFalse(self.module.applied_files(self.target))
+        self.module.apply(self.target)
+        self.assertEqual(self.module.applied_files(self.target)[path], b'# Initial')
+        self.write(self.target, path, '# Next')
+        self.assertFalse(self.module.applied_files(self.target))
+        self.write(self.entry, 'files/' + path, '# Next')
+        self.assertFalse(self.module.applied_files(self.target))
+        self.module.apply(self.target)
+        self.assertEqual(self.module.applied_files(self.target)[path], b'# Next')
+
+    def test_scope_switch_invalidates_setup_even_when_backup_has_no_host_files(self):
+        import setup_project_agents as setup
+        from project_state.catalog import load_catalog
+        from project_config.models import ProjectConfig
+        self.initialize()
+        catalog = load_catalog(ROOT)
+
+        def fingerprint():
+            return setup._target_fingerprint(self.target, source_root=ROOT, catalog=catalog,
+                                             config=ProjectConfig((), ()))
+
+        original = fingerprint()
+        self.module.apply(self.target, host_settings='keep')
+        self.assertNotEqual(fingerprint(), original)
+        self.module.apply(self.target, host_settings='sync')
+        self.assertEqual(fingerprint(), original)
+
+    def test_host_settings_can_stay_local_across_restore_and_save(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        import maintain
+
+        settings = ['.codex/config.toml', '.codex/rules/setup-project-agents.rules', '.cursor/cli.json']
+        for name in settings:
+            self.write(self.target, name, 'source only')
+        self.write(self.target, '.cursor/mcp.json', '{}')
+        self.module.initialize_entry(self.target, self.entry, [])
+        self.module.apply(self.target)
+        for name in settings:
+            (self.target / name).unlink()
+        self.write(self.target, settings[0], 'local only')
+        self.write(self.entry, 'files/.cursor/mcp.json', '{"new":true}')
+
+        def run(command, *args):
+            with redirect_stdout(StringIO()) as out:
+                self.assertEqual(maintain.main([command, '--target', str(self.target), *args]), 0)
+            return json.loads(out.getvalue())
+
+        original = run('inspect')
+        keep = run('inspect', '--host-settings', 'keep')
+        self.assertEqual(keep['changes'], ['.cursor/mcp.json'])
+        self.assertEqual(sorted(keep['excluded_paths']), sorted(settings))
+        with self.assertRaisesRegex(ValueError, 'fingerprint'):
+            self.module.apply(self.target, accept_existing=keep['fingerprint'])
+        run('apply', '--host-settings', 'keep', '--accept-existing', keep['fingerprint'])
+        self.assertEqual((self.target / '.cursor/mcp.json').read_text(), '{"new":true}')
+        self.assertEqual((self.target / settings[0]).read_text(), 'local only')
+        self.assertFalse(any((self.target / p).exists() for p in settings[1:]))
+        receipt = json.loads((self.target / '.agents/project-config-sync.json').read_bytes())
+        self.assertTrue(set(settings).isdisjoint(receipt['appliedPaths']))
+        self.assertEqual(run('reconcile')['status'], 'in-sync')
+        self.assertTrue(run('apply')['skipped'])
+        self.assertNotEqual(keep['fingerprint'], original['fingerprint'])
+        self.write(self.target, '.cursor/mcp.json', '{}')
+        run('adopt', '--all')
+        run('apply')
+        run('adopt', '--file', '.codex')
+        for name in settings:
+            self.assertEqual((self.entry / 'files' / name).read_text(), 'source only')
+        with self.assertRaisesRegex(ValueError, 'host settings'):
+            self.module.adopt(self.target, [settings[0]])
+        sync = run('inspect', '--host-settings', 'sync')
+        self.assertEqual(sorted(sync['changes']), sorted(settings))
+        run('apply', '--host-settings', 'sync', '--accept-existing', sync['fingerprint'])
+        self.assertEqual((self.target / settings[0]).read_text(), 'source only')
+        self.assertEqual(run('inspect')['changes'], [])
 
     def test_public_apply_refuses_differences_without_writes_and_accepts_reviewed_state(self):
         from contextlib import redirect_stdout, redirect_stderr
@@ -1100,6 +1195,23 @@ class ProjectConfigurationTest(unittest.TestCase):
         self.assertEqual((self.target / '.agents/rules/personal.md').read_text(), '# Personal\n')
         self.assertEqual(source, {str(path.relative_to(self.entry)): path.read_bytes()
                                   for path in self.entry.rglob('*') if path.is_file()})
+
+    def test_kept_host_file_cannot_be_published_explicitly(self):
+        import maintain
+        from project_config import project_configuration_cli as cli
+        from contextlib import redirect_stderr, redirect_stdout
+        from io import StringIO
+        self.initialize()
+        self.module.apply(self.target, host_settings='keep')
+        self.write(self.root, 'projects/app/manifest.json', (self.entry / 'manifest.json').read_text())
+        self.write(self.root, 'projects/app/files/.codex/config.toml', '# private')
+        with mock.patch.object(cli, 'repository') as runtime, redirect_stderr(StringIO()) as errors, redirect_stdout(StringIO()):
+            runtime.open_checkout.return_value = self.root
+            result = maintain.main(['publish', '--target', str(self.target),
+                '--path', 'projects/app/files/.codex/config.toml', '--message', 'Update'])
+        self.assertEqual(result, 2)
+        self.assertIn('preserved host settings', errors.getvalue())
+        runtime.commit_scope.assert_not_called()
 
     def test_publish_failure_reports_retained_commit_and_preserves_local_application(self):
         import workflow

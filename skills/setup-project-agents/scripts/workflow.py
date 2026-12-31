@@ -575,6 +575,8 @@ def _register(args: argparse.Namespace) -> int:
     try:
         _, target = _request_context(session)
         outputs = tuple(value for path in args.output for value in ('--output', path))
+        if args.reuse:
+            outputs = ('--reuse', *outputs)
         result = _run_pinned(
             'register', session=session, target=target,
             extra_args=('--request-id', args.request_id, *outputs),
@@ -786,6 +788,8 @@ def build_parser() -> argparse.ArgumentParser:
                      'semantic corrections require cancellation and a new session.'),
     )
     register.add_argument('--session', type=Path, required=True)
+    register.add_argument('--reuse', action='store_true',
+                          help='Stage the accepted relative outputs from a verified, applied repository backup')
     register.add_argument('--request-id', required=True)
     register.add_argument('--output', action='append', required=True,
                           help='Supply the requested target, mirror and any Skill resources. '

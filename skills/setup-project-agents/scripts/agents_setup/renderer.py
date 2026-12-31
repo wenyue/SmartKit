@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from .external import ExternalSkillError, validated_snapshot_metadata
+from project_config import project_configuration
 from project_config.discovery import (
     DiscoveryError,
     discover_generated_skill_resources,
@@ -146,9 +147,11 @@ def render_desired_state(
     native_templates: dict[PurePosixPath, dict[str, object]] = {}
     replace_roots: set[PurePosixPath] = set()
     delete_paths: set[PurePosixPath] = set()
+    kept = project_configuration.kept_host_paths(target_root)
+    restored = None
     assets_by_id = {asset.id: asset for asset in catalog.assets}
     for asset in catalog.assets:
-        if asset.control_plane or asset.target is None:
+        if asset.control_plane or asset.target is None or str(asset.target) in kept:
             continue
         source = source_root / asset.source
         if asset.kind == 'skill' and source.is_dir():
@@ -223,7 +226,7 @@ def render_desired_state(
         raise RenderError(str(error)) from error
 
     for asset in catalog.assets:
-        if asset.control_plane or asset.target is None:
+        if asset.control_plane or asset.target is None or str(asset.target) in kept:
             continue
         asset_selected = (
             (asset.kind != 'rule' or asset.id in config.selected_rules)
@@ -342,9 +345,12 @@ def render_desired_state(
             if is_project_mirror(relative):
                 if relative in files:
                     raise RenderError(f'duplicate rendered path: {relative}')
-                # Unlike an in-place upgrade, staged authoring has no prior preview of mirror collisions.
                 if relative not in recorded_outputs and confined_target(target_root, relative).exists():
-                    raise RenderError(f'conflicting project mirror: {relative}')
+                    # A matching translation alone does not establish its origin.
+                    if restored is None:
+                        restored = project_configuration.applied_files(target_root)
+                    if restored.get(str(relative)) != path.read_bytes():
+                        raise RenderError(f'conflicting project mirror: {relative}')
             files[relative] = path.read_bytes()
             written_generated_targets.add(relative)
 
@@ -476,6 +482,8 @@ def render_desired_state(
     delete_paths.difference_update(files)
     # Entry selection owns one section and never retires either complete entry file.
     delete_paths.difference_update({PurePosixPath('AGENTS.md'), PurePosixPath('AGENTS.local.md')})
+    if kept.intersection(str(path).casefold() for path in (*files, *delete_paths)):
+        raise RenderError('project mappings or prior ownership conflict with preserved host settings')
     return RenderedState(
         desired_files,
         desired_fields,

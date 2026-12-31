@@ -30,7 +30,7 @@ python "<skill-root>/scripts/workflow.py" start --target "<target-root>"
 
 ## 准备会话输入并登记已接受的输出
 
-将共同计划保存在会话内、`GENERATED` 之外，然后准备 writer 输入。
+对于需要 writer 的请求，将共同计划保存在会话内、`GENERATED` 之外，在开始登记前准备好输入。
 
 ```text
 python "<skill-root>/scripts/workflow.py" writer-inputs --session "<SESSION>" --plan "<SESSION>/common-plan.md"
@@ -38,17 +38,20 @@ python "<skill-root>/scripts/workflow.py" writer-inputs --session "<SESSION>" --
 
 通过 `--help` 查看输入包字段、路径和检查。传递原始来源信息、带相对路径和字节摘要的完整蓝图目录，以及包含项目自有配套文件的全部现有内容。复制证据不扩大权限范围。若缺少该命令，保留诊断并取消会话，解决安装问题后重新调用。
 
-[项目文件编写与验收](generated-authoring.zh-CN.md)的整组检查通过后，对照已接受的交接结果核对暂存字节。按请求 ID 将每个请求及其全部最终输出登记一次。路径语法见 `register --help`。
+遵循[项目文件编写与验收](generated-authoring.zh-CN.md)。登记前核实所有单项交接结果，对照已接受的字节核验暂存或恢复的文件。如果所有输出都已暂存，此时就执行整组检查。
+
+每个请求只登记一次。已暂存的编写结果用第一种命令。复用已应用仓库备份中的完整已验收请求时，用第二种命令将已恢复的字节暂存到 `GENERATED`，不覆盖已暂存的工作。使用 `--output` 逐一列出入口、镜像和每份配套文件。复用时必须使用相对于项目的路径。
 
 ```text
 python "<skill-root>/scripts/workflow.py" register --session "<SESSION>" --request-id "<ID>" --output "<PATH>"
+python "<skill-root>/scripts/workflow.py" register --session "<SESSION>" --reuse --request-id "<ID>" --output "<ENTRY>" --output "<MIRROR>"
 ```
 
 登记会封存完整路径清单及摘要，供完成命令使用，仓库模式也一样。私有输入包保留在会话中直至清理。若计划输入有误，在冻结证据完好时于登记前修正。登记输入错误仅可在请求尚未登记、占用已释放并已检查报告的清理残留后重试。若登记开始后需要修正内容含义，请取消会话并基于已接受的输入重新开始。
 
 ## 结束一次
 
-确认所有请求已登记且 CodeGraph 就绪。若守护进程因空闲退出，在首次尝试完成前，为同一目标和宿主重新运行已授权的 `setup-codegraph`。应用和恢复期间须独占计划涉及的源和目标路径。保护检查无法消除检查与写入之间的时间差。
+确认所有请求已登记。如果有请求使用 `--reuse`，此时对照已接受的交接结果核验暂存字节，执行整组检查。失败时取消会话。确认 CodeGraph 就绪。若守护进程因空闲退出，在首次尝试完成前，为同一目标和宿主重新运行已授权的 `setup-codegraph`。应用和恢复期间须独占计划涉及的源和目标路径。保护检查无法消除检查与写入之间的时间差。
 
 ```text
 python "<skill-root>/scripts/workflow.py" finish --session "<SESSION>"

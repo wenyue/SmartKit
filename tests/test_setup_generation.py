@@ -178,6 +178,25 @@ class SetupGenerationTest(unittest.TestCase):
                 self.assertEqual(mirror.read_bytes(), content)
             mirror.unlink()
 
+    def test_initialization_rejects_changed_translation_even_after_restore(self):
+        from unittest import mock
+        from project_config import project_configuration as configuration
+
+        entry = self.target.parent / 'entry'
+        entry.mkdir()
+        mirror = self.target / '.agents/rules/constraints.zh-CN.md'
+        mirror.parent.mkdir(parents=True)
+        mirror.write_bytes(b'accepted original')
+        binding = {'mode': 'repository', 'repository': 'user/config', 'branch': 'main', 'entryDirectory': 'app'}
+        (self.target / '.agents/config.json').write_text(json.dumps({'maintenance': binding}))
+        with mock.patch.object(configuration, 'entry_root', return_value=entry):
+            configuration.initialize_entry(self.target, entry, ['.agents'])
+            configuration.apply(self.target)
+            with self.assertRaisesRegex(RenderError, 'conflicting project mirror'):
+                self.sync(mirrors=True)
+        self.assertEqual(mirror.read_bytes(), b'accepted original')
+        self.assertFalse((self.target / '.agents/smartkit.lock.json').exists())
+
     def test_changed_skill_contract_retires_omitted_supporting_output(self):
         self.sync(helper=True)
         helper = self.target / '.agents/skills/change-set-verification/references/checks.md'

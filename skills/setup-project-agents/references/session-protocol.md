@@ -30,7 +30,7 @@ Keep the returned private session until its terminal operation. If another opera
 
 ## Prepare session inputs and register accepted outputs
 
-Save the common plan in the session outside `GENERATED`, then prepare the writer inputs.
+For requests needing a writer, save the common plan in the session outside `GENERATED` and prepare inputs before any registration.
 
 ```text
 python "<skill-root>/scripts/workflow.py" writer-inputs --session "<SESSION>" --plan "<SESSION>/common-plan.md"
@@ -38,17 +38,20 @@ python "<skill-root>/scripts/workflow.py" writer-inputs --session "<SESSION>" --
 
 Use `--help` for bundle fields, paths and checks. Pass the original provenance, complete blueprint directory with relative paths and byte digests, and all existing content including project-owned support. Copied evidence grants no extra scope. If the command is missing, retain the diagnostic, cancel and resolve the installation issue before a fresh invocation.
 
-After [Generated Authoring](generated-authoring.md) passes the combined checks, compare the staged bytes with the accepted handoffs. Register each request once with its ID and all final outputs. See `register --help` for path syntax.
+Follow [Generated Authoring](generated-authoring.md). Before registering, verify all individual handoffs and compare the accepted bytes with staged or restored files. If all outputs are staged, run combined checks now.
+
+Register each request once. Use the first form for staged writing. For a whole accepted request from an applied repository backup, use the second form to stage the restored bytes in `GENERATED` without overwriting staged work. Repeat `--output` for the entry, mirror and every supporting file. Reuse requires project-relative paths.
 
 ```text
 python "<skill-root>/scripts/workflow.py" register --session "<SESSION>" --request-id "<ID>" --output "<PATH>"
+python "<skill-root>/scripts/workflow.py" register --session "<SESSION>" --reuse --request-id "<ID>" --output "<ENTRY>" --output "<MIRROR>"
 ```
 
 Registration seals the complete path list and digests for finish, including in repository mode. The private bundles remain in the session until cleanup. Correct a plan-input error before registration while frozen evidence is intact. Retry a registration-input error only for an unregistered request after its claim was released and any reported cleanup residue inspected. If semantic correction is needed after registration begins, cancel and restart from accepted inputs.
 
 ## Finish once
 
-Confirm every request is registered and CodeGraph is ready. If the daemon idle-exited, rerun authorized `setup-codegraph` for the same target and harness before the first finish attempt. Keep exclusive access to planned source and target paths through application and recovery. Guards cannot close the gap between a check and a write.
+Confirm every request is registered. If any used `--reuse`, verify the staged bytes against the accepted handoffs and run the combined checks now. Cancel on failure. Require CodeGraph readiness. If the daemon idle-exited, rerun authorized `setup-codegraph` for the same target and harness before the first finish attempt. Keep exclusive access to planned source and target paths through application and recovery. Guards cannot close the gap between a check and a write.
 
 ```text
 python "<skill-root>/scripts/workflow.py" finish --session "<SESSION>"

@@ -5,18 +5,47 @@ description: 维护项目 Agent 配置。适用于检查或更改维护绑定、
 
 # 维护项目配置
 
-按用户或调用方授权执行所请求的操作。完整 Setup 自行安排先改源端的顺序。沿用已确定的选择和有效证据。初始化会替换现有配置时，先取得用户的替换决定。
+只在用户或调用方授权范围内执行所请求的操作。沿用已确定的选择和仍然有效的证据。完整 Setup 自行安排先改源端的顺序，初始化会替换现有配置时须先取得用户的替换决定。
 
-将 `<maintain>` 解析为已加载插件的 `skills/maintain-project-config/scripts/maintain.py`。通过 `python "<maintain>" --help` 和子命令帮助查询选项，通过同一插件的 `setup-assets/catalog/project-config.schema.json` 查询配置声明。写入期间须独占源和目标。
+将 `<maintain>` 解析为已加载插件的 `skills/maintain-project-config/scripts/maintain.py`。通过 `python "<maintain>" --help` 和子命令帮助查询选项，通过同一插件的 `setup-assets/catalog/project-config.schema.json` 查询配置声明。
 
-将 `<target-root>` 指向业务项目。任务工作树仅读取从主检出准备的配置。只有获授权的负责人可以维护这份配置，目标须为主检出中仓库相对路径相同的项目。链接不授予权限，也不会重定向命令。
+将 `<target-root>` 指向业务项目。从主检出准备的配置在任务工作树中只读。只有获授权的负责人可以维护这份配置，目标须为主检出中相对路径相同的项目。链接不会重定向命令，也不授予权限。写入期间须独占源和目标。
 
-报告检查发现、改动文件、验证结果和尚未满足的前提。分别说明备份、本地回执和发布结果，指出未知或未执行的操作。操作失败或资源缺失时，保留双方工作，暂缓依赖这些结果的步骤，继续独立且已获授权的工作。
+| 任务 | 入口 |
+| --- | --- |
+| 检查或编辑项目文件 | [本地验证](#edit-and-verify-in-the-project)，即使无法访问备份也可检查。 |
+| 关联项目或切换来源 | [绑定](#inspect-or-choose-a-binding)和 [Git 处理方式](#complete-contents-and-git-treatment)。 |
+| 将备份恢复到此检出 | [恢复](#restore-an-explicitly-chosen-backup)，包括如何保留宿主设置。 |
+| 备份已验证的改动 | [保存](#save-verified-configuration)或[发布已验证的范围](#publish-or-retry-the-verified-scope)。 |
+| 已启用启动同步或收到 Wiki 请求 | [启动同步](#synchronize-on-enabled-startup)或 [Git 根目录的 OpenWiki](#prepare-and-save-the-git-root-openwiki)。 |
 
-- [检查或选择绑定](#inspect-or-choose-a-binding)，或[编辑、渲染或检查本地配置](#edit-and-verify-in-the-project)。
-- [保存已验证的配置](#save-verified-configuration)，或[发布已接受的范围或重试已验证的提交](#publish-or-retry-the-verified-scope)。
-- [恢复明确选定的备份](#restore-an-explicitly-chosen-backup)，或[执行已启用的启动同步](#synchronize-on-enabled-startup)。
-- [准备或保存 Git 根目录的 OpenWiki](#prepare-and-save-the-git-root-openwiki)。
+报告检查发现、改动或排除的文件、验证结果和尚未满足的前提。分别说明备份、本地回执和发布结果，指出未执行或结果未知的操作。失败或资源缺失时，保留双方工作，只暂停依赖这些结果的步骤。
+
+## 恢复明确选定的备份 <a id="restore-an-explicitly-chosen-backup"></a>
+
+1. 确认来源。明确要求恢复时，只有本地回执匹配且记录成功，才能复用[绑定](#inspect-or-choose-a-binding)。否则，在绑定前核实用户选定的仓库、分支和已有条目。建立访问条件后，运行 `python "<maintain>" update --target "<target-root>"` 刷新源。
+2. [选择范围](#host-settings-in-repository-mode)并检查。使用[项目自有忽略规则](#use-the-projects-own-git-ignore-rules)时，检查和应用命令都须加上对应选项。
+3. [解决差异](#choose-between-differing-copies)并应用已接受的范围。即使文件一致，也要用 `apply` 记录一致状态。需要设置当前检出的启动同步偏好时，加上 `--auto-sync on` 或 `--auto-sync off`。
+4. 重新检查，核实恢复的文件字节、排除项、回执、[Git 处理方式](#complete-contents-and-git-treatment)和本机前提。设置排除项失败时，分别核对文件、回执和排除项。仅恢复的任务至此结束。渲染、保存本地改动和完整 Setup 都是独立操作。即使恢复的版本标记已是当前版本，仍须通过完整 Setup 建立初始归属。
+
+### 仓库模式下的宿主设置 <a id="host-settings-in-repository-mode"></a>
+
+用户选择保留本机设置时，用 `--host-settings keep` 让双向同步和 Setup 渲染都保留以下三个文件的原状。核实 `excluded_paths` 中列出了 `.codex/config.toml`、`.codex/rules/setup-project-agents.rules` 和 `.cursor/cli.json`。其余选定文件仍在范围内。执行有依赖的写入前，解决声明或归属冲突。
+
+使用 `--host-settings sync` 按正常选择范围纳入宿主设置。应用时沿用检查时的选择。只有应用成功后，才会在此检出的回执中记录该选择。省略选项时沿用回执中的选择，默认值为 `sync`。单独运行 `apply` 无法切换范围。此选择不会修改源清单。只报告实际同步范围内的一致性，后续保存和启动同步也一样。
+
+```text
+python "<maintain>" inspect --target "<target-root>" --host-settings keep
+python "<maintain>" apply --target "<target-root>" --host-settings keep --accept-existing "<inspect-fingerprint>"
+```
+
+### 在有差异的副本间选择 <a id="choose-between-differing-copies"></a>
+
+展示确切的新增、覆盖和删除，包括二进制差异。只提供已获准且受支持的方向。就已审阅的影响取得选择，影响变化时重新取得选择。
+
+- **恢复**时，使用 `apply --accept-existing` 和已审阅的检查指纹。只有选定范围内没有差异时才省略令牌。
+- **保存**已审阅的本地改动时，走[带保护的采纳流程](#existing-entry)或 [Wiki 流程](#prepare-and-save-the-git-root-openwiki)。拟选的范围在应用前不影响采纳。
+- 随时可**暂缓**。保留双方副本和回执，暂停受影响的同步，直到差异解决。
 
 ## 检查或选择绑定 <a id="inspect-or-choose-a-binding"></a>
 
@@ -50,7 +79,7 @@ python "<maintain>" bind --target "<target-root>" --mode repository --repository
 
 `manifest.json` 通过相对于目标的 `files` 和递归 `directories` 选择存入 `files/` 的内容，范围独立于锁和 `ruleEntry`。按完整目录和根目录独立文件备份。先分开共享与个人内容。例如，选择 `.github/agents/` 和 `.github/instructions/` 时不包含工作流。Git 快照不保留空目录。同步回执和 SmartKit 所有权锁不进入备份。
 
-审阅完整内容，包括原生设置、MCP 文件、`.agents/config.json`、凭据和机器路径。选定文件按整份复制。机密存入凭据设施。复制的初始化标记不能证明已完成 Setup 或本机已就绪。保留并报告不可读或不受支持的状态，包括带版本的清单和回执。
+审阅范围内的完整内容，包括原生设置、MCP 文件、`.agents/config.json`、凭据和机器路径。[实际范围](#host-settings-in-repository-mode)内的文件按整份复制。机密存入凭据设施。保留并报告不可读或不受支持的状态，包括带版本的清单和回执。
 
 个人模式使用 Git `info/exclude` 中对应范围的排除块，覆盖相同路径及所选目录日后新增的文件。切换到项目共享时只移除该块。保留共享忽略文件和已跟踪路径。即使暂缓同步，也要检查目标，报告已跟踪的文件或遗漏的排除项。检查和 `--check` 保持排除规则不变。
 
@@ -84,21 +113,14 @@ python "<maintain>" apply --target "<target-root>" --project-gitignore
 
 ## 在项目中编辑和验证 <a id="edit-and-verify-in-the-project"></a>
 
-以项目实际文件和证据为准。修改 Rule 或 Skill 时，把这些文件作为候选交给 `smartkit:write-rules-and-skills`。运行适用检查。已有本地配置使用 `sync-project`。仅处理 `ruleEntry` 指定文件（`AGENTS.md` 或 `AGENTS.local.md`）中生成的 Project rules 部分时，使用 `sync-project-rules`。
-
-即使仓库备份有差异或不可用，两条 `--check` 命令仍使用本地输入并执行适用的归属检查。通过只表明所请求的本地范围符合预期。
+以项目实际文件和证据为准。修改 Rule 或 Skill 时，把这些文件作为候选交给 `smartkit:write-rules-and-skills`。运行适用检查。已有配置使用 `sync-project`。仅处理 `ruleEntry` 指定文件（`AGENTS.md` 或 `AGENTS.local.md`）中生成的 Project rules 部分时，使用 `sync-project-rules`。
 
 ```text
 python "<maintain>" sync-project --target "<target-root>" --check
 python "<maintain>" sync-project-rules --target "<target-root>" --check
 ```
 
-只在需要且已获授权时渲染。仓库模式下，两条写入命令都要求备份可读且一致。较广的同步还会在摘要与记录一致时退役插件原先拥有的 Codex 验证代理。保存前验证渲染结果。必要的生成或验证受阻时，保留编辑并暂缓保存。
-
-```text
-python "<maintain>" sync-project --target "<target-root>"
-python "<maintain>" sync-project-rules --target "<target-root>"
-```
+即使备份有差异或不可用，两条命令仍检查本地输入和适用的归属。通过只表明所请求的本地范围符合预期。若需渲染已获准修复的差异，去掉 `--check` 再次执行所选命令。仓库模式下写入要求备份可读且一致。较广的同步还会在摘要与记录一致时退役插件原先拥有的 Codex 验证代理。保存前验证输出。必要的渲染或验证受阻时，保留编辑并暂缓保存。
 
 ## 保存已验证的配置 <a id="save-verified-configuration"></a>
 
@@ -106,7 +128,7 @@ python "<maintain>" sync-project-rules --target "<target-root>"
 
 ### 首次导入 <a id="initial-import"></a>
 
-日常维护首次绑定并导入前，审阅和验证所选文件的完整内容。重复使用 `--file` 选择相对于目标的完整目录或根目录独立文件，也可以审阅实际默认范围。选中 `.agents/` 时，备份中包含绑定后的配置。核实绑定结果。保留精确的导入路径及清单，以便使用 `--path` 发布。文件一致后记录一致状态。绑定失败时源检出可能已保存部分工作，应与业务项目的状态分别报告。
+首次绑定并导入前，审阅和验证所选文件的完整内容。之后选择 `keep` 无法撤销导入。重复使用 `--file` 选择相对于目标的完整目录或根目录独立文件，也可以审阅实际默认范围。选中 `.agents/` 时，备份中包含绑定后的配置。核实绑定结果。保留精确的导入路径及清单，以便使用 `--path` 发布。文件一致后记录一致状态。绑定失败时源检出可能已保存部分工作，应与业务项目的状态分别报告。
 
 ### 已有条目 <a id="existing-entry"></a>
 
@@ -119,7 +141,7 @@ python "<maintain>" reconcile --target "<target-root>"
 
 把 `source_fingerprint` 和 `scope` 与可靠的早期观察比较。`local_updates_only` 为真且无相反证据时，保存已获授权且已验证的文件。上游条目有变化或方向不明时，先[解决差异](#choose-between-differing-copies)。文件和范围均已一致时跳过采纳。
 
-用当前检查的 `fingerprint` 保护精确选定且存在差异的文件。核实完整内容仍与审阅过的版本一致。检查影响备份路径和清单的已暂存、未暂存、未跟踪及待推送改动。可能覆盖任务范围外的待处理工作时暂缓保存。实际范围变化需要获得接受，包括会删除清单声明的删除操作。采纳可能重写清单而保持其选择。路径超出检查范围时，须先接受扩展，并核实本地文件已审阅且保持稳定，以及源端目标位置，之后才能在未使用指纹保护的情况下按精确路径采纳。
+用当前检查的 `fingerprint` 保护精确选定且存在差异的文件。核实完整内容仍与审阅过的版本一致。检查影响备份路径和清单的已暂存、未暂存、未跟踪及待推送改动。可能覆盖任务范围外的待处理工作时暂缓保存。实际范围变化需要获得接受，包括会删除清单声明的删除操作。采纳可能重写清单而保持其选择。不得将已排除的宿主设置纳入扩展范围。其他路径超出检查范围时，须先接受扩展，并核实本地文件已审阅且保持稳定，以及源端目标位置，之后才能在未使用指纹保护的情况下按精确路径采纳。
 
 保留 `adopt` 结果供发布。
 
@@ -127,7 +149,7 @@ python "<maintain>" reconcile --target "<target-root>"
 python "<maintain>" adopt --target "<target-root>" --accept-existing "<inspect-fingerprint>" --file ".agents/rules/project.md" > "<adoption-result.json>"
 ```
 
-有权采纳**全部**已证实仅本地变更时，也可以先审阅完整选择，再按带指纹的计划执行。显式执行 `adopt --all` 会刷新整个声明范围并移除缺失文件的声明。仅在整个刷新范围都已获授权时使用。
+有权采纳**全部**已证实仅本地变更时，也可以先审阅完整选择，再按带指纹的计划执行。显式执行 `adopt --all` 会刷新整个实际范围并移除缺失文件的声明。仅在整个刷新范围都已获授权时使用。
 
 ```text
 python "<maintain>" reconcile --target "<target-root>" --adopt-local
@@ -136,7 +158,7 @@ python "<maintain>" reconcile --target "<target-root>" --adopt-local --accept-pl
 
 ### 记录一致状态
 
-文件一致后，用不带差异令牌的 `apply` 在本地 `.agents/project-config-sync.json` 回执中记录一致状态。这个命令只记录已有的一致。仍有差异时，保留双方内容，解决后再发布。备份已写入、回执已一致、提交已发布是三个独立结果。
+实际范围内的文件一致后，不带差异令牌，在 `.agents/project-config-sync.json` 中记录一致状态。仍有差异时，保留双方内容，解决后再发布。
 
 ```text
 python "<maintain>" apply --target "<target-root>"
@@ -156,24 +178,6 @@ python "<maintain>" publish --target "<target-root>" --commit "<verified-commit>
 
 失败时保留已有提交，重新验证钩子改写的内容。只有当前源、目标和远端证据都支持时，才重试已核验的提交。将已接受的 `--plan` 与 `--commit` 一起保留。Wiki 范围使用 `wiki publish`。
 
-## 恢复明确选定的备份 <a id="restore-an-explicitly-chosen-backup"></a>
-
-显式恢复仅在有匹配且成功的本地回执时复用绑定。否则，取得用户选定的仓库、分支和已有条目，在绑定前核实。建立仓库访问条件后，运行 `update` 并检查确切的新增、覆盖和删除。用户接受有差异的恢复时，使用检查指纹执行 `apply`。核对恢复后的文件、Git 处理及本机前提。仅恢复以已接受的文件字节就位为止。渲染、完整 Setup 和保存本地改动各有自己的操作范围。
-
-在采用项目自有忽略规则的情形下恢复时，检查和应用都用[项目 .gitignore 流程](#use-the-projects-own-git-ignore-rules)。
-
-### 在有差异的副本间选择 <a id="choose-between-differing-copies"></a>
-
-展示确切差异，包括二进制差异。恢复在任务范围内时，提供应用已审阅备份的选项。只有保存已获授权且当前流程支持时，才提供保存已审阅本地改动的选项。始终允许把两份副本和回执留在原处。影响发生变化时，展示新的差异并重新取得选择。等待选择时，暂缓受影响的同步，继续独立且已获授权的工作。
-
-保存和 Wiki 操作分别使用带保护的[保存](#save-verified-configuration)和 [Wiki](#prepare-and-save-the-git-root-openwiki) 流程。恢复有差异的项目文件时，用已接受的检查指纹应用。
-
-```text
-python "<maintain>" apply --target "<target-root>" --accept-existing "<inspect-fingerprint>"
-```
-
-应用后，在本地回执中记录一致状态。Git 排除设置失败时，分别核对实际文件、回执和排除项。明确设置当前检出的启动偏好时，对 `apply` 使用 `--auto-sync on` 或 `--auto-sync off`。应用已接受的差异时同时提供差异令牌。
-
 ## 执行已启用的启动同步 <a id="synchronize-on-enabled-startup"></a>
 
 启动同步默认关闭。已启用且绑定有效、回执匹配的检出先运行 `update`，再运行只读 `reconcile`。根据结果选择下一步。
@@ -189,20 +193,20 @@ python "<maintain>" apply --target "<target-root>" --accept-existing "<inspect-f
 
 ## 准备和保存 Git 根目录的 OpenWiki <a id="prepare-and-save-the-git-root-openwiki"></a>
 
-以已绑定项目作为 `--target`，并确认有权写入其 Git 根目录。进行中的 Wiki 任务须在责任方工作树中完成，才能执行依赖它的准备或保存。Git 根目录有独立绑定时，由根项目负责 Wiki。嵌套操作被拒时停止，保留嵌套绑定、文件和备份，指明负责的根项目和所需权限。
+以已绑定项目为目标，确认有权写入其 Git 根目录。进行中的 Wiki 任务须先在责任方工作树中完成。Git 根目录有独立绑定时，由根项目负责 Wiki。嵌套操作被拒时，保留嵌套绑定、文件和备份，指明负责的根项目和所需权限。
 
-两种本地模式下，`wiki prepare` 完成 Git 处理，维护至此结束。仓库模式下，准备新一轮运行或规划保存前，确认满足[访问条件](#inspect-or-choose-a-binding)且已有仍有效的成功 `update` 结果。
+两种本地模式下，`wiki prepare` 完成 Git 处理，维护至此结束。仓库模式下，准备或规划保存前，须满足[访问条件](#inspect-or-choose-a-binding)且已有仍有效的成功 `update` 结果。
 
-Git 根目录下的项目使用普通项目快照。嵌套项目使用所选配置条目下的 `<entry-directory>/wiki/`，并在 Git 根目录使用单独的 `.agents/openwiki-config-sync.json` 回执。提供保存嵌套 Wiki 的选项前，或保存已完成的嵌套 Wiki 前，先确认备份基线，并对精确选定的范围成功运行 `wiki save` 预览。已有快照时，核实回执与选定的绑定和备份源相符，以便预览检查刷新后的备份是否仍与上次一致。没有回执时，`source_changed_since_sync` 也可能为假。首次保存时，确认刷新后的备份源确实没有嵌套 Wiki 快照。
+如果 `wiki prepare` 返回 `needs-choice`，[审阅确切差异](#choose-between-differing-copies)。始终允许暂缓，暂缓时准备仍待完成。仅恢复的任务只允许应用备份这一种写入。其他任务根据快照类型提供已获授权的写入选项。
 
-如果 `wiki prepare` 返回 `needs-choice`，[审阅确切差异](#choose-between-differing-copies)。仅恢复的任务提供应用备份或保留现状。其他任务根据核实的变更方向和本次授权给出可执行的选项。
+| 快照 | 可选写入 |
+| --- | --- |
+| Git 根项目，普通快照 | 使用仍有效的 `reconcile` 结果。结果为 `source-updated` 时，提供应用备份的选项。结果为 `needs-choice` 且 `local_updates_only` 为真时，提供[带保护的采纳](#existing-entry)选项。双方均有变化或方向不明时，提供两种写入中受支持的选项。 |
+| 嵌套项目，`<entry-directory>/wiki/` | 提供应用备份的选项。只有通过下述嵌套检查后才能提供保存选项。 |
 
-- 已绑定项目就是 Git 根目录时，对该快照运行普通 `reconcile` 或复用仍然有效的结果。结果为 `source-updated` 时，提供应用备份或保留现状。结果为 `needs-choice` 且 `local_updates_only` 为真时，提供保存或保留现状。两侧都变了或方向不明时，提供任务范围内受支持的写入选项，也允许保留现状。保存获接受后，走[普通的带保护采纳流程](#existing-entry)。
-- 嵌套项目提供应用备份或保留现状。只有上述备份基线和预览检查均通过时，才额外提供保存选项。
+提供或执行任何嵌套保存前，须对精确选定的范围成功运行 `wiki save` 预览。已有快照时，核实 Git 根目录的 `.agents/openwiki-config-sync.json` 回执与绑定和备份源相符，以便预览确认备份未变。没有回执时，`source_changed_since_sync` 也可能为假。首次保存时，确认刷新后的源中确实没有该快照。
 
-应用已接受的备份时，把已审阅的检查指纹传给 `wiki prepare --accept-existing`。选择保留现状时，准备仍待处理。准备阶段选择保存时，保存后确认两侧一致，再次运行 `wiki prepare`。
-
-仓库模式下保存已完成的 Wiki 时，先验证 Wiki，再审阅 `openwiki/`、`.openwikiignore` 以及明确选定的 Git 根目录 `AGENTS.md` 或 `CLAUDE.md` 的保存计划。保存时沿用相同选择和已审阅的计划指纹。仅[发布](#publish-or-retry-the-verified-scope)本次操作已验证的范围。
+用已接受的检查指纹应用。准备阶段选择保存时，保存后确认两侧一致，再次运行 `wiki prepare`。Wiki 已完成时，先验证 Wiki，再审阅 `openwiki/`、`.openwikiignore` 以及明确选定的 Git 根目录 `AGENTS.md` 或 `CLAUDE.md` 的计划，随后按相同选择和已审阅的计划指纹保存。仅[发布](#publish-or-retry-the-verified-scope)已验证的范围。
 
 ```text
 python "<maintain>" wiki prepare --target "<target-root>"
