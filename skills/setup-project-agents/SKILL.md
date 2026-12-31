@@ -1,75 +1,50 @@
 ---
 name: setup-project-agents
-description: Initialize or upgrade project Agent configuration and its first OpenWiki, restore a configuration backup, or synchronize existing local configuration.
+description: Initialize or upgrade project Agent configuration and its first OpenWiki, restore a backup, or synchronize local configuration.
 disable-model-invocation: true
 ---
 
 # Setup Project Agents
 
-Use the user-selected business project (`<target-root>`) and one installed SmartKit release. Resolve `<skill-root>` to this Skill directory and `<maintain>` to its sibling `../maintain-project-config/scripts/maintain.py`. Consult each command’s `--help` for options.
+Use one installed SmartKit release and the user-selected business project (`<target>`). Resolve `<skill-root>` to this Skill and `<maintain>` to `../maintain-project-config/scripts/maintain.py` beside it. Use command `--help` for options.
 
-Reuse decisions, authority and current evidence. For open decisions explain the effects in the user’s language and await their choice. [Confirm missing authority](references/confirm-setup-effects.md) before acting. On missing prerequisites or failures, preserve progress, report the gap and pause dependent steps.
+Reuse decisions and current evidence. Explain open choices in the user’s language and await their answer. [Confirm uncovered effects](references/confirm-setup-effects.md). If a prerequisite or operation fails, preserve progress, report the gap and pause dependent work.
 
-## Choose the outcome
+## Choose the operation
 
-If undecided, run both local inspections before fetching or writing. [Choose the operation](references/choose-operation.md) by assessing local usability and backup identity separately.
+- **Restore files** through [Restoration](references/restoration.md). A restored version marker still needs local initialization if ownership is missing.
+- **Sync locally** under [Ownership](references/ownership.md). Invoke `smartkit:maintain-project-config` for `sync-project` on established configuration or `sync-project-rules` for the Rule index alone, even before initialization. Run `--check` first, render authorized drift after required backup agreement and verify `check: clean` with `setupVersion` unchanged.
+- **Full Setup** starts with the first inspection below. Use the second when binding evidence is needed.
 
 ```text
-python "<skill-root>/scripts/workflow.py" inspect --target "<target-root>"
-python "<maintain>" inspect --target "<target-root>"
+python "<skill-root>/scripts/workflow.py" inspect --target "<target>"
+python "<maintain>" inspect --target "<target>"
 ```
 
-For **inspection only**, run both checks, report versions, migrations, binding evidence, open decisions and errors, then stop. Otherwise read [Ownership](references/ownership.md) and follow the requested route.
+For inspection alone, run both and report versions, migrations, binding evidence, errors and open choices. If the operation is undecided, run both before fetching or writing and [compare outcomes](references/choose-operation.md).
 
-- **Restore a backup** through [Restoration](references/restoration.md). This recovers files. First initialization still requires full Setup.
-- **Synchronize locally** through `smartkit:maintain-project-config`. Use `sync-project` on established configuration or `sync-project-rules` for the Rule index alone, even before full Setup. Run `--check` locally. Render only authorized drift after required backup agreement. Verify `check: clean` and preserve `setupVersion`.
-- **Initialize or upgrade** through full Setup below. Inspect Setup first and use maintenance inspection when binding evidence is needed.
+For any repository source, including Wiki work after skipped migrations, treat a copied binding as a proposal until a matching successful local receipt or explicit choice confirms it. [Resolve missing details](references/choose-configuration-repository.md) before using it. Settle [startup sync](references/choose-startup-sync.md) before recording a preference.
 
-For any repository source, including Wiki work after skipped migrations, confirm a copied binding through a matching successful local receipt or explicit user choice. Resolve open [repository, branch and directory](references/choose-configuration-repository.md) details before use. Before recording [startup synchronization](references/choose-startup-sync.md), reuse this checkout’s preference or explicit choice and ask if undecided. Without a matching receipt, `automatic: false` is only a default.
+## Follow the Setup result
 
-## Follow Setup inspection
-
-Use [Project Migrations](references/migrations.md). Before ordinary maintenance or writes read applicable guides and follow their preview and approval requirements.
-
-| Result | Next step |
+| Result | Action |
 | --- | --- |
-| `skipped: true` | Keep the version and skip configuration generation. Recover evidenced pending publication and proceed to [OpenWiki](#9-complete-openwiki-and-hand-off). |
-| `next_command: start` | Establish initial ownership, even with a restored `setupVersion`. For an existing repository binding, backup or receipt, check the [repository migration guide](references/migrations/1_3_0.md) even without listed migrations. |
-| `next_command: upgrade` | Read every `guide` in `migrations.entries` relative to `<skill-root>`. Upgrade the working configuration in place. |
+| `skipped: true` | Keep the version. Resume any evidenced pending publication and go to [OpenWiki](#9-complete-openwiki-and-hand-off). |
+| `next_command: start` | Prepare below, then follow the [initialization session](references/session-protocol.md). Reuse verified restored outputs where eligible. |
+| `next_command: upgrade` | Prepare below, then follow the [in-place upgrade](references/generated-authoring.md#upgrade-in-place). |
 
-Resolve errors before affected steps. Repository migration needs no Matt context. Resolve `migration_decision: choose_repository_relative_directory` through the guide and reinspect to confirm it cleared before ordinary maintenance or upgrade.
+Before ordinary maintenance or writes for initialization or upgrade, follow [Migrations](references/migrations.md) and [Ownership](references/ownership.md). Preserve staged, unstaged and untracked work. Resolve inspection errors before the affected step.
 
-## Prepare for initialization or upgrade
+1. **Source.** Invoke `smartkit:maintain-project-config`. Resolve an open [mode](references/choose-maintenance-mode.md). For a repository, refresh or reuse the current source, [resolve scope and differences](references/confirm-configuration-changes.md) and apply accepted inputs. Reuse matching receipts and retain exact source changes, imports and accepted plans.
+2. **Project.** [Complete missing context](references/confirm-project-context.md) under that source. Reinspect after changes, require `matt.present: true` and reconcile custom Agents under Ownership.
+3. **CodeGraph.** With installation, indexing and startup authority, run `python "<skill-root>/scripts/workflow.py" setup-codegraph --target "<target>" --harness "<active-harness>" --approved`. Require exit 0 and `ready: true`.
 
-1. **Source.** Resolve an open [maintenance mode](references/choose-maintenance-mode.md) and invoke `smartkit:maintain-project-config`. Both local modes author in the project. In repository mode refresh or reuse the current source, [settle scope and differences](references/confirm-configuration-changes.md) and apply accepted inputs before authoring. Reuse a current matching receipt. Retain imports, plans and exact source changes for publication.
-2. **Context.** [Complete missing project context](references/confirm-project-context.md) under that source. Reinspect after changes and require `matt.present: true`.
-3. **Agents.** Use a current `agents` inventory or `python "<skill-root>/scripts/adopt_project_agents.py" inspect --target "<target-root>"`. Check other enabled discovery mechanisms. Preserve behavior, model, reasoning, inheritance and host settings for all custom Agents, including undeclared and fileless roles. [Resolve conflicts or relocation](references/confirm-custom-agent-changes.md) with the owner. For first adoption use inventory paths and digests to build the manifest per `apply --help` and run `python "<skill-root>/scripts/adopt_project_agents.py" apply --target "<target-root>" --manifest "<manifest.json>"` under Ownership.
-4. **Runtime.** With authority for installation, indexing and startup, run `python "<skill-root>/scripts/workflow.py" setup-codegraph --target "<target-root>" --harness "<active-harness>" --approved`. Require exit 0 and `ready: true`.
-
-## Verify and finish
-
-Follow the current successful inspection. Preserve staged, unstaged and untracked work and previous outputs for comparison. Address `pending_assessment` in planning and verification. Both routes require [Generated Authoring](references/generated-authoring.md) to accept every blueprint and the combined result before finish.
-
-**Initialization.** Follow the [session protocol](references/session-protocol.md) from preflight through `start`, registration and one `finish` or `cancel`. Reuse accepted, unchanged requests from the applied backup where eligible. Never construct an ownership record by hand.
-
-### Upgrade in place
-
-Resolve owner corrections before the final preview. Run `python "<skill-root>/scripts/workflow.py" upgrade --target "<target-root>"`. Keep `fingerprint`, `authoring_root`, `generation_requests`, `outputs` and `retired_outputs`. The default selects each current English entry, required Chinese mirror and recorded support for current blueprints. For another selection pass all final paths with repeated `--output` at preview and finish.
-
-Writers edit in place. Apply backed-up source edits through maintenance before final checks. With authority to acquire declared external Skills, run `python "<skill-root>/scripts/workflow.py" upgrade --target "<target-root>" --finish "<fingerprint>"` with the accepted selection. On failure retain files, previous version evidence and preview. Correct the cause and rerun affected checks. Retry while the fingerprint remains valid, otherwise reconcile changed inputs and ownership before a new preview.
-
-### Check local success on either route
-
-Verify exit 0, expected `phase` (`finish` or `upgrade`), `check: clean`, `codegraph.ready: true` and resulting `setup_version`. Check installed files and applicable Rules listed by `ruleEntry`. For initialization also require `source_mode: installed`, matching source evidence and successful cleanup.
+Use the current successful inspection for the selected route. Address `pending_assessment` and verify [all blueprint outputs](references/generated-authoring.md) before finish. Check exit 0, expected `phase` (`finish` or `upgrade`), `check: clean`, `codegraph.ready: true`, `setup_version` (`a.b.0` for release `a.b.c`), installed files and Rules listed by `ruleEntry`.
 
 ## Complete OpenWiki and hand off <a id="9-complete-openwiki-and-hand-off"></a>
 
-After local success in repository mode, publish the verified source scope through `smartkit:maintain-project-config`. Keep exact paths or accepted plan, remote result, applicable publication exception or recoverable commit. Report pending publication separately from local success.
+After local success publish verified repository changes through maintenance. Retain exact paths or accepted plans and the remote result, applicable publication exception or recoverable commit. Report pending publication separately.
 
-Follow the [OpenWiki handoff](references/openwiki-handoff.md) at the Git root even after skipped migrations. Reuse a usable completed Wiki or have `smartkit:openwiki` complete its first generation. Full Setup requires the configuration gate, publication accounted for under maintenance, and verified Wiki and applicable backup handoff.
+Follow the [OpenWiki handoff](references/openwiki-handoff.md) even after skipped migrations. Full Setup requires the configuration result, publication accounted for under maintenance, and verified Wiki and applicable backup.
 
-| Report | Include |
-| --- | --- |
-| Configuration | Target, binding and effective scope, implementation and external provenance, previous/resulting versions, applied or skipped migrations, enabled hosts, changed and preserved paths. |
-| Verification | Reused outputs, writer and configuration results, Agent decisions, CodeGraph evidence, Git exclusions and tracked paths. Assess always-loaded direct Rules and identify substantial conditional policy suited to a rule-led Skill. |
-| Delivery | Exact saved scope, publication evidence or exception, Wiki reuse or generation and backup result. For pending work identify the failed check, retained changes and evidence needed to resume. |
+Report target, binding, scope, provenance, hosts, versions, migration results, changed and preserved paths, Git exclusions and tracked files. Include Agent decisions, reused outputs, writer and verification results, CodeGraph, publication, Wiki and backup evidence. Identify substantial conditional policy in always-loaded Rules suited to a rule-led Skill. For unfinished work give the failed check, retained progress and evidence needed to resume.

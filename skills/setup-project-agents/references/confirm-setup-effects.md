@@ -1,11 +1,7 @@
 # Confirm setup effects
 
-Use this reference only when the requested Setup scope leaves a necessary effect unauthorized. Ask about the exact action, the target it affects, and any prerequisite it needs. For CodeGraph, identify what must be installed, indexed, or started in the active harness and project. For OpenWiki, identify the actual Git root and writes needed there, especially when it differs from the project directory. Reuse authority already given for the same effect and target.
+Ask only for missing authority. Identify the action, prerequisites, target and effects. For CodeGraph specify installation, indexing or startup for the active harness and project. For OpenWiki specify writes at the actual Git root.
 
-## Prompt
+> May I perform `<action>` in `<target>`? This will `<effect>`.
 
-> To continue setting up `<project>`, I need to \<specific action\> in `<target>`. This will \<immediate effect\>.
->
-> Should I proceed with that step?
-
-Wait for an answer before performing the effect. If the user declines, report what is pending and the evidence or completed work they can retain.
+Wait for permission. If declined, report pending work and retained results.

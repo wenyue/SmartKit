@@ -1,25 +1,17 @@
-# Project Migrations
+# Project migrations
 
-The adjacent `migrations/` directory is the sole source of migration versions. Each English `major_minor_0.md` identifies one migration. Its `major_minor_0.zh-CN.md` mirror and optional `major_minor_0.py` script add no migrations. Discovery never runs scripts. Use Setup to invoke them only as directed by their guides, respecting preview and approval requirements.
+Use the installed release’s inspection. Read applicable `guide` paths in `migrations.entries` relative to `<skill-root>`. Follow each guide’s preview and approval steps before ordinary maintenance or writes. For `start` with an existing repository binding, backup or receipt, also check the [repository guide](migrations/1_3_0.md) even with no listed migrations.
 
-## Select migrations by version
+Resolve `migration_decision: choose_repository_relative_directory` through that guide and reinspect to confirm it cleared. Repository migration needs no Matt context. Assess the project and bound entry together. Retain the binding unless a requested switch includes a separate source comparison.
 
-Use the installed SmartKit release for inspection, initialization and upgrade. Discover guides without consulting Git history.
+## Interpret the baseline
 
-Compare numeric major and minor components (`a.b`). Apply every guide after the recorded `setupVersion` through the installed release in ascending order in one full Setup. Retain the original version for guide-specific decisions. If no guide applies to an initialized project, keep its version unchanged.
+Compare numeric major and minor versions. Apply all guides after `setupVersion` through the installed release in ascending order in one full Setup. Retain the original version for guide decisions and keep it if initialized with no applicable guide.
 
-## Establish the baseline without inventing history
+Preserve an existing `.agents/smartkit.lock.json` without a recorded version. Full Setup establishes the baseline without guessing history. Absence of the lock does not block ordinary work. Resolve a missing `maintenance` choice during explicit full Setup and retain it across upgrades.
 
-An existing `.agents/smartkit.lock.json` without `setupVersion` needs a full setup to establish its baseline. Preserve the existing ownership record and project content; do not guess its prior version. A project without that initialization record is not blocked by the setup check.
+Legacy conditional Rule declarations, including index rows, block full Setup and both local sync operations. Obtain separate authority to move policy into a rule-led Skill and retire or update the old declaration.
 
-A missing `maintenance` choice does not change the baseline. During explicit full setup, resolve it through maintenance, save the choice and retain it on later upgrades.
+## Maintain migration guides
 
-## Resolve conditional Rule declarations
-
-Full setup and both local operations reject legacy conditional Rule declarations, including conditional rows in the selected Rule entry. Before retrying, obtain separate authorization to move the policy into a rule-led Skill and update or remove the old declaration.
-
-## Retain necessary guides and apply them to the right source
-
-Keep each required guide and its accompanying script available for supported upgrades. Explain the affected project state, required actions and completion checks in the guide. Omit wording-only changes and shared Skill changes requiring no project action.
-
-In repository mode, assess each migration against the business project and its bound configuration entry. The entry owns the selected backup files. An ordinary migration retains that binding; a requested source switch requires a separate comparison of the two sources.
+Only English `migrations/major_minor_0.md` files define migrations. Keep each required guide, Chinese mirror and applicable script. Explain affected state, steps and completion checks. Omit changes needing no project action. Discovery never runs scripts. Run them through Setup only as directed.

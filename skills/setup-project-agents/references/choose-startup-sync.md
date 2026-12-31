@@ -1,12 +1,7 @@
 # Choose startup synchronization
 
-Ask only in repository mode when neither a clear answer for this checkout nor a recorded preference settles the choice, or when the user requests a change and its new value is unclear. A matching successful receipt records an on or off preference. Without one, inspection may report `automatic: false` as its default. The proposed default is off. Keep the prompt separate from the current application decision. Enabling startup synchronization may apply proven repository-only changes after a valid binding and matching successful local receipt exist. Local-only changes prompt for a save or deferral. Changes on both sides or an unknown direction require a choice. Acceptance of a later save covers its scoped commit and normal push under the maintenance contract.
+For repository mode reuse this checkout’s explicit choice or matching successful receipt. If still open or the requested change is unclear, ask about startup alongside other open choices. Keep startup consent distinct from applying now. Without a matching receipt `automatic: false` is the default.
 
-## Prompt
+> Enable startup synchronization here or leave it off? With synchronization enabled, verified backup-only updates apply automatically. Local changes prompt for saving or deferral. Mixed or uncertain changes need a choice.
 
-> Should this checkout check the configuration repository at startup?
->
-> - **A. Enable startup sync.** Apply changes automatically when only the backup changed. Ask before uploading local changes or resolving differences on both sides.
-> - **B. Keep it off (default).** You can still restore or save configuration manually.
->
-> You can reply **A** or **B**.
+An accepted save includes scoped commit and normal push under maintenance. Manual restoration and saving remain available either way.

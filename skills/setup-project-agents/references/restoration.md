@@ -1,9 +1,7 @@
-# Restore Local Configuration
+# Restore local configuration
 
-Invoke `smartkit:maintain-project-config` for the selected target and backup. Follow its restoration procedure, including binding, Git treatment and recovery. A required migration remains separate. Restoration needs no initialization session, Matt context, custom Agent assessment or generated authoring.
+Confirm the [repository](choose-configuration-repository.md). Before a necessary bind, verify the regular `manifest.json` at the chosen branch and directory with authenticated read-only evidence. Stop if uncertain. Keep the selected files intact apart from reviewed snapshot changes.
 
-1. Confirm the source under the Setup entry’s repository rules. Before a necessary `bind`, verify the regular `manifest.json` on the chosen branch at the exact accepted directory with authenticated read-only evidence. Stop on ambiguity, missing evidence, access or refresh failure.
-2. [Confirm scope and differences](confirm-configuration-changes.md) before application. Apply the inspected host-settings choice with this checkout’s recorded or chosen `--auto-sync` value. If deferred, leave synchronization pending. Saving local changes requires separate adoption.
-3. Verify exact bytes in scope, preserved settings, receipt and exclusions through maintenance inspection and read-only Git checks. Check local tools, credentials and services using their owners’ read-only checks.
+Invoke `smartkit:maintain-project-config` for restoration. Apply [scope and difference choices](confirm-configuration-changes.md) and the checkout’s [startup preference](choose-startup-sync.md). Keep any required migration separate.
 
-Report the source, restored and preserved paths, startup preference, receipt, exclusions, prerequisites and recovery evidence. Identify missing or unverifiable prerequisites. Restoration ends without installation, service startup, rendering, recording a new successful setup version, committing or publishing. Report local readiness separately and state that full Setup was not performed.
+Report source, restored and preserved paths, startup preference, receipt, Git coverage and recovery evidence. Check tools, credentials and services through read-only owner checks. Report readiness gaps separately. Restoration preserves snapshot bytes and ends without installation, service startup, generation, version advancement, commits or publication. State that full Setup was not performed.
