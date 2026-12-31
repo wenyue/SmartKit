@@ -9,7 +9,7 @@ import hashlib
 import json
 from dataclasses import asdict, dataclass
 from pathlib import Path, PurePosixPath
-from typing import Callable, Mapping, Sequence
+from typing import Callable, Literal, Mapping, Sequence
 
 from project_state import config_backup as backup
 from project_state.paths import confined_target, is_link_like
@@ -17,7 +17,7 @@ from project_state.paths import confined_target, is_link_like
 from . import repository
 from .catalog import parse_maintenance
 from .models import ChangeKind, DesiredFile, MaintenanceConfig, Plan
-from .planner import build_plan
+from .planner import CODEX_CONFIG, build_plan
 from .transaction import TransactionError, apply_plan
 
 CONFIG = PurePosixPath('.agents/config.json')
@@ -25,6 +25,7 @@ STATE = backup.SYNC_PATH
 WIKI_FILES = ('AGENTS.md', 'CLAUDE.md', '.openwikiignore')
 WIKI_DIRECTORY = PurePosixPath('openwiki')
 WIKI_STORAGE = PurePosixPath('wiki')
+HostSettings = Literal['keep', 'sync']
 HOST_SETTINGS = frozenset({
     '.codex/config.toml', '.codex/rules/setup-project-agents.rules', '.cursor/cli.json',
 })
@@ -269,7 +270,7 @@ def initialize_entry(target: Path, entry: Path, paths: Sequence[str], *,
     apply_plan(entry, build_plan(entry, desired), postcondition=lambda: backup.read_backup(entry))
 
 
-def _observe(target: Path, *, wiki_root: Path | None = None, host_settings: str | None = None) -> tuple[Path, dict, dict, dict]:
+def _observe(target: Path, *, wiki_root: Path | None = None, host_settings: HostSettings | None = None) -> tuple[Path, dict, dict, dict]:
     entry = entry_root(target)
     if wiki_root:
         entry = confined_target(entry, WIKI_STORAGE)
@@ -331,7 +332,7 @@ def _observe(target: Path, *, wiki_root: Path | None = None, host_settings: str 
     return entry, files, state, observation
 
 
-def inspect(target: Path, *, wiki_root: Path | None = None, host_settings: str | None = None) -> dict:
+def inspect(target: Path, *, wiki_root: Path | None = None, host_settings: HostSettings | None = None) -> dict:
     """Read backup scope and drift without fetching, parsing native files or writing."""
     selected = binding(target)
     if selected is None or selected.mode != 'repository':
@@ -400,7 +401,7 @@ def require_converged(target: Path, *, wiki_root: Path | None = None) -> str | N
 
 def apply(target: Path, *, accept_existing: str | None = None,
           automatic: bool | None = None, wiki_root: Path | None = None,
-          host_settings: str | None = None, verify_restored: Callable[[], None] | None = None) -> dict:
+          host_settings: HostSettings | None = None, verify_restored: Callable[[], None] | None = None) -> dict:
     """Restore selected files only after exact inspection acceptance of any differences."""
     entry, files, state, report = _observe(target, wiki_root=wiki_root, host_settings=host_settings)
     keep = bool(report.get('excluded_paths'))
@@ -435,7 +436,7 @@ def apply(target: Path, *, accept_existing: str | None = None,
                      if not any(PurePosixPath(value) in state_path.parents for state_path in backup.LOCAL_STATE)
                      and not (keep and value.casefold() in ('.codex', '.cursor'))]
     plan = build_plan(wiki_root or target, desired, delete_paths=deletes, replace_roots=replace_roots,
-                      protect_agent_references=keep)
+                      agent_config=CODEX_CONFIG if keep else None)
     if _observe(target, wiki_root=wiki_root, host_settings=host_settings)[3]['fingerprint'] != report['fingerprint']:
         raise ValueError('configuration changed while planning')
     def postcondition() -> None:
@@ -529,7 +530,8 @@ def adopt(target: Path, paths: Sequence[str], *,
     desired.append(DesiredFile(prefix / 'manifest.json', _json(manifest)))
     deletes = [prefix / 'files' / path for path in previous - files.keys()]
     source_root = entry.parent if wiki_root else entry
-    plan = build_plan(source_root, desired, delete_paths=deletes)
+    plan = build_plan(source_root, desired, delete_paths=deletes,
+                      agent_config=PurePosixPath('files') / CODEX_CONFIG if keep else None)
     if accept_existing is not None:
         for change in plan.changes:
             if change.kind is ChangeKind.UNCHANGED or change.path == prefix / 'manifest.json':
@@ -608,7 +610,8 @@ def save_generated(target: Path, outputs: Mapping[str, bytes], retired: Sequence
     deletes = [PurePosixPath('files') / path for path in _scoped(backup.read_backup(entry)[1], keep) if path not in files]
     if _observe(target)[3]['fingerprint'] != report['fingerprint']:
         raise ValueError('configuration changed before generated handoff')
-    plan = build_plan(entry, desired, delete_paths=deletes)
+    plan = build_plan(entry, desired, delete_paths=deletes,
+                      agent_config=PurePosixPath('files') / CODEX_CONFIG if keep else None)
     # An unselected file can hold independent edits even when the declared backup is in sync.
     for change in plan.changes:
         if change.path in protected and change.expected is not None:

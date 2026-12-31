@@ -13,6 +13,9 @@ from project_state.structured import parse_document
 from .models import Change, ChangeKind, DesiredField, DesiredFile, ExpectedEntry, Plan
 
 
+CODEX_CONFIG = PurePosixPath('.codex/config.toml')
+
+
 class PlanningError(ValueError):
     """Raised when a desired project state cannot be planned safely."""
 
@@ -182,7 +185,7 @@ def build_plan(
     *,
     delete_paths: Sequence[PurePosixPath] = (),
     replace_roots: Sequence[PurePosixPath] = (),
-    protect_agent_references: bool = False,
+    agent_config: PurePosixPath | None = None,
 ) -> Plan:
     """Build a deterministic force-convergence plan from current and desired content."""
     files = _desired_files(desired_files)
@@ -211,21 +214,17 @@ def build_plan(
 
     changes: list[Change] = []
     read_guards = []
-    config = PurePosixPath('.codex/config.toml')
-    retired_agents = {
-        target_root.absolute() / path for path in removals
-        if protect_agent_references and path.parent == PurePosixPath('.codex/agents')
-        and path.suffix == '.toml'
-    }
-    if retired_agents and config not in files and config not in removals:
-        current, expected = _read_current(target_root, config)
-        _check_codex_agent_references(target_root, config, current, retired_agents)
-        read_guards.append((config, expected))
+    # config_file is relative to the declaring file and can point outside agents/.
+    retired = {target_root.absolute() / path for path in removals} if agent_config else set()
+    if retired and agent_config not in files and agent_config not in removals:
+        current, expected = _read_current(target_root, agent_config)
+        _check_codex_agent_references(target_root, agent_config, current, retired)
+        read_guards.append((agent_config, expected))
     for path in sorted(set(files) | removals, key=_path_key):
         current, expected = _read_current(target_root, path)
         desired = files.get(path)
-        if retired_agents and path == config and desired is not None:
-            _check_codex_agent_references(target_root, config, desired.content, retired_agents)
+        if retired and path == agent_config and desired is not None:
+            _check_codex_agent_references(target_root, agent_config, desired.content, retired)
             if current == desired.content:
                 # Keep a precondition through the last mutation for this read-only dependency.
                 read_guards.append((path, expected))

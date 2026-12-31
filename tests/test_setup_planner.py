@@ -73,7 +73,7 @@ class SetupPlannerTest(unittest.TestCase):
                 self.write(target, str(config), b'[agents.review]\nconfig_file = "agents/old.toml"\n')
                 desired = () if retire_config else (DesiredFile(config, b'# remaining settings\n'),)
                 retired = (agent, config) if retire_config else (agent,)
-                plan = build_plan(target, desired, delete_paths=retired, protect_agent_references=True)
+                plan = build_plan(target, desired, delete_paths=retired, agent_config=config)
                 apply_plan(target, plan)
                 self.assertFalse((target / agent).exists())
                 if retire_config:
@@ -91,7 +91,7 @@ class SetupPlannerTest(unittest.TestCase):
             self.write(target, str(config), b'')
             plan = build_plan(
                 target, (DesiredFile(config, b''),), delete_paths=(agent,),
-                protect_agent_references=True,
+                agent_config=config,
             )
             def add_role():
                 self.assertFalse((target / agent).exists())

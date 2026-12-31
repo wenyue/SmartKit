@@ -202,6 +202,20 @@ def _exclude_pattern(relative: str, directory: bool) -> str:
     return '/' + ''.join('\\' + char if char in '\\*?[]!# ' else char for char in relative) + ('/' if directory else '')
 
 
+def _check_retained_settings(worktree: Path, retained: list[str], content: bytes,
+                             environment: dict[str, str]) -> None:
+    """An old directory exclusion can mask a negation for a retained file."""
+    # Evaluate the proposed rules against the real worktree without installing them.
+    with tempfile.TemporaryDirectory() as scratch:
+        git = ['git', '-C', str(worktree), '--git-dir', scratch, '--work-tree', str(worktree)]
+        subprocess.run(['git', 'init', '--bare', '--quiet', '--template=', scratch],
+                       check=True, capture_output=True, timeout=30, env=environment)
+        info = Path(scratch) / 'info'
+        info.mkdir(exist_ok=True)
+        (info / 'exclude').write_bytes(content)
+        _check_ignore(git, retained, environment)
+
+
 def exclude_local(target: Path, paths: list[str], *, enabled: bool = True, check_only: bool = False,
                   wiki_owner: Path | None = None, replace: bool = False,
                   peer_links: PrimaryLinks | None = None,
@@ -291,6 +305,10 @@ def exclude_local(target: Path, paths: list[str], *, enabled: bool = True, check
     # Only a change to the shared file can alter another worktree's Git treatment.
     if content == current:
         return sorted(set(tracked))
+    if enabled and replace:
+        retained = [(prefix / name).as_posix() for name in configuration.HOST_SETTINGS if name in paths]
+        if retained:
+            _check_retained_settings(worktree, retained, content, environment)
     if verify_change is not None:
         verify_change(paths)
     if not check_only:
@@ -465,7 +483,7 @@ def _project_gitignore_gaps(git: list[str], probes: dict[str, str], expected: st
     return missing
 
 
-def _verify_project_gitignore(target: Path, *, host_settings: str | None = None) -> dict:
+def _verify_project_gitignore(target: Path, *, host_settings: configuration.HostSettings | None = None) -> dict:
     binding = configuration.binding(target)
     if binding is None or binding.mode != 'repository':
         raise ValueError('--project-gitignore requires a repository maintenance binding')

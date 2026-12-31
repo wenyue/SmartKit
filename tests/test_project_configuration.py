@@ -513,24 +513,44 @@ class ProjectConfigurationTest(unittest.TestCase):
 
     def test_keep_preserves_referenced_agents_until_the_local_role_is_removed(self):
         config = '.codex/config.toml'
-        role = '.codex/agents/local.toml'
-        self.write(self.target, config, '[agents.review]\nconfig_file = "agents/local.toml"\n')
-        self.write(self.target, role, 'name = "local"\n')
-        self.module.initialize_entry(self.target, self.entry, ['.codex'])
+        references = ['agents/local.toml', 'agents/team/local.toml', '../team/custom.toml']
+        roles = ['.codex/agents/local.toml', '.codex/agents/team/local.toml', 'team/custom.toml']
+        self.write(self.target, config, '# local roles\n')
+        for path in roles:
+            self.write(self.target, path, 'name = "local"\n')
+        self.module.initialize_entry(self.target, self.entry, ['.codex', 'team'])
         self.module.apply(self.target, host_settings='keep', automatic=True)
         receipt = self.target / '.agents/project-config-sync.json'
         before = receipt.read_bytes()
-        self.write(self.entry / 'files', config, '# retired\n')
-        (self.entry / 'files' / role).unlink()
-        report = self.module.reconcile(self.target)
-        self.assertEqual(report['status'], 'source-updated')
-        with self.assertRaisesRegex(ValueError, 'still references'):
-            self.module.apply(self.target, accept_existing=report['fingerprint'])
-        self.assertEqual(receipt.read_bytes(), before)
-        self.assertTrue((self.target / role).is_file())
+        for path in roles:
+            (self.entry / 'files' / path).unlink()
+        for reference in references:
+            with self.subTest(reference=reference):
+                self.write(self.target, config, f'[agents.review]\nconfig_file = "{reference}"\n')
+                report = self.module.reconcile(self.target)
+                self.assertEqual(report['status'], 'source-updated')
+                with self.assertRaisesRegex(ValueError, 'still references'):
+                    self.module.apply(self.target, accept_existing=report['fingerprint'])
+                self.assertEqual(receipt.read_bytes(), before)
+                self.assertTrue(all((self.target / role).is_file() for role in roles))
         self.write(self.target, config, '# local role removed\n')
         self.apply_reviewed()
-        self.assertFalse((self.target / role).exists())
+        self.assertFalse(any((self.target / role).exists() for role in roles))
+
+    def test_keep_protects_the_backup_role_when_saving_local_changes(self):
+        config = '.codex/config.toml'
+        role = '.codex/agents/local.toml'
+        self.write(self.target, config, '[agents.local]\nconfig_file = "agents/local.toml"\n')
+        self.write(self.target, role, 'name = "local"\n')
+        self.module.initialize_entry(self.target, self.entry, ['.codex'])
+        self.module.apply(self.target, host_settings='keep')
+        self.write(self.target, config, '# removed locally\n')
+        with self.assertRaisesRegex(ValueError, 'still references'):
+            self.module.save_generated(self.target, {}, [role])
+        (self.target / role).unlink()
+        with self.assertRaisesRegex(ValueError, 'still references'):
+            self.module.reconcile(self.target, adopt_local=True)
+        self.assertTrue((self.entry / 'files' / role).is_file())
 
     def test_host_settings_can_stay_local_across_restore_and_save(self):
         from contextlib import redirect_stdout

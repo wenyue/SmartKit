@@ -29,7 +29,7 @@ from project_state.models import Catalog, Harness
 from project_config.models import ChangeKind, DesiredFile, NativeAgentConfig, Plan, ProjectConfig
 from project_state.ownership import OWNERSHIP_PATH, OwnershipError
 from project_config.ownership import load_ownership, verify_ownership
-from project_config.planner import PlanningError, build_plan
+from project_config.planner import CODEX_CONFIG, PlanningError, build_plan
 from project_state.paths import CHINESE_MIRROR_SUFFIX, ProjectError, confined_target, is_contract_output, is_project_mirror
 from project_config.project import inspect_project
 from agents_setup.renderer import RenderError, render_desired_state
@@ -1195,7 +1195,7 @@ def _plan(
         rendered.fields,
         delete_paths=rendered.delete_paths,
         replace_roots=rendered.replace_roots,
-        protect_agent_references=True,
+        agent_config=CODEX_CONFIG,
     )
     return plan, project.root, config, rendered
 

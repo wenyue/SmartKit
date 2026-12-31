@@ -39,7 +39,7 @@ python "<skill-root>/scripts/workflow.py" register --session "<SESSION>" --reque
 
 ## 完成一次
 
-在应用和恢复期间独占源和目标。若 CodeGraph 因空闲退出，在首次尝试结束前，为同一目标和宿主重复执行获授权的准备操作。
+在应用和恢复期间独占源和目标。若 CodeGraph 因空闲退出，须在首次执行下方完成命令之前，为同一目标和宿主重新执行已获授权的准备操作。
 
 ```text
 python "<skill-root>/scripts/workflow.py" finish --session "<SESSION>"
