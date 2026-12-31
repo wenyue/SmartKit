@@ -512,6 +512,8 @@ class ProjectConfigurationTest(unittest.TestCase):
         self.assertEqual(self.module.applied_files(self.target)[path], b'# Next')
 
     def test_keep_preserves_referenced_agents_until_the_local_role_is_removed(self):
+        (self.root / 'work').mkdir()
+        self.target = self.root / 'work' / '..' / 'target'
         config = '.codex/config.toml'
         references = ['agents/local.toml', 'agents/team/local.toml', '../team/custom.toml']
         roles = ['.codex/agents/local.toml', '.codex/agents/team/local.toml', 'team/custom.toml']

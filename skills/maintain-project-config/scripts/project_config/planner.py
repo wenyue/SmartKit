@@ -173,7 +173,7 @@ def _check_codex_agent_references(
             referenced = Path(os.path.abspath(target / config.parent / value))
             if referenced in retired:
                 raise PlanningError(
-                    f'cannot retire {referenced.relative_to(target.absolute())}: '
+                    f'cannot retire {referenced.relative_to(target)}: '
                     f'{config}:agents.{name}.config_file still references it'
                 )
 
@@ -215,16 +215,17 @@ def build_plan(
     changes: list[Change] = []
     read_guards = []
     # config_file is relative to the declaring file and can point outside agents/.
-    retired = {target_root.absolute() / path for path in removals} if agent_config else set()
+    agent_base = Path(os.path.abspath(target_root))
+    retired = {agent_base / path for path in removals} if agent_config else set()
     if retired and agent_config not in files and agent_config not in removals:
         current, expected = _read_current(target_root, agent_config)
-        _check_codex_agent_references(target_root, agent_config, current, retired)
+        _check_codex_agent_references(agent_base, agent_config, current, retired)
         read_guards.append((agent_config, expected))
     for path in sorted(set(files) | removals, key=_path_key):
         current, expected = _read_current(target_root, path)
         desired = files.get(path)
         if retired and path == agent_config and desired is not None:
-            _check_codex_agent_references(target_root, agent_config, desired.content, retired)
+            _check_codex_agent_references(agent_base, agent_config, desired.content, retired)
             if current == desired.content:
                 # Keep a precondition through the last mutation for this read-only dependency.
                 read_guards.append((path, expected))
