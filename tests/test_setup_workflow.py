@@ -398,28 +398,53 @@ class SetupWorkflowTest(unittest.TestCase):
 
             workflow._require_matt_context(target)
 
-    def test_restored_scope_reuses_verified_outputs_and_keeps_local_host_settings(self):
-        import os
+    def setup_repository(self, root):
         from project_config import repository
+        target = root / 'target'
+        self.write_matt_context(target)
+        binding = {'mode': 'repository', 'repository': 'review/config', 'branch': 'main',
+                   'entryDirectory': 'projects/app'}
+        (target / '.agents').mkdir()
+        (target / '.agents/config.json').write_text(json.dumps({'maintenance': binding}), encoding='utf-8')
+        checkout = repository._checkout_path('review/config', 'main')
+        checkout.mkdir(parents=True)
+        run_git(checkout, 'init', '--quiet')
+        run_git(checkout, 'checkout', '--quiet', '-b', 'main')
+        run_git(checkout, 'remote', 'add', 'origin', 'https://github.com/review/config.git')
+        (checkout / '.git/smartkit-project-config.json').write_text(
+            json.dumps({'repository': 'review/config', 'branch': 'main'}), encoding='utf-8')
+        entry = checkout / 'projects/app'
+        entry.mkdir(parents=True)
+        return target, entry, binding
+
+    def test_scope_switch_invalidates_setup_even_when_backup_has_no_host_files(self):
+        import os
         configuration = workflow.project_configuration
         with tempfile.TemporaryDirectory() as directory, mock.patch.dict(
                 os.environ, project_config_environment(Path(directory) / 'storage')):
             root = Path(directory)
-            target = root / 'target'
-            self.write_matt_context(target)
-            binding = {'mode': 'repository', 'repository': 'review/config', 'branch': 'main',
-                       'entryDirectory': 'projects/app'}
-            (target / '.agents').mkdir()
-            (target / '.agents/config.json').write_text(json.dumps({'maintenance': binding}), encoding='utf-8')
-            checkout = repository._checkout_path('review/config', 'main')
-            checkout.mkdir(parents=True)
-            run_git(checkout, 'init', '--quiet')
-            run_git(checkout, 'checkout', '--quiet', '-b', 'main')
-            run_git(checkout, 'remote', 'add', 'origin', 'https://github.com/review/config.git')
-            (checkout / '.git/smartkit-project-config.json').write_text(
-                json.dumps({'repository': 'review/config', 'branch': 'main'}), encoding='utf-8')
-            entry = checkout / 'projects/app'
-            entry.mkdir(parents=True)
+            target, entry, _ = self.setup_repository(root)
+            configuration.initialize_entry(target, entry, ['.agents'])
+            configuration.apply(target)
+            with redirect_stdout(StringIO()) as out:
+                self.assertEqual(workflow.main(['start', '--target', str(target)]), 0)
+            session = Path(json.loads(out.getvalue())['session'])
+            self.write_generated_outputs(session)
+            configuration.apply(target, host_settings='keep')
+            before = {p: p.read_bytes() for p in target.rglob('*') if p.is_file()}
+            with redirect_stderr(StringIO()) as err:
+                self.assertEqual(workflow.main(['finish', '--session', str(session)]), 2)
+            self.assertIn('target changed after start', err.getvalue())
+            self.assertEqual({p: p.read_bytes() for p in target.rglob('*') if p.is_file()}, before)
+            self.assertFalse(session.exists())
+
+    def test_restored_scope_reuses_verified_outputs_and_keeps_local_host_settings(self):
+        import os
+        configuration = workflow.project_configuration
+        with tempfile.TemporaryDirectory() as directory, mock.patch.dict(
+                os.environ, project_config_environment(Path(directory) / 'storage')):
+            root = Path(directory)
+            target, entry, binding = self.setup_repository(root)
             supplied = root / 'original'
             self.write_matt_context(supplied)
             (supplied / '.agents').mkdir()

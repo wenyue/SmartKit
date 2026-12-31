@@ -30,6 +30,10 @@ HOST_SETTINGS = frozenset({
 })
 
 
+def conflicts_with_host_settings(kept: frozenset[str], paths: Sequence[PurePosixPath]) -> bool:
+    return any(str(path).casefold() in kept for path in paths)
+
+
 def _in_scope(path: str, keep: bool) -> bool:
     if not keep:
         return True
@@ -430,7 +434,8 @@ def apply(target: Path, *, accept_existing: str | None = None,
     replace_roots = [PurePosixPath(value) for value in manifest['directories']
                      if not any(PurePosixPath(value) in state_path.parents for state_path in backup.LOCAL_STATE)
                      and not (keep and value.casefold() in ('.codex', '.cursor'))]
-    plan = build_plan(wiki_root or target, desired, delete_paths=deletes, replace_roots=replace_roots)
+    plan = build_plan(wiki_root or target, desired, delete_paths=deletes, replace_roots=replace_roots,
+                      protect_agent_references=keep)
     if _observe(target, wiki_root=wiki_root, host_settings=host_settings)[3]['fingerprint'] != report['fingerprint']:
         raise ValueError('configuration changed while planning')
     def postcondition() -> None:

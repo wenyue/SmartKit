@@ -482,7 +482,7 @@ def render_desired_state(
     delete_paths.difference_update(files)
     # Entry selection owns one section and never retires either complete entry file.
     delete_paths.difference_update({PurePosixPath('AGENTS.md'), PurePosixPath('AGENTS.local.md')})
-    if kept.intersection(str(path).casefold() for path in (*files, *delete_paths)):
+    if project_configuration.conflicts_with_host_settings(kept, (*files, *delete_paths)):
         raise RenderError('project mappings or prior ownership conflict with preserved host settings')
     return RenderedState(
         desired_files,

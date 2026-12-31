@@ -1,7 +1,7 @@
 # Confirm custom Agent sources
 
-Preserve conflicting inputs while a source or relocation is undecided. Show supported definitions or host references and effects on relative paths. Recommend a choice when supported.
+For a material conflict, name both sources, compare each differing field and its values, explain the consequences of each option and identify the user’s decision. For relocation compare supported destinations and effects on host references and relative paths. Recommend a choice when supported.
 
-> Which source should `<agent>` use? Changing `<path>` would affect `<references>`.
+> For `<agent>`, `<source A>` sets `<field>` to `<value A>` and `<source B>` uses `<value B>`. Given `<effects>`, which should apply?
 
-If no supported choice is established, report the missing decision and leave that Agent pending.
+Preserve the inputs and leave full Setup pending until the source or relocation is resolved.

@@ -137,6 +137,22 @@ class ConfigFolderOwnershipTest(unittest.TestCase):
         self.assertFalse(self.ignored('services/app/.agents/unselected.md'))
         self.assertEqual(set(backup.read_backup(self.entry)[1]), {'AGENTS.md'})
 
+    def test_peer_cannot_drop_exclusions_for_kept_settings(self):
+        peer = self.linked_tree() / 'services/app'
+        self.write(peer, '.agents/config.json', json.dumps({'maintenance': self.binding}))
+        self.write(peer, '.cursor/cli.json', 'private')
+        config.initialize_entry(peer, self.entry, ['.agents', '.cursor'])
+        config.apply(peer, host_settings='keep')
+        catalog = load_catalog(ROOT)
+        cli.sync_git_exclusions(peer, catalog)
+        self.write(self.entry, 'manifest.json', '{"files":[],"directories":[".agents"]}')
+        with self.assertRaisesRegex(ValueError, 'linked worktree.*host settings'):
+            cli.sync_git_exclusions(self.target, catalog)
+        self.git('-C', str(peer), 'check-ignore', '--quiet', '.cursor/cli.json')
+        cli.sync_git_exclusions(peer, catalog)
+        self.assertTrue(self.ignored('services/app/.cursor/cli.json'))
+        self.assertFalse(self.ignored('services/app/.cursor/other.json'))
+
     def test_tracked_file_does_not_unprotect_linked_tree(self):
         peer = self.linked_tree() / 'services/app'
         self.write(peer, '.agents/config.json', json.dumps({'maintenance': self.binding}))

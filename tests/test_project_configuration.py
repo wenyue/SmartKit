@@ -511,22 +511,26 @@ class ProjectConfigurationTest(unittest.TestCase):
         self.module.apply(self.target)
         self.assertEqual(self.module.applied_files(self.target)[path], b'# Next')
 
-    def test_scope_switch_invalidates_setup_even_when_backup_has_no_host_files(self):
-        import setup_project_agents as setup
-        from project_state.catalog import load_catalog
-        from project_config.models import ProjectConfig
-        self.initialize()
-        catalog = load_catalog(ROOT)
-
-        def fingerprint():
-            return setup._target_fingerprint(self.target, source_root=ROOT, catalog=catalog,
-                                             config=ProjectConfig((), ()))
-
-        original = fingerprint()
-        self.module.apply(self.target, host_settings='keep')
-        self.assertNotEqual(fingerprint(), original)
-        self.module.apply(self.target, host_settings='sync')
-        self.assertEqual(fingerprint(), original)
+    def test_keep_preserves_referenced_agents_until_the_local_role_is_removed(self):
+        config = '.codex/config.toml'
+        role = '.codex/agents/local.toml'
+        self.write(self.target, config, '[agents.review]\nconfig_file = "agents/local.toml"\n')
+        self.write(self.target, role, 'name = "local"\n')
+        self.module.initialize_entry(self.target, self.entry, ['.codex'])
+        self.module.apply(self.target, host_settings='keep', automatic=True)
+        receipt = self.target / '.agents/project-config-sync.json'
+        before = receipt.read_bytes()
+        self.write(self.entry / 'files', config, '# retired\n')
+        (self.entry / 'files' / role).unlink()
+        report = self.module.reconcile(self.target)
+        self.assertEqual(report['status'], 'source-updated')
+        with self.assertRaisesRegex(ValueError, 'still references'):
+            self.module.apply(self.target, accept_existing=report['fingerprint'])
+        self.assertEqual(receipt.read_bytes(), before)
+        self.assertTrue((self.target / role).is_file())
+        self.write(self.target, config, '# local role removed\n')
+        self.apply_reviewed()
+        self.assertFalse((self.target / role).exists())
 
     def test_host_settings_can_stay_local_across_restore_and_save(self):
         from contextlib import redirect_stdout
@@ -1429,6 +1433,31 @@ class MaintenanceModeTest(unittest.TestCase):
     def project_ignore_bytes(self):
         return {path: path.read_bytes() for root in (self.root, self.project_ignore_checkout)
                 for path in root.rglob('*') if path.is_file()}
+
+    def test_keep_retains_private_settings_when_the_backup_scope_shrinks(self):
+        from project_config import project_configuration as configuration
+        entry = self.existing_project_ignore_source()
+        (self.target / '.agents/config.json').write_bytes((entry / 'files/.agents/config.json').read_bytes())
+        hosts = ['.codex/config.toml', '.codex/rules/setup-project-agents.rules', '.cursor/cli.json']
+        for path in hosts:
+            self.write(path, 'local')
+        manifest = entry / 'manifest.json'
+        original = json.loads(manifest.read_bytes())
+        manifest.write_text(json.dumps({**original, 'directories': ['.agents', '.codex', '.cursor']}))
+        code, _, error = self.command('apply', '--host-settings', 'keep')
+        self.assertEqual(code, 0, error)
+        for path in hosts:
+            self.assert_ignored(path)
+        manifest.write_text(json.dumps(original))
+        self.assertEqual(configuration.reconcile(self.target)['status'], 'in-sync')
+        for _ in range(2):
+            code, _, error = self.command('apply')
+            self.assertEqual(code, 0, error)
+            for path in hosts:
+                self.assertEqual((self.target / path).read_text(), 'local')
+                self.assert_ignored(path)
+            self.assert_ignored('.codex/other.toml', False)
+            self.assert_ignored('.cursor/other.json', False)
 
     def test_bind_and_apply_leave_legacy_peers_alone_when_exclusions_already_match(self):
         import os
