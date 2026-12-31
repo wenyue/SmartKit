@@ -293,7 +293,7 @@ def _personal_scope(target: Path, mode: str, catalog: Catalog, paths: Sequence[s
 
 
 def _check_linked_ownership(target: Path, catalog: Catalog, *, personal: bool, scope: dict | None = None,
-                            changing_entry: Path | None = None) -> None:
+                            changing_entry: Path | None = None, wiki_paths: list[str] | None = None) -> None:
     """Check ownership for a shared block and compare scopes for variable project exclusions."""
     root = _git_root(target)
     if root is None:
@@ -308,18 +308,24 @@ def _check_linked_ownership(target: Path, catalog: Catalog, *, personal: bool, s
         if peer.resolve() == root:
             continue
         project = peer / relative
+        owner = peer if wiki_paths is not None else project
+        links = None
         try:
-            links = primary_links(project, target, configuration.CONFIG)
-            binding = configuration.binding(target if links else project)
-            if links and (binding is None or binding.mode == 'local'):
-                raise ValueError('prepared configuration needs a personal maintenance binding')
+            # A bound Git root owns its Wiki even when the nested project has a different mode.
+            binding = configuration.binding(peer) if wiki_paths is not None else None
+            if binding is None:
+                owner = project
+                links = primary_links(project, target, configuration.CONFIG)
+                binding = configuration.binding(target if links else project)
+                if links and (binding is None or binding.mode == 'local'):
+                    raise ValueError('prepared configuration needs a personal maintenance binding')
         except (OSError, ValueError) as error:
-            raise ValueError(f'cannot verify linked worktree configuration at {project}: {error}') from error
-        if binding is None:
-            continue
-        if (binding.mode != 'local') != personal:
-            raise ValueError(f'linked worktree has different configuration ownership: {project}')
-        if scope is not None:
+            raise ValueError(f'cannot verify linked worktree configuration at {owner}: {error}') from error
+        if binding is not None and (binding.mode != 'local') != personal:
+            raise ValueError(f'linked worktree has different configuration ownership: {owner}')
+        if wiki_paths is not None:
+            exclude_local(peer, wiki_paths, enabled=personal, check_only=True, wiki_owner=project)
+        elif scope is not None and binding is not None:
             try:
                 # A direct consumer follows the primary's proposed binding, even before
                 # the transaction writes it. Separate bindings still require a scope comparison.
@@ -472,7 +478,7 @@ def _sync_nested_wiki(target: Path, root: Path, catalog: Catalog, *, personal: b
                       check_only: bool = False) -> list[str]:
     # A nested Wiki has its own shared block even when project paths use .gitignore.
     paths = [*configuration.WIKI_FILES, 'openwiki/', str(backup.WIKI_SYNC_PATH)]
-    verify = partial(_check_linked_ownership, target, catalog, personal=personal)
+    verify = partial(_check_linked_ownership, target, catalog, personal=personal, wiki_paths=paths)
     return exclude_local(root, paths, enabled=personal, check_only=check_only, wiki_owner=target,
                          verify_change=verify)
 

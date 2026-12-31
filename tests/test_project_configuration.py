@@ -1662,6 +1662,39 @@ class MaintenanceModeTest(unittest.TestCase):
         self.assertIn('different configuration ownership', error)
         self.assertEqual(self.exclude.read_bytes(), original)
 
+    def test_nested_wiki_respects_the_peer_root_owner_and_ignore_rules(self):
+        self.existing_project_ignore_source()
+        self.git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-m', 'Base')
+        peer = self.project_ignore_checkout.parent / 'peer'
+        self.git('worktree', 'add', '--detach', str(peer), 'HEAD')
+        root_config = peer / '.agents/config.json'
+        root_config.parent.mkdir()
+        root_config.write_text('{"maintenance":{"mode":"local"}}')
+        (peer / 'openwiki').mkdir()
+        (peer / 'openwiki/new.md').write_text('Shared Wiki page')
+        original = self.exclude.read_bytes()
+        code, _, error = self.command('wiki', 'prepare')
+        self.assertEqual(code, 2, error)
+        self.assertIn('different configuration ownership', error)
+        self.assertEqual(self.exclude.read_bytes(), original)
+        self.assertEqual(self.git('-C', str(peer), 'check-ignore', 'openwiki/new.md', check=False).returncode, 1)
+
+        root_config.write_text('{}')
+        (peer / '.gitignore').write_text('!/openwiki/new.md\n')
+        code, _, error = self.command('wiki', 'prepare')
+        self.assertEqual(code, 2, error)
+        self.assertIn('explicitly includes', error)
+        self.assertEqual(self.exclude.read_bytes(), original)
+
+        root_config.write_text('{"maintenance":{"mode":"local-only"}}')
+        nested = peer / 'services/app/.agents/config.json'
+        nested.parent.mkdir()
+        nested.write_text('{"maintenance":{"mode":"local"}}')
+        (peer / '.gitignore').write_text('')
+        code, _, error = self.command('wiki', 'prepare')
+        self.assertEqual(code, 0, error)
+        self.assertEqual(self.git('-C', str(peer), 'check-ignore', 'openwiki/new.md').returncode, 0)
+
     def test_nested_wiki_preserves_independently_bound_git_root(self):
         self.bind('local-only')
         root_config = self.root / '.agents/config.json'
