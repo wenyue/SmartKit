@@ -17,7 +17,7 @@ from agents_setup.validation import validate_rendered_state
 from project_config import project_configuration, project_configuration_cli
 from project_config.models import ChangeKind, Plan, ProjectConfig
 from project_config.ownership import load_ownership, verify_ownership
-from project_config.planner import build_plan
+from project_config.planner import CODEX_CONFIG, build_plan
 from project_config.project import inspect_project
 from project_config.project_rules import validate_project_rule_index
 from project_config.transaction import apply_plan
@@ -48,7 +48,7 @@ class Upgrade:
         plan = build_plan(
             self.target, rendered.files, rendered.fields,
             delete_paths=rendered.delete_paths, replace_roots=rendered.replace_roots,
-            protect_agent_references=True,
+            agent_config=CODEX_CONFIG,
         )
         return rendered, plan
 

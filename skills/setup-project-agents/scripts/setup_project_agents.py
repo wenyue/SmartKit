@@ -26,10 +26,10 @@ from agents_setup.generation import blueprint_files, blueprint_root, generation_
 from agents_setup.external import ExternalSkillError, snapshot_external_skills
 from project_state.paths import is_link_like as _is_link_like
 from project_state.models import Catalog, Harness
-from project_config.models import ChangeKind, NativeAgentConfig, Plan, ProjectConfig
+from project_config.models import ChangeKind, DesiredFile, NativeAgentConfig, Plan, ProjectConfig
 from project_state.ownership import OWNERSHIP_PATH, OwnershipError
 from project_config.ownership import load_ownership, verify_ownership
-from project_config.planner import PlanningError, build_plan
+from project_config.planner import CODEX_CONFIG, PlanningError, build_plan
 from project_state.paths import CHINESE_MIRROR_SUFFIX, ProjectError, confined_target, is_contract_output, is_project_mirror
 from project_config.project import inspect_project
 from agents_setup.renderer import RenderError, render_desired_state
@@ -663,6 +663,8 @@ def _target_fingerprint(
         paths[relative] = paths.get(relative, False) or include_content
     digest = hashlib.sha256()
     digest.update(b'smartkit-setup-target\0v2\0')
+    if project_configuration.kept_host_paths(root):
+        digest.update(b'keep-host-settings\0')
     digest.update(config.rule_entry.as_posix().encode('utf-8') + b'\0')
     link_roots: list[PurePosixPath] = []
     for relative_path, include_content in sorted(
@@ -855,6 +857,7 @@ def build_parser() -> argparse.ArgumentParser:
         command.add_argument('--target', type=Path, required=True)
         command.add_argument('--session', type=Path, required=True)
         if phase == 'register':
+            command.add_argument('--reuse', action='store_true')
             command.add_argument('--request-id', required=True)
             command.add_argument('--output', action='append', required=True)
         elif phase == 'writer-inputs':
@@ -966,7 +969,7 @@ def _session_inputs(
 
 
 def _register(args: argparse.Namespace, session: Path) -> None:
-    _, _, request, _ = _session_inputs(
+    _, project, request, _ = _session_inputs(
         args, session, verify_target_fingerprint=True,
     )
     root = session / _GENERATED_NAME
@@ -977,31 +980,39 @@ def _register(args: argparse.Namespace, session: Path) -> None:
     _manifest_outputs(manifest, request['generation_requests'], complete=False)
     outputs: list[str] = []
     sealed: list[dict[str, str]] = []
+    restored = project_configuration.applied_files(project.root) if args.reuse else None
     for value in args.output:
         supplied = Path(value)
+        if restored is not None and supplied.is_absolute():
+            raise SetupError('reuse requires project-relative output paths')
         if supplied.is_absolute():
             try:
                 supplied = supplied.relative_to(root)
             except ValueError as error:
                 raise SetupError('registered output must be beneath generated directory') from error
         relative = safe_relative(supplied.as_posix(), 'registered output')
-        if _target_link_boundary(root, relative) is not None or not (root / relative).is_file():
-            raise SetupError('registered output must be a safe regular file')
+        if restored is not None:
+            content = restored.get(relative.as_posix())
+            if content is None:
+                raise SetupError(f'reuse requires a matching applied backup: {relative}')
+        else:
+            if _target_link_boundary(root, relative) is not None or not (root / relative).is_file():
+                raise SetupError('registered output must be a safe regular file')
+            content = (root / relative).read_bytes()
         outputs.append(relative.as_posix())
-        sealed.append({'path': relative.as_posix(), 'sha256': hashlib.sha256((root / relative).read_bytes()).hexdigest()})
+        sealed.append({'path': relative.as_posix(), 'sha256': hashlib.sha256(content).hexdigest()})
     declaration = {'id': args.request_id, 'outputs': sealed}
     updated = {'version': _GENERATION_VERSION, 'requests': [*manifest['requests'], declaration]}
     _manifest_outputs(updated, request['generation_requests'], complete=False)
-    temporary: Path | None = None
-    try:
-        with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=session, delete=False) as stream:
-            temporary = Path(stream.name)
-            json.dump(updated, stream, indent=2)
-            stream.write('\n')
-        os.replace(temporary, manifest_path)
-    finally:
-        if temporary is not None and temporary.exists():
-            temporary.unlink()
+    # Validate the whole declaration before staging anything. Keep registration and
+    # reused files in the same transaction so a failed attempt cannot leave a partial set.
+    desired = [DesiredFile(PurePosixPath(_GENERATION_MANIFEST), (json.dumps(updated, indent=2) + '\n').encode())]
+    if restored is not None:
+        desired.extend(DesiredFile(PurePosixPath(name), restored[name]) for name in outputs)
+    plan = build_plan(root, desired)
+    if any(str(item.path) != _GENERATION_MANIFEST and item.kind is not ChangeKind.CREATE for item in plan.changes):
+        raise SetupError('cannot reuse over existing staged outputs')
+    apply_plan(root, plan)
     remaining = sorted(
         item['id'] for item in request['generation_requests']
         if item['id'] not in {entry['id'] for entry in updated['requests']}
@@ -1184,7 +1195,7 @@ def _plan(
         rendered.fields,
         delete_paths=rendered.delete_paths,
         replace_roots=rendered.replace_roots,
-        protect_agent_references=True,
+        agent_config=CODEX_CONFIG,
     )
     return plan, project.root, config, rendered
 

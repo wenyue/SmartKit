@@ -12,7 +12,8 @@ from project_state.paths import is_link_like, confined_target
 from .discovery import discover_project_skills
 from .models import ChangeKind, DesiredField, DesiredFile, Plan
 from .ownership import load_ownership, reconcile_ownership, serialize_ownership, verify_ownership
-from .planner import _read_current, build_plan
+from .planner import CODEX_CONFIG, _read_current, build_plan
+from .project_configuration import conflicts_with_host_settings, kept_host_paths
 from .project import inspect_project
 from .project_rendering import (
     _MCP_NATIVE, _load_structured, _remove_dotted_field, _render_project_agents,
@@ -73,7 +74,7 @@ def _inputs(target: Path, catalog):
             elif relative.name == 'skills' and child.is_dir():
                 paths.add(relative / child.name / 'SKILL.md')
         directories.append((relative, tuple(entries)))
-    return config, tuple(directories), tuple(
+    return config, kept_host_paths(target), tuple(directories), tuple(
         (path, _read_current(target, path)) for path in sorted(paths)
     )
 
@@ -170,8 +171,10 @@ def _plan(source: Path, target: Path, catalog):
         *((skill.path / 'SKILL.md').as_posix() for skill in skills),
         *(output.as_posix() for contract in state.contracts for output in contract.outputs),
     }))
+    if conflicts_with_host_settings(kept_host_paths(target), (*files, *result.delete_paths)):
+        raise ProjectSyncError('project mappings conflict with preserved host settings')
     plan = build_plan(target, tuple(DesiredFile(path, content) for path, content in files.items()),
-                      fields, delete_paths=result.delete_paths, protect_agent_references=True)
+                      fields, delete_paths=result.delete_paths, agent_config=CODEX_CONFIG)
     if observed != {path: _read_current(target, path) for path in observed_paths}:
         raise ProjectSyncError('project adapters changed while synchronization was planned; retry from current inputs')
     return Plan(plan.changes, (*plan.read_guards, *rule_plan.read_guards)), preserved

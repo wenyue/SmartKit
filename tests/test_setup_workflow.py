@@ -398,6 +398,119 @@ class SetupWorkflowTest(unittest.TestCase):
 
             workflow._require_matt_context(target)
 
+    def setup_repository(self, root):
+        from project_config import repository
+        target = root / 'target'
+        self.write_matt_context(target)
+        binding = {'mode': 'repository', 'repository': 'review/config', 'branch': 'main',
+                   'entryDirectory': 'projects/app'}
+        (target / '.agents').mkdir()
+        (target / '.agents/config.json').write_text(json.dumps({'maintenance': binding}), encoding='utf-8')
+        checkout = repository._checkout_path('review/config', 'main')
+        checkout.mkdir(parents=True)
+        run_git(checkout, 'init', '--quiet')
+        run_git(checkout, 'checkout', '--quiet', '-b', 'main')
+        run_git(checkout, 'remote', 'add', 'origin', 'https://github.com/review/config.git')
+        (checkout / '.git/smartkit-project-config.json').write_text(
+            json.dumps({'repository': 'review/config', 'branch': 'main'}), encoding='utf-8')
+        entry = checkout / 'projects/app'
+        entry.mkdir(parents=True)
+        return target, entry, binding
+
+    def test_scope_switch_invalidates_setup_even_when_backup_has_no_host_files(self):
+        import os
+        configuration = workflow.project_configuration
+        with tempfile.TemporaryDirectory() as directory, mock.patch.dict(
+                os.environ, project_config_environment(Path(directory) / 'storage')):
+            root = Path(directory)
+            target, entry, _ = self.setup_repository(root)
+            configuration.initialize_entry(target, entry, ['.agents'])
+            configuration.apply(target)
+            with redirect_stdout(StringIO()) as out:
+                self.assertEqual(workflow.main(['start', '--target', str(target)]), 0)
+            session = Path(json.loads(out.getvalue())['session'])
+            self.write_generated_outputs(session)
+            configuration.apply(target, host_settings='keep')
+            before = {p: p.read_bytes() for p in target.rglob('*') if p.is_file()}
+            with redirect_stderr(StringIO()) as err:
+                self.assertEqual(workflow.main(['finish', '--session', str(session)]), 2)
+            self.assertIn('target changed after start', err.getvalue())
+            self.assertEqual({p: p.read_bytes() for p in target.rglob('*') if p.is_file()}, before)
+            self.assertFalse(session.exists())
+
+    def test_restored_scope_reuses_verified_outputs_and_keeps_local_host_settings(self):
+        import os
+        configuration = workflow.project_configuration
+        with tempfile.TemporaryDirectory() as directory, mock.patch.dict(
+                os.environ, project_config_environment(Path(directory) / 'storage')):
+            root = Path(directory)
+            target, entry, binding = self.setup_repository(root)
+            supplied = root / 'original'
+            self.write_matt_context(supplied)
+            (supplied / '.agents').mkdir()
+            (supplied / '.agents/config.json').write_text(
+                json.dumps({'maintenance': binding, 'setupVersion': '1.3.0'}), encoding='utf-8')
+            pairs = {}
+            for name in ['constraints', 'prepare-worktree-environment', 'change-set-verification']:
+                path = '.agents/rules/constraints.md' if name == 'constraints' else f'.agents/skills/{name}/SKILL.md'
+                pairs['blueprint-' + name] = [path, path[:-3] + '.zh-CN.md']
+                for output in pairs['blueprint-' + name]:
+                    (supplied / output).parent.mkdir(parents=True, exist_ok=True)
+                    (supplied / output).write_bytes(f'# {name}\r\n'.encode())
+            hosts = ['.codex/config.toml', '.codex/rules/setup-project-agents.rules', '.cursor/cli.json']
+            for name in hosts:
+                (supplied / name).parent.mkdir(parents=True, exist_ok=True)
+                (supplied / name).write_bytes(b'# backup bytes')
+            (target / '.codex').mkdir()
+            (target / hosts[0]).write_bytes(b'# personal\r\n')
+            configuration.initialize_entry(supplied, entry, [])
+            report = configuration.inspect(target, host_settings='keep')
+            configuration.apply(target, host_settings='keep', accept_existing=report['fingerprint'])
+            self.assertFalse((target / '.agents/smartkit.lock.json').exists())
+
+            def invoke(*args):
+                with redirect_stdout(StringIO()) as out, redirect_stderr(StringIO()) as err:
+                    self.assertEqual(workflow.main(list(args)), 0, err.getvalue())
+                return json.loads(out.getvalue())
+
+            self.assertEqual(invoke('inspect', '--target', str(target))['next_command'], 'start')
+            session = Path(invoke('start', '--target', str(target))['session'])
+            self.addCleanup(lambda: workflow._remove_session(session) if session.exists() else None)
+            primary, mirror = pairs['blueprint-constraints']
+            staged = session / 'generated'
+            (staged / mirror).parent.mkdir(parents=True, exist_ok=True)
+            manifest = staged / '.setup-generation.json'
+            before = manifest.read_bytes()
+            (staged / mirror).write_bytes(b'work in progress')
+            with redirect_stdout(StringIO()), redirect_stderr(StringIO()) as err:
+                self.assertEqual(workflow.main(['register', '--session', str(session), '--request-id',
+                                                'blueprint-constraints', '--reuse', '--output', primary,
+                                                '--output', mirror]), 2)
+            self.assertIn('existing staged outputs', err.getvalue())
+            self.assertEqual((staged / mirror).read_bytes(), b'work in progress')
+            self.assertFalse((staged / primary).exists())
+            self.assertEqual(manifest.read_bytes(), before)
+            (staged / mirror).unlink()
+            for request, (primary, mirror) in pairs.items():
+                invoke('register', '--session', str(session), '--request-id', request, '--reuse',
+                       '--output', primary, '--output', mirror)
+            finish = invoke('finish', '--session', str(session))
+            self.assertEqual(finish['check'], 'clean')
+            self.assertTrue(invoke('inspect', '--target', str(target))['skipped'])
+            self.assertEqual(invoke('sync-project', '--target', str(target), '--check')['check'], 'clean')
+            self.assertEqual(configuration.inspect(target)['changes'], [])
+            self.assertTrue(configuration.apply(target)['skipped'])
+            self.assertEqual((target / hosts[0]).read_bytes(), b'# personal\r\n')
+            self.assertFalse(any((target / name).exists() for name in hosts[1:]))
+            for name in hosts:
+                self.assertEqual((entry / 'files' / name).read_bytes(), b'# backup bytes')
+            lock = json.loads((target / '.agents/smartkit.lock.json').read_bytes())
+            self.assertEqual(len(lock['contracts']), 3)
+            for primary, mirror in pairs.values():
+                for name in (primary, mirror):
+                    self.assertEqual((target / name).read_bytes(), (supplied / name).read_bytes())
+                    self.assertNotIn(name, finish['changed_paths'])
+
     def test_canonical_repository_finish_commits_or_restores_final_config_and_receipt(self):
         import os
         from project_config import repository

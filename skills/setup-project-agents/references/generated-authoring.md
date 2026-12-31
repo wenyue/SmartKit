@@ -1,41 +1,44 @@
-# Generated Authoring
+# Verify project Rules and Skills
 
-Setup owns the coherence of the project's Rules and Skills. The public writer owns the content and acceptance of each individual blueprint output.
+## Assess the complete set
 
-## Plan the set
+Read the returned `source_root` blueprints, including full Skill directories, and [Artifact Relationships](../../write-rules-and-skills/references/artifact-relationships.md). SmartKit supplies shared policy and Skills. Ordinary Skill blueprints designate fixed-name project extensions.
 
-Read each requested blueprint from the returned `source_root`, including the whole resource directory for a Skill. Read [Artifact Relationships](../../write-rules-and-skills/references/artifact-relationships.md) from that source. SmartKit provides the shared policy and Skills, and its ordinary Skill blueprints designate project extension targets by fixed name.
+Compare each request’s refresh focus and complete existing content with business-project evidence. Verify consequential Wiki claims with their owners. Plan retained, changed and retired obligations, exceptions, responsibilities and loading routes. Keep shared policy with the provider, project policy reachable and execution with its Skills. Accept generated dependencies before consumers.
 
-For each generated Rule or Skill, plan an operative English entry and its Simplified-Chinese sibling. An English-only entry in an older handoff needs its companion even when the English bytes remain valid. For a generated Skill, also pair every English supporting Markdown file authored or updated within the authorized output scope. Preserve independently owned resources outside that scope. Project-owned artifacts outside the generation requests gain mirrors when separately authored or explicitly migrated.
+Include every English entry and its Simplified-Chinese sibling even if only the English file existed. Pair new or revised English Skill support Markdown in scope. Preserve independent resources. Outside requests, add mirrors on separate authoring or explicit migration. In repository mode settle any missing companion coverage through maintenance before freezing inputs or applying changes. Preserve the remaining scope.
 
-Use the blueprint's refresh focus, complete existing content and qualified business-project evidence to decide what to retain, revise or retire. Account for obligations, exceptions and loading routes across generated and retained artifacts. Keep shared policy with its provider, required project policy reachable when needed, and execution procedures with the responsible Skills. Wiki pages can locate evidence; verify consequential claims with their owners. Order writers so an artifact's generated dependencies are already accepted when it is checked.
+Every request needs current blueprint acceptance. Even unchanged, scriptless `prepare-worktree-environment` requires the blueprint’s complete lifecycle for this project. Supply the business checkout and frozen `HEAD` separately from the Candidate root. Pass testing roles full Setup’s scoped grant to select, create and clean up a disposable worktree. Verify and pass preparation authority separately. Testing grants no early installation.
 
-## Hand one blueprint to its writer
+## Reuse unchanged requests during initialization
 
-Invoke `smartkit:write-rules-and-skills` from `source_root/skills/write-rules-and-skills/SKILL.md` with its required same-source guidance, including `smartkit:writing-for-agents`. Every request gets one Candidate, including unchanged artifacts.
+Verify each complete accepted request against the current blueprint, fixed content, common plan and project. For repository reuse, verify all files match the applied backup under [Ownership](ownership.md), including mirrors and support. Reuse a whole request or stage it as a whole. Check restored Markdown in place. Keep applicable review evidence for the exact Candidate. Obtain missing checks and reviews through the writer, read-only for unchanged files. A receipt proves application alone.
 
-Read the bundled [Simplified-Chinese mirrors](../../write-rules-and-skills/references/chinese-mirrors.md) reference from that writer. For initialization, use the frozen request's entry and `mirror` destinations. For upgrades, verify that the accepted output selection includes the corresponding pair. Freeze and hand off both exact paths, all scoped Skill supporting files and their planned mirrors. A Rule request has only the entry and its mirror.
+## Author new or revised outputs
 
-| Setup supplies | Writer returns |
-| --- | --- |
-| The blueprint, its complete resources and fixed-content declarations, exact authorized paths, canonical existing content and applied project evidence. | A final `COMPLETE` for the exact Candidate, including supporting files, its fingerprint, required blueprint checks and review results. |
-| A common plan with responsibilities, dependencies, qualified evidence and its limits, applicable project constraints and accepted upstream handoffs. | The accepted result against that plan, or the missing input or authority that prevents acceptance. |
-| For `prepare-worktree-environment`, the business checkout and frozen `HEAD` separately from the Candidate root. Give the testing roles full Setup's scoped permission to select, create and clean up a disposable worktree for the attempt. Verify and pass along the separate grants for preparation effects. | The blueprint's acceptance evidence for the complete current fingerprint before installation. |
+Use `smartkit:write-rules-and-skills` from `source_root/skills/write-rules-and-skills/SKILL.md` with its same-source guidance including `smartkit:writing-for-agents` and [Chinese mirrors](../../write-rules-and-skills/references/chinese-mirrors.md). Use one Candidate per request. Supply complete blueprint resources, fixed declarations, canonical existing contents, applied evidence and limits, project constraints, common plan and accepted dependencies.
 
-During upgrades the writer edits canonical files at their accepted locations. Initialization uses the session's input bundle and `GENERATED` root. A disposable worktree supplies validation evidence only. It leaves the authoring location unchanged and grants no early application. Rendered adapters, the generated Rule index and delivered assets stay with their owners.
+Freeze exact authorized paths together. A Rule has just the entry and mirror. Include all scoped Skill support. Initialization uses the session input bundle, frozen entry and `mirror` destinations and `GENERATED` root. Upgrades edit canonical files in place. Leave rendered adapters, delivered assets and Rule indexing with their owners.
 
-When a repository backup selects individual English files, check whether its manifest covers each new companion. For any companion outside the current selection, obtain acceptance for the exact target-relative path through `smartkit:maintain-project-config` and include it in the backup selection before inspecting and applying the authored changes. Preserve the rest of the selected scope.
+For staged or backup Candidates map all paths including deletions to the business target. Supply accepted sibling paths sharing that root as `--context-path`. Check fixed content against frozen inputs. Resolve links against that layout. If a planned mirror or fragment is pending, record a reachable canonical fallback. If neither resolves, correct order or scope first.
 
-For a staged or backed-up Candidate, the writer's mapped check takes its Candidate root, business-project target and all exact Candidate paths, including deleted endpoints. Supply accepted sibling paths sharing that root as `--context-path`. The target supplies other project context. The writer verifies fixed content against its frozen declaration and sources.
+## Verify before finish
 
-Resolve mirror links using destinations reachable in this Candidate, accepted sibling context or the retained target. If a later sibling mirror or its anchor is still unavailable, link to the reachable canonical destination and record the temporary fallback for reconciliation. If neither destination resolves, revisit the generation order or the owning writer’s scope before accepting the Candidate.
+Require each writer’s `COMPLETE` for the exact fingerprint, including support, applicable checks, reviews and blueprint evidence. Compare handoffs with actual changes, retained guidance and the plan. Verify obligations, dependency order, bilingual pairs, English discovery and loading, links and fragments against planned retirements. Revisit fallback links once mirrors are available.
 
-## Accept the complete result
+Run the selected writer’s `scripts/check_candidate.py` on all surviving generated Markdown together. Use final project layout for upgrades. For initialization map the union of all exact paths including deletions from `GENERATED` to the project. Run after registration if reuse supplies files, otherwise before registration.
 
-Compare all handoffs with the common plan, retained project guidance and the actual changes, including new files. Verify required obligations, reachable loading routes, dependency order and agreement across artifacts. Run the selected writer's `scripts/check_candidate.py` on all surviving generated Markdown files together. For initialization, map the union of exact Candidate paths including deletions. For upgrades, check the files in their final project layout. Check links, fragments and active instructions against planned retirements even while the old files are present.
+Return corrections to the owning writer with updated scope and evidence. After registration begins cancel first. Refresh bundles for changed plans, obtain a fresh `COMPLETE` for corrections and repeat combined checks. Preserve evidence for unresolved dependencies.
 
-Verify every required entry pair and the mirrors of all newly authored or updated English Skill support documents. Confirm that discovery and required Rule loading select the English entries. Recheck temporary link fallbacks against the complete outputs. If the planned Chinese destination and fragment are now reachable, have the referring writer update the link and return a fresh handoff.
+## Upgrade in place
 
-Return affected Candidates to their writers with the revised scope, evidence and dependencies. Refresh initialization bundles if the plan changes. Obtain a fresh `COMPLETE` for each corrected Candidate, then repeat the combined checks. Hand accepted outputs to finish or session registration only when each individual result and the whole set pass. Preserve evidence and return unresolved decisions to their owners.
+Resolve owner corrections before final preview. Keep `fingerprint`, `authoring_root`, `generation_requests`, `outputs` and `retired_outputs`. Defaults include current English entries, required mirrors and recorded support for current blueprints. To change selection repeat `--output` for every final path at preview and finish.
 
-During initialization, register each English entry, its Chinese mirror as a supporting output and every other accepted output for that request. During upgrades, use the complete accepted output selection for final verification and finish.
+```text
+python "<skill-root>/scripts/workflow.py" upgrade --target "<target>"
+python "<skill-root>/scripts/workflow.py" upgrade --target "<target>" --finish "<fingerprint>"
+```
+
+Between commands assess and author the set above, apply backed-up edits through maintenance and verify the full result. Confirm authority to acquire declared external Skills before finish.
+
+On failure keep files, previous version evidence and preview. Correct the cause, rerun affected checks and retry while the fingerprint is valid. Otherwise reconcile changed inputs and ownership before another preview.

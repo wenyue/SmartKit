@@ -285,13 +285,17 @@ class SetupRegistrationTest(unittest.TestCase):
         original = self.manifest.read_bytes()
         entries = set(self.session.iterdir())
         mirror = self.output(rule.with_suffix('.zh-CN.md'))
-        with mock.patch.object(setup.os, 'replace', side_effect=OSError('injected failure')), redirect_stderr(StringIO()):
+        before = set(self.generated.rglob('*'))
+        with mock.patch('project_config.transaction._replace', side_effect=OSError('injected failure')), \
+                redirect_stderr(StringIO()) as error:
             status = setup.main([
                 'register', *self.arguments, '--request-id', 'blueprint-constraints',
                 '--output', str(rule), '--output', str(mirror),
             ])
         self.assertEqual(status, 2)
+        self.assertIn('injected failure', error.getvalue())
         self.assertEqual(self.manifest.read_bytes(), original)
+        self.assertEqual(set(self.generated.rglob('*')), before)
         self.assertEqual(set(self.session.iterdir()), entries)
         self.assertEqual(list(self.target.iterdir()), [])
 
