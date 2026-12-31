@@ -8,7 +8,7 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 import re
 import stat
 import subprocess
-from typing import Callable, Dict, List, Literal, Mapping, Optional, Sequence, Tuple
+from typing import Callable, Dict, Iterator, List, Literal, Mapping, Optional, Tuple, Union
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from .. import config
@@ -289,14 +289,16 @@ def pin_baseline(target: Target, *, checkout_fd: Optional[int] = None) -> Target
 
 
 def common_directory(repo: Path) -> Path:
-    directory = Path(os.fsdecode(git(repo, "rev-parse", "--git-common-dir")).strip())
+    prefix, _, value = git(repo, "rev-parse", "--show-prefix", "--git-common-dir").partition(b"\n")
+    directory = os.fsdecode(value.rstrip(b"\n"))
+    if prefix or not directory:
+        raise ValueError("repo must identify the exact worktree root")
     return (repo / directory).resolve(strict=True)
 
 
 def registered_worktrees(repo: Path, *, allow_repo: Optional[Callable[[Path], None]] = None) -> List[Worktree]:
-    """Read Git's topology, including the current checkout and external worktrees."""
+    """List registrations. Verify the checkout identity before using a candidate."""
     root = worktree_root(repo)
-    common = common_directory(root)
     result = []
     records = git(root, "worktree", "list", "--porcelain", "-z")
     for record in records.split(b"\0\0"):
@@ -307,9 +309,9 @@ def registered_worktrees(repo: Path, *, allow_repo: Optional[Callable[[Path], No
             if field:
                 name, _, value = field.partition(b" ")
                 fields[name] = value
-        if b"bare" in fields:
+        if b"bare" in fields or b"prunable" in fields:
             continue
-        if b"worktree" not in fields:
+        if not fields.get(b"worktree") or not fields.get(b"HEAD"):
             raise ValueError("invalid Git worktree record")
         candidate = Path(os.fsdecode(fields[b"worktree"]))
         if allow_repo is not None:
@@ -319,15 +321,20 @@ def registered_worktrees(repo: Path, *, allow_repo: Optional[Callable[[Path], No
                 # Owner discovery can still use an authorized checkout or fixed snapshot.
                 continue
         try:
-            candidate.stat()
+            candidate = candidate.resolve(strict=True)
         except FileNotFoundError:
             continue
-        candidate = worktree_root(candidate)
-        if common_directory(candidate) != common:
-            continue
-        head = git(candidate, "rev-parse", "--verify", "HEAD^{commit}").decode("ascii").strip()
-        branch = git(candidate, "rev-parse", "--abbrev-ref", "HEAD").decode("utf-8").strip()
-        entry = Worktree(candidate, head, None if branch == "HEAD" else branch)
+        head = fields[b"HEAD"].decode("ascii")
+        if re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", head) is None:
+            raise ValueError("invalid Git worktree HEAD")
+        ref = fields.get(b"branch", b"")
+        if ref.startswith(b"refs/heads/"):
+            branch = ref[len(b"refs/heads/"):].decode("utf-8")
+        elif b"detached" in fields:
+            branch = None
+        else:
+            raise ValueError("invalid Git worktree branch")
+        entry = Worktree(candidate, head, branch)
         if entry not in result:
             result.append(entry)
     if not result:
@@ -366,8 +373,8 @@ def branch_source_status(entry: Worktree, branch: Optional[str], source_reposito
     if branch is None or source_repository is None:
         return "unknown"
     remote = git(entry.repo, "config", "--get", "--default", "", "branch." + entry.branch + ".remote").decode().strip()
-    merge = git(entry.repo, "config", "--get", "--default", "", "branch." + entry.branch + ".merge").decode().strip()
     if remote:
+        merge = git(entry.repo, "config", "--get", "--default", "", "branch." + entry.branch + ".merge").decode().strip()
         if merge != "refs/heads/" + branch:
             return "different"
         if remote == ".":
@@ -387,19 +394,35 @@ def branch_source_status(entry: Worktree, branch: Optional[str], source_reposito
     return "matching" if sources == {source_repository.lower()} else "different"
 
 
-def matching_worktrees(entries: Sequence[Worktree], *, head: str, branch: Optional[str],
-                       source_repository: Optional[str]) -> List[Worktree]:
-    if branch:
-        return [entry for entry in entries if branch_source_status(entry, branch, source_repository) == "matching"]
-    return [entry for entry in entries if entry.head == head]
+def matching_worktrees(
+    repo: Path, pr: Union[Target, PullRequest], *, include_current: bool = False,
+    allow_repo: Optional[Callable[[Path], None]] = None,
+) -> Iterator[Tuple[Worktree, BranchStatus]]:
+    root = repo.resolve(strict=True)
+    entries = registered_worktrees(root, allow_repo=allow_repo)
+    common = common_directory(root)
+    for entry in entries:
+        # A local alias can track the source branch even at a different commit.
+        possible = entry.branch is not None if pr.branch else entry.head == pr.head
+        current = include_current and entry.repo == root
+        if not possible and not current:
+            continue
+        if entry.repo != root and common_directory(entry.repo) != common:
+            continue
+        status = branch_source_status(entry, pr.branch, pr.source_repository)
+        if pr.branch and status != "matching" and not current:
+            continue
+        # A stale registration can point to a different checkout of the same repository.
+        actual = git(entry.repo, "rev-parse", "HEAD^{commit}", "--symbolic-full-name", "HEAD").splitlines()
+        ref = "refs/heads/" + entry.branch if entry.branch else "HEAD"
+        if actual == [entry.head.encode("ascii"), ref.encode("utf-8")]:
+            yield entry, status
 
 
 def pr_worktrees(target: Target, *, allow_repo: Optional[Callable[[Path], None]] = None) -> List[Path]:
     """Prefer a verified source branch; head-only contexts retain exact-commit discovery."""
-    entries = (registered_worktrees(target.repo) if allow_repo is None
-               else registered_worktrees(target.repo, allow_repo=allow_repo))
-    return [entry.repo for entry in matching_worktrees(entries, head=target.head,
-            branch=target.branch, source_repository=target.source_repository)]
+    entries = matching_worktrees(target.repo, target, allow_repo=allow_repo)
+    return [entry.repo for entry, _ in entries]
 
 
 def worktree_changes(repo: Path) -> Dict[str, List[Dict[str, str]]]:
@@ -468,19 +491,17 @@ def inspect_workspace(entry: Worktree, pr: PullRequest, branch_status: BranchSta
 
 def inspect_worktrees(repo: Path, pr: PullRequest) -> Dict[str, object]:
     """Inspect the current checkout even when source-branch discovery does not match it."""
-    entries = registered_worktrees(repo)
+    entries = matching_worktrees(repo, pr, include_current=True)
     root = repo.resolve(strict=True)
     current = None  # type: Optional[Dict[str, object]]
     observations = []  # type: List[Dict[str, object]]
-    for entry in entries:
-        branch_status = branch_source_status(entry, pr.branch, pr.source_repository)
+    for entry, branch_status in entries:
+        observation = inspect_workspace(entry, pr, branch_status)
+        if entry.repo == root:
+            current = observation
         matches = branch_status == "matching" if pr.branch else entry.head == pr.head
-        if entry.repo == root or matches:
-            observation = inspect_workspace(entry, pr, branch_status)
-            if entry.repo == root:
-                current = observation
-            if matches:
-                observations.append(observation)
+        if matches:
+            observations.append(observation)
     if current is None:
         raise ValueError("current checkout is missing from registered worktrees")
     return {"reviewed_head": pr.head, "branch": pr.branch, "source_repository": pr.source_repository,

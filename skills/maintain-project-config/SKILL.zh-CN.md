@@ -5,13 +5,13 @@ description: 维护项目 Agent 配置。适用于检查或更改维护绑定、
 
 # 维护项目配置
 
-按用户或调用流程授予的范围维护业务项目的 Agent 配置。检查完成后报告发现。编辑验证后，可以留在业务项目中，也可以继续已获授权的备份。恢复以已接受的文件就位为止。完整 Setup 决定配置操作及其顺序，包括自己的源端编写流程。
+按用户或调用方授权执行所请求的操作。完整 Setup 自行安排先改源端的顺序。沿用已确定的选择和有效证据。初始化会替换现有配置时，先取得用户的替换决定。
 
-将 `<maintain>` 解析为已加载插件中的 `skills/maintain-project-config/scripts/maintain.py`，将 `<target-root>` 指向业务项目。通过 `python "<maintain>" --help` 查询命令选项，通过同一插件的 `setup-assets/catalog/project-config.schema.json` 查询项目声明。写入期间须保持对源和目标的独占访问。资源缺失时报告缺口，依赖它的事项仍未完成。编辑、恢复和发布都需要相应的授权。
+将 `<maintain>` 解析为已加载插件的 `skills/maintain-project-config/scripts/maintain.py`。通过 `python "<maintain>" --help` 和子命令帮助查询选项，通过同一插件的 `setup-assets/catalog/project-config.schema.json` 查询配置声明。写入期间须独占源和目标。
 
-任务工作树仅读取从主检出准备的配置。只有获授权的配置负责人可以维护这份配置，维护时将 `<target-root>` 指向主检出中对应的项目。嵌套项目相对于仓库根目录的路径须保持一致。链接既不授予写入权限，也不会重定向维护命令。使用 `repository` 模式时，按[保存已验证的配置](#save-verified-configuration)流程，在独立配置仓库中完成已获授权的提交和发布。
+将 `<target-root>` 指向业务项目。任务工作树仅读取从主检出准备的配置。只有获授权的负责人可以维护这份配置，目标须为主检出中仓库相对路径相同的项目。链接不授予权限，也不会重定向命令。
 
-从用户请求的操作开始。
+报告检查发现、改动文件、验证结果和尚未满足的前提。分别说明备份、本地回执和发布结果，指出未知或未执行的操作。操作失败或资源缺失时，保留双方工作，暂缓依赖这些结果的步骤，继续独立且已获授权的工作。
 
 - [检查或选择绑定](#inspect-or-choose-a-binding)，或[编辑、渲染或检查本地配置](#edit-and-verify-in-the-project)。
 - [保存已验证的配置](#save-verified-configuration)，或[发布已接受的范围或重试已验证的提交](#publish-or-retry-the-verified-scope)。
@@ -20,7 +20,7 @@ description: 维护项目 Agent 配置。适用于检查或更改维护绑定、
 
 ## 检查或选择绑定 <a id="inspect-or-choose-a-binding"></a>
 
-用本地只读证据检查项目。检查阶段只使用本地可用内容。复用有效绑定。项目尚未绑定且需要选择模式时，用用户的语言一并呈现三种模式。在已有配置上初始化之前，请用户决定是否替换。
+`inspect` 仅读取本地状态，不获取远端更新。除切换绑定或选择[恢复源](#restore-an-explicitly-chosen-backup)外，沿用有效绑定。模式未定时，用用户的语言一并呈现三种选择。旧绑定或文件级备份范围须经 Setup 迁移后才能进行常规维护。
 
 ```text
 python "<maintain>" inspect --target "<target-root>"
@@ -32,13 +32,7 @@ python "<maintain>" inspect --target "<target-root>"
 | 仅本机 | `local-only` | 保存在项目中，使用本地 Git 排除。 |
 | 独立配置仓库 | `repository` | 保存在项目中并使用本地排除，另备份到个人所有的 GitHub 仓库。 |
 
-绑定选定模式。使用仓库模式时，确认个人仓库、分支和确切的配置目录。使用已在对应 GitHub 或 GitHub Enterprise 主机上以个人所有者身份认证的 Git 和 `gh`。github.com 使用 `owner/repository`，其他选定主机使用不含凭据的 HTTPS URL。无论仓库可见性如何，常规仓库绑定 `bind`、`publish` 和 `wiki publish` 都会核验仓库身份和个人所有权。`update` 成功会核实检出和获取结果，所有权仍有疑问时另行核实。
-
-常规 `repository` 绑定会影响共享 Git 排除规则时，先用已获授权的只读证据检查受影响的已登记工作树。工作树通过 `.agents/config.json` 链接沿用主检出项目拟采用的排除范围，前提是工作树私有 Git 目录中的来源记录与未被 Git 跟踪的实际链接一致。两者都须指向同一仓库主检出中相对路径相同的项目，且链接须直接指向该项目的普通配置文件。逐一检查各工作树自身的 Git 状态和忽略规则，单独核验各份副本。绑定不会转换链接或副本。
-
-无法确认兼容性时，暂缓绑定。配置负责人汇总受影响的路径、已核实的归属、记录的映射、已接受的来源、须保留的内容和未决问题，供一并审阅。复用已有授权，否则就该范围取得一次决定。由各受影响工作树的配置维护者核实当前正式文档规定的配置准备流程。在已接受的范围内，维护者只按该流程逐项处理已核实且匹配的条目，并报告核验结果。情况不明、存在冲突或无法核实准备流程的条目保持原状，暂不处理。配置负责人确认整个范围均兼容后才能恢复绑定，仍须完成全部绑定检查。
-
-仅在明确获准后创建缺失的仓库。默认用 `bind --create-repository` 创建私有仓库。明确获准创建公开仓库时，先核实 `gh api --hostname "<host>" user --jq .login` 返回的账号与选定的所有者一致。运行 `gh repo create "<owner>/<repository>" --public`，仅为这条命令将 `GH_HOST` 设为选定主机，不推送任何内容。在该主机上核实新仓库的身份、所有者和公开状态后，执行绑定，省略 `--create-repository`。
+仅在切换已获同意且待处理差异已解决时使用 `--replace-binding`，差异也包括嵌套项目负责的 Git 根目录 Wiki。保留已有条目和工作。父仓排除规则须保持不变时，参见[项目自有忽略规则](#use-the-projects-own-git-ignore-rules)。
 
 ```text
 python "<maintain>" bind --target "<target-root>" --mode local
@@ -46,54 +40,69 @@ python "<maintain>" bind --target "<target-root>" --mode local-only
 python "<maintain>" bind --target "<target-root>" --mode repository --repository "<repository>" --branch "<branch>" --entry-directory "<relative-directory>"
 ```
 
-在仓库模式下运行 `bind` 前，确认并传入确切的仓库相对目录 `--entry-directory "<relative-directory>"`（保存为 `maintenance.entryDirectory`）。连接含普通文件 `manifest.json` 的目录，或明确授权在新空目录中用指定或默认的本地文件初始化。不得由项目标识推导目录。备份如包含 `.agents/config.json`，该文件必须声明相同的绑定。
+`repository` 模式使用在所选 GitHub 或 GitHub Enterprise 主机上以个人所有者身份认证的 Git 和 `gh`。github.com 使用 `owner/repository`，也可使用不含凭据的 HTTPS URL。无论仓库可见性如何，常规 `bind`、`publish` 和 `wiki publish` 都核验身份和个人所有权。`update` 核验检出和获取结果。所有权存疑时另行核实。
 
-在刷新后命令实际会使用的状态中核实所选清单。首次克隆时检查选定的远端分支。已有持久源检出时，在该检出中验证条目，包括已经接受的未发布工作。普通 `bind` 在清单缺失时停止。首次导入须获授权并传入 `--initialize-entry`；单独使用 `--create-repository` 不导入本地文件。需要新导入时，按下文[首次导入](#initial-import)处理。解决待处理的差异后，仅在切换已获同意时使用 `--replace-binding`。差异也包括嵌套项目所拥有的 Git 根目录 Wiki。保留已有工作和条目。
+核实仓库、分支和确切的仓库相对目录 `--entry-directory`（`maintenance.entryDirectory`）。不得按项目身份推测目录。首次克隆时在选定的远端分支核实 `manifest.json` 是普通文件。已有持久检出时，按刷新后的状态核实，包括已接受但未发布的改动。备份中的 `.agents/config.json` 必须与绑定一致。缺少清单时常规绑定停止。只有获准[首次导入](#initial-import)时，才对新空目录使用 `--initialize-entry`。
 
-先在 Setup 中迁移旧[绑定或文件级备份范围](../setup-project-agents/references/migrations/1_3_0.zh-CN.md)，再使用常规维护。
+仅在明确获准后创建缺失的仓库。默认用 `bind --create-repository` 创建私有仓库。单独创建仓库不会导入文件。明确获准创建公开仓库时，先核实 `gh api --hostname "<host>" user --jq .login` 返回的账号与选定的所有者一致。运行 `gh repo create "<owner>/<repository>" --public`，仅为这条命令将 `GH_HOST` 设为选定主机，不推送任何内容。在该主机上核实新仓库的身份、所有者和公开状态后，执行绑定，省略 `--create-repository`。
 
 ### 完整内容和 Git 处理 <a id="complete-contents-and-git-treatment"></a>
 
-配置目录整体归属同一方。备份和生成的本地 Git 忽略规则使用同一份范围；只有项目根目录的独立文件按文件登记。例如，`.cursor/` 包含全部 Cursor 配置；Copilot 使用 `.github/agents/` 和 `.github/instructions/`，不包含工作流。同步回执和 SmartKit 所有权锁不进入备份。绑定前先分开同一目录中归属不同的内容；已被 Git 跟踪的路径只报告，不移出索引。 Git 备份保存文件，不还原空目录。 同一仓库中项目相对路径相同的工作树共用 Git 忽略规则。有归属范围冲突，或现有 Git 规则明确要求纳入时，不写入。已声明目录的忽略规则仍适用于日后新增的文件。
+`manifest.json` 通过相对于目标的 `files` 和递归 `directories` 选择存入 `files/` 的内容，范围独立于锁和 `ruleEntry`。按完整目录和根目录独立文件备份。先分开共享与个人内容。例如，选择 `.github/agents/` 和 `.github/instructions/` 时不包含工作流。Git 快照不保留空目录。同步回执和 SmartKit 所有权锁不进入备份。
 
-每个条目的 `manifest.json` 选择相对于目标的 `files` 和递归 `directories`，备份内容存放在 `files/` 下。审阅所选文件和目录的全部内容，留意凭据和机器路径。机密保存在凭据设施中，同步回执留在备份之外。选中的原生设置、MCP 文件和 `.agents/config.json` 按整份文件复制。备份范围由清单选择，锁文件和 `ruleEntry` 各有各的用途。复制的 Setup 标记只反映备份内容，本机就绪和 Setup 结果要另行核实。保留并报告不可读或不受支持的状态，包括带版本字段的清单和回执。
+审阅完整内容，包括原生设置、MCP 文件、`.agents/config.json`、凭据和机器路径。选定文件按整份复制。机密存入凭据设施。复制的初始化标记不能证明已完成 Setup 或本机已就绪。保留并报告不可读或不受支持的状态，包括带版本的清单和回执。
 
-个人模式通过项目限定范围的 Git `info/exclude` 保护配置。切换为项目共享时，只移除受管理的排除块。保留共享忽略文件和已跟踪的配置。即使暂缓同步，也要检查相关路径，报告已跟踪的文件或缺失的排除项。绑定、应用和渲染会管理排除项。只读检查和 `--check` 仅读取现有状态。
+个人模式使用 Git `info/exclude` 中对应范围的排除块，覆盖相同路径及所选目录日后新增的文件。切换到项目共享时只移除该块。保留共享忽略文件和已跟踪路径。即使暂缓同步，也要检查目标，报告已跟踪的文件或遗漏的排除项。检查和 `--check` 保持排除规则不变。
+
+同一仓库相对路径的各工作树共用排除规则。命令实际修改共享排除规则时会检查相关工作树，无须人工逐个排查。范围冲突或明确要求纳入的规则会阻止受影响的写入。报告冲突并保留其他工作树原状。操作成功也不会迁移其他工作树的链接、记录或副本。
 
 ```text
 git -C "<target-root>" --literal-pathspecs ls-files -- "<configuration-path>"
 git -C "<target-root>" check-ignore -v -- "<configuration-path>"
 ```
 
-## 在项目中编辑和验证 <a id="edit-and-verify-in-the-project"></a>
+### 使用项目自身的 Git 忽略规则 <a id="use-the-projects-own-git-ignore-rules"></a>
 
-如果初始化会替换现有配置，编辑前须取得[用户的替换决定](#inspect-or-choose-a-binding)。以项目的实际文件和证据为准。编辑 Rule 或 Skill 时，把这些文件作为 `smartkit:write-rules-and-skills` 的候选。运行适用检查，并在需要时渲染。备份发生冲突或不可用时，仍可继续独立且已获授权的本地工作。
+在每条适用命令上显式指定 `--project-gitignore`。它只检查目标，保持 Git 排除和 `.gitignore` 不变，也不存入绑定。不带选项的 `apply` 和启动同步使用常规排除机制。渲染、完整 Setup 和发布均不使用此选项。
 
-用 `sync-project` 渲染已有本地配置，只处理生成的 Project rules 部分时用 `sync-project-rules`。`ruleEntry` 决定使用 `AGENTS.md` 还是 `AGENTS.local.md`。两条命令都使用现有输入并检查归属。较广本地同步还会在文件摘要与记录一致时退役插件原先拥有的 Codex 验证代理。渲染已获授权时，运行下方相应命令。
+从 `local-only` 切换时，先处理已有回执，并在已核验过的本地检出中确认仓库、分支和已有条目。绑定会在事务前和事务内检查备份和生效规则。此操作只更改本地绑定，不获取更新、创建仓库或条目、导入、恢复、写入源或回执，也不更改父仓的 Git 或 Wiki 状态。
 
 ```text
-python "<maintain>" sync-project --target "<target-root>"
-python "<maintain>" sync-project-rules --target "<target-root>"
+python "<maintain>" bind --target "<target-root>" --mode repository --repository "<repository>" --branch "<branch>" --entry-directory "<relative-directory>" --replace-binding --project-gitignore
 ```
 
-只读检查这两个范围时，使用 `--check`。
+已有配置仓绑定时，检查和应用都使用同一选项。
+
+```text
+python "<maintain>" inspect --target "<target-root>" --project-gitignore
+python "<maintain>" apply --target "<target-root>" --project-gitignore
+```
+
+只认项目根目录 `.gitignore` 中实际生效的规则。该文件不纳入备份。规则有遗漏时，先审阅文件，获准后只在相应已有分组中补齐整目录或根目录独立文件规则。不得追加生成的规则块或修改父仓。编辑后重新检查。应用前先解决已跟踪路径、反向纳入规则或退出原范围的路径，不得为通过检查而取消跟踪。
+
+`apply` 会复核覆盖范围并按常规写入回执。有已接受的差异时，还须通过 `--accept-existing` 传入已审阅的检查指纹。
+
+## 在项目中编辑和验证 <a id="edit-and-verify-in-the-project"></a>
+
+以项目实际文件和证据为准。修改 Rule 或 Skill 时，把这些文件作为候选交给 `smartkit:write-rules-and-skills`。运行适用检查。已有本地配置使用 `sync-project`。仅处理 `ruleEntry` 指定文件（`AGENTS.md` 或 `AGENTS.local.md`）中生成的 Project rules 部分时，使用 `sync-project-rules`。
+
+即使仓库备份有差异或不可用，两条 `--check` 命令仍使用本地输入并执行适用的归属检查。通过只表明所请求的本地范围符合预期。
 
 ```text
 python "<maintain>" sync-project --target "<target-root>" --check
 python "<maintain>" sync-project-rules --target "<target-root>" --check
 ```
 
-仓库模式下，两条命令都需要可读且匹配的备份，包括使用 `--check` 时。如果编辑导致必要的生成或验证无法进行，在受支持的本地检查足以验证时，可以使用该检查。否则保留编辑并暂缓备份。保存前验证选定的渲染结果。另行报告仍未满足的 Setup 或迁移前提。
+只在需要且已获授权时渲染。仓库模式下，两条写入命令都要求备份可读且一致。较广的同步还会在摘要与记录一致时退役插件原先拥有的 Codex 验证代理。保存前验证渲染结果。必要的生成或验证受阻时，保留编辑并暂缓保存。
 
-任务包含保存时，按[保存已验证的配置](#save-verified-configuration)完成相应操作并报告结果。只编辑或检查时，报告改动的文件、实际执行的检查和未满足的前提。
+```text
+python "<maintain>" sync-project --target "<target-root>"
+python "<maintain>" sync-project-rules --target "<target-root>"
+```
 
 ## 保存已验证的配置 <a id="save-verified-configuration"></a>
 
-保存前须完成适用验证。报告改动的本地文件、实际执行的检查和未满足的前提，以及适用的备份、回执和发布结果。检查、访问、刷新或采纳失败，或保存暂缓时，保留本地工作并报告在哪一步停下，包括未执行或结果仍不确定的阶段。
-
-单独请求保存和编辑后保存都复用项目的有效绑定。项目尚未绑定时，[建立已选绑定](#inspect-or-choose-a-binding)。未指定模式时，请用户选择。两种本地模式都在项目内完成，核对[适用的 Git 处理方式](#complete-contents-and-git-treatment)。
-
-使用仓库备份时，从刷新、保存、记录一致到发布，沿用同一个持久源检出、绑定和相关证据。已授权的仓库保存包含限定范围的提交和正常推送，用户要求本地结果时除外。保留本次操作已产生并获接受的源端工作的来源记录。
+完成适用验证后，[建立或复用绑定](#inspect-or-choose-a-binding)。两种本地模式均以核对 [Git 处理方式](#complete-contents-and-git-treatment)结束。已授权的仓库保存包含限定范围的提交和正常推送，用户要求本地结果时除外。直至发布都沿用同一绑定、持久源检出和已接受工作的证据。
 
 ### 首次导入 <a id="initial-import"></a>
 
@@ -101,16 +110,18 @@ python "<maintain>" sync-project-rules --target "<target-root>" --check
 
 ### 已有条目 <a id="existing-entry"></a>
 
-刷新或采纳前，为当前绑定确认[仓库访问条件](#inspect-or-choose-a-binding)，复用仍然有效的证据，并在所有权存疑时核实。复用当前绑定有效的刷新和核对证据，或运行下列命令。刷新失败时停止备份。只读的 `reconcile` 将两侧与上次一致状态做比较。把条目的 `source_fingerprint` 和 `scope` 与任何可靠的早期观察比较。`local_updates_only` 为真且已有证据与之无冲突时，保存任务已授权且已验证的文件。条目在上游发生变化或方向仍不明确时，保存前[审阅当前差异并取得选择](#choose-between-differing-copies)。
+满足[仓库访问条件](#inspect-or-choose-a-binding)后，刷新并执行只读 `reconcile`，或复用当前绑定仍有效的证据。本地编辑与传入更新不重叠时，`update` 可以快进。刷新失败时保留冲突现场，停止备份。
 
 ```text
 python "<maintain>" update --target "<target-root>"
 python "<maintain>" reconcile --target "<target-root>"
 ```
 
+把 `source_fingerprint` 和 `scope` 与可靠的早期观察比较。`local_updates_only` 为真且无相反证据时，保存已获授权且已验证的文件。上游条目有变化或方向不明时，先[解决差异](#choose-between-differing-copies)。文件和范围均已一致时跳过采纳。
+
 用当前检查的 `fingerprint` 保护精确选定且存在差异的文件。核实完整内容仍与审阅过的版本一致。检查影响备份路径和清单的已暂存、未暂存、未跟踪及待推送改动。可能覆盖任务范围外的待处理工作时暂缓保存。实际范围变化需要获得接受，包括会删除清单声明的删除操作。采纳可能重写清单而保持其选择。路径超出检查范围时，须先接受扩展，并核实本地文件已审阅且保持稳定，以及源端目标位置，之后才能在未使用指纹保护的情况下按精确路径采纳。
 
-用 `adopt` 保存选中的文件，并保留结果供发布。如果所需文件和范围已经备份，可以跳过采纳。
+保留 `adopt` 结果供发布。
 
 ```text
 python "<maintain>" adopt --target "<target-root>" --accept-existing "<inspect-fingerprint>" --file ".agents/rules/project.md" > "<adoption-result.json>"
@@ -131,27 +142,6 @@ python "<maintain>" reconcile --target "<target-root>" --adopt-local --accept-pl
 python "<maintain>" apply --target "<target-root>"
 ```
 
-#### 使用项目自身的 Git 忽略规则 <a id="use-the-projects-own-git-ignore-rules"></a>
-
-项目自行维护忽略规则且父仓的 Git 本地排除必须保持原样时，处于 `local-only` 模式的项目可以绑定到此前已核验的本地配置仓检出中的现有条目：
-
-```text
-python "<maintain>" bind --target "<target-root>" --mode repository --repository "<repository>" --branch "<branch>" --entry-directory "<relative-directory>" --replace-binding --project-gitignore
-```
-
-绑定前确认仓库、分支和已有条目。此显式切换只读取本地检出，不获取远端更新、不写配置仓，不创建或初始化仓库或条目、不导入文件、不恢复备份，也不写同步回执。须先处理已有回执。绑定前和本地绑定事务内均会核查选定的备份和目标项目的生效规则。遗漏时只报告，不编辑忽略规则，也不更改父仓 Git 或 Wiki 状态。
-
-绑定之后，或者已有配置仓绑定时，使用以下显式维护流程：
-
-```text
-python "<maintain>" inspect --target "<target-root>" --project-gitignore
-python "<maintain>" apply --target "<target-root>" --project-gitignore
-```
-
-保留项目根目录 `.gitignore` 中已经生效的规则。检查报告有遗漏时，阅读该文件并在获得授权后只把必要规则补到相应的已有分组。每个配置目录按整目录设置规则，受管的根目录独立文件单独设置；不要追加自动生成的规则块，也不要修改父仓。父级规则、Git 本地排除和全局忽略均不计入。这些显式命令只检查目标工作区，不检查其他关联工作树的配置。有已跟踪路径、反向纳入规则或路径退出旧受管范围时，先解决再应用；不能为通过检查而取消跟踪。使用此流程时，项目根 `.gitignore` 不纳入配置备份范围。
-
-修改后重新检查。若项目文件与备份有差异，通过 `--accept-existing` 提供已审阅的检查指纹。应用会复验规则并按正常流程写本地回执；这些显式命令都不写 `.gitignore` 或 Git 排除。此选项只对当次命令生效，不保存在绑定中。不带该选项的 `apply` 和启动同步仍使用原有 Git 排除行为。`sync-project`、`sync-project-rules`、完整 Setup 和发布不使用此选项。
-
 ### 发布或重试已验证的范围 <a id="publish-or-retry-the-verified-scope"></a>
 
 每次执行 `publish` 或 `wiki publish` 前，包括重试时，都用 `gh api --hostname "<host>" "repos/<owner>/<repository>"` 查询所绑定仓库当前的可见性。无法确定可见性时暂缓发布。如果仓库公开，提醒用户，所选文件的全部内容、Git 历史和随附的 OpenWiki 内容都可能泄露敏感信息。绑定本身不授予发布权限。已有授权涵盖此次推送时，沿用该授权。
@@ -164,7 +154,7 @@ python "<maintain>" publish --target "<target-root>" --path "<entry-directory>/f
 python "<maintain>" publish --target "<target-root>" --commit "<verified-commit>"
 ```
 
-发布失败后检查所报告的状态，并保留已留下的提交。重新验证被钩子改写的内容。源、目标和远端证据都支持时，重试已验证的提交。有已接受的计划证据时，将 `--plan` 与 `--commit` 一起保留。Wiki 范围使用 `wiki publish`。分别报告本地工作、检查、备份、回执和推送的实际结果，包括未完成或未知的影响。
+失败时保留已有提交，重新验证钩子改写的内容。只有当前源、目标和远端证据都支持时，才重试已核验的提交。将已接受的 `--plan` 与 `--commit` 一起保留。Wiki 范围使用 `wiki publish`。
 
 ## 恢复明确选定的备份 <a id="restore-an-explicitly-chosen-backup"></a>
 
@@ -176,7 +166,7 @@ python "<maintain>" publish --target "<target-root>" --commit "<verified-commit>
 
 展示确切差异，包括二进制差异。恢复在任务范围内时，提供应用已审阅备份的选项。只有保存已获授权且当前流程支持时，才提供保存已审阅本地改动的选项。始终允许把两份副本和回执留在原处。影响发生变化时，展示新的差异并重新取得选择。等待选择时，暂缓受影响的同步，继续独立且已获授权的工作。
 
-项目保存获接受后，按上文带保护的保存及发布流程完成。项目恢复获接受后，使用已审阅的检查指纹应用备份。使用[项目 .gitignore 流程](#use-the-projects-own-git-ignore-rules)时，带上该选项和指纹。Wiki 相关选择走[Git 根目录维护流程](#prepare-and-save-the-git-root-openwiki)。
+保存和 Wiki 操作分别使用带保护的[保存](#save-verified-configuration)和 [Wiki](#prepare-and-save-the-git-root-openwiki) 流程。恢复有差异的项目文件时，用已接受的检查指纹应用。
 
 ```text
 python "<maintain>" apply --target "<target-root>" --accept-existing "<inspect-fingerprint>"
@@ -195,13 +185,13 @@ python "<maintain>" apply --target "<target-root>" --accept-existing "<inspect-f
 | `needs-choice` 且 `local_updates_only` 为真 | 询问保存还是暂缓。接受保存时，按审阅过的选择执行精确备份和发布。 |
 | 其他 `needs-choice` | [审阅差异并取得选择](#choose-between-differing-copies)。 |
 
-报告无效的已启用状态。刷新失败或同步被暂缓时，保留文件及回执，报告停止的阶段，并继续独立且已获授权的工作。
+报告无效的已启用状态。刷新失败或暂缓同步时，保留文件和回执。
 
 ## 准备和保存 Git 根目录的 OpenWiki <a id="prepare-and-save-the-git-root-openwiki"></a>
 
-以已绑定的项目作为 `--target`，并确认有权写入它的 Git 根目录。Git 根目录有独立绑定时，Wiki 命令会拒绝从嵌套项目执行。保留嵌套项目的绑定、文件和备份状态，说明 Git 根目录下的项目负责这项工作，并停止嵌套项目的操作。维护 Git 根目录需要该项目的授权。已有 Wiki 任务仍由当前责任方处理，须先在其工作树中完成，再进行依赖它的准备或保存。
+以已绑定项目作为 `--target`，并确认有权写入其 Git 根目录。进行中的 Wiki 任务须在责任方工作树中完成，才能执行依赖它的准备或保存。Git 根目录有独立绑定时，由根项目负责 Wiki。嵌套操作被拒时停止，保留嵌套绑定、文件和备份，指明负责的根项目和所需权限。
 
-两种本地模式下，`wiki prepare` 完成相应的 Git 处理，维护到此结束。仓库模式下，准备新一轮运行或制定保存计划前，先满足[仓库访问条件](#inspect-or-choose-a-binding)，复用仍然有效的刷新证据，或运行 `update`。刷新失败时，保留两份副本并报告维护在哪一步停下。
+两种本地模式下，`wiki prepare` 完成 Git 处理，维护至此结束。仓库模式下，准备新一轮运行或规划保存前，确认满足[访问条件](#inspect-or-choose-a-binding)且已有仍有效的成功 `update` 结果。
 
 Git 根目录下的项目使用普通项目快照。嵌套项目使用所选配置条目下的 `<entry-directory>/wiki/`，并在 Git 根目录使用单独的 `.agents/openwiki-config-sync.json` 回执。提供保存嵌套 Wiki 的选项前，或保存已完成的嵌套 Wiki 前，先确认备份基线，并对精确选定的范围成功运行 `wiki save` 预览。已有快照时，核实回执与选定的绑定和备份源相符，以便预览检查刷新后的备份是否仍与上次一致。没有回执时，`source_changed_since_sync` 也可能为假。首次保存时，确认刷新后的备份源确实没有嵌套 Wiki 快照。
 

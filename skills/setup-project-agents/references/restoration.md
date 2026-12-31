@@ -1,43 +1,29 @@
 # Restore Local Configuration
 
-Read this guide after the Setup entry selects restoration. Reuse its resolved `<skill-root>`, `<maintain>` and `<target-root>`, its Ownership guidance, and the accepted operation scope. This route recovers lost or changed local configuration or applies configuration-repository changes, in new checkouts or already configured projects. Use `smartkit:maintain-project-config` for binding, backup scope, restoration, Git exclusions and failure recovery. Request restoration for the selected target and scope. This route needs neither full-session preflight nor Matt context, migrations, custom-Agent reassessment or generated authoring.
+Invoke `smartkit:maintain-project-config` for the chosen target and restoration scope. Its binding, backup, Git and recovery rules apply. Restoration requires no full-session preflight, Matt context, custom Agent assessment or generated authoring. A required migration remains separate.
 
-1. **Establish which backup to use.** Reuse still-current local findings from operation selection in the Setup entry, or inspect the selected checkout when those findings are unavailable or stale:
+1. **Identify the backup.** Use current inspection evidence and honor the user’s explicit source choice. Otherwise reuse an existing binding only with a matching successful local receipt and no requested change. For open details use [Choose the configuration repository](choose-configuration-repository.md). A copied binding grants no restoration or automatic-sync authority.
 
-   ```text
-   python "<maintain>" inspect --target "<target-root>"
-   python "<maintain>" bind --help
-   ```
+   Before a necessary `bind`, verify the existing `manifest.json` on the chosen branch at the exact accepted repository-relative directory with authenticated read-only evidence. Stop if absent, ambiguous or unverifiable.
 
-   With an established binding and matching successful local receipt, reuse its repository address, branch, entry and any explicitly bound directory unless the user requests a change. For any remaining selection or confirmation, including a requested change with a missing new value, use [Choose the configuration repository](choose-configuration-repository.md) and wait.
-
-   Before binding a source not already verified, use authenticated read-only repository evidence to verify the intended backup's `manifest.json` on the selected branch. Require the exact repository-relative directory; never infer it from the project slug. If the entry is absent, ambiguous or unverified, stop before `bind`. Use the maintenance Skill's repository `bind` route only when needed, preserving existing source and target work. A copied binding alone grants neither restoration nor automatic-sync authority.
-
-2. **Show what applying that backup will change.** Update the bound source, then inspect the actual effects:
+2. **Review the effects.** Update the source and inspect it. Stop on access or refresh failure.
 
    ```text
    python "<maintain>" update --target "<target-root>"
    python "<maintain>" inspect --target "<target-root>"
    ```
 
-   Authentication, fetch or update failure stops application. Retain existing state and report the cause. After a successful update, show differences for the selected complete files and directories, including additions, overwrites and deletions.
+   For differences use [Confirm configuration changes](confirm-configuration-changes.md) for the whole snapshot. Renew the choice if either side changes. Keeping local ends application and preserves the current files and remaining receipt. Accepted binding and Git changes stand. Convergence remains pending and saving back requires separate adoption.
 
-   When there are differences, use [Confirm configuration changes](confirm-configuration-changes.md) for the whole restoration choice and wait. Keeping local skips snapshot application and preserves the then-current target and any remaining receipt. A separately accepted binding switch and its Git treatment or receipt changes stay in effect. Work requiring convergence remains pending. Applying the backup requires the exact inspection fingerprint through `--accept-existing`. If source and target already agree, no difference-acceptance token is needed.
-
-   Explain that keeping local does not save those files back to the repository. Preserving an intended target edit there requires the maintenance owner's separately accepted adoption route. If either side changes after inspection, show the new differences and obtain a new choice before applying them; the earlier choice covered different contents.
-
-3. **Set the separate startup preference and apply.** Use [Choose startup synchronization](choose-startup-sync.md) when neither an applicable recorded preference nor a clear answer for this checkout settles it, or when a requested change remains unclear. Retain a recorded preference unless the user requests a change.
-
-   Apply with the recorded or newly accepted preference, adding `--accept-existing "<inspect-fingerprint>"` whenever differences were accepted:
+3. **Apply and verify.** Keep the recorded or chosen `--auto-sync` value for this checkout. Use [Choose startup synchronization](choose-startup-sync.md) only if still undecided. Pass `--accept-existing "<inspect-fingerprint>"` for accepted differences only.
 
    ```text
-   python "<maintain>" apply --help
-   python "<maintain>" apply --target "<target-root>" --auto-sync off
+   python "<maintain>" apply --target "<target-root>" --auto-sync "<on-or-off>"
    python "<maintain>" inspect --target "<target-root>"
    ```
 
-   Use the recorded or newly accepted value for `--auto-sync`. Verify source-target agreement, the target-local synchronization receipt and applicable Git exclusions through the maintenance Skill's read-only Git checks. The result is the restored snapshot's bytes. Copied `setupVersion` or ownership records establish neither successful full setup nor runtime readiness for this checkout.
+   Verify the exact snapshot bytes, local receipt and applicable exclusions using inspection and the maintenance Skill’s read-only Git checks.
 
 4. **Check whether this machine can use the restored configuration.** Use the owners' supported read-only checks for local tools, credentials and services. Report missing or unverifiable prerequisites without installing tools, starting services or rewriting the snapshot as part of restoration.
 
-   Report the source, restored/preserved paths, synchronization preference, exclusions, actual prerequisite results and any failure or recovery evidence. Distinguish restored content from local readiness and explicitly state that full setup was not performed. Restoration neither generates configuration, records a new successful setup version, commits nor publishes source changes. A requested initialization or upgrade follows the separate full-setup route.
+   Report source, restored or preserved paths, startup preference, receipt, exclusions, prerequisite checks and recovery evidence. Distinguish restoration from readiness and state that full setup was not performed. Restoration does not render, record a new successful setup version, commit or publish.

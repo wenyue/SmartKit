@@ -1,6 +1,6 @@
 # Ownership
 
-Read this before full setup, backup restoration or either local synchronization operation. The catalog and project schema define supported inputs; recorded ownership determines which existing surfaces setup rendering can replace or retire. Preserve independently owned content even when it occupies a nearby path. Restoration follows the maintenance owner's accepted backup scope instead of rendering ownership.
+The catalog and project schema define supported inputs. Recorded ownership limits what rendering can replace or retire. Preserve independent content. Restoration follows the accepted backup scope.
 
 ## Establish project inputs
 
@@ -12,23 +12,21 @@ The schema's optional `ruleEntry` selects the file containing the generated `Pro
 
 ### Configuration sources and restoration
 
-The target's `maintenance` declaration selects Project shared (`local`), This machine only (`local-only`), or Separate configuration repository (`repository`). Both local modes keep existing project canonical inputs. Repository mode selects one personally owned GitHub repository, branch and entry for its declared complete-file backup. Use `smartkit:maintain-project-config` before binding or working with a repository source. That Skill owns backup scope, restoration, local synchronization, publication and their Git exclusions. Setup calls it for the selected operation. Use the business project's evidence while editing a repository source, then apply it through the supported route.
+Use `smartkit:maintain-project-config` for source selection, binding, backup scope, restoration, local synchronization, Git exclusions and publication. In `local` and `local-only` modes author in the business project. In `repository` mode use evidence from that project to edit the selected source entry and apply accepted changes through maintenance.
 
-Full-file restoration and setup rendering are separate operations. The backup may preserve complete native configuration, selected generated files and the selected Rule entry, including its generated section, under the maintenance Skill's scope rules. Restoration does not use lock ownership to filter those files or regenerate their content. The target-local synchronization receipt remains outside the backup. A restored `.agents/config.json` may contain binding and `setupVersion`; copied records establish neither successful setup nor runtime readiness for this checkout.
+Restore selected files intact, including native configuration, generated files and the Rule entry. The rendering lock neither filters nor regenerates them. A restored `.agents/config.json` may carry a binding and `setupVersion`. Only a matching successful local receipt establishes prior application. Copied records prove neither setup nor runtime readiness.
 
-The user explicitly selects initialization/upgrade or restoration through Setup. Restoration uses only the shared maintenance contract and the restored configuration's local prerequisite checks. Session hooks perform no missing-configuration discovery or restoration inquiry. Repository startup synchronization requires an existing valid binding and explicit local opt-in; the default is off, and Setup preserves the recorded choice.
+Session hooks do not discover missing configuration or prompt for restoration. Repository startup synchronization defaults off and requires a valid binding and explicit local opt-in. Preserve the recorded preference.
 
 ### Setup completion and source validation
 
 On successful local configuration finish with SmartKit `a.b.c`, Setup records the migration baseline `a.b.0` in `setupVersion`. Leave updates to the public workflow, which writes it only after CodeGraph readiness and configuration convergence (and session cleanup when establishing a baseline) while preserving other project configuration values. The [Setup entry](../SKILL.md#9-complete-openwiki-and-hand-off) governs overall completion, including the OpenWiki result and any applicable publication. Session hooks use the durable project record to require a fresh local CodeGraph check.
 
-When establishing a baseline, `start` validates input against its selected canonical or installed-fallback source before freezing the request. If that source rejects input prepared under the loaded schema, follow [Preflight](session-protocol.md#preflight): correct the reported cause within accepted authority and start a fresh invocation. The returned source and request stay immutable.
+For initialization use [Preflight](session-protocol.md#preflight) before `start` freezes the validated installation and project inputs.
 
 ### Project artifacts and native Agent adoption
 
-Project Rule and Skill contents under `.agents/rules/` and `.agents/skills/`, including generated sources and their supporting files, belong to the project. In either local mode they can be edited there between sessions; in repository mode edit the declared source copies and apply them back. Setup discovers and preserves additional project-owned Rules and Skills. Project Agent sources follow the same selected authoring location.
-
-A target edit does not update its backup automatically. Follow the maintenance Skill's user-choice route for every source/target difference before restoration; keeping local skips synchronization, while adopting an accepted target edit into the backup remains a separate operation.
+Project Agents, Rules and Skills remain project-owned, including generated sources, supporting files and additional discoveries under `.agents/rules/` and `.agents/skills/`. A target edit needs separate adoption to reach a backup.
 
 Native plugin Rules, Skills and MCP stay outside setup rendering even when selected for full-file backup.
 
@@ -62,6 +60,6 @@ During setup rendering and deliberate local synchronization, setup owns only fil
 
 Preserve the unselected entry and every byte outside the selected owned section, as well as every undeclared file, field, directory and secret value. Changing `ruleEntry` selects a new destination; it does not move or remove an existing section or delete the former entry. MCP environment fields name environment variables; URL, command, argument and override literals remain project input. An arbitrary string is not evidence of a secret. When qualified repository evidence identifies a real sensitive literal, stop before rendering and ask its project owner to replace it with supported indirection.
 
-MCP readiness declarations are project configuration to preserve and validate. Their runtime owner executes checks. Full setup additionally prepares and verifies CodeGraph through the public `setup-codegraph` command and rechecks readiness at finish, as specified in [Full Session Protocol](session-protocol.md). That scoped preparation may install the CodeGraph package and create or update the target's local index and runtime state; preserve existing data and unrelated configuration. SmartKit's plugin MCP registry and adapters retain ownership of CodeGraph's MCP declaration. Use this preparation route instead of CodeGraph's broad host installer, which can rewrite independently owned host configuration.
+Preserve and validate MCP readiness declarations. Their runtime owners execute checks. For full setup, use the scoped `setup-codegraph` command and verify readiness again at finish. `--approved` records existing authority to install CodeGraph, index the target and start its runtime. Require a usable index and a responsive service. Preserve existing data and independent host settings. Repair stale or incomplete indexes separately and avoid broad host installers. Plugin MCP adapters and registry own the CodeGraph declaration. Hooks only check readiness.
 
-Other MCP dependencies and runtime checks remain with their owners. Local synchronization performs no dependency installation or runtime preparation, and its `clean` result establishes configuration convergence only. CodeGraph databases, process state and logs are local runtime evidence, not transferable proof of readiness or project setup-version content.
+Local synchronization installs no dependencies and prepares no runtime. A `clean` local check covers the requested rendering scope only. CodeGraph databases, processes and logs are local runtime evidence outside the project setup version.

@@ -1096,6 +1096,28 @@ class PrDiffTests(DiffFixture, unittest.TestCase):
         self.assertEqual(current["repository_status"], "unknown")
         self.assertEqual(current["status"], "same")
 
+    def test_head_discovery_does_not_probe_unrelated_or_prunable_checkouts(self):
+        other = self.base / "unrelated"
+        self.run_git("worktree", "add", "--detach", str(other), self.before)
+        stale = self.linked("stale")
+        (stale / ".git").unlink()
+        with patch.object(comparisons, "git", wraps=comparisons.git) as git:
+            self.assertEqual(comparisons.pr_worktrees(self.context), [self.repo.resolve()])
+        self.assertEqual({call.args[0] for call in git.call_args_list}, {self.repo.resolve()})
+
+    def test_matching_registration_cannot_select_a_replacement_repository(self):
+        linked = self.linked("replaced")
+        linked.rename(self.base / "moved")
+        self.run_git("init", str(linked))
+        self.assertEqual(comparisons.pr_worktrees(self.context), [self.repo.resolve()])
+
+    def test_stale_registration_cannot_select_another_checkout_of_the_same_repository(self):
+        linked = self.linked("stale")
+        other = self.base / "other"
+        self.run_git("worktree", "add", "--detach", str(other), self.before)
+        (linked / ".git").write_bytes((other / ".git").read_bytes())
+        self.assertEqual(comparisons.pr_worktrees(self.context), [self.repo.resolve()])
+
     def test_source_branch_discovery_allows_newer_commits_and_dirty_worktree(self):
         context = self.source_context()
         self.file.write_bytes(b"newer committed fix\n")

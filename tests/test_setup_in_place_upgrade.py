@@ -20,7 +20,6 @@ from setup_test_support import project_config_environment
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'skills/setup-project-agents/scripts'))
 
-import bootstrap  # noqa: E402
 import workflow  # noqa: E402
 from agents_setup.generation import current_contracts  # noqa: E402
 from project_config.ownership import serialize_ownership  # noqa: E402
@@ -56,10 +55,9 @@ class InPlaceUpgradeTest(unittest.TestCase):
         self.rule = self.target / '.agents/rules/constraints.md'
 
         # A public upgrade of an existing project must never launch first-time setup.
-        for obj, name in ((workflow, '_create_session'), (bootstrap, 'fetch_canonical')):
-            patch = mock.patch.object(obj, name, side_effect=AssertionError(name))
-            patch.start()
-            self.addCleanup(patch.stop)
+        patch = mock.patch.object(workflow, '_create_session', side_effect=AssertionError('unexpected session'))
+        patch.start()
+        self.addCleanup(patch.stop)
         runtime = mock.patch.object(workflow, '_verify_codegraph', return_value={
             'ready': True, 'message': 'test MCP responds',
         })
@@ -245,6 +243,9 @@ class InPlaceUpgradeTest(unittest.TestCase):
                 with redirect_stdout(out):
                     self.assertEqual(workflow.main(['inspect', '--target', str(self.target)]), 0, out.getvalue())
                 return json.loads(out.getvalue())
+            context = self.target / 'docs/agents/domain.md'
+            content = context.read_bytes()
+            context.unlink()
             original = self.snapshot()
             first = inspect()
             self.assertEqual(first['migration_decision'], 'choose_repository_relative_directory')
@@ -254,6 +255,8 @@ class InPlaceUpgradeTest(unittest.TestCase):
             self.assertEqual(preview['phase'], 'upgrade-migration')
             self.assertEqual(original, self.snapshot())
             self.assertEqual(self.upgrade(*args, '--accept-migration-plan', preview['fingerprint'])['status'], 'migrated')
+            self.assertIn('Matt repository setup is incomplete', self.upgrade(expected=2))
+            context.write_bytes(content)
             final = inspect()
             self.assertNotIn('migration_decision', final)
             self.assertEqual(final['next_command'], 'upgrade')
@@ -280,7 +283,9 @@ class InPlaceUpgradeTest(unittest.TestCase):
 
     def test_explicit_folder_migration_unblocks_first_setup_without_recording_a_version(self):
         self.lock.unlink()
+        (self.target / 'docs/agents/domain.md').unlink()
         self.check_folder_migration({})
+        self.assertIn('Matt repository setup is incomplete', self.upgrade(expected=2))
         self.assertFalse(self.lock.exists())
 
     def check_folder_migration(self, baseline):

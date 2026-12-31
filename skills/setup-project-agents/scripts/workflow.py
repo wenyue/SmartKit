@@ -4,7 +4,6 @@ import argparse
 import hashlib
 import json
 import os
-import re
 import runpy
 import shutil
 import stat
@@ -17,7 +16,6 @@ from pathlib import Path, PurePosixPath
 # Inspecting or executing a pinned source must not create source caches.
 sys.dont_write_bytecode = True
 
-import bootstrap
 import adopt_project_agents
 import agents_setup  # Expose the supported maintenance engine.
 from project_config import project_configuration, project_configuration_cli
@@ -39,7 +37,6 @@ from project_config.project_rules import validate_project_rule_index
 from project_config.transaction import TransactionError
 from project_state.ownership import OwnershipError, normalize_external_sources
 from project_config.ownership import load_ownership, verify_ownership
-from agents_setup.source import InvalidFetchedSource, setup_entrypoint
 
 
 _REPOSITORY_MIGRATION_VERSION = '1.3.0'
@@ -49,7 +46,7 @@ _SESSION_MARKER_CONTENT = b'setup-project-agents-workflow-v1\n'
 _SESSION_CLAIM = '.workflow-claim'
 _SESSION_CLAIM_CONTENT = b'setup-project-agents-workflow-claim-v1\n'
 _WORKFLOW_CONTEXT = 'workflow.json'
-_COMMIT = re.compile(r'^[0-9a-fA-F]{40}$')
+_SOURCE_ROOT = Path(__file__).resolve().parents[3]
 _MATT_CONTEXT_PATHS = (
     Path('docs/agents/issue-tracker.md'),
     Path('docs/agents/triage-labels.md'),
@@ -63,7 +60,7 @@ class WorkflowError(ValueError):
 
 
 def _codegraph_runtime():
-    directory = Path(__file__).resolve().parents[3] / 'runtime/recommended-tools'
+    directory = _SOURCE_ROOT / 'runtime/recommended-tools'
     if not (directory / 'codegraph_runtime.py').is_file():
         raise WorkflowError('shared CodeGraph runtime is unavailable; install the complete SmartKit plugin')
     support = str(directory)
@@ -201,7 +198,6 @@ def _write_workflow_context(session: Path, request_path: Path, request: Mapping[
     context = {
         'target': request.get('target'),
         'source_root': request.get('source_root'),
-        'source_commit': request.get('source_commit'),
         'request_sha256': hashlib.sha256(request_path.read_bytes()).hexdigest(),
     }
     content = (json.dumps(context, sort_keys=True, indent=2) + '\n').encode()
@@ -309,7 +305,7 @@ def _upgrade(
 
 def _start(args: argparse.Namespace) -> int:
     target = Path(args.target).absolute()
-    source = Path(__file__).resolve().parents[3]
+    source = _SOURCE_ROOT
     try:
         setup = project_setup_version(target, source)
         if isinstance(setup, SetupVersion) and applicable_migrations(source, setup.version):
@@ -320,19 +316,10 @@ def _start(args: argparse.Namespace) -> int:
         return 2
     session = _create_session()
     try:
-        forwarded = [
-            'prepare', '--target', str(target),
-            '--session', str(session),
-            '--completion-protocol', 'setup-version-codegraph-v2',
-        ]
-        result = bootstrap.main(forwarded)
-        if result != 0:
-            _remove_session(session)
-            return result
+        request = _run_pinned('prepare', session=session, target=target)
         request_path = session / 'request.json'
-        request = _read_json(request_path, 'session request')
         _write_workflow_context(session, request_path, request)
-        _, _, source, _ = _request_context(session)
+        _request_context(session)
         expected = generation_requests(source, target, load_catalog(source), None)
         if request.get('generation_requests') != expected:
             raise WorkflowError(
@@ -348,7 +335,6 @@ def _start(args: argparse.Namespace) -> int:
             'request': str(request_path),
             'generated': str(session / 'generated'),
             'source_root': request.get('source_root'),
-            'source_commit': request.get('source_commit'),
             'source_fingerprint': request.get('source_fingerprint'),
             'harnesses': request.get('harnesses'),
             'generation_requests': request.get('generation_requests'),
@@ -375,7 +361,7 @@ def _start(args: argparse.Namespace) -> int:
 def _inspect(args: argparse.Namespace) -> int:
     """Aggregate independent checks without fetching, creating a session or preparing runtime."""
     target = Path(args.target).absolute()
-    source = Path(__file__).resolve().parents[3]
+    source = _SOURCE_ROOT
     result: dict[str, object] = {'phase': 'inspect', 'target': str(target), 'source_root': str(source)}
     errors: list[str] = []
 
@@ -404,7 +390,7 @@ def _inspect(args: argparse.Namespace) -> int:
         version = setup.version if isinstance(setup, SetupVersion) else None
         selected = () if setup is SetupStatus.UNINITIALIZED else applicable_migrations(source, version)
         return {
-            'provisional': not isinstance(setup, SetupVersion), 'setup_version': version,
+            'setup_version': version,
             'status': 'initialized' if isinstance(setup, SetupVersion) else setup.value,
             'loaded_source_version': catalog.plugin_version,
             'setup_required': not isinstance(setup, SetupVersion) or bool(selected),
@@ -422,7 +408,6 @@ def _inspect(args: argparse.Namespace) -> int:
         return 0
     in_place = isinstance(migration_state, dict) and migration_state.get('status') == 'initialized'
     result['next_command'] = 'upgrade' if in_place else 'start'
-    check('matt', matt)
     if in_place and any('script' in item for item in migration_state['entries']):
         config_path = confined_target(target, PurePosixPath('.agents/config.json'))
         try:
@@ -462,6 +447,7 @@ def _inspect(args: argparse.Namespace) -> int:
             'generation_requests': generation_requests(source, target, catalog, None),
         }
 
+    check('matt', matt)
     check('configuration', configuration)
     check('maintenance', lambda: project_configuration.inspect(target))
     check('ownership', ownership)
@@ -473,7 +459,7 @@ def _inspect(args: argparse.Namespace) -> int:
     result['pending_assessment'] = [
         'Resolve custom Agent identities, sources and any required relocation.',
         ('Assess the installed migration guides and preview the paths for in-place authoring.'
-         if in_place else 'Confirm project intent, effect authority and source-specific migrations after start.'),
+         if in_place else 'Confirm project intent, effect authority and the installed migration guides.'),
         'Plan and reconcile the complete Rule/Skill set; final rendering checks remaining ownership collisions.',
     ]
     result['errors'] = errors
@@ -481,12 +467,12 @@ def _inspect(args: argparse.Namespace) -> int:
     return 2 if errors else 0
 
 
-def _request_context(session: Path) -> tuple[Mapping[str, object], Path, Path, str]:
+def _request_context(session: Path) -> tuple[Mapping[str, object], Path]:
     request_path = session / 'request.json'
     request = _read_json(request_path, 'session request')
     context = _read_json(session / _WORKFLOW_CONTEXT, 'workflow context')
     if set(context) != {
-        'target', 'source_root', 'source_commit', 'request_sha256'
+        'target', 'source_root', 'request_sha256'
     }:
         raise WorkflowError('workflow context has an invalid shape')
     try:
@@ -497,27 +483,18 @@ def _request_context(session: Path) -> tuple[Mapping[str, object], Path, Path, s
         raise WorkflowError('session request changed after start')
     target_value = context.get('target')
     source_value = context.get('source_root')
-    commit_value = context.get('source_commit')
     if any(
         request.get(key) != context.get(key)
-        for key in ('target', 'source_root', 'source_commit')
+        for key in ('target', 'source_root')
     ):
         raise WorkflowError('session request differs from workflow context')
     if not isinstance(target_value, str) or not isinstance(source_value, str):
         raise WorkflowError('session request target or source root is invalid')
     target = Path(target_value).absolute()
     source = Path(source_value).absolute()
-    if commit_value is None:
-        commit = 'offline'
-        expected_source = Path(__file__).resolve().parents[3]
-    elif isinstance(commit_value, str) and _COMMIT.fullmatch(commit_value):
-        commit = commit_value.lower()
-        expected_source = session / 'source'
-    else:
-        raise WorkflowError('session request source commit is invalid')
-    if os.path.normcase(str(source)) != os.path.normcase(str(expected_source.absolute())):
-        raise WorkflowError('session request source root is outside the pinned workflow boundary')
-    return request, target, source, commit
+    if source != _SOURCE_ROOT:
+        raise WorkflowError('session request source root differs from the installed plugin')
+    return request, target
 
 
 def _run_pinned(
@@ -525,24 +502,17 @@ def _run_pinned(
     *,
     session: Path,
     target: Path,
-    source: Path,
-    commit: str,
     extra_args: Sequence[str] = (),
 ) -> Mapping[str, object]:
-    try:
-        entrypoint = setup_entrypoint(source)
-    except InvalidFetchedSource as error:
-        raise WorkflowError(f'pinned setup source is invalid: {error}') from error
+    entrypoint = Path(__file__).resolve().with_name('setup_project_agents.py')
+    if _is_link_like(entrypoint) or not entrypoint.is_file():
+        raise WorkflowError('installed Setup entrypoint is missing or unsafe')
     command = (
         sys.executable,
         str(entrypoint),
         phase,
         '--target', str(target),
         '--session', str(session),
-        '--source-root', str(source),
-        '--source-commit', commit,
-        '--no-bootstrap',
-        '--completion-protocol', 'setup-version-codegraph-v2',
         *extra_args,
     )
     try:
@@ -559,6 +529,8 @@ def _run_pinned(
         print(completed.stderr, file=sys.stderr, end='')
     if completed.returncode != 0:
         raise WorkflowError(f'pinned {phase} failed with status {completed.returncode}')
+    if phase == 'prepare':
+        return _read_json(session / 'request.json', 'session request')
     try:
         result = json.loads(completed.stdout)
     except json.JSONDecodeError as error:
@@ -601,10 +573,10 @@ def _register(args: argparse.Namespace) -> int:
     result = None
     status = 0
     try:
-        _, target, source, commit = _request_context(session)
+        _, target = _request_context(session)
         outputs = tuple(value for path in args.output for value in ('--output', path))
         result = _run_pinned(
-            'register', session=session, target=target, source=source, commit=commit,
+            'register', session=session, target=target,
             extra_args=('--request-id', args.request_id, *outputs),
         )
     except (OSError, WorkflowError) as error:
@@ -631,9 +603,9 @@ def _writer_inputs(args: argparse.Namespace) -> int:
     result = None
     status = 0
     try:
-        _, target, source, commit = _request_context(session)
+        _, target = _request_context(session)
         result = _run_pinned(
-            'writer-inputs', session=session, target=target, source=source, commit=commit,
+            'writer-inputs', session=session, target=target,
             extra_args=('--plan', str(args.plan.absolute())),
         )
     except (OSError, WorkflowError) as error:
@@ -681,26 +653,21 @@ def _finish(args: argparse.Namespace) -> int:
         print(f'ERROR: {error}', file=sys.stderr)
         return 2
     try:
-        request, target, source, commit = _request_context(session)
-        catalog = load_catalog(source)
+        request, target = _request_context(session)
+        catalog = load_catalog(_SOURCE_ROOT)
         setup_version = setup_baseline(catalog.plugin_version)
         project_configuration_cli.sync_git_exclusions(target, catalog, check_only=True)
         codegraph = _verify_codegraph(target)
         finish_result = _run_pinned(
-            'finish', session=session, target=target, source=source, commit=commit
+            'finish', session=session, target=target
         )
         personal_tracked = project_configuration_cli.sync_git_exclusions(target, catalog)
         version_update = _prepare_setup_version(target, setup_version, finish_result['setup_config_sha256'])
         result = {
             'phase': 'finish',
-            'source_commit': request.get('source_commit'),
             'source_fingerprint': request.get('source_fingerprint'),
             'source_root': request.get('source_root'),
-            'source_mode': (
-                'installed-fallback'
-                if request.get('source_commit') is None
-                else 'canonical-snapshot'
-            ),
+            'source_mode': 'installed',
             'harnesses': request.get('harnesses'),
             'changed_paths': finish_result.get('changed_paths'),
             'external_skills': finish_result.get('external_skills'),
@@ -769,12 +736,12 @@ def build_parser() -> argparse.ArgumentParser:
         description='Check existing project state without fetching, creating a session, installing tools or preparing CodeGraph.',
         epilog=(
             'JSON reports Matt context, configuration/Agent sources, ownership, additional project Rules/Skills '
-            'and blueprint requests, native Agents, provisional migrations, and CodeGraph health. '
+            'and blueprint requests, native Agents, applicable migrations, and CodeGraph health. '
             'errors collects failures; pending_assessment identifies remaining judgment. '
             'Initialized targets without required migrations return skipped=true before configuration preflight. '
             'Exit 0: no configuration migration required or mechanical checks passed. The Setup Skill handles OpenWiki after configuration. '
             'Exit 2: prerequisite errors; '
-            'independent findings remain available. Upgrades use the installed source. Initial setup selects its source at start.'
+            'independent findings remain available. Initialization and upgrades use the installed SmartKit release.'
         ),
     )
     inspect.add_argument('--target', type=Path, required=True)
@@ -853,14 +820,13 @@ def main(argv: Sequence[str] | None = None) -> int:
                 if ((args.migration_entry_directory is not None) == (args.migration_version is not None)
                         or args.finish is not None or args.output):
                     raise ValueError('select one migration separately from generated outputs and final setup')
-                _require_matt_context(args.target.absolute())
-                _emit(_run_upgrade_migration(args.target.absolute(), Path(__file__).resolve().parents[3],
+                _emit(_run_upgrade_migration(args.target.absolute(), _SOURCE_ROOT,
                                              args.migration_entry_directory, args.accept_migration_plan))
                 return 0
             except (OSError, ValueError, TransactionError, subprocess.TimeoutExpired) as error:
                 print(f'ERROR: {error}', file=sys.stderr)
                 return 2
-        return _upgrade(args.target.absolute(), Path(__file__).resolve().parents[3], args.output, args.finish)
+        return _upgrade(args.target.absolute(), _SOURCE_ROOT, args.output, args.finish)
     if args.phase == 'start':
         return _start(args)
     if args.phase == 'register':

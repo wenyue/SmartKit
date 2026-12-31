@@ -103,7 +103,9 @@ class ConfigurationBackupHookTest(unittest.TestCase):
         state = json.loads((self.target / backup.SYNC_PATH).read_bytes())
         state['sourceManifest'] = {'files': ['.cursor/mcp.json'], 'directories': []}
         self.write(self.target, str(backup.SYNC_PATH), json.dumps(state).encode())
-        findings, context = self.checker.check_project_configuration(self.target)
+        with mock.patch.object(backup, 'read_file', wraps=backup.read_file) as read:
+            findings, context = self.checker.check_project_configuration(self.target)
+        self.assertEqual(read.call_args_list.count(mock.call(self.target, backup.SYNC_PATH)), 1)
         self.assertEqual(findings, ())
         self.assertIn('authorizes startup synchronization', context)
 

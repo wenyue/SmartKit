@@ -4,15 +4,15 @@ The adjacent `migrations/` directory is the sole source of migration versions. E
 
 ## Select migrations by version
 
-Inspection and in-place upgrades discover guides in the installed SmartKit release without consulting Git history. Baseline establishment follows the initialization session protocol.
+Use the installed SmartKit release for inspection, initialization and upgrade. Discover guides without consulting Git history.
 
-Compare the numeric major and minor components (`a.b`) only. Select every guide after the recorded `setupVersion` through the selected source release, inclusive of the source. Read them before affected operations and apply them in ascending order in one full Setup. Keep the original recorded value available for guide-specific decisions. When no guide applies to an initialized project, leave its version unchanged. Successful initialization or upgrade with `a.b.c` records `a.b.0`.
+Compare numeric major and minor components (`a.b`). Apply every guide after the recorded `setupVersion` through the installed release in ascending order in one full Setup. Retain the original version for guide-specific decisions. If no guide applies to an initialized project, keep its version unchanged.
 
 ## Establish the baseline without inventing history
 
 An existing `.agents/smartkit.lock.json` without `setupVersion` needs a full setup to establish its baseline. Preserve the existing ownership record and project content; do not guess its prior version. A project without that initialization record is not blocked by the setup check.
 
-Missing `maintenance` does not change this classification: ask once for its source choice during explicit full setup, save that choice, and preserve it on later upgrades. This choice requires neither guessing an old setup version nor inventing a release migration.
+A missing `maintenance` choice does not change the baseline. During explicit full setup, resolve it through maintenance, save the choice and retain it on later upgrades.
 
 ## Resolve conditional Rule declarations
 

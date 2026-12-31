@@ -15,7 +15,7 @@ from io import StringIO
 from pathlib import Path, PurePosixPath
 from unittest import mock
 
-from setup_test_support import copy_plugin_source, make_origin, setup_test_source, write_generated_outputs
+from setup_test_support import copy_plugin_source, write_generated_outputs
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -30,11 +30,7 @@ except ModuleNotFoundError:
     from project_state._vendor import tomli as tomllib
 
 import setup_project_agents  # noqa: E402
-import bootstrap  # noqa: E402
 from project_config import transaction  # noqa: E402
-
-
-CANONICAL_REPOSITORY = 'https://github.com/wenyue/SmartKit.git'
 
 
 def run_git(directory: Path, *args: str) -> str:
@@ -49,14 +45,13 @@ def run_git(directory: Path, *args: str) -> str:
 
 
 class SetupCliTest(unittest.TestCase):
-    source_commit = 'a' * 40
-
-    def source_args(self) -> list[str]:
-        return [
-            '--source-root', str(setup_test_source()),
-            '--source-commit', self.source_commit,
-            '--no-bootstrap', '--completion-protocol', 'setup-version-codegraph-v2',
-        ]
+    def installed_source(self, root: Path) -> Path:
+        source = root / 'source'
+        copy_plugin_source(source)
+        plugin = mock.patch.object(setup_project_agents, '_SOURCE_ROOT', source)
+        plugin.start()
+        self.addCleanup(plugin.stop)
+        return source
 
     def private_session(self, root: Path) -> Path:
         session = Path(tempfile.mkdtemp(dir=root))
@@ -120,7 +115,7 @@ class SetupCliTest(unittest.TestCase):
             return setup_project_agents.main(
                 [
                     'prepare', '--target', str(target), '--session', str(session),
-                    *extra, *self.source_args(),
+                    *extra,
                 ]
             )
 
@@ -137,40 +132,16 @@ class SetupCliTest(unittest.TestCase):
             self.assertEqual(result, 2)
             self.assertEqual(self.snapshot_tree(target), {})
 
-    def test_legacy_or_unknown_completion_protocol_cannot_prepare_or_apply(self):
-        with tempfile.TemporaryDirectory() as temp_dir:
-            root = Path(temp_dir)
+    def test_prepare_rejects_a_source_override_before_writing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
             target = root / 'target'
             target.mkdir()
-            (target / 'keep.txt').write_bytes(b'project data')
             session = self.private_session(root)
-            source_args = self.source_args()
-            capability = source_args.index('--completion-protocol')
-            legacy_args = source_args[:capability] + source_args[capability + 2:]
-            before = self.snapshot_tree(target)
-
-            def refuse(phase):
-                for extra in ([], ['--completion-protocol', 'setup-version-codegraph-v1'],
-                              ['--completion-protocol', 'unknown']):
-                    with self.subTest(phase=phase, extra=extra), redirect_stderr(StringIO()) as error:
-                        status = setup_project_agents.main([
-                            phase, '--target', str(target), '--session', str(session),
-                            *legacy_args, *extra,
-                        ])
-                    self.assertEqual(status, 2)
-                    self.assertIn('update the installed SmartKit plugin', error.getvalue())
-                    self.assertEqual(self.snapshot_tree(target), before)
-
-            refuse('prepare')
-            self.assertFalse((session / 'request.json').exists())
-            self.assertEqual(self.prepare(target, session), 0)
-            self.write_generated_outputs(session)
-            refuse('finish')
-            with redirect_stdout(StringIO()):
-                self.assertEqual(setup_project_agents.main([
-                    'finish', '--target', str(target), '--session', str(session), *source_args,
-                ]), 0)
-            self.assertTrue((target / '.agents/smartkit.lock.json').exists())
+            with redirect_stderr(StringIO()):
+                self.assertEqual(self.prepare(target, session, '--source-root', str(REPO_ROOT)), 2)
+            self.assertEqual(self.snapshot_tree(target), {})
+            self.assertEqual(list(session.iterdir()), [])
 
     def test_prepare_rejects_removed_platform_option(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -197,8 +168,7 @@ class SetupCliTest(unittest.TestCase):
             request = json.loads((session / 'request.json').read_text(encoding='utf-8'))
             self.assertIsNone(request['external_snapshot_sha256'])
             self.assertEqual(request['target'], str(target.absolute()))
-            self.assertEqual(request['source_root'], str(setup_test_source()))
-            self.assertEqual(request['source_commit'], self.source_commit)
+            self.assertEqual(request['source_root'], str(REPO_ROOT))
             self.assertRegex(request['source_fingerprint'], r'^[0-9a-f]{64}$')
             self.assertRegex(request['target_fingerprint'], r'^[0-9a-f]{64}$')
             self.assertEqual(
@@ -246,7 +216,7 @@ class SetupCliTest(unittest.TestCase):
             def fingerprint() -> str:
                 return setup_project_agents._target_fingerprint(
                     target,
-                    source_root=setup_test_source(),
+                    source_root=REPO_ROOT,
                     catalog=catalog,
                     config=config,
                 )
@@ -295,7 +265,7 @@ class SetupCliTest(unittest.TestCase):
 
             def fingerprint():
                 return setup_project_agents._target_fingerprint(
-                    target, source_root=setup_test_source(), catalog=catalog, config=config,
+                    target, source_root=REPO_ROOT, catalog=catalog, config=config,
                 )
 
             before = fingerprint()
@@ -360,7 +330,6 @@ class SetupCliTest(unittest.TestCase):
             ) as snapshot:
                 result = setup_project_agents.main([
                     'prepare', '--target', str(target), '--session', str(session),
-                    *self.source_args(),
                 ])
             self.assertEqual(result, 2)
             self.assertIn('rule-', error.getvalue())
@@ -402,7 +371,6 @@ class SetupCliTest(unittest.TestCase):
                 ) as snapshot:
                     result = setup_project_agents.main([
                         'prepare', '--target', str(target), '--session', str(session),
-                        *self.source_args(),
                     ])
                 self.assertEqual(result, 2)
                 self.assertEqual(self.snapshot_tree(target), before)
@@ -433,7 +401,6 @@ class SetupCliTest(unittest.TestCase):
                 with redirect_stderr(error):
                     result = setup_project_agents.main([
                         'finish', '--target', str(target), '--session', str(session),
-                        *self.source_args(),
                     ])
                 self.assertEqual(result, 2)
                 self.assertIn('target changed', error.getvalue())
@@ -469,7 +436,6 @@ class SetupCliTest(unittest.TestCase):
                 with redirect_stderr(error):
                     result = setup_project_agents.main([
                         'finish', '--target', str(target), '--session', str(session),
-                        *self.source_args(),
                     ])
                 self.assertEqual(result, 2)
                 self.assertIn('target changed', error.getvalue())
@@ -478,18 +444,13 @@ class SetupCliTest(unittest.TestCase):
     def test_full_setup_reauthors_current_outputs_and_deletes_removed_contract_outputs(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
-            source = root / 'source'
-            copy_plugin_source(source)
+            source = self.installed_source(root)
             target = root / 'target'
             target.mkdir()
-            source_args = [
-                '--source-root', str(source), '--source-commit', self.source_commit,
-                '--no-bootstrap', '--completion-protocol', 'setup-version-codegraph-v2',
-            ]
 
             def sync():
                 session = self.private_session(root)
-                arguments = ['--target', str(target), '--session', str(session), *source_args]
+                arguments = ['--target', str(target), '--session', str(session)]
                 self.assertEqual(setup_project_agents.main(['prepare', *arguments]), 0)
                 request = json.loads((session / 'request.json').read_bytes())
                 self.write_generated_outputs(session)
@@ -554,20 +515,13 @@ class SetupCliTest(unittest.TestCase):
     def test_finish_rejects_a_source_registry_change_after_planning(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
-            source = root / 'source'
-            copy_plugin_source(source)
+            source = self.installed_source(root)
             target = root / 'target'
             target.mkdir()
             session = self.private_session(root)
-            source_args = [
-                '--source-root', str(source),
-                '--source-commit', self.source_commit,
-                '--no-bootstrap', '--completion-protocol', 'setup-version-codegraph-v2',
-            ]
             self.assertEqual(
                 setup_project_agents.main([
                     'prepare', '--target', str(target), '--session', str(session),
-                    *source_args,
                 ]),
                 0,
             )
@@ -589,7 +543,6 @@ class SetupCliTest(unittest.TestCase):
                  redirect_stderr(error):
                 result = setup_project_agents.main([
                     'finish', '--target', str(target), '--session', str(session),
-                    *source_args,
                 ])
 
             self.assertEqual(result, 2)
@@ -661,20 +614,20 @@ class SetupCliTest(unittest.TestCase):
             catalog = setup_project_agents.load_catalog(REPO_ROOT)
             config = setup_project_agents.inspect_project(target, catalog=catalog).config
             before = setup_project_agents._target_fingerprint(
-                target, source_root=setup_test_source(), catalog=catalog, config=config,
+                target, source_root=REPO_ROOT, catalog=catalog, config=config,
             )
             request = setup_project_agents._request(
-                None, config, catalog, target=target, source_root=setup_test_source(),
+                config, catalog, target=target, source_root=REPO_ROOT,
                 source_fingerprint='a' * 64, external_snapshot_sha256=None,
                 target_fingerprint=before,
             )
             restored = setup_project_agents._request_config(
-                request, None, target=target, source_root=setup_test_source(), catalog=catalog,
+                request, target=target, source_root=REPO_ROOT, catalog=catalog,
             )
             self.assertEqual(config, restored)
             source.write_bytes(source.read_bytes() + b'Changed prompt\n')
             self.assertNotEqual(before, setup_project_agents._target_fingerprint(
-                target, source_root=setup_test_source(), catalog=catalog, config=config,
+                target, source_root=REPO_ROOT, catalog=catalog, config=config,
             ))
 
     def test_local_rule_entry_and_selection_are_frozen_through_finish(self):
@@ -704,7 +657,7 @@ class SetupCliTest(unittest.TestCase):
                 before = self.snapshot_tree(target)
                 with redirect_stderr(StringIO()) as error, redirect_stdout(StringIO()):
                     self.assertEqual(setup_project_agents.main(['finish', '--target', str(target),
-                        '--session', str(session), *self.source_args()]), 2)
+                        '--session', str(session)]), 2)
                 self.assertIn('target changed after start', error.getvalue())
                 self.assertEqual(self.snapshot_tree(target), before)
                 self.assertEqual(shared.read_bytes(), b'# Shared project route\r\n')
@@ -723,7 +676,7 @@ class SetupCliTest(unittest.TestCase):
                 config = setup_project_agents.inspect_project(target, catalog=catalog).config
                 def fingerprint():
                     return setup_project_agents._target_fingerprint(
-                        target, source_root=setup_test_source(), catalog=catalog, config=config,
+                        target, source_root=REPO_ROOT, catalog=catalog, config=config,
                     )
                 baseline = fingerprint()
                 (native / 'unrelated.log').write_bytes(b'unrelated work')
@@ -754,7 +707,7 @@ class SetupCliTest(unittest.TestCase):
             catalog = setup_project_agents.load_catalog(REPO_ROOT)
             config = setup_project_agents.inspect_project(target, catalog=catalog).config
             def fingerprint():
-                return setup_project_agents._target_fingerprint(target, source_root=setup_test_source(), catalog=catalog, config=config)
+                return setup_project_agents._target_fingerprint(target, source_root=REPO_ROOT, catalog=catalog, config=config)
             before = fingerprint()
             native.write_bytes(b'model = "changed"\n')
             self.assertNotEqual(fingerprint(), before)
@@ -775,7 +728,7 @@ class SetupCliTest(unittest.TestCase):
             session = self.private_session(root)
             self.assertEqual(self.prepare(target, session), 0)
             plan = root / 'plan.md'
-            command = ['writer-inputs', '--target', str(target), '--session', str(session), '--plan', str(plan), *self.source_args()]
+            command = ['writer-inputs', '--target', str(target), '--session', str(session), '--plan', str(plan)]
             plan.write_bytes(b'   \n')
             with redirect_stderr(StringIO()) as error:
                 self.assertEqual(setup_project_agents.main(command), 2)
@@ -793,8 +746,7 @@ class SetupCliTest(unittest.TestCase):
     def test_blueprint_resources_are_opaque_copied_inputs_and_later_drift_is_refused(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            source = root / 'source'
-            copy_plugin_source(source)
+            source = self.installed_source(root)
             asset = next(item for item in setup_project_agents.load_catalog(source).assets
                          if item.id == 'blueprint-change-set-verification')
             opaque = source / asset.source.parent / 'fixed-content.json'
@@ -802,8 +754,7 @@ class SetupCliTest(unittest.TestCase):
             target = root / 'target'
             target.mkdir()
             session = self.private_session(root)
-            arguments = ['--target', str(target), '--session', str(session), '--source-root', str(source),
-                         '--source-commit', 'offline', '--no-bootstrap', '--completion-protocol', 'setup-version-codegraph-v2']
+            arguments = ['--target', str(target), '--session', str(session)]
             with redirect_stdout(StringIO()):
                 self.assertEqual(setup_project_agents.main(['prepare', *arguments]), 0)
             plan = root / 'plan.md'
@@ -826,8 +777,7 @@ class SetupCliTest(unittest.TestCase):
     def test_writer_inputs_keep_opaque_catalog_ids_out_of_bundle_paths(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            source = root / 'source'
-            copy_plugin_source(source)
+            source = self.installed_source(root)
             catalog_path = source / 'setup-assets/catalog/assets.json'
             document = json.loads(catalog_path.read_bytes())
             ids = iter(('con', 'nul', 'prn', 'com1', 'long-' + 'a' * 300))
@@ -840,8 +790,7 @@ class SetupCliTest(unittest.TestCase):
             target = root / 'target'
             target.mkdir()
             session = self.private_session(root)
-            arguments = ['--target', str(target), '--session', str(session), '--source-root', str(source),
-                         '--source-commit', 'offline', '--no-bootstrap', '--completion-protocol', 'setup-version-codegraph-v2']
+            arguments = ['--target', str(target), '--session', str(session)]
             with redirect_stdout(StringIO()):
                 self.assertEqual(setup_project_agents.main(['prepare', *arguments]), 0)
             request = json.loads((session / 'request.json').read_bytes())
@@ -879,7 +828,7 @@ class SetupCliTest(unittest.TestCase):
             session = self.private_session(root)
             asset = next(item for item in setup_project_agents.load_catalog(REPO_ROOT).assets
                          if item.id == 'blueprint-change-set-verification')
-            denied_root = setup_test_source() / asset.source.parent
+            denied_root = REPO_ROOT / asset.source.parent
             scandir = os.scandir
 
             def denied(path):
@@ -904,7 +853,7 @@ class SetupCliTest(unittest.TestCase):
             request = (session / 'request.json').read_bytes()
             plan = root / 'plan.md'
             plan.write_bytes(b'Preserve the role and assess every blueprint.\n')
-            command = ['writer-inputs', '--target', str(target), '--session', str(session), '--plan', str(plan), *self.source_args()]
+            command = ['writer-inputs', '--target', str(target), '--session', str(session), '--plan', str(plan)]
             with redirect_stdout(StringIO()):
                 self.assertEqual(setup_project_agents.main(command), 0)
             host.write_bytes(b'[agents.reviewer]\ndescription = "Changed responsibility"\n')
@@ -941,7 +890,7 @@ class SetupCliTest(unittest.TestCase):
             plan = root / 'plan.md'
             plan.write_bytes(b'Preserve every existing project obligation.\n')
             with mock.patch.object(os, 'scandir', side_effect=denied), redirect_stderr(StringIO()) as error:
-                status = setup_project_agents.main(['writer-inputs', '--target', str(target), '--session', str(session), '--plan', str(plan), *self.source_args()])
+                status = setup_project_agents.main(['writer-inputs', '--target', str(target), '--session', str(session), '--plan', str(plan)])
             self.assertEqual(status, 2)
             self.assertIn(str(support.parent), error.getvalue())
             self.assertEqual(list(session.glob('writer-inputs-*')), [])
@@ -961,7 +910,7 @@ class SetupCliTest(unittest.TestCase):
             catalog = setup_project_agents.load_catalog(REPO_ROOT)
             config = setup_project_agents.inspect_project(target, catalog=catalog).config
             def fingerprint():
-                return setup_project_agents._target_fingerprint(target, source_root=setup_test_source(), catalog=catalog, config=config)
+                return setup_project_agents._target_fingerprint(target, source_root=REPO_ROOT, catalog=catalog, config=config)
             before = fingerprint()
             traversed.rmdir()
             self.assertNotEqual(fingerprint(), before)
@@ -983,7 +932,7 @@ class SetupCliTest(unittest.TestCase):
                     source.parent.mkdir(parents=True)
                     source.write_bytes(b'External concurrent work\n')
             with mock.patch.object(setup_project_agents, '_write_json', side_effect=changed), redirect_stderr(StringIO()) as error:
-                status = setup_project_agents.main(['writer-inputs', '--target', str(target), '--session', str(session), '--plan', str(plan), *self.source_args()])
+                status = setup_project_agents.main(['writer-inputs', '--target', str(target), '--session', str(session), '--plan', str(plan)])
             self.assertEqual(status, 2)
             self.assertIn('target changed after start', error.getvalue())
             self.assertEqual(list(session.glob('writer-inputs-*')), [])
@@ -1014,7 +963,7 @@ class SetupCliTest(unittest.TestCase):
             plan.write_bytes(b'Retain valid older Skill support.\n')
             output = StringIO()
             with redirect_stdout(output):
-                self.assertEqual(setup_project_agents.main(['writer-inputs', '--target', str(target), '--session', str(session), '--plan', str(plan), *self.source_args()]), 0)
+                self.assertEqual(setup_project_agents.main(['writer-inputs', '--target', str(target), '--session', str(session), '--plan', str(plan)]), 0)
             bundle = Path(json.loads(output.getvalue())['bundle'])
             inputs = json.loads((bundle / 'inputs.json').read_bytes())
             selected = next(item for item in inputs['inputs'] if item['request']['id'] == current['id'])
@@ -1024,7 +973,7 @@ class SetupCliTest(unittest.TestCase):
             # Even unrecorded support consumed from the old directory belongs to this session's evidence.
             (target / extra).write_bytes(b'changed')
             with redirect_stderr(StringIO()) as error:
-                self.assertEqual(setup_project_agents.main(['writer-inputs', '--target', str(target), '--session', str(session), '--plan', str(plan), *self.source_args()]), 2)
+                self.assertEqual(setup_project_agents.main(['writer-inputs', '--target', str(target), '--session', str(session), '--plan', str(plan)]), 2)
             self.assertIn('target changed after start', error.getvalue())
 
     def test_writer_inputs_cleanup_failure_preserves_primary_error_and_residual_path(self):
@@ -1039,7 +988,7 @@ class SetupCliTest(unittest.TestCase):
             with mock.patch.object(setup_project_agents, '_write_json', side_effect=OSError('write fault')), \
                  mock.patch.object(setup_project_agents.shutil, 'rmtree', side_effect=OSError('cleanup fault')), \
                  redirect_stderr(StringIO()) as error:
-                self.assertEqual(setup_project_agents.main(['writer-inputs', '--target', str(target), '--session', str(session), '--plan', str(plan), *self.source_args()]), 2)
+                self.assertEqual(setup_project_agents.main(['writer-inputs', '--target', str(target), '--session', str(session), '--plan', str(plan)]), 2)
             remaining = list(session.glob('writer-inputs-*'))
             self.assertEqual(len(remaining), 1)
             self.assertIn('write fault', error.getvalue())
@@ -1061,7 +1010,6 @@ class SetupCliTest(unittest.TestCase):
             with redirect_stderr(error):
                 status = setup_project_agents.main([
                     'finish', '--target', str(target), '--session', str(session),
-                    *self.source_args(),
                 ])
             self.assertEqual(status, 2)
             self.assertIn('target changed', error.getvalue())
@@ -1102,7 +1050,6 @@ class SetupCliTest(unittest.TestCase):
                 self.assertEqual(
                     setup_project_agents.main([
                         'finish', '--target', str(target), '--session', str(session),
-                        *self.source_args(),
                     ]),
                     0,
                 )
@@ -1134,7 +1081,6 @@ class SetupCliTest(unittest.TestCase):
             with redirect_stderr(StringIO()):
                 result = setup_project_agents.main([
                     'finish', '--target', str(target), '--session', str(session),
-                    *self.source_args(),
                 ])
 
             self.assertEqual(result, 2)
@@ -1154,7 +1100,6 @@ class SetupCliTest(unittest.TestCase):
             with redirect_stderr(error):
                 result = setup_project_agents.main([
                     'finish', '--target', str(target), '--session', str(session),
-                    *self.source_args(),
                 ])
 
             self.assertEqual(result, 2)
@@ -1204,7 +1149,7 @@ class SetupCliTest(unittest.TestCase):
             def fingerprint() -> str:
                 return setup_project_agents._target_fingerprint(
                     target,
-                    source_root=setup_test_source(),
+                    source_root=REPO_ROOT,
                     catalog=catalog,
                     config=config,
                 )
@@ -1286,7 +1231,6 @@ class SetupCliTest(unittest.TestCase):
             self.write_generated_outputs(session)
             invocation = [
                 '--target', str(target), '--session', str(session),
-                *self.source_args(),
             ]
             self.assertEqual(setup_project_agents.main(['finish', *invocation]), 0)
             self.assertEqual(
@@ -1337,7 +1281,7 @@ class SetupCliTest(unittest.TestCase):
 
             self.assertEqual(
                 setup_project_agents.main(
-                    ['finish', '--target', str(other_target), '--session', str(session), *self.source_args()]
+                    ['finish', '--target', str(other_target), '--session', str(session)]
                 ),
                 2,
             )
@@ -1354,7 +1298,7 @@ class SetupCliTest(unittest.TestCase):
 
             self.assertEqual(
                 setup_project_agents.main(
-                    ['finish', '--target', str(target), '--session', str(session), *self.source_args()]
+                    ['finish', '--target', str(target), '--session', str(session)]
                 ),
                 2,
             )
@@ -1365,7 +1309,7 @@ class SetupCliTest(unittest.TestCase):
             self.write_generated_outputs(session)
             self.assertEqual(
                 setup_project_agents.main(
-                    ['finish', '--target', str(target), '--session', str(session), *self.source_args()]
+                    ['finish', '--target', str(target), '--session', str(session)]
                 ),
                 0,
             )
@@ -1440,7 +1384,7 @@ class SetupCliTest(unittest.TestCase):
             with redirect_stdout(output):
                 self.assertEqual(
                     setup_project_agents.main(
-                        ['finish', '--target', str(target), '--session', str(session), *self.source_args()]
+                        ['finish', '--target', str(target), '--session', str(session)]
                     ),
                     0,
                 )
@@ -1489,7 +1433,6 @@ class SetupCliTest(unittest.TestCase):
             with redirect_stderr(StringIO()):
                 result = setup_project_agents.main([
                     'finish', '--target', str(target), '--session', str(session),
-                    *self.source_args(),
                 ])
 
             self.assertEqual(result, 2)
@@ -1541,7 +1484,7 @@ class SetupCliTest(unittest.TestCase):
             with redirect_stderr(StringIO()):
                 self.assertEqual(
                     setup_project_agents.main(
-                        ['finish', '--target', str(target), '--session', str(session), *self.source_args()]
+                        ['finish', '--target', str(target), '--session', str(session)]
                     ),
                     2,
                 )
@@ -1567,7 +1510,7 @@ class SetupCliTest(unittest.TestCase):
 
                 self.assertEqual(
                     setup_project_agents.main(
-                        ['finish', '--target', str(target), '--session', str(session), *self.source_args()]
+                        ['finish', '--target', str(target), '--session', str(session)]
                     ),
                     2,
                 )
@@ -1583,7 +1526,6 @@ class SetupCliTest(unittest.TestCase):
             self.write_generated_outputs(session)
             finish_args = [
                 'finish', '--target', str(target), '--session', str(session),
-                *self.source_args(),
             ]
 
             finish_output = StringIO()
@@ -1591,7 +1533,6 @@ class SetupCliTest(unittest.TestCase):
                 self.assertEqual(setup_project_agents.main(finish_args), 0)
             finish_result = json.loads(finish_output.getvalue())
             self.assertEqual(finish_result['phase'], 'finish')
-            self.assertEqual(finish_result['source_commit'], self.source_commit)
             self.assertEqual(finish_result['changed_paths'], sorted(finish_result['changed_paths']))
             self.assertIn('.agents/rules/constraints.md', finish_result['changed_paths'])
             self.assertEqual(
@@ -1603,7 +1544,7 @@ class SetupCliTest(unittest.TestCase):
             self.assertEqual(
                 set(finish_result),
                 {
-                    'phase', 'source_commit', 'changed_paths', 'harnesses',
+                    'phase', 'changed_paths', 'harnesses',
                     'external_skills', 'external_sources', 'preserved_paths',
                     'setup_config_sha256',
                 },
@@ -1640,7 +1581,6 @@ class SetupCliTest(unittest.TestCase):
                  redirect_stderr(error):
                 result = setup_project_agents.main([
                     'finish', '--target', str(target), '--session', str(session),
-                    *self.source_args(),
                 ])
 
             self.assertEqual(result, 2)
@@ -1676,7 +1616,6 @@ class SetupCliTest(unittest.TestCase):
                  redirect_stdout(output):
                 result = setup_project_agents.main([
                     'finish', '--target', str(target), '--session', str(session),
-                    *self.source_args(),
                 ])
 
             self.assertEqual(result, 0)
@@ -1714,7 +1653,7 @@ class SetupCliTest(unittest.TestCase):
             errors = StringIO()
             with redirect_stdout(StringIO()), redirect_stderr(errors):
                 status = setup_project_agents.main([
-                    'finish', '--target', str(target), '--session', str(session), *self.source_args(),
+                    'finish', '--target', str(target), '--session', str(session),
                 ])
             self.assertEqual(status, 2)
             self.assertIn('agents.review.config_file', errors.getvalue())
@@ -1728,7 +1667,6 @@ class SetupCliTest(unittest.TestCase):
             session = self.private_session(root)
             prepare_args = [
                 'prepare', '--target', str(target), '--session', str(session),
-                *self.source_args(),
             ]
             self.assertEqual(setup_project_agents.main(prepare_args), 0)
             request = json.loads((session / 'request.json').read_text(encoding='utf-8'))
@@ -1741,7 +1679,6 @@ class SetupCliTest(unittest.TestCase):
                     setup_project_agents.main(
                         [
                             'finish', '--target', str(target), '--session', str(session),
-                            *self.source_args(),
                         ]
                     ),
                     0,
@@ -1787,7 +1724,7 @@ class SetupCliTest(unittest.TestCase):
             }), encoding='utf-8')
             session = self.private_session(root)
             invocation = [
-                '--target', str(target), '--session', str(session), *self.source_args(),
+                '--target', str(target), '--session', str(session),
             ]
 
             self.assertEqual(setup_project_agents.main(['prepare', *invocation]), 0)
@@ -1818,50 +1755,7 @@ class SetupCliTest(unittest.TestCase):
 
 
 class SetupEndToEndTest(unittest.TestCase):
-    """The public setup path, without depending on retired synchronizer fixtures."""
-
-    @mock.patch.dict(os.environ, {
-        'GIT_CONFIG_COUNT': '1',
-        'GIT_CONFIG_KEY_0': 'core.autocrlf',
-        'GIT_CONFIG_VALUE_0': 'true',
-    })
-    def test_source_fixtures_exclude_local_state_and_isolate_git_changes(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            source = root / 'local-source'
-            source.mkdir()
-            (source / 'VERSION').write_bytes(b'fixture source\n')
-            for name in ('.git', '.worktrees', '.venv', '.playwright-mcp', '__pycache__'):
-                local = source / name
-                local.mkdir()
-                (local / 'private-state').write_bytes(b'not plugin source')
-            copied = root / 'copied'
-            with mock.patch('setup_test_support.REPO_ROOT', source):
-                copy_plugin_source(copied)
-            self.assertEqual([path.name for path in copied.iterdir()], ['VERSION'])
-            self.assertEqual((copied / 'VERSION').read_bytes(), b'fixture source\n')
-            run_git(copied, 'init', '--quiet')
-            run_git(copied, 'checkout', '--quiet', '-b', 'master')
-            run_git(copied, 'config', 'user.email', 'test@example.invalid')
-            run_git(copied, 'config', 'user.name', 'Setup Test')
-            run_git(copied, 'add', '.')
-            run_git(copied, 'commit', '--quiet', '-m', 'minimal fixture')
-
-            first = root / 'first'
-            second = root / 'second'
-            first.mkdir()
-            second.mkdir()
-            with mock.patch('setup_test_support._source_repository', return_value=copied):
-                origin, work = make_origin(first)
-                baseline = run_git(work, 'rev-parse', 'HEAD')
-                (work / 'VERSION').write_bytes(b'changed by first case\n')
-                run_git(work, 'add', 'VERSION')
-                run_git(work, 'commit', '--quiet', '-m', 'first case change')
-                run_git(work, 'push', '--quiet', 'origin', 'master')
-                _, independent = make_origin(second)
-            self.assertEqual(run_git(independent, 'rev-parse', 'HEAD'), baseline)
-            self.assertEqual((independent / 'VERSION').read_bytes(), b'fixture source\n')
-            self.assertNotEqual(run_git(origin, 'rev-parse', 'HEAD'), baseline)
+    """Test installed Setup updates through a separate CLI process."""
 
     @staticmethod
     def private_session(root: Path, name: str) -> Path:
@@ -1880,26 +1774,12 @@ class SetupEndToEndTest(unittest.TestCase):
 
     write_generated_outputs = staticmethod(write_generated_outputs)
 
-    def bootstrap_prepare(self, origin: Path, target: Path, session: Path) -> None:
-        with mock.patch.object(bootstrap, 'CANONICAL_REPOSITORY', origin.as_uri()):
-            self.assertEqual(
-                bootstrap.main([
-                    'prepare', '--target', str(target), '--session', str(session),
-                    '--completion-protocol', 'setup-version-codegraph-v2',
-                ]),
-                0,
-            )
-
-    def finish_pinned(self, target: Path, session: Path) -> tuple[int, dict[str, object] | None]:
-        request = json.loads((session / 'request.json').read_text(encoding='utf-8'))
-        source_root = Path(request['source_root'])
+    def run_setup(self, phase: str, target: Path, session: Path) -> tuple[int, dict[str, object] | None]:
         completed = subprocess.run(
             (
                 sys.executable,
-                str(source_root / 'skills/setup-project-agents/scripts/setup_project_agents.py'),
-                'finish', '--target', str(target), '--session', str(session),
-                '--source-root', str(source_root),
-                '--source-commit', request['source_commit'] or 'offline', '--no-bootstrap', '--completion-protocol', 'setup-version-codegraph-v2',
+                str(self.source / 'skills/setup-project-agents/scripts/setup_project_agents.py'),
+                phase, '--target', str(target), '--session', str(session),
             ),
             check=False,
             stdout=subprocess.PIPE,
@@ -1908,26 +1788,18 @@ class SetupEndToEndTest(unittest.TestCase):
         )
         return completed.returncode, json.loads(completed.stdout) if completed.stdout else None
 
-    def finish_with_injected_transaction_failure(self, target: Path, session: Path) -> int:
-        """Only fault injection stays in-process; ordinary E2E finishes use the pinned CLI."""
-        request = json.loads((session / 'request.json').read_text(encoding='utf-8'))
-        return setup_project_agents.main([
-            'finish', '--target', str(target), '--session', str(session),
-            '--source-root', request['source_root'],
-            '--source-commit', request['source_commit'] or 'offline', '--no-bootstrap', '--completion-protocol', 'setup-version-codegraph-v2',
-        ])
-
-    def test_remote_master_upgrade_is_idempotent_and_keeps_setup_control_plane_out_of_snapshot(self):
+    def test_installed_upgrade_is_idempotent_and_keeps_setup_control_plane_out_of_snapshot(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
-            origin, work = make_origin(root)
+            self.source = root / 'source'
+            copy_plugin_source(self.source)
             target = root / 'target'
             target.mkdir()
 
             first_session = self.private_session(root, 'first-session')
-            self.bootstrap_prepare(origin, target, first_session)
+            self.assertEqual(self.run_setup('prepare', target, first_session)[0], 0)
             self.write_generated_outputs(first_session)
-            first_result, _ = self.finish_pinned(target, first_session)
+            first_result, _ = self.run_setup('finish', target, first_session)
             self.assertEqual(first_result, 0)
             self.assertFalse((target / '.agents/lock.json').exists())
             self.assertFalse((target / '.codex/hooks.json').exists())
@@ -1941,18 +1813,15 @@ class SetupEndToEndTest(unittest.TestCase):
             (target / 'unmanaged.txt').write_text('keep\n', encoding='utf-8')
             before_upgrade = self.snapshot_tree(target)
 
-            rule = work / 'setup-assets/templates/harness-config/cursor.cli.json'
+            rule = self.source / 'setup-assets/templates/harness-config/cursor.cli.json'
             rule_document = json.loads(rule.read_text(encoding='utf-8'))
             rule_document['permissions']['allow'].append('Shell(git status)')
             rule.write_text(json.dumps(rule_document) + '\n', encoding='utf-8')
-            run_git(work, 'add', 'setup-assets/templates/harness-config/cursor.cli.json')
-            run_git(work, 'commit', '--quiet', '-m', 'update managed rule')
-            run_git(work, 'push', '--quiet', 'origin', 'master')
 
             second_session = self.private_session(root, 'second-session')
-            self.bootstrap_prepare(origin, target, second_session)
+            self.assertEqual(self.run_setup('prepare', target, second_session)[0], 0)
             self.write_generated_outputs(second_session)
-            second_result, second_output = self.finish_pinned(target, second_session)
+            second_result, second_output = self.run_setup('finish', target, second_session)
             self.assertEqual(second_result, 0)
             assert second_output is not None
             self.assertIn('.cursor/cli.json', second_output['changed_paths'])
@@ -1971,61 +1840,24 @@ class SetupEndToEndTest(unittest.TestCase):
             )
 
             third_session = self.private_session(root, 'third-session')
-            self.bootstrap_prepare(origin, target, third_session)
+            self.assertEqual(self.run_setup('prepare', target, third_session)[0], 0)
             self.write_generated_outputs(third_session)
-            third_result, third_output = self.finish_pinned(target, third_session)
+            third_result, third_output = self.run_setup('finish', target, third_session)
             self.assertEqual(third_result, 0)
             assert third_output is not None
             self.assertEqual(third_output['changed_paths'], [])
 
-    def test_failure_paths_fall_back_fail_closed_and_restore_the_original_target(self):
+    def test_collision_and_transaction_failure_preserve_the_original_target(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
-            origin, work = make_origin(root)
+            self.source = source = root / 'source'
+            copy_plugin_source(source)
             target = root / 'target'
             target.mkdir()
-
-            invalid_catalog = work / 'setup-assets/catalog/assets.json'
-            document = json.loads(invalid_catalog.read_text(encoding='utf-8'))
-            document['plugin']['ref'] = 'not-master'
-            invalid_catalog.write_text(json.dumps(document), encoding='utf-8')
-            run_git(work, 'add', 'setup-assets/catalog/assets.json')
-            run_git(work, 'commit', '--quiet', '-m', 'invalid fetched source')
-            run_git(work, 'push', '--quiet', 'origin', 'master')
-            before_invalid = self.snapshot_tree(target)
-            invalid_session = self.private_session(root, 'invalid-session')
-            with mock.patch.object(bootstrap, 'CANONICAL_REPOSITORY', origin.as_uri()):
-                self.assertEqual(
-                    bootstrap.main(['prepare', '--target', str(target), '--session', str(invalid_session)]),
-                    1,
-                )
-            self.assertEqual(self.snapshot_tree(target), before_invalid)
-
-            offline_target = root / 'offline-target'
-            offline_target.mkdir()
-            offline_session = self.private_session(root, 'offline-session')
-            stderr = StringIO()
-            with mock.patch.object(bootstrap, 'CANONICAL_REPOSITORY', (root / 'missing.git').as_uri()), redirect_stderr(stderr):
-                self.assertEqual(
-                    bootstrap.main([
-                        'prepare', '--target', str(offline_target), '--session', str(offline_session),
-                        '--completion-protocol', 'setup-version-codegraph-v2',
-                    ], installed_root=setup_test_source()),
-                    0,
-                )
-            self.assertIn('WARNING: canonical master is unavailable', stderr.getvalue())
-
-            source = root / 'source'
-            copy_plugin_source(source)
             baseline_session = self.private_session(root, 'baseline-session')
-            self.assertEqual(setup_project_agents.main([
-                'prepare', '--target', str(target), '--session', str(baseline_session),
-                '--source-root', str(source),
-                '--source-commit', 'a' * 40, '--no-bootstrap', '--completion-protocol', 'setup-version-codegraph-v2',
-            ]), 0)
+            self.assertEqual(self.run_setup('prepare', target, baseline_session)[0], 0)
             self.write_generated_outputs(baseline_session)
-            self.assertEqual(self.finish_pinned(target, baseline_session)[0], 0)
-            original = self.snapshot_tree(target)
+            self.assertEqual(self.run_setup('finish', target, baseline_session)[0], 0)
             collision_target = root / 'collision-target'
             collision_target.mkdir()
             collision = collision_target / '.codex/rules/setup-project-agents.rules'
@@ -2033,13 +1865,9 @@ class SetupEndToEndTest(unittest.TestCase):
             collision.write_text('user collision\n', encoding='utf-8')
             collision_content = collision.read_bytes()
             collision_session = self.private_session(root, 'collision-session')
-            self.assertEqual(setup_project_agents.main([
-                'prepare', '--target', str(collision_target), '--session', str(collision_session),
-                '--source-root', str(source),
-                '--source-commit', 'a' * 40, '--no-bootstrap', '--completion-protocol', 'setup-version-codegraph-v2',
-            ]), 0)
+            self.assertEqual(self.run_setup('prepare', collision_target, collision_session)[0], 0)
             self.write_generated_outputs(collision_session)
-            self.assertEqual(self.finish_pinned(collision_target, collision_session)[0], 2)
+            self.assertEqual(self.run_setup('finish', collision_target, collision_session)[0], 2)
             self.assertEqual(
                 collision.read_bytes(),
                 collision_content,
@@ -2060,11 +1888,7 @@ class SetupEndToEndTest(unittest.TestCase):
                 encoding='utf-8',
             )
             rollback_session = self.private_session(root, 'rollback-session')
-            self.assertEqual(setup_project_agents.main([
-                'prepare', '--target', str(target), '--session', str(rollback_session),
-                '--source-root', str(source),
-                '--source-commit', 'b' * 40, '--no-bootstrap', '--completion-protocol', 'setup-version-codegraph-v2',
-            ]), 0)
+            self.assertEqual(self.run_setup('prepare', target, rollback_session)[0], 0)
             self.write_generated_outputs(rollback_session)
             before_rollback = self.snapshot_tree(target)
             real_replace = transaction._replace
@@ -2077,8 +1901,12 @@ class SetupEndToEndTest(unittest.TestCase):
                     raise OSError('injected replacement failure')
                 return real_replace(*args, **kwargs)
 
-            with mock.patch.object(transaction, '_replace', side_effect=replace_then_fail):
-                self.assertEqual(self.finish_with_injected_transaction_failure(target, rollback_session), 2)
+            with mock.patch.object(transaction, '_replace', side_effect=replace_then_fail), \
+                 mock.patch.object(setup_project_agents, '_SOURCE_ROOT', source):
+                self.assertEqual(setup_project_agents.main([
+                    'finish', '--target', str(target), '--session', str(rollback_session),
+                ]), 2)
+            self.assertGreaterEqual(calls, 2)
             self.assertEqual(self.snapshot_tree(target), before_rollback)
 
 

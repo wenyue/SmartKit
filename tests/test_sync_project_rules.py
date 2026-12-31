@@ -127,7 +127,6 @@ class SyncProjectRulesTest(unittest.TestCase):
             output = StringIO()
 
             with mock.patch.object(workflow, '_create_session') as create_session, \
-                 mock.patch.object(workflow.bootstrap, 'main') as bootstrap_main, \
                  redirect_stdout(output):
                 status = workflow.main([
                     'sync-project-rules', '--target', str(target), '--check',
@@ -148,7 +147,6 @@ class SyncProjectRulesTest(unittest.TestCase):
                 before,
             )
             create_session.assert_not_called()
-            bootstrap_main.assert_not_called()
 
     def test_apply_converges_add_metadata_rename_and_delete_in_one_atomic_edit(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -191,7 +189,6 @@ class SyncProjectRulesTest(unittest.TestCase):
 
             output = StringIO()
             with mock.patch.object(workflow, '_create_session') as create_session, \
-                 mock.patch.object(workflow.bootstrap, 'main') as bootstrap_main, \
                  redirect_stdout(output):
                 status = workflow.main([
                     'sync-project-rules', '--target', str(target),
@@ -233,7 +230,6 @@ class SyncProjectRulesTest(unittest.TestCase):
             self.assertNotIn(b'40-removed.md', updated)
             self.assertEqual(unrelated.read_bytes(), b'preserve me exactly\x00\n')
             create_session.assert_not_called()
-            bootstrap_main.assert_not_called()
 
             second_output = StringIO()
             with redirect_stdout(second_output):
@@ -260,8 +256,7 @@ class SyncProjectRulesTest(unittest.TestCase):
             local = target / 'AGENTS.local.md'
             local.write_bytes(b'# Personal\r\n\r\n## Agent skills\r\n\r\nKeep this.\r\n')
             before = {path.relative_to(target): path.read_bytes() for path in target.rglob('*') if path.is_file()}
-            with mock.patch.object(workflow, '_create_session') as create, \
-                 mock.patch.object(workflow.bootstrap, 'main') as bootstrap:
+            with mock.patch.object(workflow, '_create_session') as create:
                 for arguments, expected_status, expected_paths in (
                     (['--check'], 1, ['AGENTS.local.md']), ([], 0, ['AGENTS.local.md']), ([], 0, []),
                 ):
@@ -275,7 +270,6 @@ class SyncProjectRulesTest(unittest.TestCase):
                                           for path in target.rglob('*') if path.is_file()}, before)
                     self.assertEqual(shared.read_bytes(), before[Path('AGENTS.md')])
                 create.assert_not_called()
-                bootstrap.assert_not_called()
             self.assertIn(b'- `.agents/rules/local.md`', local.read_bytes())
             self.assertTrue(local.read_bytes().startswith(before[Path('AGENTS.local.md')]))
             self.assertEqual(config.read_bytes(), before[Path('.agents/config.json')])

@@ -15,18 +15,14 @@ from io import StringIO
 from pathlib import Path, PurePosixPath
 from unittest import mock
 
-from setup_test_support import (
-    load_setup_test_workflow, make_origin, project_config_environment, setup_test_source, write_generated_outputs,
-)
+from setup_test_support import copy_plugin_source, project_config_environment, write_generated_outputs
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS_ROOT = REPO_ROOT / 'skills' / 'setup-project-agents' / 'scripts'
 sys.path.insert(0, str(SCRIPTS_ROOT))
 
-import bootstrap  # noqa: E402
-
-workflow = load_setup_test_workflow()
+import workflow  # noqa: E402
 
 
 def run_git(directory: Path, *args: str) -> None:
@@ -85,7 +81,6 @@ class SetupWorkflowTest(unittest.TestCase):
                 output = StringIO()
                 with mock.patch.object(workflow, '_require_matt_context') as matt, \
                      mock.patch.object(workflow, '_create_session') as create, \
-                     mock.patch.object(bootstrap, 'main') as prepare, \
                      mock.patch.object(workflow, '_verify_codegraph') as runtime, \
                      redirect_stdout(output):
                     self.assertEqual(workflow.main(['inspect', '--target', str(target)]), 0)
@@ -99,7 +94,6 @@ class SetupWorkflowTest(unittest.TestCase):
                 self.assertNotIn('session', result)
                 matt.assert_not_called()
                 create.assert_not_called()
-                prepare.assert_not_called()
                 runtime.assert_not_called()
                 self.assertEqual(before, {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in target.rglob('*') if p.is_file()})
 
@@ -117,9 +111,7 @@ class SetupWorkflowTest(unittest.TestCase):
             }), encoding='utf-8')
             before = {p: p.read_bytes() for p in target.rglob('*') if p.is_file()}
             output = StringIO()
-            with mock.patch.object(bootstrap, 'fetch_canonical', side_effect=bootstrap.SourceUnavailable('offline')), \
-                 mock.patch.object(bootstrap, '_installed_root', return_value=setup_test_source()), \
-                 redirect_stdout(output), redirect_stderr(StringIO()):
+            with redirect_stdout(output), redirect_stderr(StringIO()):
                 self.assertEqual(workflow.main(['start', '--target', str(target)]), 0)
             result = json.loads(output.getvalue())
             session = Path(result['session'])
@@ -141,8 +133,7 @@ class SetupWorkflowTest(unittest.TestCase):
                 '{"setupVersion":"1.2.32","maintenance":{"mode":"local"}}', encoding='utf-8',
             )
             output = StringIO()
-            with mock.patch.object(bootstrap, 'fetch_canonical', side_effect=AssertionError('unexpected canonical fetch')), \
-                 redirect_stdout(output), redirect_stderr(StringIO()):
+            with redirect_stdout(output), redirect_stderr(StringIO()):
                 self.assertEqual(workflow.main(['start', '--target', str(target)]), 0)
             result = json.loads(output.getvalue())
             self.assertNotIn('session', result)
@@ -166,13 +157,12 @@ class SetupWorkflowTest(unittest.TestCase):
             before = {p: p.read_bytes() for p in target.rglob('*') if p.is_file()}
             output = StringIO()
             with mock.patch.object(workflow, '_create_session') as create, \
-                 mock.patch.object(bootstrap, 'main') as prepare, redirect_stdout(output):
+                 redirect_stdout(output):
                 self.assertEqual(workflow.main(['inspect', '--target', str(target)]), 2)
             result = json.loads(output.getvalue())
             self.assertNotIn('skipped', result)
             self.assertIn('setup version', result['migrations']['error'])
             create.assert_not_called()
-            prepare.assert_not_called()
             self.assertEqual(before, {p: p.read_bytes() for p in target.rglob('*') if p.is_file()})
 
     def test_initialized_without_setup_version_still_requires_full_preflight(self):
@@ -209,14 +199,13 @@ class SetupWorkflowTest(unittest.TestCase):
                 before = {path: (path.read_bytes(), path.stat().st_mtime_ns) for path in target.rglob('*') if path.is_file()}
                 output = StringIO()
                 with mock.patch.object(workflow, '_create_session') as create, \
-                     mock.patch.object(bootstrap, 'main') as bootstrap_main, \
                      mock.patch.object(workflow, '_setup_codegraph') as setup_runtime, \
                      redirect_stdout(output):
                     self.assertEqual(workflow.main(['inspect', '--target', str(target)]), 0)
                 result = json.loads(output.getvalue())
                 self.assertEqual(result['phase'], 'inspect')
                 self.assertEqual(result['ownership']['initialized'], initialized)
-                self.assertEqual(result['migrations']['provisional'], not initialized)
+                self.assertEqual(result['migrations']['loaded_source_version'], workflow.load_catalog(REPO_ROOT).plugin_version)
                 self.assertEqual(result['next_command'], 'upgrade' if initialized else 'start')
                 self.assertTrue(result['migrations']['setup_required'])
                 self.assertIn('.agents/rules/constraints.md', [item['target'] for item in result['project_discovery']['generation_requests']])
@@ -227,7 +216,6 @@ class SetupWorkflowTest(unittest.TestCase):
                 self.assertNotIn('ready', result)
                 self.assertEqual(before, {path: (path.read_bytes(), path.stat().st_mtime_ns) for path in target.rglob('*') if path.is_file()})
                 create.assert_not_called()
-                bootstrap_main.assert_not_called()
                 setup_runtime.assert_not_called()
 
     def test_inspect_aggregates_missing_prerequisites_and_malformed_state(self):
@@ -258,9 +246,7 @@ class SetupWorkflowTest(unittest.TestCase):
             plan = Path(directory) / 'plan.md'
             plan.write_bytes(b'Preserve valid project obligations; assess every blueprint.\n')
             output = StringIO()
-            with mock.patch.object(bootstrap, 'fetch_canonical', side_effect=bootstrap.SourceUnavailable('offline')), \
-                 mock.patch.object(bootstrap, '_installed_root', return_value=setup_test_source()), \
-                 redirect_stdout(output), redirect_stderr(StringIO()):
+            with redirect_stdout(output), redirect_stderr(StringIO()):
                 self.assertEqual(workflow.main(['start', '--target', str(target)]), 0)
             session = Path(json.loads(output.getvalue())['session'])
             self.addCleanup(lambda: workflow._remove_session(session) if session.exists() else None)
@@ -277,12 +263,12 @@ class SetupWorkflowTest(unittest.TestCase):
             request = json.loads(request_bytes)
             self.assertEqual(inputs['request'], request)
             self.assertEqual(len(inputs['inputs']), len(request['generation_requests']))
-            self.assertEqual(inputs['writer'], str(setup_test_source() / 'skills/write-rules-and-skills/SKILL.md'))
+            self.assertEqual(inputs['writer'], str(REPO_ROOT / 'skills/write-rules-and-skills/SKILL.md'))
             self.assertEqual((bundle / 'common-plan.md').read_bytes(), plan.read_bytes())
             self.assertEqual((bundle / 'existing' / support.relative_to(target)).read_bytes(), support.read_bytes())
             self.assertEqual((bundle / 'existing' / mirror.relative_to(target)).read_bytes(), mirror.read_bytes())
             for item in inputs['inputs']:
-                original = setup_test_source() / item['request']['source']
+                original = REPO_ROOT / item['request']['source']
                 expected = ({path.relative_to(original.parent).as_posix(): path.read_bytes()
                              for path in original.parent.rglob('*') if path.is_file()}
                             if item['request']['target'].endswith('/SKILL.md')
@@ -309,10 +295,10 @@ class SetupWorkflowTest(unittest.TestCase):
             self.assertEqual(list(session.glob('writer-inputs-*')), [bundle])
             self.assertFalse((session / workflow._SESSION_CLAIM).exists())
 
-    def test_writer_inputs_reports_old_pinned_cli_without_falling_back(self):
+    def test_writer_inputs_reports_cli_failure_and_releases_claim(self):
         session = workflow._create_session()
         self.addCleanup(lambda: workflow._remove_session(session) if session.exists() else None)
-        with mock.patch.object(workflow, '_request_context', return_value=({}, REPO_ROOT, REPO_ROOT, 'offline')), \
+        with mock.patch.object(workflow, '_request_context', return_value=({}, REPO_ROOT)), \
              mock.patch.object(workflow.subprocess, 'run', return_value=subprocess.CompletedProcess([], 2, '', 'unknown writer-inputs command\n')) as run, \
              redirect_stderr(StringIO()) as error:
             self.assertEqual(workflow.main(['writer-inputs', '--session', str(session), '--plan', 'plan.md']), 2)
@@ -322,21 +308,19 @@ class SetupWorkflowTest(unittest.TestCase):
         self.assertTrue(session.exists())
 
     def test_public_start_refuses_incomplete_generation_from_pinned_implementation(self):
-        import setup_project_agents as setup
         for count in (0, 1, None):
             with self.subTest(count=count), tempfile.TemporaryDirectory() as directory:
                 target = Path(directory) / 'target'
                 self.write_matt_context(target)
                 sessions = []
 
-                def incompatible_prepare(arguments):
+                run = subprocess.run
+
+                def incompatible_prepare(arguments, **kwargs):
                     session = Path(arguments[arguments.index('--session') + 1])
                     sessions.append(session)
-                    status = setup.main([
-                        *arguments, '--source-root', str(setup_test_source()),
-                        '--source-commit', 'offline', '--no-bootstrap',
-                    ])
-                    self.assertEqual(status, 0)
+                    result = run(arguments, **kwargs)
+                    self.assertEqual(result.returncode, 0, result.stderr)
                     path = session / 'request.json'
                     request = json.loads(path.read_bytes())
                     if count is None:
@@ -345,10 +329,10 @@ class SetupWorkflowTest(unittest.TestCase):
                     else:
                         request['generation_requests'] = request['generation_requests'][:count]
                     path.write_text(json.dumps(request), encoding='utf-8')
-                    return 0
+                    return result
 
                 error = StringIO()
-                with mock.patch.object(bootstrap, 'main', side_effect=incompatible_prepare), \
+                with mock.patch.object(subprocess, 'run', side_effect=incompatible_prepare), \
                      redirect_stdout(StringIO()), redirect_stderr(error):
                     self.assertEqual(workflow.main(['start', '--target', str(target)]), 2)
                 self.assertIn('did not request the complete current generated set', error.getvalue())
@@ -362,32 +346,6 @@ class SetupWorkflowTest(unittest.TestCase):
             ])
 
         self.assertEqual(result, 2)
-
-    def test_legacy_launcher_prepare_is_refused_and_its_session_is_cleaned(self):
-        with tempfile.TemporaryDirectory() as directory:
-            target = Path(directory) / 'target'
-            self.write_matt_context(target)
-            before = {p.relative_to(target): p.read_bytes() for p in target.rglob('*') if p.is_file()}
-            session = workflow._create_session()
-            self.addCleanup(lambda: workflow._remove_session(session) if session.exists() else None)
-            bootstrap_main = bootstrap.main
-
-            def legacy_prepare(arguments):
-                index = arguments.index('--completion-protocol')
-                arguments[index + 1] = 'setup-version-codegraph-v1'
-                return bootstrap_main(arguments)
-
-            error = StringIO()
-            with mock.patch.object(workflow, '_create_session', return_value=session), \
-                 mock.patch.object(bootstrap, 'fetch_canonical', side_effect=bootstrap.SourceUnavailable('offline')), \
-                 mock.patch.object(bootstrap, '_installed_root', return_value=setup_test_source()), \
-                 mock.patch.object(bootstrap, 'main', side_effect=legacy_prepare), \
-                 redirect_stdout(StringIO()), redirect_stderr(error):
-                self.assertEqual(workflow.main(['start', '--target', str(target)]), 2)
-            self.assertFalse(session.exists())
-            self.assertEqual(
-                {p.relative_to(target): p.read_bytes() for p in target.rglob('*') if p.is_file()}, before,
-            )
 
     def test_start_requires_matt_context_before_creating_session(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -447,7 +405,6 @@ class SetupWorkflowTest(unittest.TestCase):
         configuration = workflow.project_configuration
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            origin, _ = make_origin(root)
             for fail_backup in (False, True):
                 environment = project_config_environment(root / str(fail_backup) / 'storage')
                 with self.subTest(fail_backup=fail_backup), mock.patch.dict(os.environ, environment):
@@ -470,10 +427,10 @@ class SetupWorkflowTest(unittest.TestCase):
                     configuration.initialize_entry(target, entry, [])
                     configuration.apply(target)
                     output = StringIO()
-                    with mock.patch.object(bootstrap, 'CANONICAL_REPOSITORY', origin.as_uri()), redirect_stdout(output):
+                    with redirect_stdout(output):
                         self.assertEqual(workflow.main(['start', '--target', str(target)]), 0)
                     start = json.loads(output.getvalue())
-                    self.assertIsNotNone(start['source_commit'])
+                    self.assertEqual(Path(start['source_root']), REPO_ROOT)
                     session = Path(start['session'])
                     self.addCleanup(lambda session=session: workflow._remove_session(session) if session.exists() else None)
                     self.write_generated_outputs(session)
@@ -508,7 +465,6 @@ class SetupWorkflowTest(unittest.TestCase):
     def test_start_and_finish_own_session_apply_check_summary_and_cleanup(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
-            origin, _ = make_origin(root)
             target = root / 'target'
             target.mkdir()
             self.write_matt_context(target)
@@ -535,16 +491,18 @@ class SetupWorkflowTest(unittest.TestCase):
             generated_resource_content = generated_resource.read_bytes()
             start_output = StringIO()
 
-            with mock.patch.object(bootstrap, 'CANONICAL_REPOSITORY', origin.as_uri()):
-                with redirect_stdout(start_output):
-                    self.assertEqual(
-                        workflow.main(['start', '--target', str(target)]),
-                        0,
-                    )
+            with redirect_stdout(start_output):
+                self.assertEqual(
+                    workflow.main(['start', '--target', str(target)]),
+                    0,
+                )
 
             start = json.loads(start_output.getvalue())
             session = Path(start['session'])
             self.assertEqual(start['phase'], 'start')
+            self.assertEqual(Path(start['source_root']), REPO_ROOT)
+            self.assertNotIn('source_commit', start)
+            self.assertFalse((session / 'source').exists())
             self.assertEqual(start['generated'], str(session / 'generated'))
             self.assertRegex(start['source_fingerprint'], r'^[0-9a-f]{64}$')
             self.assertTrue((session / workflow._SESSION_MARKER).is_file())
@@ -572,7 +530,8 @@ class SetupWorkflowTest(unittest.TestCase):
             finish = json.loads(finish_output.getvalue())
             self.assertEqual(finish['phase'], 'finish')
             self.assertEqual(finish['check'], 'clean')
-            self.assertEqual(finish['source_mode'], 'canonical-snapshot')
+            self.assertEqual(finish['source_mode'], 'installed')
+            self.assertNotIn('source_commit', finish)
             self.assertEqual(finish['source_root'], start['source_root'])
             self.assertEqual(finish['source_fingerprint'], start['source_fingerprint'])
             self.assertEqual(finish['external_skills'], [])
@@ -610,7 +569,6 @@ class SetupWorkflowTest(unittest.TestCase):
     def test_pinned_full_setup_uses_local_rule_entry_and_keeps_shared_bytes(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            origin, _ = make_origin(root)
             target = root / 'target'
             target.mkdir()
             self.write_matt_context(target)
@@ -623,10 +581,10 @@ class SetupWorkflowTest(unittest.TestCase):
             config.write_text(json.dumps({'ruleEntry': 'AGENTS.local.md', 'maintenance': {'mode': 'local'},
                                           'setupVersion': '1.2.23'}), encoding='utf-8')
             output = StringIO()
-            with mock.patch.object(bootstrap, 'CANONICAL_REPOSITORY', origin.as_uri()), redirect_stdout(output):
+            with redirect_stdout(output):
                 self.assertEqual(workflow.main(['start', '--target', str(target)]), 0)
             start = json.loads(output.getvalue())
-            self.assertIsNotNone(start['source_commit'])
+            self.assertEqual(Path(start['source_root']), REPO_ROOT)
             session = Path(start['session'])
             self.addCleanup(lambda: workflow._remove_session(session) if session.exists() else None)
             request = json.loads((session / 'request.json').read_bytes())
@@ -687,11 +645,6 @@ class SetupWorkflowTest(unittest.TestCase):
                     '',
                 )
                 with mock.patch.object(
-                        workflow,
-                        'setup_entrypoint',
-                        return_value=Path('setup.py'),
-                    ), \
-                     mock.patch.object(
                         workflow.subprocess,
                         'run',
                         return_value=completed,
@@ -704,14 +657,11 @@ class SetupWorkflowTest(unittest.TestCase):
                         'finish',
                         session=Path('/session'),
                         target=Path('/target'),
-                        source=Path('/source'),
-                        commit='a' * 40,
                     )
 
     def test_start_preserves_agent_files_before_finish(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
-            origin, _ = make_origin(root)
             target = root / 'target'
             self.write_matt_context(target)
             codex = target / '.codex/agents/change-set-verifier.toml'
@@ -733,12 +683,11 @@ class SetupWorkflowTest(unittest.TestCase):
             }
             output = StringIO()
 
-            with mock.patch.object(bootstrap, 'CANONICAL_REPOSITORY', origin.as_uri()):
-                with redirect_stdout(output):
-                    self.assertEqual(
-                        workflow.main(['start', '--target', str(target)]),
-                        0,
-                    )
+            with redirect_stdout(output):
+                self.assertEqual(
+                    workflow.main(['start', '--target', str(target)]),
+                    0,
+                )
 
             session = Path(json.loads(output.getvalue())['session'])
             self.assertFalse((session / 'models.json').exists())
@@ -757,17 +706,15 @@ class SetupWorkflowTest(unittest.TestCase):
     def test_finish_failure_reports_error_cleans_session_and_does_not_write_target(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
-            origin, _ = make_origin(root)
             target = root / 'target'
             target.mkdir()
             self.write_matt_context(target)
             output = StringIO()
-            with mock.patch.object(bootstrap, 'CANONICAL_REPOSITORY', origin.as_uri()):
-                with redirect_stdout(output):
-                    self.assertEqual(
-                        workflow.main(['start', '--target', str(target)]),
-                        0,
-                    )
+            with redirect_stdout(output):
+                self.assertEqual(
+                    workflow.main(['start', '--target', str(target)]),
+                    0,
+                )
             session = Path(json.loads(output.getvalue())['session'])
             before = tuple(target.rglob('*'))
             error = StringIO()
@@ -784,16 +731,14 @@ class SetupWorkflowTest(unittest.TestCase):
     def test_finish_installs_ignored_generated_targets(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
-            origin, _ = make_origin(root)
             target = root / 'target'
             target.mkdir()
             self.write_matt_context(target)
             run_git(target, 'init', '--quiet')
             (target / '.gitignore').write_text('.agents/\n', encoding='utf-8')
             session_output = StringIO()
-            with mock.patch.object(bootstrap, 'CANONICAL_REPOSITORY', origin.as_uri()):
-                with redirect_stdout(session_output):
-                    self.assertEqual(workflow.main(['start', '--target', str(target)]), 0)
+            with redirect_stdout(session_output):
+                self.assertEqual(workflow.main(['start', '--target', str(target)]), 0)
             session = Path(json.loads(session_output.getvalue())['session'])
             self.write_generated_outputs(session)
             finish_output = StringIO()
@@ -828,17 +773,15 @@ class SetupWorkflowTest(unittest.TestCase):
     ):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
-            origin, _ = make_origin(root)
             target = root / 'target'
             target.mkdir()
             self.write_matt_context(target)
             output = StringIO()
-            with mock.patch.object(bootstrap, 'CANONICAL_REPOSITORY', origin.as_uri()):
-                with redirect_stdout(output):
-                    self.assertEqual(
-                        workflow.main(['start', '--target', str(target)]),
-                        0,
-                    )
+            with redirect_stdout(output):
+                self.assertEqual(
+                    workflow.main(['start', '--target', str(target)]),
+                    0,
+                )
             session = Path(json.loads(output.getvalue())['session'])
             self.write_generated_outputs(session)
             (session / 'generated/rules').mkdir()
@@ -872,19 +815,17 @@ class SetupWorkflowTest(unittest.TestCase):
     def test_finish_rejects_request_target_tampering_and_cleans_session(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
-            origin, _ = make_origin(root)
             target = root / 'target'
             other = root / 'other'
             target.mkdir()
             other.mkdir()
             self.write_matt_context(target)
             output = StringIO()
-            with mock.patch.object(bootstrap, 'CANONICAL_REPOSITORY', origin.as_uri()):
-                with redirect_stdout(output):
-                    self.assertEqual(
-                        workflow.main(['start', '--target', str(target)]),
-                        0,
-                    )
+            with redirect_stdout(output):
+                self.assertEqual(
+                    workflow.main(['start', '--target', str(target)]),
+                    0,
+                )
             session = Path(json.loads(output.getvalue())['session'])
             request_path = session / 'request.json'
             request = json.loads(request_path.read_text(encoding='utf-8'))
@@ -907,14 +848,12 @@ class SetupWorkflowTest(unittest.TestCase):
     def test_finish_rejects_setup_evidence_drift_before_mutation_and_keeps_it(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
-            origin, _ = make_origin(root)
             target = root / 'target'
             target.mkdir()
             self.write_matt_context(target)
             output = StringIO()
-            with mock.patch.object(bootstrap, 'CANONICAL_REPOSITORY', origin.as_uri()):
-                with redirect_stdout(output):
-                    self.assertEqual(workflow.main(['start', '--target', str(target)]), 0)
+            with redirect_stdout(output):
+                self.assertEqual(workflow.main(['start', '--target', str(target)]), 0)
             session = Path(json.loads(output.getvalue())['session'])
             self.write_generated_outputs(session)
             config = target / '.agents/config.json'
@@ -934,14 +873,12 @@ class SetupWorkflowTest(unittest.TestCase):
     def test_finish_ignores_unrelated_target_drift_and_preserves_it(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
-            origin, _ = make_origin(root)
             target = root / 'target'
             target.mkdir()
             self.write_matt_context(target)
             output = StringIO()
-            with mock.patch.object(bootstrap, 'CANONICAL_REPOSITORY', origin.as_uri()):
-                with redirect_stdout(output):
-                    self.assertEqual(workflow.main(['start', '--target', str(target)]), 0)
+            with redirect_stdout(output):
+                self.assertEqual(workflow.main(['start', '--target', str(target)]), 0)
             session = Path(json.loads(output.getvalue())['session'])
             self.write_generated_outputs(session)
             concurrent = target / 'skills/fast-mode/SKILL.md'
@@ -964,9 +901,10 @@ class SetupWorkflowTest(unittest.TestCase):
         try:
             self.write_matt_context(target)
             with mock.patch.object(workflow, '_create_session', return_value=session), \
-                 mock.patch.object(bootstrap, 'main', return_value=1):
+                 mock.patch.object(subprocess, 'run', side_effect=OSError('cannot execute Setup')), \
+                 redirect_stderr(StringIO()):
                 self.assertEqual(
-                    workflow.main(['start', '--target', str(target)]), 1
+                    workflow.main(['start', '--target', str(target)]), 2
                 )
             self.assertFalse(session.exists())
         finally:
@@ -1030,44 +968,37 @@ class SetupWorkflowTest(unittest.TestCase):
         )
         workflow._remove_session(session)
 
-    def test_offline_start_and_finish_use_the_installed_source(self):
-        with tempfile.TemporaryDirectory() as temp_dir:
-            root = Path(temp_dir)
+    def test_session_requires_the_original_installation_for_writer_inputs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
             target = root / 'target'
-            target.mkdir()
             self.write_matt_context(target)
-            output = StringIO()
-            warning = StringIO()
-            missing = (root / 'missing.git').as_uri()
-
-            with mock.patch.object(bootstrap, 'CANONICAL_REPOSITORY', missing), \
-                 mock.patch.object(bootstrap, '_installed_root', return_value=setup_test_source()), \
-                 redirect_stdout(output), \
-                 redirect_stderr(warning):
-                self.assertEqual(
-                    workflow.main(['start', '--target', str(target)]),
-                    0,
-                )
-            start = json.loads(output.getvalue())
+            source = root / 'plugin'
+            copy_plugin_source(source)
+            launcher = source / 'skills/setup-project-agents/scripts/workflow.py'
+            started = subprocess.run(
+                [sys.executable, str(launcher), 'start', '--target', str(target)],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(started.returncode, 0, started.stderr)
+            start = json.loads(started.stdout)
             session = Path(start['session'])
-            self.assertIsNone(start['source_commit'])
-            self.assertEqual(Path(start['source_root']), setup_test_source())
-            self.assertIn('using installed plugin source', warning.getvalue())
-            self.write_generated_outputs(session)
-
-            finish_output = StringIO()
-            with redirect_stdout(finish_output):
-                self.assertEqual(
-                    workflow.main(['finish', '--session', str(session)]), 0
-                )
-
-            finish = json.loads(finish_output.getvalue())
-            self.assertEqual(finish['source_mode'], 'installed-fallback')
-            self.assertIsNone(finish['source_commit'])
-            self.assertEqual(Path(finish['source_root']), setup_test_source())
-            self.assertEqual(finish['external_sources'], [])
-            self.assertFalse(session.exists())
-            self.assertTrue((target / 'AGENTS.md').is_file())
+            self.addCleanup(lambda: workflow._remove_session(session) if session.exists() else None)
+            self.assertEqual(Path(start['source_root']), source)
+            self.assertFalse((session / 'source').exists())
+            plan = root / 'plan.md'
+            plan.write_text('Preserve the project configuration.', encoding='utf-8')
+            arguments = ['writer-inputs', '--session', str(session), '--plan', str(plan)]
+            with redirect_stderr(StringIO()) as error:
+                self.assertEqual(workflow.main(arguments), 2)
+            self.assertIn('source root differs from the installed plugin', error.getvalue())
+            self.assertEqual(list(session.glob('writer-inputs-*')), [])
+            prepared = subprocess.run(
+                [sys.executable, str(launcher), *arguments],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(prepared.returncode, 0, prepared.stderr)
+            self.assertTrue(Path(json.loads(prepared.stdout)['inputs']).is_file())
 
 
 class SetupVersionCommitTest(unittest.TestCase):
@@ -1084,7 +1015,7 @@ class SetupVersionCommitTest(unittest.TestCase):
         self.before = self.config.read_bytes()
         self.session = workflow._create_session()
         self.addCleanup(lambda: shutil.rmtree(self.session) if self.session.exists() else None)
-        self.request = {'source_commit': None, 'source_root': str(REPO_ROOT), 'harnesses': []}
+        self.request = {'source_root': str(REPO_ROOT), 'harnesses': []}
 
     def pinned_result(self, *args, **kwargs):
         import hashlib
@@ -1097,7 +1028,7 @@ class SetupVersionCommitTest(unittest.TestCase):
         output, error = StringIO(), StringIO()
         with ExitStack() as stack:
             stack.enter_context(mock.patch.object(workflow, '_request_context', return_value=(
-                self.request, self.target, REPO_ROOT, 'offline')))
+                self.request, self.target)))
             stack.enter_context(mock.patch.object(workflow, '_run_pinned', side_effect=pinned or self.pinned_result))
             if cleanup is not None:
                 stack.enter_context(mock.patch.object(workflow, '_remove_session', side_effect=cleanup))

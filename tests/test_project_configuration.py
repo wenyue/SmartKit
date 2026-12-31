@@ -797,7 +797,7 @@ class ProjectConfigurationTest(unittest.TestCase):
         helper.write_generated_outputs(session)
         with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
             self.assertEqual(setup_project_agents.main(['finish', '--target', str(self.target),
-                '--session', str(session), *helper.source_args()]), 0)
+                '--session', str(session)]), 0)
         self.assertEqual((self.entry / 'files/.agents/rules/constraints.md').read_bytes(),
                          (self.target / '.agents/rules/constraints.md').read_bytes())
         for item in request['generation_requests']:
@@ -812,7 +812,7 @@ class ProjectConfigurationTest(unittest.TestCase):
         self.write(self.entry, 'files/.agents/rules/personal.md', '# Concurrent source edit\n')
         with redirect_stdout(StringIO()), redirect_stderr(StringIO()) as errors:
             self.assertEqual(setup_project_agents.main(['finish', '--target', str(self.target),
-                '--session', str(session), *helper.source_args()]), 2)
+                '--session', str(session)]), 2)
         self.assertIn('configuration', errors.getvalue())
         self.assertEqual((self.target / '.agents/rules/personal.md').read_text(), '# Personal\n')
 
@@ -970,7 +970,7 @@ class ProjectConfigurationTest(unittest.TestCase):
             self.assertEqual(helper.prepare(self.target, session), 0)
             helper.write_generated_outputs(session)
             self.assertEqual(setup_project_agents.main(['finish', '--target', str(self.target),
-                '--session', str(session), *helper.source_args()]), 0)
+                '--session', str(session)]), 0)
         self.assertEqual(self.module.inspect(self.target)['changes'], [])
         for relative in ('.agents/config.json', '.codex/config.toml', '.cursor/cli.json', 'AGENTS.md'):
             self.assertEqual((self.entry / 'files' / relative).read_bytes(), (self.target / relative).read_bytes())
@@ -1005,7 +1005,7 @@ class ProjectConfigurationTest(unittest.TestCase):
         helper.write_generated_outputs(session)
         with redirect_stdout(StringIO()), redirect_stderr(StringIO()) as error:
             self.assertEqual(setup_project_agents.main(['finish', '--target', str(self.target),
-                '--session', str(session), *helper.source_args()]), 0, error.getvalue())
+                '--session', str(session)]), 0, error.getvalue())
         self.assertEqual((self.entry / 'manifest.json').read_bytes(), scope)
         self.assertFalse((self.entry / 'files/AGENTS.md').exists())
         self.assertEqual(shared.read_bytes(), original)
@@ -1033,7 +1033,7 @@ class ProjectConfigurationTest(unittest.TestCase):
         with mock.patch.object(setup_project_agents, 'apply_plan', side_effect=apply_after_source_edit):
             with redirect_stdout(StringIO()), redirect_stderr(StringIO()) as errors:
                 self.assertEqual(setup_project_agents.main(['finish', '--target', str(self.target),
-                    '--session', str(session), *helper.source_args()]), 2)
+                    '--session', str(session)]), 2)
         self.assertIn('configuration', errors.getvalue())
         self.assertEqual({p.relative_to(self.target): p.read_bytes() for p in self.target.rglob('*') if p.is_file()}, before)
         self.assertEqual((self.entry / 'files/.agents/rules/constraints.md').read_text(), '# Concurrent source edit\n')
@@ -1203,7 +1203,7 @@ class ProjectConfigurationTest(unittest.TestCase):
             self.assertEqual(helper.prepare(self.target, session), 0)
             helper.write_generated_outputs(session)
             self.assertEqual(setup_project_agents.main(['finish', '--target', str(self.target),
-                             '--session', str(session), *helper.source_args()]), 0)
+                             '--session', str(session)]), 0)
         self.assertTrue(command('update')['localChanges'])
         selected = sorted(path.relative_to(entry.parent.parent).as_posix() for path in entry.rglob('*') if path.is_file())
         arguments = ['publish', '--message', 'Maintain personal project configuration']
@@ -1318,6 +1318,69 @@ class MaintenanceModeTest(unittest.TestCase):
         return {path: path.read_bytes() for root in (self.root, self.project_ignore_checkout)
                 for path in root.rglob('*') if path.is_file()}
 
+    def test_bind_and_apply_leave_legacy_peers_alone_when_exclusions_already_match(self):
+        import os
+        from project_config import project_configuration_cli as cli
+        from project_config import repository
+
+        self.existing_project_ignore_source()
+        self.git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-m', 'Base')
+        cli.exclude_local(self.target, ['.agents/', 'AGENTS.md'], replace=True)
+        original = self.exclude.read_bytes()
+        config = self.target / '.agents/config.json'
+        config.unlink()
+        old = self.project_ignore_checkout.parent / 'old'
+        peer = old.parent / 'consumer'
+        for root in (old, peer):
+            self.git('worktree', 'add', '--detach', str(root))
+            (root / 'services/app/.agents').mkdir()
+        source = old / 'services/app/.agents/config.json'
+        source.write_text(json.dumps({'maintenance': self.project_ignore_binding}))
+        link = peer / 'services/app/.agents/config.json'
+        try:
+            link.symlink_to(source)
+        except (OSError, NotImplementedError):
+            self.skipTest('symlinks unavailable')
+        trace = old.parent / 'bind.trace'
+        with mock.patch.dict(os.environ, {'GIT_TRACE': str(trace)}), \
+                mock.patch.object(repository, 'checkout', return_value=self.project_ignore_checkout):
+            result = self.bind('repository', '--repository', 'alice/config', '--branch', 'main',
+                               '--entry-directory', 'projects/app')
+            self.assertTrue(result['bound'])
+            self.assertEqual(json.loads(config.read_bytes())['maintenance'], self.project_ignore_binding)
+            code, report, error = self.command('inspect')
+            self.assertEqual(code, 0, error)
+            code, _, error = self.command('apply', '--accept-existing', report['fingerprint'])
+            self.assertEqual(code, 0, error)
+            self.assertEqual(self.command('reconcile')[1]['status'], 'in-sync')
+        self.assertNotIn('worktree list', trace.read_text())
+        self.assertEqual(self.exclude.read_bytes(), original)
+        self.assertTrue(link.is_symlink())
+        self.assertEqual(link.resolve(), source.resolve())
+
+        # Removing shared protection still needs peer validation, before the binding changes.
+        before = config.read_bytes()
+        code, _, error = self.command('bind', '--mode', 'local', '--replace-binding')
+        self.assertEqual(code, 2)
+        self.assertIn('cannot verify linked worktree configuration', error)
+        self.assertEqual(config.read_bytes(), before)
+        self.assertEqual(self.exclude.read_bytes(), original)
+
+    def test_rule_check_is_local_even_when_the_backup_is_unavailable(self):
+        from project_config import repository
+        self.write('.agents/config.json', json.dumps({'maintenance': {
+            'mode': 'repository', 'repository': 'alice/config', 'branch': 'main', 'entryDirectory': 'app',
+        }}))
+        original = (self.target / 'AGENTS.md').read_bytes()
+        with mock.patch.object(repository, 'open_checkout', side_effect=ValueError('backup unavailable')):
+            code, report, error = self.command('sync-project-rules', '--check')
+            self.assertEqual(code, 1, error)
+            self.assertEqual(report['changed_paths'], ['AGENTS.md'])
+            code, _, error = self.command('sync-project-rules')
+            self.assertEqual(code, 2)
+            self.assertIn('backup unavailable', error)
+        self.assertEqual((self.target / 'AGENTS.md').read_bytes(), original)
+
     def test_project_gitignore_binds_only_target_without_retiring_parent_wiki_receipt(self):
         from project_state.config_backup import WIKI_SYNC_PATH
         self.existing_project_ignore_source()
@@ -1366,7 +1429,6 @@ class MaintenanceModeTest(unittest.TestCase):
 
     def test_project_gitignore_commands_ignore_linked_configs_without_writing_shared_state(self):
         import os
-        import subprocess
         from project_state.config_backup import WIKI_SYNC_PATH
         self.existing_project_ignore_source()
         self.git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-m', 'Fixture')
@@ -1399,12 +1461,12 @@ class MaintenanceModeTest(unittest.TestCase):
                            else (False, peer.read_bytes()))
 
         before = self.project_ignore_bytes()
-        tool = ROOT / 'skills/maintain-project-config/scripts/maintain.py'
-        legacy_bind = [arg for arg in self.project_ignore_bind_arguments() if arg != '--project-gitignore']
-        ordinary = subprocess.run([sys.executable, '-B', str(tool), *legacy_bind,
-                                   '--target', str(self.target)], capture_output=True, text=True)
-        self.assertEqual(ordinary.returncode, 2, ordinary.stderr)
-        self.assertIn('cannot verify linked worktree configuration', ordinary.stderr)
+        from project_config import repository
+        ordinary_bind = [arg for arg in self.project_ignore_bind_arguments() if arg != '--project-gitignore']
+        with mock.patch.object(repository, 'checkout', return_value=self.project_ignore_checkout):
+            code, _, error = self.command(*ordinary_bind)
+        self.assertEqual(code, 2, error)
+        self.assertIn('cannot verify linked worktree configuration', error)
         self.assertEqual(self.project_ignore_bytes(), before)
 
         trace = self.project_ignore_checkout.parent / 'git-current-workspace.trace'
@@ -1572,6 +1634,33 @@ class MaintenanceModeTest(unittest.TestCase):
         self.assertFalse((self.root / '.agents/config.json').exists())
         self.bind('local', '--replace-binding')
         self.assertEqual(self.git('check-ignore', '--quiet', 'openwiki/quickstart.md', check=False).returncode, 1)
+
+    def test_nested_wiki_protects_shared_exclusions_even_without_a_project_block(self):
+        self.existing_project_ignore_source()
+        self.git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-m', 'Base')
+        peer = self.project_ignore_checkout.parent / 'peer'
+        self.git('worktree', 'add', '--detach', str(peer), 'HEAD')
+        other = peer / 'services/app/.agents/config.json'
+        other.parent.mkdir()
+        config = self.target / '.agents/config.json'
+        other.write_bytes(config.read_bytes())
+        code, _, error = self.command('wiki', 'prepare')
+        self.assertEqual(code, 0, error)
+        original = self.exclude.read_bytes()
+        self.assertIn(b'/openwiki/', original)
+        self.assertNotIn(b'/services/app/', original)
+
+        code, _, error = self.command('bind', '--mode', 'local', '--replace-binding')
+        self.assertEqual(code, 2, error)
+        self.assertIn('different configuration ownership', error)
+        self.assertEqual(config.read_bytes(), other.read_bytes())
+        self.assertEqual(self.exclude.read_bytes(), original)
+
+        self.write('.agents/config.json', '{"maintenance":{"mode":"local"}}')
+        code, _, error = self.command('wiki', 'prepare')
+        self.assertEqual(code, 2, error)
+        self.assertIn('different configuration ownership', error)
+        self.assertEqual(self.exclude.read_bytes(), original)
 
     def test_nested_wiki_preserves_independently_bound_git_root(self):
         self.bind('local-only')
