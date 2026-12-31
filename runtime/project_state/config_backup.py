@@ -80,13 +80,20 @@ def read_file(root: Path, path: PurePosixPath) -> bytes | None:
     return destination.read_bytes()
 
 
-def read_object(root: Path, path: PurePosixPath) -> dict:
+def read_optional_object(root: Path, path: PurePosixPath) -> dict | None:
     content = read_file(root, path)
     if content is None:
-        raise ValueError(f'configuration document is missing: {path}')
+        return None
     value = json.loads(content)
     if not isinstance(value, dict):
         raise ValueError(f'{path} must contain an object')
+    return value
+
+
+def read_object(root: Path, path: PurePosixPath) -> dict:
+    value = read_optional_object(root, path)
+    if value is None:
+        raise ValueError(f'configuration document is missing: {path}')
     return value
 
 
@@ -181,9 +188,8 @@ def selected_manifest(target: Path, paths: Sequence[str]) -> dict:
 
 
 def read_receipt(target: Path, selected: dict, *, path: PurePosixPath = SYNC_PATH) -> dict | None:
-    if read_file(target, path) is None:
-        return None
-    return validate_receipt(read_object(target, path), selected)
+    state = read_optional_object(target, path)
+    return None if state is None else validate_receipt(state, selected)
 
 
 def validate_receipt(state: dict, selected: dict) -> dict:

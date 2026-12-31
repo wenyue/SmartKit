@@ -203,7 +203,7 @@ class RepositoryUpgradeTest(unittest.TestCase):
             helper.write_generated_outputs(session)
             with redirect_stderr(StringIO()) as error:
                 status = setup_project_agents.main(['finish', '--target', str(self.target),
-                    '--session', str(session), *helper.source_args()])
+                    '--session', str(session)])
         self.assertEqual(status, 2, error.getvalue())
         self.assertIn(mirror.as_posix(), error.getvalue())
         self.assertEqual(source_mirror.read_bytes(), content)

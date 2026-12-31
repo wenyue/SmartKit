@@ -825,7 +825,46 @@ class RepositoryGitTests(unittest.TestCase):
         self.assertEqual({name: ((path / name).read_bytes(), (path / name).stat().st_mode, (path / name).stat().st_mtime_ns)
                           for name in files_before}, files_before)
 
-    def test_update_fetches_but_refuses_dirty_work_when_remote_advanced(self):
+    def test_update_fast_forwards_past_independent_local_changes(self):
+        path = self.connect()
+        self.git(path, 'config', 'merge.autoStash', 'true')
+        (path / 'unrelated.txt').write_text('staged\n')
+        self.git(path, 'add', 'unrelated.txt')
+        (path / 'unrelated.txt').write_text('unstaged\n')
+        (path / 'draft.txt').write_text('untracked\n')
+        (path / '.git/info/exclude').write_text('ignored.txt\n')
+        (path / 'ignored.txt').write_text('ignored\n')
+        (self.author / 'selected.txt').write_text('remote update\n')
+        self.git(self.author, 'commit', '-am', 'remote update')
+        self.git(self.author, 'push', 'origin', 'main')
+        remote = self.git(self.author, 'rev-parse', 'HEAD')
+
+        self.assertEqual(repository.update(path, 'main'), {
+            'commit': remote, 'remoteCommit': remote, 'updated': True, 'localChanges': True,
+        })
+        self.assertEqual((path / 'selected.txt').read_text(), 'remote update\n')
+        self.assertEqual(self.git(path, 'show', ':unrelated.txt'), 'staged')
+        self.assertEqual((path / 'unrelated.txt').read_text(), 'unstaged\n')
+        self.assertEqual((path / 'draft.txt').read_text(), 'untracked\n')
+        self.assertEqual((path / 'ignored.txt').read_text(), 'ignored\n')
+
+    def test_update_preserves_ignored_files_on_first_fetch(self):
+        empty = self.root / 'empty.git'
+        self.git(self.root, 'init', '--bare', '--initial-branch=main', str(empty))
+        self.git(self.root, 'config', '--global', '--unset-all', 'url.' + self.remote.as_uri() + '.insteadOf')
+        self.git(self.root, 'config', '--global', 'url.' + empty.as_uri() + '.insteadOf', 'https://github.com/alice/config.git')
+        path = self.connect()
+        (path / '.git/info/exclude').write_text('selected.txt\n')
+        (path / 'selected.txt').mkdir()
+        draft = path / 'selected.txt/draft'
+        draft.write_text('local\n')
+        self.git(self.author, 'push', str(empty), 'main')
+        with self.assertRaisesRegex(ValueError, 'local changes'):
+            repository.update(path, 'main')
+        self.assertEqual(draft.read_text(), 'local\n')
+        self.assertEqual(self.git(path, 'branch', '--list'), '')
+
+    def test_update_preserves_staged_work_even_when_it_matches_the_remote(self):
         path = self.connect()
         head = self.git(path, 'rev-parse', 'HEAD')
         (path / 'selected.txt').write_bytes(b'staged \xff bytes\n')
@@ -836,7 +875,7 @@ class RepositoryGitTests(unittest.TestCase):
         index_before = (path / '.git' / 'index').read_bytes()
         files_before = {name: ((path / name).read_bytes(), (path / name).stat().st_mode, (path / name).stat().st_mtime_ns)
                         for name in ('selected.txt', 'unrelated.txt', 'untracked.txt')}
-        (self.author / 'selected.txt').write_text('remote update\n')
+        (self.author / 'selected.txt').write_bytes(b'staged \xff bytes\n')
         self.git(self.author, 'commit', '-am', 'remote update')
         self.git(self.author, 'push', 'origin', 'main')
         remote = self.git(self.remote, 'rev-parse', 'main')

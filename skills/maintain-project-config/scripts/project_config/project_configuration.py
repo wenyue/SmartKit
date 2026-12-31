@@ -119,14 +119,12 @@ def _json(content: object) -> bytes:
     return (json.dumps(content, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False) + '\n').encode('utf-8')
 
 
-def _document(root: Path, relative: PurePosixPath, *, missing: bool = False) -> dict:
-    if missing and _read(root, relative) is None:
-        return {}
-    return backup.read_object(root, relative)
+def project_document(target: Path) -> dict:
+    return backup.read_optional_object(target, CONFIG) or {}
 
 
 def binding(target: Path) -> MaintenanceConfig | None:
-    return parse_maintenance(_document(target, CONFIG, missing=True).get('maintenance'))
+    return parse_maintenance(project_document(target).get('maintenance'))
 
 
 def binding_document(value: MaintenanceConfig) -> dict:
@@ -167,10 +165,6 @@ def entry_root(target: Path) -> Path:
     return resolve_entry(repository.open_checkout(value.repository, value.branch), value)[1]
 
 
-def _source_path(value: str) -> PurePosixPath:
-    return backup.backup_path(value)
-
-
 def require_backup_binding(files: Mapping[str, bytes], selected: MaintenanceConfig) -> None:
     if str(CONFIG) not in files:
         return
@@ -180,10 +174,6 @@ def require_backup_binding(files: Mapping[str, bytes], selected: MaintenanceConf
             or source.entry_directory != selected.entry_directory
             or source.repository != selected.repository):
         raise ValueError('backed-up .agents/config.json must retain the selected maintenance binding')
-
-
-def _read(root: Path, path: PurePosixPath) -> bytes | None:
-    return backup.read_file(root, path)
 
 
 def _digest(content: bytes | None) -> str | None:
@@ -198,7 +188,7 @@ def _read_snapshot(entry: Path, *, wiki: bool) -> tuple[dict, dict[str, bytes]]:
     if wiki and not entry.exists():
         return {'files': [], 'directories': []}, {}
     if wiki:
-        manifest = _document(entry, PurePosixPath('manifest.json'))
+        manifest = backup.read_object(entry, PurePosixPath('manifest.json'))
         files, directories = backup.manifest_paths(manifest)
         if set(files) - set(WIKI_FILES) or set(directories) - {str(WIKI_DIRECTORY)}:
             raise ValueError('nested OpenWiki backup contains paths outside the Wiki scope')
@@ -212,15 +202,16 @@ def _state(target: Path, entry: Path, *, wiki_root: Path | None) -> dict:
     current = binding(target)
     path = backup.WIKI_SYNC_PATH if wiki_root else STATE
     receipt_root = wiki_root or target
-    receipt_binding = _document(receipt_root, path, missing=True).get('binding')
-    selected = receipt_binding if parse_maintenance(receipt_binding) == current else binding_document(current)
-    state = backup.read_receipt(receipt_root, selected, path=path)
+    state = backup.read_optional_object(receipt_root, path)
     if state is not None:
+        recorded = state.get('binding')
+        selected = recorded if parse_maintenance(recorded) == current else binding_document(current)
+        backup.validate_receipt(state, selected)
         if wiki_root and (state['source'] != str(entry) or state['automatic'] or any(
-                not _wiki_path(_source_path(value)) for value in state['appliedPaths'])):
+                not _wiki_path(backup.backup_path(value)) for value in state['appliedPaths'])):
             raise ValueError('OpenWiki synchronization record is invalid or belongs to another project')
         return state
-    return {'binding': selected, 'source': str(entry),
+    return {'binding': binding_document(current), 'source': str(entry),
             'sourceFingerprint': None, 'appliedPaths': [], 'automatic': False}
 
 
@@ -258,7 +249,7 @@ def _observe(target: Path, *, wiki_root: Path | None = None) -> tuple[Path, dict
     entry = entry_root(target)
     if wiki_root:
         entry = confined_target(entry, WIKI_STORAGE)
-        if _read(wiki_root, WIKI_DIRECTORY / '.run.json') is not None:
+        if backup.read_file(wiki_root, WIKI_DIRECTORY / '.run.json') is not None:
             raise ValueError('finish the active OpenWiki run before restoring or adopting the Wiki')
     manifest, files = _read_snapshot(entry, wiki=wiki_root is not None)
     state = _state(target, entry, wiki_root=wiki_root)
@@ -269,11 +260,12 @@ def _observe(target: Path, *, wiki_root: Path | None = None) -> tuple[Path, dict
     previous_files = backup.collect(local_root, previous_manifest) if previous_manifest is not None else {}
     # Review local additions in retired scope before saving or explicitly removing them.
     paths = set(files) | set(state['appliedPaths']) | set(previous_files)
-    paths.update(backup.collect(local_root, manifest))
+    if previous_manifest != manifest:
+        paths.update(backup.collect(local_root, manifest))
     if str(CONFIG) not in files:
         paths.discard(str(CONFIG))  # Retiring a backup's scope does not erase the live binding.
-    current = {path: _read(local_root, _source_path(path)) for path in paths}
-    target_config = _document(target, CONFIG, missing=True)
+    current = {path: backup.read_file(local_root, backup.backup_path(path)) for path in paths}
+    target_config = project_document(target)
     require_backup_binding(files, binding(target))
     conflicts, changes, diffs = [], [], {}
     for path, actual in sorted(current.items()):
@@ -367,7 +359,7 @@ def apply(target: Path, *, accept_existing: str | None = None,
                 'managed_paths': sorted([*files, str(receipt)]), 'changed_paths': []}
     desired, deletes = [], []
     for path in sorted(set(files) | set(state['appliedPaths']) | set(report['changes'])):
-        relative = _source_path(path)
+        relative = backup.backup_path(path)
         content = files.get(path)
         if content is None:
             if relative != CONFIG:
@@ -418,7 +410,7 @@ def adopt(target: Path, paths: Sequence[str], *,
         manifest['files'] = [path for path in manifest['files'] if path in files]
     else:
         for value in paths:
-            relative = _source_path(value)
+            relative = backup.backup_path(value)
             destination = confined_target(local_root, relative)
             valid_wiki_path = (destination.is_dir() if relative == WIKI_DIRECTORY
                                else value in WIKI_FILES and not destination.is_dir())
@@ -455,7 +447,7 @@ def adopt(target: Path, paths: Sequence[str], *,
                     manifest['directories'].append(selected)
                 manifest['files'] = [path for path in manifest['files'] if relative not in PurePosixPath(path).parents]
             else:
-                content = _read(local_root, relative)
+                content = backup.read_file(local_root, relative)
                 if content is not None:
                     files[selected] = content
                 if not covered:
@@ -531,7 +523,7 @@ def save_generated(target: Path, outputs: Mapping[str, bytes], retired: Sequence
                 raise ValueError(f'new configuration directory contains an unselected file: {path}')
         manifest = scope
     for value, content in updates.items():
-        _source_path(value)
+        backup.backup_path(value)
         files[value] = content
         if value not in manifest['files'] and not any(
                 PurePosixPath(directory) in PurePosixPath(value).parents for directory in manifest['directories']):

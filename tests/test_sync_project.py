@@ -229,13 +229,11 @@ class SyncProjectTest(unittest.TestCase):
             'unrelated': {'url': 'https://example.invalid/mcp'}}}))
         before = self.snapshot()
         old_lock = load_ownership(self.target)
-        with mock.patch.object(workflow.bootstrap, 'main') as bootstrap_main, \
-             mock.patch.object(workflow, '_create_session') as create_session:
+        with mock.patch.object(workflow, '_create_session') as create_session:
             checked = self.sync(True)
             self.assertEqual(checked.check, 'drift')
             self.assertEqual(self.snapshot(), before)
             result = self.sync()
-            bootstrap_main.assert_not_called()
             create_session.assert_not_called()
         self.assertEqual(result.check, 'clean')
         self.assertIn('.agents/skills/local-check/SKILL.md', result.preserved_paths)
@@ -600,13 +598,16 @@ class SyncProjectTest(unittest.TestCase):
         before.pop('.agents/agents/renamed.md')
         self.assertEqual(after, before)
 
-    def test_cli_check_never_creates_a_session_or_fetches(self):
+    def test_cli_check_uses_only_local_inputs(self):
+        self.config['maintenance'] = {'mode': 'repository', 'repository': 'alice/config',
+                                      'branch': 'main', 'entryDirectory': 'app'}
         self.config['agents'] = []
         self.save_config()
         out = StringIO()
+        before = self.snapshot()
         with redirect_stdout(out), mock.patch.object(workflow, '_create_session') as create, \
-             mock.patch.object(workflow.bootstrap, 'main') as bootstrap:
+                mock.patch('project_config.repository.open_checkout', side_effect=AssertionError('backup access')):
             self.assertEqual(workflow.main(['sync-project', '--target', str(self.target), '--check']), 1)
+        self.assertEqual(self.snapshot(), before)
         create.assert_not_called()
-        bootstrap.assert_not_called()
         self.assertEqual(json.loads(out.getvalue())['phase'], 'sync-project')

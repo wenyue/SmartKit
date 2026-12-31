@@ -6,7 +6,11 @@ These routes can produce similar-looking files but establish different results. 
 
 ## Treat local usability and backup identity as independent facts
 
-A fresh checkout may contain useful configuration while its copied repository binding still lacks a successful local receipt. Treating the copied binding as authority would select an unconfirmed source; treating it as unusable configuration would force unnecessary restoration or initialization. The two-question selection preserves both distinctions.
+A fresh checkout can contain useful configuration without proof of a prior backup application. Assess usability and source identity separately to avoid selecting an unconfirmed source or overwriting working files.
+
+## Use one installed implementation throughout Setup
+
+Inspection, migration, initialization and upgrade must interpret the same schema and blueprints. Fetching a different SmartKit release at initialization could invalidate decisions made during inspection. The project configuration repository and declared external Skills have their own sources and acquisition rules.
 
 ## Let writers own individual artifacts and Setup own the set
 

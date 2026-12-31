@@ -5,13 +5,13 @@ description: Maintain project Agent configuration. Use to inspect or change its 
 
 # Maintain Project Config
 
-Maintain the business project's Agent configuration within the scope granted by the user or calling workflow. An inspection ends with findings. A verified edit can end in the project or continue to an authorized backup. A restoration ends with the accepted files in place. Full Setup chooses the configuration operations and their order, including its own source-authoring route.
+Use the requested operation within the user’s or caller’s authority. Full Setup controls its own source-first sequence. Reuse settled choices and valid evidence. Before initializing over existing configuration, obtain the user’s replacement decision.
 
-Resolve `<maintain>` to `skills/maintain-project-config/scripts/maintain.py` in the loaded plugin and `<target-root>` to the business project. Use `python "<maintain>" --help` for command options and the same plugin's `setup-assets/catalog/project-config.schema.json` for declarations. Hold exclusive access to source and target during writes. Report a missing resource and leave dependent work incomplete. Discovery grants no edit, restore, or publication authority.
+Resolve `<maintain>` to the loaded plugin’s `skills/maintain-project-config/scripts/maintain.py`. Use `python "<maintain>" --help` and subcommand help for options, and `setup-assets/catalog/project-config.schema.json` in that plugin for declarations. Hold exclusive access to source and target during writes.
 
-Treat configuration prepared from the primary checkout as read-only in task worktrees. Only the authorized owner maintains it, setting `<target-root>` to the corresponding project in the primary checkout. Keep the same repository-relative path for nested projects. Links neither authorize writes nor redirect maintenance commands. In `repository` mode, follow [Save verified configuration](#save-verified-configuration) for authorized commits and publication in the separate configuration repository.
+Set `<target-root>` to the business project. Configuration prepared from the primary checkout is read-only in task worktrees. Only its authorized owner maintains it, targeting the same project path relative to the primary checkout. Links grant no authority and do not redirect commands.
 
-Start at the requested operation:
+Report findings, changed files, checks and outstanding prerequisites. Distinguish the backup, local receipt and publication results, including unknown or skipped effects. On failure or missing resources, preserve work on both sides, defer dependent steps and continue independent authorized work.
 
 - [Inspect or choose a binding](#inspect-or-choose-a-binding) or [edit, render, or check local configuration](#edit-and-verify-in-the-project).
 - [Save already verified configuration](#save-verified-configuration) or [publish an accepted scope or retry a verified commit](#publish-or-retry-the-verified-scope).
@@ -20,7 +20,7 @@ Start at the requested operation:
 
 ## Inspect or choose a binding
 
-Inspect the project using local, read-only evidence. Inspection does not fetch. Reuse a valid binding. When an unbound project needs a mode choice, present all three modes together in the user's language. Before initializing over existing configuration, obtain the user's decision about replacement.
+`inspect` reads local state without fetching. Reuse a valid binding unless switching or choosing a [restore source](#restore-an-explicitly-chosen-backup). When the mode is undecided, present all three choices in the user’s language. Legacy bindings or file-level backup scopes require Setup migration before ordinary maintenance.
 
 ```text
 python "<maintain>" inspect --target "<target-root>"
@@ -32,13 +32,7 @@ python "<maintain>" inspect --target "<target-root>"
 | This machine only | `local-only` | In the project with local Git exclusions. |
 | Separate configuration repository | `repository` | In the project with local exclusions, backed up in a personally owned GitHub repository. |
 
-Bind the chosen mode. For repository mode, confirm the personal repository, branch and exact configuration directory. Use Git and `gh` authenticated as the personal owner on the matching GitHub or GitHub Enterprise host. Specify `owner/repository` for github.com or a credential-free HTTPS URL for the selected host. Ordinary repository `bind`, `publish` and `wiki publish` verify repository identity and personal ownership regardless of visibility. A successful `update` verifies checkout and fetch. Verify ownership separately if still uncertain.
-
-Before an ordinary `repository` bind that affects shared Git exclusions, use authorized, read-only evidence to check affected registered worktrees. A linked `.agents/config.json` follows the primary project's proposed exclusion scope only if the worktree's private Git record and the untracked link agree. Both must identify the same project at the same relative path in the repository's primary checkout, and the link must point directly to its regular configuration file. Check each worktree's own Git state and ignore rules. Assess separate copies independently. Binding does not convert links or copies.
-
-If compatibility cannot be established, defer binding. The configuration owner gathers affected paths, verified ownership, recorded mappings, accepted sources, preservation needs and unresolved issues for one review. Reuse authorization or obtain one decision for that scope. For each affected worktree, have the responsible maintainer verify the current documented procedure for preparing configuration. The maintainer processes only verified matches within the accepted scope through that procedure, one at a time, and reports verified results. Leave unknowns, conflicts and items without a verified procedure untouched and blocked. The owner must confirm compatibility across the whole scope before resuming with all binding checks intact.
-
-Create a missing repository only with explicit permission. Use `bind --create-repository` for private creation by default. For explicitly authorized public creation, first check that `gh api --hostname "<host>" user --jq .login` matches the selected owner. Run `gh repo create "<owner>/<repository>" --public` with `GH_HOST` set to the selected host for that command only, without pushing. Verify the new repository's identity, owner and public visibility on that host before binding without `--create-repository`.
+Use `--replace-binding` only for an accepted switch after resolving outstanding differences, including a nested project’s Git-root Wiki. Preserve existing entries and work. If the parent’s exclusions must stay unchanged, see [project-owned ignore rules](#use-the-projects-own-git-ignore-rules).
 
 ```text
 python "<maintain>" bind --target "<target-root>" --mode local
@@ -46,71 +40,88 @@ python "<maintain>" bind --target "<target-root>" --mode local-only
 python "<maintain>" bind --target "<target-root>" --mode repository --repository "<repository>" --branch "<branch>" --entry-directory "<relative-directory>"
 ```
 
-Before running `bind` in repository mode, confirm and pass the exact repository-relative `--entry-directory "<relative-directory>"` (stored as `maintenance.entryDirectory`). Connect to an existing regular `manifest.json`, or explicitly authorize initializing a new empty directory with selected or default local files. Never infer the directory from the project identity. A backed-up `.agents/config.json`, when present, must declare the same binding.
+For `repository`, establish access through Git and `gh` as the personal owner on the selected GitHub or GitHub Enterprise host. Use `owner/repository` for github.com or a credential-free HTTPS URL. Ordinary `bind`, `publish` and `wiki publish` verify identity and personal ownership for any visibility. `update` verifies checkout and fetch. Check ownership separately if uncertain.
 
-Verify the selected manifest in the state the command will use after refresh. On a fresh clone, check the selected remote branch. With an existing persistent source checkout, verify the entry there, including accepted unpublished work. Ordinary `bind` stops if the manifest is missing. For an authorized first import, pass `--initialize-entry`; `--create-repository` alone never imports local files. For an intended new import, use the [initial import](#initial-import) procedure below. Use `--replace-binding` only for an accepted switch after resolving outstanding differences, including any Git-root Wiki owned by a nested project. Preserve existing work and entries.
+Confirm the repository, branch and exact repository-relative `--entry-directory` (`maintenance.entryDirectory`). Never infer it from project identity. Verify the regular `manifest.json` on the selected remote branch for a fresh clone or in the refreshed persistent checkout including accepted unpublished work. A backed-up `.agents/config.json` must agree with the binding. A missing manifest stops ordinary binding. Only an authorized [initial import](#initial-import) uses `--initialize-entry` in a new empty directory.
 
-Migrate an old [binding or file-level backup scope](../setup-project-agents/references/migrations/1_3_0.md) in Setup before normal maintenance.
+Create a missing repository only with explicit permission. Use `bind --create-repository` for private creation by default. Creation alone does not import files. For explicitly authorized public creation, first check that `gh api --hostname "<host>" user --jq .login` matches the selected owner. Run `gh repo create "<owner>/<repository>" --public` with `GH_HOST` set to the selected host for that command only, without pushing. Verify the new repository's identity, owner and public visibility on that host before binding without `--create-repository`.
 
 ### Complete contents and Git treatment
 
-Select folders as complete ownership units: the backup and generated local Git exclusions use the same scope. Only standalone files at the project root use file entries. For example, `.cursor/` contains all Cursor configuration; Copilot uses `.github/agents/` and `.github/instructions/`; neither includes workflows. Local synchronization receipts and the SmartKit ownership lock stay outside the snapshot. Mixed shared/personal files in one selected directory must be separated before binding; existing Git-tracked paths are reported, not removed from the index. Git backup snapshots store files, not empty directories. Linked worktrees share Git exclusions at the same repository-relative project path. A conflicting scope or explicit Git inclusion stops the write. Ignoring a declared directory still applies to files created in it later.
+`manifest.json` selects target-relative `files` and recursive `directories` under `files/`, independently of the lock and `ruleEntry`. Back up complete directories and standalone root files. Separate shared and personal content first. For example, select `.github/agents/` and `.github/instructions/` without workflows. Git snapshots omit empty directories. Exclude synchronization receipts and the SmartKit ownership lock.
 
-An entry's `manifest.json` selects target-relative `files` and recursive `directories` stored under `files/`. Review the entire selected contents, including credentials and machine paths. Keep secrets in credential facilities and synchronization receipts outside the backup. Native settings, MCP files, and `.agents/config.json` are copied in full when selected. Neither a lockfile nor the `ruleEntry` setting selects the backup scope. A copied setup marker proves neither setup nor local readiness. Preserve and report unreadable or unsupported state, including versioned manifests and receipts.
+Review complete contents, including native settings, MCP files, `.agents/config.json`, credentials and machine paths. Selected files are copied intact. Store secrets in credential facilities. A copied setup marker proves neither setup nor readiness. Preserve and report unreadable or unsupported state, including versioned manifests and receipts.
 
-Personal modes protect configuration through the project's scoped Git `info/exclude`. A switch to project shared retires only the managed block. Preserve shared ignore files and tracked configuration. Check relevant paths even if synchronization is deferred, and report tracked files or missing exclusions. Binding, application, and rendering manage exclusions. Read-only inspection and `--check` leave them as found.
+Personal modes use a scoped Git `info/exclude` block covering the same paths, including future files in selected directories. Switching to project shared retires only that block. Preserve shared ignore files and tracked paths. Even when synchronization is deferred, check the target and report tracked files or missing coverage. Inspection and `--check` leave exclusions unchanged.
+
+Linked worktrees share exclusions at the same repository-relative path. Let the command check peers when it changes shared exclusions. No manual worktree survey is needed. A conflicting scope or explicit inclusion blocks the affected write. Report the conflict and leave other worktrees intact. A successful operation does not migrate their links, records or copies.
 
 ```text
 git -C "<target-root>" --literal-pathspecs ls-files -- "<configuration-path>"
 git -C "<target-root>" check-ignore -v -- "<configuration-path>"
 ```
 
-## Edit and verify in the project
+### Use the project's own Git ignore rules
 
-If initialization would replace existing configuration, obtain the [user's replacement decision](#inspect-or-choose-a-binding) before editing. Use the project's actual files and evidence. For a Rule or Skill revision, use those files as the Candidate for `smartkit:write-rules-and-skills`. Run applicable checks and render only when required. A conflicting or unavailable backup need not stop independent authorized local work.
+Use `--project-gitignore` explicitly on each applicable command. It checks only the target, leaves Git exclusions and `.gitignore` unchanged and is never stored in the binding. Bare `apply` and startup use normal exclusions. Rendering, full Setup and publication do not use this option.
 
-Use `sync-project` for established local configuration or `sync-project-rules` for only the generated Project rules section. The `ruleEntry` setting selects `AGENTS.md` or `AGENTS.local.md`. Both use existing inputs and ownership checks. Broad sync also retires the former plugin-owned Codex verifier when its recorded file digest matches. For authorized rendering, use the applicable command below.
+To switch from `local-only`, resolve any existing receipt and confirm the repository, branch and existing entry in a previously verified local checkout. This bind checks the backup and effective rules before and during the transaction. It only changes the local binding, without fetching, creating, importing, restoring, writing the source or receipt, or changing the parent’s Git or Wiki state.
 
 ```text
-python "<maintain>" sync-project --target "<target-root>"
-python "<maintain>" sync-project-rules --target "<target-root>"
+python "<maintain>" bind --target "<target-root>" --mode repository --repository "<repository>" --branch "<branch>" --entry-directory "<relative-directory>" --replace-binding --project-gitignore
 ```
 
-Use `--check` for a read-only check of either scope.
+For an existing repository binding, use the same option for inspection and application.
+
+```text
+python "<maintain>" inspect --target "<target-root>" --project-gitignore
+python "<maintain>" apply --target "<target-root>" --project-gitignore
+```
+
+Only effective rules in the project root `.gitignore` count. Keep it outside the backup. For missing coverage, review the file and, if authorized, add only missing whole-directory or individual root-file rules to their existing groups. Do not append a generated block or change the parent. Reinspect after edits. Resolve tracked paths, negations or paths leaving the old scope before applying, without untracking files to pass.
+
+`apply` rechecks coverage and writes the normal receipt. For accepted differences also pass `--accept-existing` with the reviewed inspection fingerprint.
+
+## Edit and verify in the project
+
+Use actual project files and evidence. For Rule or Skill revisions, submit those files as the Candidate to `smartkit:write-rules-and-skills`. Run applicable checks. Choose `sync-project` for established local configuration or `sync-project-rules` for just the generated Project rules section in the `ruleEntry` file (`AGENTS.md` or `AGENTS.local.md`).
+
+Both `--check` commands use local inputs and applicable ownership checks even when the repository backup differs or is unavailable. A clean result covers only the requested local scope.
 
 ```text
 python "<maintain>" sync-project --target "<target-root>" --check
 python "<maintain>" sync-project-rules --target "<target-root>" --check
 ```
 
-In repository mode both commands require a readable matching backup, including when run with `--check`. If an edit makes required generation or verification unavailable, use a supported local check only when it suffices. Otherwise retain the edits and defer backup. Verify rendered outputs selected for saving. Report missing setup or migration prerequisites separately.
+Render only when needed and authorized. In repository mode both writes require a readable matching backup. Broad sync also retires the former plugin-owned Codex verifier when its recorded digest matches. Verify rendered outputs before saving. Preserve edits and defer saving when required generation or verification is blocked.
 
-When the task includes saving, follow [Save verified configuration](#save-verified-configuration) for the applicable finish and report. For an edit or check alone, report the changed files, actual checks, and any unmet prerequisites.
+```text
+python "<maintain>" sync-project --target "<target-root>"
+python "<maintain>" sync-project-rules --target "<target-root>"
+```
 
 ## Save verified configuration
 
-Saving requires the applicable verification. Report changed local files, actual checks and unmet prerequisites, and any backup, receipt, and publication outcomes. If checking, access, refresh, or adoption fails, or the save is deferred, preserve local work and report where it stopped, including stages never reached or still uncertain.
-
-For a direct save or a save after editing, reuse the project's valid binding. For an unbound project, [establish the selected binding](#inspect-or-choose-a-binding), asking the user to choose a mode if none was supplied. In either local mode, check the [applicable Git treatment](#complete-contents-and-git-treatment) and finish in the project.
-
-For a repository backup, keep the persistent source checkout, binding, and evidence together through refresh, save, agreement, and publication. An authorized repository save includes a scoped commit and normal push unless the user requests a local result. Keep provenance for accepted source work already produced in the operation.
+After applicable verification, [establish or reuse the binding](#inspect-or-choose-a-binding). In either local mode finish by checking [Git treatment](#complete-contents-and-git-treatment). An authorized repository save includes a scoped commit and normal push unless the user requests a local result. Keep the same binding, persistent source checkout and evidence of accepted work through publication.
 
 ### Initial import
 
-For ordinary maintenance, review and verify complete selected files before the first bind that imports them. Choose complete target-relative directories or standalone root files with repeated `--file`, or review the actual defaults. A selected `.agents/` includes the resulting binding in the backup. Verify the bound result. Retain the exact imported paths and manifest for publication with `--path`, then record agreement when the files match. A failed bind can leave work in the source checkout; report that separately from the business project's state.
+For ordinary maintenance, review and verify complete selected files before the first bind that imports them. Choose complete target-relative directories or standalone root files with repeated `--file`, or review the actual defaults. A selected `.agents/` includes the resulting binding in the backup. Verify the bound result. Retain the exact imported paths and manifest for publication with `--path`, then record agreement when the files match. A failed bind can leave work in the source checkout. Report that separately from the business project's state.
 
 ### Existing entry
 
-Establish the [repository access requirements](#inspect-or-choose-a-binding) for this binding before refreshing or adopting, reusing valid evidence and checking ownership if uncertain. Reuse current refresh and reconciliation evidence for this binding or run the commands below. Stop the backup if refresh fails. Read-only `reconcile` compares the two sides with their last agreement. Compare the entry's `source_fingerprint` and `scope` with any reliable earlier observation. When `local_updates_only` is true and that earlier evidence does not contradict it, save the verified files already authorized by the task. If the entry changed upstream or direction remains unknown, [review the current differences and obtain a choice](#choose-between-differing-copies) before saving.
+With [repository access](#inspect-or-choose-a-binding), refresh and run read-only `reconcile`, or reuse current evidence for this binding. `update` can fast-forward past nonoverlapping local edits. If refresh fails, preserve conflicts and stop the backup.
 
 ```text
 python "<maintain>" update --target "<target-root>"
 python "<maintain>" reconcile --target "<target-root>"
 ```
 
+Compare `source_fingerprint` and `scope` with reliable prior observations. When `local_updates_only` is true and no evidence contradicts it, save the authorized verified files. For upstream entry changes or uncertain direction, [resolve the differences](#choose-between-differing-copies) first. Skip adoption if files and scope already match.
+
 Guard exact selected differing files with the current inspection `fingerprint`. Verify that their complete contents still match the reviewed version. Inspect staged, unstaged, untracked, and outgoing changes affecting the backup paths and manifest. Defer a save that would overwrite pending work outside the task. Obtain acceptance for actual scope changes, including deletions that remove manifest declarations. Adoption may rewrite the manifest without changing its selection. A path outside the inspection requires accepted expansion and a stable, reviewed local file and source destination before exact-path adoption without the guard.
 
-Use `adopt` to save the selected files and retain its result for publication. If the requested files and scope are already backed up, skip adoption.
+Keep the `adopt` result for publication.
 
 ```text
 python "<maintain>" adopt --target "<target-root>" --accept-existing "<inspect-fingerprint>" --file ".agents/rules/project.md" > "<adoption-result.json>"
@@ -131,27 +142,6 @@ Once the files match, `apply` without a difference token records agreement in th
 python "<maintain>" apply --target "<target-root>"
 ```
 
-#### Use the project's own Git ignore rules
-
-When the project owns its ignore rules and its parent's Git exclusions must stay as they are, a project currently in `local-only` mode can bind to an existing entry in a previously verified local configuration checkout:
-
-```text
-python "<maintain>" bind --target "<target-root>" --mode repository --repository "<repository>" --branch "<branch>" --entry-directory "<relative-directory>" --replace-binding --project-gitignore
-```
-
-Confirm the repository, branch and existing entry before binding. This explicit switch uses the local checkout without fetching or writing it. It does not create or initialize a repository or entry, import files, restore a backup, or write a synchronization receipt. An existing receipt must be resolved first. It checks the selected backup and the target project's effective rules before binding and again within the local binding transaction. Missing coverage is reported without editing ignore rules or the parent's Git or Wiki state.
-
-After binding, or when the repository binding already exists, use the explicit maintenance route:
-
-```text
-python "<maintain>" inspect --target "<target-root>" --project-gitignore
-python "<maintain>" apply --target "<target-root>" --project-gitignore
-```
-
-Keep effective rules in the project's root `.gitignore`. If inspection reports missing coverage, review that file and add only the necessary rules to the appropriate existing group when authorized. Use a rule for each whole configuration directory and a separate rule for each managed root file; do not append a generated block or change the parent. A parent's rules, local Git exclusions, and global ignores do not count. These explicit commands check only the target workspace, not the configurations of other linked worktrees. Resolve tracked paths, negations, or paths leaving the prior configuration scope before applying; never untrack files to pass the check. Keep the project’s `.gitignore` out of the backup scope for this route.
-
-Repeat inspection after an edit. Reuse the reviewed inspection fingerprint with `--accept-existing` if project files differ. Apply rechecks the effective rules and uses the normal local receipt; these explicit commands do not write `.gitignore` or Git exclusions. This option applies to the current invocation only; it is not saved in the binding. A bare `apply` and startup synchronization keep their existing Git-exclusion behavior. `sync-project`, `sync-project-rules`, full Setup, and publication do not use this option.
-
 ### Publish or retry the verified scope
 
 Before `publish` or `wiki publish`, including retries, check the bound repository's current visibility with `gh api --hostname "<host>" "repos/<owner>/<repository>"`. Defer publication if visibility is unknown. For a public repository, remind the user that complete selected files, Git history and any included OpenWiki content can expose sensitive information. Binding alone grants no publication authority. Reuse authorization that covers this push.
@@ -164,7 +154,7 @@ python "<maintain>" publish --target "<target-root>" --path "<entry-directory>/f
 python "<maintain>" publish --target "<target-root>" --commit "<verified-commit>"
 ```
 
-If publication fails, inspect the reported state and preserve any retained commit. Revalidate hook-altered content. Retry the verified commit when source, target, and remote evidence support it; retain `--plan` with `--commit` when there is accepted plan evidence. Use `wiki publish` for Wiki scope. Report the actual local work, checks, backup, receipt, and push results, including any incomplete or unknown effect.
+On failure preserve the retained commit and revalidate hook-altered content. Retry only a verified commit supported by current source, target and remote evidence. Keep any accepted `--plan` with `--commit`. Use `wiki publish` for Wiki scope.
 
 ## Restore an explicitly chosen backup
 
@@ -176,7 +166,7 @@ When restoring under project-owned ignore rules, use [the project .gitignore rou
 
 Show the exact differences, including binary differences. Offer to apply the reviewed backup when restoration is within scope, and offer to save the reviewed local changes only when saving is within scope and the route supports it. Keeping both copies and the receipt in place is always an option. If the effects change, show the new differences and obtain a fresh choice. Pending choices hold affected synchronization while independent authorized work can continue.
 
-For an accepted project save, complete the guarded save and publication path above. For an accepted project restoration, apply the reviewed inspection fingerprint. When using [the project .gitignore route](#use-the-projects-own-git-ignore-rules), pass that option with the fingerprint. For Wiki choices, use the [Git-root maintenance route](#prepare-and-save-the-git-root-openwiki).
+Use the guarded [save](#save-verified-configuration) or [Wiki](#prepare-and-save-the-git-root-openwiki) route for those choices. To restore differing project files, apply the accepted inspection fingerprint.
 
 ```text
 python "<maintain>" apply --target "<target-root>" --accept-existing "<inspect-fingerprint>"
@@ -195,13 +185,13 @@ Startup synchronization is off by default. For an enabled checkout with a valid 
 | `needs-choice` with `local_updates_only` | Ask whether to save or defer. Follow an accepted save through exact backup and publication for the reviewed selection. |
 | Other `needs-choice` | [Review the differences and obtain a choice](#choose-between-differing-copies). |
 
-Report invalid enabled state. If refresh fails or synchronization is deferred, preserve the files and receipt, report where it stopped, and continue independent authorized work.
+Report invalid enabled state. A failed refresh or deferral leaves the files and receipt in place.
 
 ## Prepare and save the Git-root OpenWiki
 
-Use the bound project as `--target` and establish authority for writes at its Git root. If the Git root has an independent binding, Wiki commands from a nested target refuse. Preserve the nested project's binding, files, and backup state. Identify the Git-root project as the owner and stop the nested attempt. Maintenance at the root requires authority for that project. Any active Wiki run stays with its current owner and must finish in its worktree before dependent preparation or saving.
+Use the bound project as `--target` and establish write authority at its Git root. An active Wiki must finish in its owner’s worktree before dependent preparation or saving. An independently bound root owns the Wiki. Stop a refused nested attempt, preserve the nested binding, files and backup, and identify the root and required authority.
 
-In either local mode, `wiki prepare` establishes the applicable Git treatment and completes maintenance. In repository mode, meet the [repository access requirements](#inspect-or-choose-a-binding) and reuse current verified refresh evidence or run `update` before preparing a new run or planning a save. If refresh fails, preserve both copies and report where maintenance stopped.
+In either local mode `wiki prepare` establishes Git treatment and completes maintenance. In repository mode ensure [access](#inspect-or-choose-a-binding) and a successful current `update` before preparing a new run or planning a save.
 
 A project at its Git root uses its ordinary project snapshot. A nested project uses `<entry-directory>/wiki/` under the selected configuration entry and the Git root's separate `.agents/openwiki-config-sync.json` receipt. Before offering a nested save or saving a finished nested Wiki, establish the backup baseline and require a successful `wiki save` preview for the exact selection. For an existing snapshot, verify the receipt for the selected binding and source so the preview can check that the refreshed backup still matches the last agreement. `source_changed_since_sync` can be false when that receipt is absent. For a first save, verify that the nested snapshot is absent in the refreshed source.
 

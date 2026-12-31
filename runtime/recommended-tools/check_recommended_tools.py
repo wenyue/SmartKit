@@ -1257,6 +1257,8 @@ def check_mcp_readiness(
     harness: str,
     project_root: Path,
     registry_path: Path | None = None,
+    *,
+    exclude: tuple[str, ...] = (),
 ) -> list[Finding]:
     registry_path = registry_path or default_mcp_registry_path()
     findings: list[Finding] = []
@@ -1289,6 +1291,8 @@ def check_mcp_readiness(
                 'static readiness detection failed',
                 'Review the MCP declaration and retry explicitly.',
             ))
+            continue
+        if server_id in exclude:
             continue
         for raw_check in readiness['checks']:
             try:
@@ -1616,9 +1620,7 @@ def _run_daily_hook(
                         tool for tool in policy['tools'] if tool.get('id') != 'codegraph'
                     ]}, project_root=project_root),
                     lambda: check_config_requirements(policy, project_root),
-                    lambda: [finding for finding in check_mcp_readiness(
-                        harness, project_root, mcp_registry_path,
-                    ) if finding.tool != 'codegraph MCP'],
+                    lambda: check_mcp_readiness(harness, project_root, mcp_registry_path, exclude=('codegraph',)),
                     lambda: check_setup_migrations(project_root),
                     lambda: check_smartkit_version(harness, latest_smartkit_version()),
                     check_local_web_autostart,
@@ -1738,21 +1740,15 @@ def check_project_configuration(project_root: Path) -> tuple[tuple[Finding, ...]
         sys.path.insert(0, runtime)
     from project_state import config_backup as backup
     try:
-        if backup.read_file(project_root, backup.SYNC_PATH) is None:
-            return (), ''
-        local = backup.read_object(project_root, backup.SYNC_PATH)
-        if local.get('automatic') is not True:
+        local = backup.read_optional_object(project_root, backup.SYNC_PATH)
+        if local is None or local.get('automatic') is not True:
             return (), ''
         config_path = PurePosixPath('.agents/config.json')
         config = backup.read_object(project_root, config_path)
         selected = config.get('maintenance')
         if not isinstance(selected, dict) or selected.get('mode') != 'repository':
             raise ValueError('automatic synchronization requires a repository maintenance binding')
-        receipt = backup.read_receipt(project_root, selected)
-        if receipt is None:
-            raise ValueError('automatic synchronization record disappeared while reading')
-        if not receipt['automatic']:
-            return (), ''
+        backup.validate_receipt(local, selected)
         return (), _prompt('configuration-sync.md', target=json.dumps(str(project_root)))
     except (OSError, ValueError) as error:
         return ((Finding('project-config-error', 'Project configuration backup',

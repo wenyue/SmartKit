@@ -187,8 +187,8 @@ def _personal_repository(repository: str, *, create: bool) -> None:
 def checkout(repository: str, branch: str, *, create: bool = False) -> Path:
     """Connect a personal repo. Explicitly authorized creation defaults to private.
 
-    Local changes remain intact when no fast-forward is needed; dirty advancement
-    and divergence are refused. Failed clones remain available for inspection.
+    Fast-forwards preserve independent local work. Divergence and overlapping
+    changes are refused. Failed clones remain available for inspection.
     """
     repository = validate_repository(repository)
     branch = validate_branch(branch)
@@ -249,31 +249,43 @@ def _ancestor(path: Path, ancestor: str, descendant: str) -> bool:
     return result.returncode == 0
 
 
+def _check_update_paths(path: Path, before: str, remote: str) -> None:
+    # Git can consume identical staged edits and concurrent deletions. On an
+    # unborn branch even --no-overwrite-ignore can replace ignored files.
+    status = _git(path, '--no-optional-locks', 'status', '--porcelain', '--no-renames',
+                  '--untracked-files=all', '--ignored', '-z')
+    pending = {Path(row[3:]) for row in status.split('\0') if row}
+    if not pending:
+        return
+    changes = ('diff', '--no-renames', before) if before else ('ls-tree', '-r')
+    incoming = {Path(name) for name in _git(path, *changes, '--name-only', '-z', remote).split('\0') if name}
+    for files, other in ((pending, incoming), (incoming, pending)):
+        for file in files:
+            if file in other or any(parent in other for parent in file.parents):
+                raise ValueError(f'configuration checkout has local changes overlapping incoming paths: {file}')
+
+
 def update(path: Path, branch: str) -> dict:
     """Verify the remote and fast-forward only when local work permits it.
 
-    Dirty current or locally ahead checkouts are retained without touching their
-    index or files. Remote advancement or divergence with local changes is refused
-    after fetching, so a caller can distinguish pending local work from stale work.
+    Current or locally ahead checkouts retain their exact index and files.
+    Refuse divergence and preserve pending changes on incoming paths.
     """
     branch = validate_branch(branch)
     path = _verify(path, branch)
     _idle(path)
-    # Ordinary status may refresh the index; inspection must preserve its exact bytes.
-    local_changes = bool(_git(path, '--no-optional-locks', 'status', '--porcelain', '--untracked-files=all'))
     before = _head(path)
     remote = _fetch(path, branch)
-    if not remote or before == remote or (before and _ancestor(path, remote, before)):
-        return {'commit': before, 'remoteCommit': remote, 'updated': False, 'localChanges': local_changes}
-    if local_changes:
-        raise ValueError('configuration checkout has local changes and the remote branch requires advancement '
-                         'or conflict resolution; local index and files were preserved')
-    if before and not _ancestor(path, before, remote):
-        raise ValueError('configuration branch diverged; local commits and files were preserved')
-    _git(path, 'merge', '--ff-only', remote)
-    after = _head(path)
-    if after != remote:
-        raise ValueError('configuration fast-forward did not reach the fetched commit')
+    after = before
+    if remote and before != remote and not (before and _ancestor(path, remote, before)):
+        if before and not _ancestor(path, before, remote):
+            raise ValueError('configuration branch diverged; local changes and commits were preserved')
+        _check_update_paths(path, before, remote)
+        _git(path, 'merge', '--ff-only', '--no-autostash', '--no-overwrite-ignore', remote)
+        after = _head(path)
+        if after != remote:
+            raise ValueError('configuration fast-forward did not reach the fetched commit')
+    # Ordinary status may refresh the index; inspection must preserve its exact bytes.
     local_changes = bool(_git(path, '--no-optional-locks', 'status', '--porcelain', '--untracked-files=all'))
     return {'commit': after, 'remoteCommit': remote, 'updated': after != before, 'localChanges': local_changes}
 

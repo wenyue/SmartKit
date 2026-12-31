@@ -6,68 +6,63 @@ disable-model-invocation: true
 
 # 配置项目 Agent
 
-在用户选定的业务项目工作目录中操作。完整设置交付可用的项目 Agent 配置和已完成的首版 OpenWiki。恢复和本地同步各有自己的完成条件。
+在用户选定的业务项目检出中使用已安装的 SmartKit 版本。将 `<skill-root>` 指向本 Skill 目录，`<target-root>` 指向业务项目，`<maintain>` 指向相邻的 `../maintain-project-config/scripts/maintain.py`。按需查阅各命令的 `--help` 了解选项。
 
 ## 确定交付目标
 
-以本 Skill 的目录为 `<skill-root>`、业务项目根目录为 `<target-root>`，以相邻的 `../maintain-project-config/scripts/maintain.py` 为 `<maintain>`。阅读[所有权](references/ownership.zh-CN.md)，确认项目的权威输入、受管输出及允许替换的范围。用户已选定操作时，直接按其选择执行。
+按已选操作执行，沿用已有决定和授权。遇到未决事项时，用用户的语言说明影响并等待答复。缺少授权时，按[确认设置操作](references/confirm-setup-effects.zh-CN.md)处理。前提缺失或步骤失败时，保留进度并报告，暂缓依赖它的工作。
+
+操作未定时，在获取远端更新或写入前，先在本地检查 Setup 和维护绑定。按[选择操作](references/choose-operation.zh-CN.md)分别判断本地配置是否可用、备份是否已核实。完整设置、恢复或本地同步前，阅读[所有权](references/ownership.zh-CN.md)。
+
+完整设置或恢复需要仓库来源时，包括跳过迁移后处理 Wiki 时，复制来的绑定须有匹配的本地成功回执或用户明确选择才能沿用，否则仅作为候选。使用该来源前，确认[仓库、分支和目录](references/choose-configuration-repository.zh-CN.md)中仍未明确的部分。记录[启动同步](references/choose-startup-sync.zh-CN.md)偏好前，沿用本检出的已有偏好或明确选择。仍未决定时再询问。没有匹配的回执时，`automatic: false` 只是默认值。
 
 | 用户目标 | 执行路径与完成条件 |
 | --- | --- |
-| 初始化或升级，包括用户已经接受的完整设置选项 | 执行下文的完整设置流程。配置已经是最新的项目，也可能还需要生成首版 Wiki 或完成上次发布。 |
-| 只检查设置状态 | 执行下文的只读检查，报告本地设置版本、适用的迁移及现有的绑定证据。报告检查结果后结束。 |
-| 从备份恢复或更新配置 | 遵循[配置恢复](references/restoration.zh-CN.md)。报告已应用的快照和核验过的同步记录，或用户保留本地文件的决定。另行检查这台机器的运行前提。 |
-| 同步本地配置 | 通过 `smartkit:maintain-project-config` 的 `sync-project` 同步已有的 Rule、Skill 发现配置及已声明的 Agent、MCP 映射。只需更新生成的 Rule 索引时使用 `sync-project-rules`，首次完整设置前也可使用。先用 `--check` 检查所选范围，应用获准的差异，再核验 `check: clean`。保留现有 `setupVersion`。 |
-
-如果用户尚未选定目标，在拉取或写入前检查设置状态和维护绑定。分别判断本地配置是否可用、备份来源是否明确。匹配的本地同步记录表明该绑定曾在本地成功应用。只有复制过来的绑定时，须确认来源。按[选择操作](references/choose-operation.zh-CN.md)给出适用选项，沿用已经明确的答复。缺少决定时，用用户的语言提问一次，说明选择的影响，等对方答复。使用能一直保留至答复的提问控件，或以该问题结束本轮。
+| 只检查状态 | 运行下文的只读检查。报告版本、适用的迁移、待决定的事项、已有绑定证据和错误。报告后结束。 |
+| 从备份恢复或更新 | 按[配置恢复](references/restoration.zh-CN.md)应用已接受的快照，另行核验本机就绪状态。 |
+| 本地同步 | 调用 `smartkit:maintain-project-config` 对已有配置执行 `sync-project`。只处理 Rule 索引时用 `sync-project-rules`，首次完整设置前也可使用。在本地用 `--check` 检查。需要与备份一致时，先确认一致，再渲染已获准的差异。核验 `check: clean` 并保留 `setupVersion`。 |
+| 初始化或升级 | 遵循下文的完整设置流程，包括首版 OpenWiki 和待完成的发布。 |
 
 ## 确定项目需要哪些工作
 
+完整设置先检查 Setup。复用仍然有效的结果，包括已有的维护检查结果。仍需绑定证据时再运行第二条命令。
+
 ```text
 python "<skill-root>/scripts/workflow.py" inspect --target "<target-root>"
-```
-
-完整设置时，先检查 Setup 状态，结合当前结果查阅[项目迁移](references/migrations.zh-CN.md)。在维护、作出迁移决定或写入前，阅读已安装插件中的适用指南。
-
-- 若返回 `next_command: upgrade`，以已安装的 `<skill-root>` 为起点，逐一阅读 `migrations.entries` 中的 `guide`。
-- 若返回 `next_command: start` 且已有仓库绑定或备份，即使 `migrations.entries` 为空，也要阅读[仓库迁移指南](references/migrations/1_3_0.zh-CN.md)。在初始化前落实适用的仓库前置条件。
-
-按指南预览并获得批准。若检查返回 `migration_decision: choose_repository_relative_directory`，重新检查 Setup，确认不再要求这项决定后，方可继续常规维护或升级。
-
-按所选操作的需要检查维护状态。若只检查状态，报告待决定的迁移事项，不执行迁移。
-
-```text
 python "<maintain>" inspect --target "<target-root>"
 ```
 
-复用仍然有效的检查结果来确定配置工作。
+完整设置时查阅[项目迁移](references/migrations.zh-CN.md)。常规维护或写入前，阅读适用指南，按要求预览并取得批准。
 
 | Setup 检查结果 | 需取得的配置结果 |
 | --- | --- |
 | `skipped: true` | 保留现有版本。如有证据表明发布尚未完成，先恢复发布，再进入 Wiki 交接。 |
-| `next_command: upgrade` | 使用已安装的 SmartKit，将所有待执行迁移直接应用到项目当前配置。 |
-| `next_command: start` | 按[初始化会话协议](references/session-protocol.zh-CN.md)建立首个成功基线，保留已有的所有权记录和项目内容。 |
+| `next_command: upgrade` | 以 `<skill-root>` 为起点，逐一阅读 `migrations.entries` 中的 `guide`。原地升级现有配置。 |
+| `next_command: start` | 已有仓库绑定、备份或回执时，即使未列出迁移，也要查阅[仓库迁移指南](references/migrations/1_3_0.zh-CN.md)。按[初始化会话协议](references/session-protocol.zh-CN.md)建立首个基线。 |
 
-执行前，先解决影响所选工作的检查错误。预检成功后，Setup 接手 `pending_assessment` 中仍需在编写和验证阶段评估的事项。
+各步骤开始前先解决影响该步的错误。仓库迁移的预览和应用均无需 Matt 项目上下文。若返回 `migration_decision: choose_repository_relative_directory`，按指南处理并重新检查，确认无需再选择目录后，方可继续常规维护或升级。
 
 ## 确定输入及其归属
 
-1. **配置来源**。调用 `smartkit:maintain-project-config` 确定权威文件。沿用现有绑定和启动同步偏好。只有选择尚未明确时，才查阅[维护模式](references/choose-maintenance-mode.zh-CN.md)、[配置仓库](references/choose-configuration-repository.zh-CN.md)或[启动同步](references/choose-startup-sync.zh-CN.md)。仓库模式下，刷新来源或复用已核实的当前来源，[处理差异并确认范围](references/confirm-configuration-changes.zh-CN.md)，然后应用已接受的输入。保留已接受的导入内容、计划和确切的源文件改动供发布使用。两种本地模式均在业务项目中编写。
-2. **项目上下文和 Agent**。来源确定后，[补全缺失的项目上下文](references/confirm-project-context.zh-CN.md)，重新检查并确认 `matt.present: true`。运行 `python "<skill-root>/scripts/adopt_project_agents.py" inspect --target "<target-root>"`，同时检查其他已启用的发现机制。核对所有自定义 Agent，包括未声明的 Agent 和没有独立文件的角色。保留其完整行为、模型和推理选项、继承关系及宿主设置。首次接管时，按所有权约定，将清单中的路径和摘要用于 `apply --manifest`。继续前，与所有者[解决冲突或确定迁移位置](references/confirm-custom-agent-changes.zh-CN.md)。
-3. **运行环境**。取得安装、建立索引及启动服务的授权后，运行 `python "<skill-root>/scripts/workflow.py" setup-codegraph --target "<target-root>" --harness "<active-harness>" --approved`。确认退出码为 0，且返回 `ready: true`。必要操作尚缺授权时，按[确认设置操作](references/confirm-setup-effects.zh-CN.md)处理。
+1. **配置来源**。调用 `smartkit:maintain-project-config` 确定权威文件。[维护模式](references/choose-maintenance-mode.zh-CN.md)未定时先确定模式。仓库模式下，刷新来源或复用已核实的当前来源，[处理差异并确认范围](references/confirm-configuration-changes.zh-CN.md)，然后应用已接受的输入。保留已接受的导入内容、计划和确切的源文件改动供发布使用。两种本地模式均在业务项目中编写。
+2. **项目上下文**。执行 `start` 或常规 `upgrade` 前，按选定来源[补全缺失的项目上下文](references/confirm-project-context.zh-CN.md)。改动后重新检查，确认返回 `matt.present: true`。
+3. **Agent**。复用仍有效的 `agents` 清单，或运行 `python "<skill-root>/scripts/adopt_project_agents.py" inspect --target "<target-root>"`。检查其他已启用的发现机制。保留所有自定义 Agent 的行为、模型、推理选项、继承关系及宿主设置，包括未声明的 Agent 和没有独立文件的角色。与所有者[解决冲突或确定迁移位置](references/confirm-custom-agent-changes.zh-CN.md)。首次接管时，根据清单中的路径和摘要，按 `apply --help` 生成接管清单，再按所有权约定运行 `python "<skill-root>/scripts/adopt_project_agents.py" apply --target "<target-root>" --manifest "<manifest.json>"`。
+4. **运行环境**。在安装、建立索引及启动服务的授权范围内运行 `python "<skill-root>/scripts/workflow.py" setup-codegraph --target "<target-root>" --harness "<active-harness>" --approved`。确认退出码为 0 且返回 `ready: true`。
 
 ## 编写并验证配置
 
-按当前成功的检查结果运行 `python "<skill-root>/scripts/workflow.py" <next_command> --target "<target-root>"`。执行 `start` 时，从会话返回的固定来源 `source_root` 阅读选定的迁移指南。结合项目实际情况规划整套输出，核对已有的暂存、未暂存和未跟踪改动。保留旧输出供查阅，以确定每项迁移必须保留的内容。
+依据当前成功的检查结果运行 `python "<skill-root>/scripts/workflow.py" <next_command> --target "<target-root>"`。在规划和验证中逐项处理 `pending_assessment`。保护已有的暂存、未暂存和未跟踪改动，保留旧输出供比较。
 
 | 路径 | 准备阶段交给编写和完成阶段的内容 |
 | --- | --- |
 | 升级 | 保留预览返回的 `fingerprint`、`authoring_root`、`generation_requests`、`outputs` 和 `retired_outputs`。最终预览前，先由相应所有者完成所需修正。默认选择包含每个当前蓝图的英文入口、必需的简体中文镜像，以及属于当前蓝图的已记录配套输出。如需调整，在预览和完成时都用 `--output` 逐一列出全部最终路径。Writer 在获准的文件位置直接编辑。对于纳入备份的源文件，在最终检查前通过配置维护流程将改动应用到目标项目。 |
-| 初始化 | 保留选定的来源、请求、私有会话和生成目录。按会话协议准备 writer 输入、登记获接受的输出，最后完成或取消会话。 |
+| 初始化 | 按会话协议准备 writer 输入、登记已接受的输出，最后完成或取消一次会话。 |
 
 两条路径都遵循[项目文件编写与验收](references/generated-authoring.zh-CN.md)。每个请求的蓝图都取得 writer 的最终交接结果，且 Setup 已在项目上下文中验证整套结果后，才能继续。
 
-升级时，沿用已接受的输出选择并运行 `python "<skill-root>/scripts/workflow.py" upgrade --target "<target-root>" --finish "<fingerprint>"`。完成命令如需获取已声明的外部 Skill 来源，须具备相应授权。初始化时，完成已经登记输出的会话。核对退出成功、返回的 `phase` 与路径匹配（`upgrade` 或 `finish`）、`check: clean`、`codegraph.ready: true` 和最终的 `setup_version`；初始化还要确认会话已清理。确认声明的文件已安装，`ruleEntry` 索引列出了适用的 Rules。本地验证成功后，由工作流记录 `setupVersion`。
+升级时，沿用已接受的输出选择并运行 `python "<skill-root>/scripts/workflow.py" upgrade --target "<target-root>" --finish "<fingerprint>"`。升级完成命令执行前，须具备获取已声明外部 Skill 的授权。初始化时，完成已登记输出的会话。
+
+核验退出码 0、预期 `phase`（`upgrade` 或 `finish`）、`check: clean`、`codegraph.ready: true` 和最终 `setup_version`。检查已安装的文件和 `ruleEntry` 列出的适用规则。初始化还须核验 `source_mode: installed`、来源证据一致且会话清理成功。
 
 升级未完成时，保留工作文件、原版本记录和预览结果。解决原因并重跑受影响的检查。指纹仍有效时重试同一个完成命令；若输入已变更，先核对差异和文件归属，再获取新预览。初始化按会话恢复协议处理。
 

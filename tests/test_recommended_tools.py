@@ -1125,30 +1125,35 @@ class RecommendedToolCheckerTest(unittest.TestCase):
             policy = root / 'codex.json'
             policy.write_text('{"harness":"codex","tools":[]}\n', encoding='utf-8')
             tool_finding = checker.Finding('tool-missing', 'tool', 'missing', 'install')
+            registry = root / 'registry.json'
+            registry.write_text(json.dumps({'servers': [
+                {'id': name, 'harnesses': ['codex'], 'command': name}
+                for name in ('codegraph', 'other')
+            ]}), encoding='utf-8')
             mcp_finding = checker.Finding(
-                'mcp-prerequisite-missing', 'MCP', 'missing', 'install'
+                'mcp-prerequisite-missing', 'other MCP', 'missing', 'install'
             )
 
             with mock.patch.object(checker, 'check_policy', return_value=[tool_finding]) \
                     as tool_check, mock.patch.object(
-                        checker, 'check_mcp_readiness', return_value=[mcp_finding]
+                        checker, '_mcp_check_finding', return_value=mcp_finding
                     ) as mcp_check, mock.patch.object(
                         checker, '_start_latest_smartkit_version_fetch',
                         return_value=lambda: None,
                     ):
                 first = checker.run_hook(
                     'codex', policy, root / 'cache',
-                    datetime(2026, 8, 10, 10), project_root=project,
+                    datetime(2026, 8, 10, 10), project_root=project, mcp_registry_path=registry,
                 )
                 second = checker.run_hook(
                     'codex', policy, root / 'cache',
-                    datetime(2026, 8, 10, 11), project_root=project,
+                    datetime(2026, 8, 10, 11), project_root=project, mcp_registry_path=registry,
                 )
 
             self.assertEqual(first.findings, (tool_finding, mcp_finding))
             self.assertFalse(second.ran)
             tool_check.assert_called_once()
-            mcp_check.assert_called_once()
+            mcp_check.assert_called_once_with('other', {'kind': 'command-exists', 'command': 'other'}, project)
 
     def test_patch_release_is_silent_in_session_start_but_existing_migration_still_prompts(self):
         checker = self.checker
@@ -1256,7 +1261,7 @@ class RecommendedToolCheckerTest(unittest.TestCase):
             day = datetime(2026, 10, 13, 9)
             with mock.patch.object(checker, 'check_policy', side_effect=lambda *_, **__: evaluate(findings[0])) as tools, \
                     mock.patch.object(checker, 'check_config_requirements', side_effect=lambda *_: evaluate(findings[1])) as config_check, \
-                    mock.patch.object(checker, 'check_mcp_readiness', side_effect=lambda *_: evaluate(findings[2])) as mcp, \
+                    mock.patch.object(checker, 'check_mcp_readiness', side_effect=lambda *_, **__: evaluate(findings[2])) as mcp, \
                     mock.patch.object(checker, 'check_setup_migrations', side_effect=lambda *_: evaluate(findings[3])) as setup, \
                     mock.patch.object(checker, 'check_smartkit_version', side_effect=lambda *_: evaluate(findings[4])) as version, \
                     mock.patch.object(checker, '_start_latest_smartkit_version_fetch', return_value=lambda: '999.0.0') as fetch:

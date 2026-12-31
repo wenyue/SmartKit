@@ -11,14 +11,11 @@ from io import StringIO
 from pathlib import Path
 from unittest import mock
 
-from setup_test_support import load_setup_test_workflow, setup_test_source
-
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / 'skills/setup-project-agents/scripts'))
 
 import setup_project_agents as setup
-
-workflow = load_setup_test_workflow()
+import workflow
 
 
 class SetupRegistrationTest(unittest.TestCase):
@@ -38,7 +35,6 @@ class SetupRegistrationTest(unittest.TestCase):
         self.addCleanup(lambda: workflow._remove_session(session) if session.exists() else None)
         self.arguments = [
             '--target', str(self.target), '--session', str(session),
-            '--source-root', str(setup_test_source()), '--source-commit', 'offline', '--no-bootstrap', '--completion-protocol', 'setup-version-codegraph-v2',
         ]
         self.assertEqual(setup.main(['prepare', *self.arguments]), 0)
         request_path = session / 'request.json'

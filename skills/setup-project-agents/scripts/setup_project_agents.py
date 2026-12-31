@@ -35,7 +35,7 @@ from project_config.project import inspect_project
 from agents_setup.renderer import RenderError, render_desired_state
 from project_config.project_rules import validate_project_rule_index
 from project_state.skill_registry import load_skill_registry
-from agents_setup.source import InvalidFetchedSource, validate_source
+from agents_setup.source import validate_source
 from project_config.transaction import TransactionError, apply_plan
 from project_config import project_configuration, project_configuration_cli
 from project_config.catalog import parse_maintenance, parse_project_settings
@@ -43,7 +43,7 @@ from project_state.migrations import load_migrations
 from agents_setup.validation import validate_rendered_state
 
 
-_COMMIT = re.compile(r'^[0-9a-fA-F]{40}$')
+_SOURCE_ROOT = Path(__file__).resolve().parents[3]
 _REQUEST_NAME = 'request.json'
 _GENERATED_NAME = 'generated'
 _GENERATION_MANIFEST = '.setup-generation.json'
@@ -53,15 +53,6 @@ _HARNESSES = tuple(Harness)
 
 class SetupError(ValueError):
     """Raised when a pinned setup session cannot be used safely."""
-
-
-def normalize_source_commit(source_commit: str) -> str | None:
-    """Convert the bootstrap-only offline sentinel at the pinned CLI boundary."""
-    if source_commit == 'offline':
-        return None
-    if not isinstance(source_commit, str) or not _COMMIT.fullmatch(source_commit):
-        raise ValueError('source_commit must be offline or a 40-character hexadecimal commit')
-    return source_commit.lower()
 
 
 def _private_session(value: Path) -> Path:
@@ -116,7 +107,6 @@ def _read_json(path: Path, label: str) -> Mapping[str, object]:
 
 
 def _request(
-    source_commit: str | None,
     config: ProjectConfig,
     catalog: Catalog,
     *,
@@ -132,7 +122,6 @@ def _request(
     return {
         'target': str(target),
         'source_root': str(source_root),
-        'source_commit': source_commit,
         'source_fingerprint': source_fingerprint,
         'external_snapshot_sha256': external_snapshot_sha256,
         'target_fingerprint': target_fingerprint,
@@ -255,22 +244,19 @@ def _selected_request_ids(
 
 def _request_config(
     request: Mapping[str, object],
-    source_commit: str | None,
     *,
     target: Path,
     source_root: Path,
     catalog: Catalog,
 ) -> ProjectConfig:
     required = {
-        'target', 'source_root', 'source_commit', 'harnesses', 'selected_rules',
+        'target', 'source_root', 'harnesses', 'selected_rules',
         'selected_skills', 'external_sources', 'mcp_servers', 'generation_requests',
         'external_snapshot_sha256', 'project_agents', 'source_fingerprint',
         'target_fingerprint', 'configuration_fingerprint', 'maintenance', 'settings', 'rule_entry',
     }
     if set(request) != required:
         raise SetupError('session request has an invalid shape')
-    if request.get('source_commit') != source_commit:
-        raise SetupError('session request source commit does not match this pinned source')
     if request.get('target') != str(target):
         raise SetupError('session request target does not match this invocation')
     if request.get('source_root') != str(source_root):
@@ -837,7 +823,6 @@ def _stable_target_observation(
 def _emit_result(
     *,
     phase: str,
-    source_commit: str | None,
     changed_paths: Sequence[str],
     harnesses: Sequence[str],
     external_skills: Sequence[str],
@@ -847,7 +832,6 @@ def _emit_result(
 ) -> None:
     print(json.dumps({
         'phase': phase,
-        'source_commit': source_commit,
         'changed_paths': sorted(changed_paths),
         'setup_config_sha256': setup_config_sha256,
         'harnesses': list(harnesses),
@@ -860,7 +844,7 @@ def _emit_result(
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=(
-            'Implementation CLI for setup bootstrap and workflow only. Direct public use of '
+            'Implementation CLI for the Setup workflow. Direct public use of '
             'prepare or finish is unsupported; use python workflow.py.'
         ),
         allow_abbrev=False,
@@ -870,11 +854,6 @@ def build_parser() -> argparse.ArgumentParser:
         command = phases.add_parser(phase, allow_abbrev=False)
         command.add_argument('--target', type=Path, required=True)
         command.add_argument('--session', type=Path, required=True)
-        command.add_argument('--source-root', type=Path, required=True)
-        command.add_argument('--source-commit', required=True)
-        command.add_argument('--no-bootstrap', action='store_true', required=True)
-        command.add_argument('--completion-protocol',
-                             help='Completion contract implemented by the calling public workflow.')
         if phase == 'register':
             command.add_argument('--request-id', required=True)
             command.add_argument('--output', action='append', required=True)
@@ -883,7 +862,7 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _prepare(args: argparse.Namespace, session: Path, source_commit: str | None) -> None:
+def _prepare(args: argparse.Namespace, session: Path) -> None:
     catalog = load_catalog(args.source_root)
     load_migrations(args.source_root)
     source_fingerprint = _source_fingerprint(args.source_root, catalog)
@@ -942,7 +921,6 @@ def _prepare(args: argparse.Namespace, session: Path, source_commit: str | None)
     _write_json(
         session / _REQUEST_NAME,
         _request(
-            source_commit,
             config,
             catalog,
             target=project.root,
@@ -958,7 +936,6 @@ def _prepare(args: argparse.Namespace, session: Path, source_commit: str | None)
 def _session_inputs(
     args: argparse.Namespace,
     session: Path,
-    source_commit: str | None,
     *,
     verify_target_fingerprint: bool,
 ):
@@ -967,7 +944,6 @@ def _session_inputs(
     request = _read_json(session / _REQUEST_NAME, 'session request')
     config = _request_config(
         request,
-        source_commit,
         target=project.root,
         source_root=Path(args.source_root).absolute(),
         catalog=catalog,
@@ -989,9 +965,9 @@ def _session_inputs(
     return catalog, project, request, config
 
 
-def _register(args: argparse.Namespace, session: Path, source_commit: str | None) -> None:
+def _register(args: argparse.Namespace, session: Path) -> None:
     _, _, request, _ = _session_inputs(
-        args, session, source_commit, verify_target_fingerprint=True,
+        args, session, verify_target_fingerprint=True,
     )
     root = session / _GENERATED_NAME
     if _is_link_like(root) or not root.is_dir():
@@ -1053,10 +1029,10 @@ def _external_snapshot(session: Path, request: Mapping[str, object], config: Pro
     return external_root
 
 
-def _writer_inputs(args: argparse.Namespace, session: Path, source_commit: str | None) -> None:
+def _writer_inputs(args: argparse.Namespace, session: Path) -> None:
     """Copy mechanical writer inputs; the caller still qualifies the plan and each handoff."""
     catalog, project, request, config = _session_inputs(
-        args, session, source_commit, verify_target_fingerprint=True,
+        args, session, verify_target_fingerprint=True,
     )
     _external_snapshot(session, request, config)
     generated = session / _GENERATED_NAME
@@ -1157,7 +1133,7 @@ def _writer_inputs(args: argparse.Namespace, session: Path, source_commit: str |
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_bytes(value)
         _write_json(bundle / 'inputs.json', document)
-        _session_inputs(args, session, source_commit, verify_target_fingerprint=True)
+        _session_inputs(args, session, verify_target_fingerprint=True)
         _external_snapshot(session, request, config)
     except BaseException as error:
         # This operation owns only the new private bundle; failed input preparation is unusable.
@@ -1172,12 +1148,11 @@ def _writer_inputs(args: argparse.Namespace, session: Path, source_commit: str |
 def _plan(
     args: argparse.Namespace,
     session: Path,
-    source_commit: str | None,
     *,
     verify_target_fingerprint: bool,
 ):
     catalog, project, request, config = _session_inputs(
-        args, session, source_commit, verify_target_fingerprint=verify_target_fingerprint,
+        args, session, verify_target_fingerprint=verify_target_fingerprint,
     )
     external_root = _external_snapshot(session, request, config)
     if verify_target_fingerprint and request['generation_requests'] != generation_requests(
@@ -1221,28 +1196,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     except SystemExit as error:
         return int(error.code)
     try:
-        # The installed launcher owns cleanup and the final version write, even with a newer source.
-        if args.completion_protocol != 'setup-version-codegraph-v2':
-            raise SetupError(
-                'setup source requires a launcher that records the major.minor.0 setup baseline and verifies CodeGraph readiness; '
-                'update the installed SmartKit plugin and start a fresh setup invocation'
-            )
         session = _private_session(args.session)
-        validate_source(args.source_root)
-        source_commit = normalize_source_commit(args.source_commit)
+        args.source_root = validate_source(_SOURCE_ROOT)
         if args.phase == 'prepare':
-            _prepare(args, session, source_commit)
+            _prepare(args, session)
             return 0
         if args.phase == 'register':
-            _register(args, session, source_commit)
+            _register(args, session)
             return 0
         if args.phase == 'writer-inputs':
-            _writer_inputs(args, session, source_commit)
+            _writer_inputs(args, session)
             return 0
         plan, target, config, rendered = _plan(
             args,
             session,
-            source_commit,
             verify_target_fingerprint=True,
         )
         result_context = {
@@ -1291,7 +1258,6 @@ def main(argv: Sequence[str] | None = None) -> int:
             check_plan, _, _, _ = _plan(
                 args,
                 session,
-                source_commit,
                 verify_target_fingerprint=False,
             )
             drift = [
@@ -1332,7 +1298,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         apply_plan(target, plan, postcondition=postcondition)
         _emit_result(
             phase=args.phase,
-            source_commit=source_commit,
             changed_paths=changed_paths,
             setup_config_sha256=hashlib.sha256((target / '.agents/config.json').read_bytes()).hexdigest(),
             **result_context,
@@ -1342,7 +1307,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         ContractError,
         DiscoveryError,
         ExternalSkillError,
-        InvalidFetchedSource,
         OSError,
         PlanningError,
         ProjectError,
