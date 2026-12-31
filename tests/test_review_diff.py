@@ -1115,7 +1115,10 @@ class PrDiffTests(DiffFixture, unittest.TestCase):
         linked = self.linked("stale")
         other = self.base / "other"
         self.run_git("worktree", "add", "--detach", str(other), self.before)
-        (linked / ".git").write_bytes((other / ".git").read_bytes())
+        # Git for Windows hides .git, so update the existing file without recreating it.
+        with (linked / ".git").open("r+b") as pointer:
+            pointer.write((other / ".git").read_bytes())
+            pointer.truncate()
         self.assertEqual(comparisons.pr_worktrees(self.context), [self.repo.resolve()])
 
     def test_source_branch_discovery_allows_newer_commits_and_dirty_worktree(self):
