@@ -76,6 +76,8 @@ _MESSAGES = {
 def translated(message: str) -> str:
     """Keep paths and native diagnostics verbatim after the SmartKit label."""
     for prefix, label in (
+        ('CodeGraph automatic synchronization is still pending: ', 'CodeGraph 自动同步仍未完成。'),
+        ('CodeGraph automatic synchronization is disabled: ', 'CodeGraph 已禁用自动同步。'),
         ('CodeGraph is stopped or unhealthy: ', 'CodeGraph 已停止或运行异常。'),
         ('CodeGraph readiness could not be verified: ', '无法确认 CodeGraph 是否就绪。'),
         ('An unowned login file was preserved: ', '已保留不归 SmartKit 管理的自启动文件 '),
