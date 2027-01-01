@@ -64,11 +64,13 @@ Read the whole scoped change and enough surrounding code to assess every eligibl
 
 Identify the obligations that govern the scenario: confirmed task outcomes and scope, applicable project rules and architectural constraints, and supported caller behavior and API promises. Trace a regression against an existing supported use, not just a difference from the old implementation. A PR title or description is a lead to independently checkable evidence, not authority for a finding or broader repair.
 
-Keep evidence of an obligation separate from evidence of what runs. Documentation or a source comment can record a promise. A comment that describes what the code actually does does not establish that the behavior meets an independently verified requirement. Resolve any conflict by identifying the governing source and its scope. A supported public interface can be exercised within its contract even if no production caller uses it today.
+Keep evidence of an obligation separate from evidence of design intent or actual behavior. An architecture decision record proposing a fallback, a comment describing it, and a test showing it works cannot by themselves establish that callers are entitled to it. Documentation, comments, or tests can provide evidence of an independently established commitment even when added in the same change. Resolve any conflict by identifying the governing source and its scope. A supported public interface can be exercised within its contract even if no production caller uses it today.
 
 ### Trace what happens in the supported scenario
 
 Follow a concrete input, action, or workload through the pinned before and after versions to an outcome. For an added capability, establish what invocation and result its contract supports and what the new implementation does. Say who experiences the consequence and under what conditions. For performance, resource cost, or operational risk, connect the operation to a supported workload, frequency, or lifetime and show its effect on users or operations. Extra work in source alone does not show a material cost.
+
+For each added mechanism, consider the same scenario with that mechanism simply omitted. This includes compatibility handling, caches, abstractions, callbacks, retries, and exceptions to usual patterns. Trace what would change for users, callers, or maintainers and which established obligations, if any, would go unmet. Weigh the benefit against the added cost and check whether omission or a simpler approach would preserve all required safeguards and outcomes.
 
 When a helper is shared or a side effect moves, trace each affected production entry point and input path, including paths outside the diff. Check whether new work can fail where a caller previously succeeded, what persists or reaches the caller, and what happens on retry or re-entry where applicable.
 

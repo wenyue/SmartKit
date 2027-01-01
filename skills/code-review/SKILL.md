@@ -57,6 +57,8 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 
 ### 4. Spawn both sub-agents in parallel
 
+Ask each active reviewer to assess the need for added mechanisms within their axis. Trace what would happen without each addition, such as a compatibility fallback, cache, abstraction, callback, retry or exception to usual practice. Who would be affected? Which established obligations would go unmet? Weigh the benefit against the cost and check whether omission or a simpler approach preserves required behavior and safeguards. Tests and design records added in the same change can document an independent decision. A proposed design or a passing test alone cannot establish a requirement.
+
 Give both sub-agents this finding classification along with their axis-specific brief: distinguish **blocking findings**, supported by evidence of a defect or unmet requirement that must be resolved for correctness, the accepted spec, or a mandatory repo standard, from **optional improvements** that do not prevent acceptance. Explain the evidence and consequence of each finding. A smell label alone does not establish a blocker; its actual effect and repo context determine whether it warrants a change.
 
 Issue both sub-agent calls together, in the foreground, and aggregate the reports they return.
