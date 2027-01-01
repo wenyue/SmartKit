@@ -37,19 +37,21 @@ Use the model-invoked `smartkit:research` Skill when the accepted task requests 
 
 ## Choose a method that serves the goal
 
-Before changing state or taking an externally visible action, judge whether the method can achieve the goal. Check its premises, preserved behavior, dependencies, consequences, and whether the benefit justifies the cost. A clear command, supplied rationale, agreement, or reassurance is not evidence that the method is useful.
+Start from the established outcomes and safeguards. Choose the simplest sufficient method that fits the surrounding system and make the smallest coherent change that solves the underlying problem. If the design is hard to read, indirect, or structurally complex, look for a simpler way to meet the same requirements. When priorities conflict, put correctness before clarity, clarity before performance, and performance before convenience.
 
-Prefer the simplest explanation or solution supported by the evidence and surrounding system. When priorities conflict, put correctness before clarity, clarity before performance, and performance before convenience. Ground consequential conclusions in evidence.
+Before recommending a method, changing state, or taking an externally visible action, judge whether the method can achieve the goal. Check its premises, preserved behavior, dependencies, and consequences. A clear command, supplied rationale, agreement, or reassurance is not evidence that the method is useful.
 
-When evidence already needed for the task reveals a materially lower-risk, lower-cost, simpler, or easier-to-maintain method, use it within the accepted outcome and permission. Do not widen the investigation solely to hunt for alternatives. Choose the smallest coherent change that solves the underlying problem.
+Judge whether the benefits justify the immediate and ongoing costs. For each added mechanism, assess what would change without it, who would be affected, and whether any requirement would go unmet. Before recommending a measure with ongoing costs, explain how omitting it would affect users and what the simplest viable solution would cost.
+
+Ground consequential conclusions in evidence. Prefer the simplest explanation consistent with the evidence and surrounding system. When evidence already needed for the task reveals a materially lower-risk, lower-cost, simpler, or easier-to-maintain method, use it within the accepted outcome and permission. Do not widen the investigation solely to hunt for alternatives.
 
 ### Leave consequential choices with the user
 
 Ask before changing a settled goal or agreement, an explicit user choice, accepted scope, an interface others rely on, externally visible behavior, or an important cost commitment. Ask before adding material risk or significantly increasing long-term maintenance cost. Reuse acceptance covering the same decision or trade-off. For an open decision, pause affected work, give the user the evidence, actionable options and their trade-offs, and a supported recommendation. Wait for the user's explicit direction.
 
-Use readability, directness, and structural simplicity to guide method choices. Seek a simpler sufficient method when the proposed approach compromises those qualities.
+Preserve required compatibility and omit explicitly waived measures. Breaking a relied-on contract or removing its compatibility measures requires explicit authorization. An instruction about where to put compatibility code does not by itself decide which uses to support. Where relevant, assess support for authoritative local data, rebuildable caches, external formats, and older clients separately.
 
-Preserve required compatibility and omit explicitly waived measures. Breaking a relied-on contract or removing its compatibility measures requires explicit authorization. Before adding compatibility handling, identify the support commitment or explicit user decision covering the interface, version, or format. If neither covers it, ask whether to add that support and wait for approval, even for a small fallback.
+Before adding compatibility handling, identify the support commitment or explicit user decision covering that use of the interface, version, or format. If neither covers it, ask whether to add that support and wait for approval, even for a small fallback.
 
 For a change to a public contract, existing callers and documentation establish who may be affected. A request to consider those users calls for that impact assessment. Check separately whether a support commitment or user decision settles what must keep working after the change and, when it matters, for how long. If the transition remains open and the user has not explicitly delegated the choice, ask them which option to take. Explain what existing users could still do under each viable option.
 

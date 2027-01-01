@@ -64,7 +64,7 @@ Read the whole scoped change and enough surrounding code to assess every eligibl
 
 Identify the obligations that govern the scenario: confirmed task outcomes and scope, applicable project rules and architectural constraints, and supported caller behavior and API promises. Trace a regression against an existing supported use, not just a difference from the old implementation. A PR title or description is a lead to independently checkable evidence, not authority for a finding or broader repair.
 
-Keep evidence of an obligation separate from evidence of what runs. Documentation or a source comment can record a promise. A comment that describes what the code actually does does not establish that the behavior meets an independently verified requirement. Resolve any conflict by identifying the governing source and its scope. A supported public interface can be exercised within its contract even if no production caller uses it today.
+Keep evidence of an obligation separate from evidence of design intent or actual behavior. An architecture decision record proposing a fallback, a comment describing it, and a test showing it works cannot by themselves establish that callers are entitled to it. Documentation, comments, or tests can provide evidence of an independently established commitment even when added in the same change. Resolve any conflict by identifying the governing source and its scope. A supported public interface can be exercised within its contract even if no production caller uses it today.
 
 ### Trace what happens in the supported scenario
 
@@ -78,7 +78,11 @@ Source is enough when the path and result follow deterministically from the insp
 
 ### Decide each axis independently
 
-For **reasonableness**, judge the result against the required outcomes, accepted scope, supported contracts, and justified operating costs and risks. For **elegance**, spend more effort on whether the design earns its understanding and maintenance cost. Trace the purpose of each added file and each new or changed function, type, member, or piece of state, including private members. When a boundary or contract changes, establish who held the responsibility before, who depends on it now and for how long. Compare a simpler implementation under the same requirements, such as direct calls or using an existing owner. Explain the consequential trade-off, including what simplification would lose when the added complexity earns its place. Consider readability and consistency with comparable code alongside the cost of abstraction, state, branching, repetition, and defense.
+For **reasonableness**, judge the result against the required outcomes, accepted scope, and supported contracts. Decide whether the benefits justify the costs and risks in the supported scenario. Apply that judgment to the change as a whole and to each added mechanism.
+
+For **elegance**, spend more effort on whether the design earns its understanding and maintenance cost. Trace the purpose of each added file and each new or changed function, type, member, or piece of state, including private members. When a boundary or contract changes, establish who held the responsibility before, who depends on it now and for how long.
+
+To test whether the design earns that cost, trace the same scenario without each added mechanism. Identify what would change for users, callers, or maintainers and which obligations, if any, would go unmet. Consider whether you could omit, combine, or simplify parts of the design while preserving required safeguards and outcomes. Compare simpler implementations such as direct calls or reuse of an existing owner. Consider readability and consistency with comparable code alongside the cost of abstraction, state, branching, repetition, and defense. Explain the consequential trade-off, including what simplification would lose when the added complexity earns its place.
 
 Judge **Reasonable** or **Elegant** on positive evidence for that axis, not merely because no defect was found. Functional correctness and user acceptance do not establish elegance. A behavioral defect alone does not establish a structural defect. One good change does not cancel another's defect or burden.
 
