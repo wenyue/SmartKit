@@ -161,6 +161,25 @@ class CodeGraphRuntimeTest(unittest.TestCase):
                  mock.patch.object(runtime, 'run_command', return_value=completed(json.dumps({**status(self.target), **changed}))):
                 self.assertFalse(runtime.check(self.target).ready)
 
+    def test_malformed_counters_do_not_get_a_sync_grace_period(self):
+        self.index()
+        for changed in (
+            {'index': {'state': 'complete'}},
+            {'index': {'state': 'complete', 'pendingRefs': False}},
+            {'pendingChanges': None},
+            {'pendingChanges': {'added': 1, 'modified': '0', 'removed': 0}},
+            {'pendingChanges': {'added': -1, 'modified': 0, 'removed': 0}},
+        ):
+            invalid = completed(json.dumps({**status(self.target), **changed}))
+            with self.subTest(changed=changed), \
+                 mock.patch.object(runtime.shutil, 'which', return_value='codegraph'), \
+                 mock.patch.object(runtime, 'run_command', side_effect=[invalid, completed(json.dumps(status(self.target))), completed()]), \
+                 mock.patch('time.sleep') as wait:
+                result = runtime.check(self.target)
+                self.assertFalse(result.ready)
+                self.assertIn('invalid', result.message)
+                wait.assert_not_called()
+
     def test_stopped_or_hung_daemon_is_not_ready(self):
         self.index()
         for failure in (completed(code=1), subprocess.TimeoutExpired('probe', 6)):
@@ -175,8 +194,9 @@ class CodeGraphRuntimeTest(unittest.TestCase):
             result = {'content': [{'type': 'text', 'text': '**CodeGraph Status**\n' + state}]}
             replies.append((json.dumps({'id': request_id, 'result': result}) + '\n').encode())
         output = io.BytesIO()
-        with mock.patch('time.sleep'):
+        with mock.patch('time.sleep') as wait:
             runtime.verify_health(io.BytesIO(b''.join(replies)), output, self.target)
+        self.assertEqual(wait.call_args_list, [mock.call(1), mock.call(2)][:len(states) - 1])
         sent = [json.loads(line) for line in output.getvalue().splitlines()]
         self.assertEqual(sent[-1]['params']['arguments']['projectPath'], str(self.target))
 
@@ -206,24 +226,30 @@ class CodeGraphRuntimeTest(unittest.TestCase):
         with mock.patch('project_state.migrations.project_setup_version', return_value=None), \
              mock.patch.object(runtime.shutil, 'which', return_value='codegraph'), \
              mock.patch.object(runtime, 'run_command', side_effect=responses + [completed()]), \
-             mock.patch('time.sleep'):
+             mock.patch('time.sleep') as wait:
             self.assertEqual(checker.check_project_codegraph(self.target, 'codex'), ())
+        self.assertEqual(wait.call_args_list, [mock.call(1), mock.call(2)])
 
     @mock.patch('project_state.user_config.load', new=lambda: (None, {'language': 'zh'}))
     def test_session_distinguishes_pending_sync_from_stopped_service(self):
         self.index()
-        pending = 'CodeGraph automatic synchronization is still pending: message_route.dart'
-        for failure, label in (
-            (subprocess.CompletedProcess([], runtime._SYNC_NOT_READY, stderr=pending), '自动同步仍未完成'),
-            (completed(code=1), '已停止或运行异常'),
+        pending = 'CodeGraph automatic synchronization is still pending'
+        disabled = 'CodeGraph automatic synchronization is disabled'
+        for message, label in (
+            (pending + ': message_route.dart', '自动同步仍未完成。message_route.dart'),
+            (pending, '自动同步仍未完成'),
+            (disabled, '已禁用自动同步'),
+            ('diagnostic', '已停止或运行异常。diagnostic'),
         ):
+            code = 1 if message == 'diagnostic' else runtime._SYNC_NOT_READY
+            failure = subprocess.CompletedProcess([], code, stderr=message)
             with self.subTest(label=label), \
                  mock.patch('project_state.migrations.project_setup_version', return_value=None), \
                  mock.patch.object(runtime.shutil, 'which', return_value='codegraph'), \
                  mock.patch.object(runtime, 'run_command', side_effect=[completed(json.dumps(status(self.target))), failure]):
                 notice, = checker.check_project_codegraph(self.target, 'codex')
                 self.assertIn(label, notice)
-                self.assertIn(failure.stderr.split(': ')[-1], notice)
+                self.assertNotIn('automatic synchronization', notice)
 
     def test_probe_refuses_mismatched_daemon_identity(self):
         with self.assertRaisesRegex(ValueError, 'identity'):

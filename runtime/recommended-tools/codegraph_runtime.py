@@ -28,7 +28,8 @@ _SYNC_NOT_READY = 3
 
 
 class _SyncNotReady(ValueError):
-    pass
+    def __init__(self, message: str, detail: str):
+        super().__init__(f'{message}: {detail}' if detail else message)
 
 
 @dataclass(frozen=True)
@@ -69,10 +70,16 @@ def index_problem(status: dict) -> str:
         return 'index needs rebuilding with the installed CodeGraph version'
     if status.get('worktreeMismatch'):
         return 'index belongs to another Git worktree'
-    if index.get('pendingRefs') != 0:
-        return _PENDING_REFS
+    refs = index.get('pendingRefs')
     changes = status.get('pendingChanges')
-    if not isinstance(changes, dict) or any(changes.get(key) != 0 for key in ('added', 'modified', 'removed')):
+    if not isinstance(changes, dict):
+        raise ValueError('invalid CodeGraph pendingChanges')
+    counts = [changes.get(key) for key in ('added', 'modified', 'removed')]
+    if any(type(count) is not int or count < 0 for count in (refs, *counts)):
+        raise ValueError('invalid CodeGraph pending counters')
+    if refs:
+        return _PENDING_REFS
+    if any(counts):
         return _PENDING_CHANGES
     return ''
 
@@ -112,8 +119,8 @@ def verify_health(reader: BinaryIO, writer: BinaryIO, target: Path) -> None:
         lines = text.split(marker, 1)[1].splitlines()
         detail = next((line.strip('- ') for line in lines if line.strip()), '')[:500]
         if marker == '**Auto-sync disabled:**':
-            raise _SyncNotReady('CodeGraph automatic synchronization is disabled: ' + detail)
-    raise _SyncNotReady('CodeGraph automatic synchronization is still pending: ' + detail)
+            raise _SyncNotReady('CodeGraph automatic synchronization is disabled', detail)
+    raise _SyncNotReady('CodeGraph automatic synchronization is still pending', detail)
 
 
 def _health_status(reader: BinaryIO, writer: BinaryIO, target: Path, request_id: int) -> str:
