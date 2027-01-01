@@ -9,10 +9,27 @@ import shutil
 import socket
 import subprocess
 import sys
+import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from time import monotonic
 from typing import BinaryIO
+
+
+# An edit can reach the CLI or the watcher before the index catches up.
+_SYNC_RETRY_DELAYS = (1, 2)
+_SYNC_MARKERS = ('**Auto-sync disabled:**', '**Auto-sync recovering:**', '**Pending sync:**', '**Pending resolution:**')
+_PENDING_REFS = 'index has unresolved references; synchronize CodeGraph'
+_PENDING_CHANGES = 'index has pending changes; synchronize CodeGraph'
+
+
+# The private probe distinguishes a responding watcher from transport failures.
+_SYNC_NOT_READY = 3
+
+
+class _SyncNotReady(ValueError):
+    def __init__(self, message: str, detail: str):
+        super().__init__(f'{message}: {detail}' if detail else message)
 
 
 @dataclass(frozen=True)
@@ -30,8 +47,8 @@ def run_command(arguments: list[str], target: Path, timeout: float) -> subproces
     )
 
 
-def index_status(target: Path, executable: str) -> dict:
-    result = run_command([executable, 'status', str(target), '--json'], target, 15)
+def index_status(target: Path, executable: str, *, timeout: float = 15) -> dict:
+    result = run_command([executable, 'status', str(target), '--json'], target, timeout)
     if result.returncode:
         raise ValueError('index status failed: ' + result.stderr.strip()[-1000:])
     status = json.loads(result.stdout)
@@ -51,13 +68,19 @@ def index_problem(status: dict) -> str:
         return 'index is incomplete; complete CodeGraph indexing'
     if index.get('reindexRecommended'):
         return 'index needs rebuilding with the installed CodeGraph version'
-    if index.get('pendingRefs') != 0:
-        return 'index has unresolved references; synchronize CodeGraph'
-    changes = status.get('pendingChanges')
-    if not isinstance(changes, dict) or any(changes.get(key) != 0 for key in ('added', 'modified', 'removed')):
-        return 'index has pending changes; synchronize CodeGraph'
     if status.get('worktreeMismatch'):
         return 'index belongs to another Git worktree'
+    refs = index.get('pendingRefs')
+    changes = status.get('pendingChanges')
+    if not isinstance(changes, dict):
+        raise ValueError('invalid CodeGraph pendingChanges')
+    counts = [changes.get(key) for key in ('added', 'modified', 'removed')]
+    if any(type(count) is not int or count < 0 for count in (refs, *counts)):
+        raise ValueError('invalid CodeGraph pending counters')
+    if refs:
+        return _PENDING_REFS
+    if any(counts):
+        return _PENDING_CHANGES
     return ''
 
 
@@ -86,7 +109,22 @@ def verify_health(reader: BinaryIO, writer: BinaryIO, target: Path) -> None:
     })
     writer.write(b'{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
     writer.flush()
-    result = _rpc(reader, writer, 2, 'tools/call', {
+    for request_id, delay in enumerate((0, *_SYNC_RETRY_DELAYS), start=2):
+        if delay:
+            time.sleep(delay)
+        text = _health_status(reader, writer, target, request_id)
+        marker = next((item for item in _SYNC_MARKERS if item in text), None)
+        if marker is None:
+            return
+        lines = text.split(marker, 1)[1].splitlines()
+        detail = next((line.strip('- ') for line in lines if line.strip()), '')[:500]
+        if marker == '**Auto-sync disabled:**':
+            raise _SyncNotReady('CodeGraph automatic synchronization is disabled', detail)
+    raise _SyncNotReady('CodeGraph automatic synchronization is still pending', detail)
+
+
+def _health_status(reader: BinaryIO, writer: BinaryIO, target: Path, request_id: int) -> str:
+    result = _rpc(reader, writer, request_id, 'tools/call', {
         'name': 'codegraph_status', 'arguments': {'projectPath': str(target.resolve())},
     })
     if result.get('isError'):
@@ -97,10 +135,7 @@ def verify_health(reader: BinaryIO, writer: BinaryIO, target: Path) -> None:
     text = '\n'.join(str(item.get('text', '')) for item in content if isinstance(item, dict))
     if '**CodeGraph Status**' not in text:
         raise ValueError('CodeGraph returned an unexpected health response')
-    for marker in ('**Auto-sync disabled:**', '**Auto-sync recovering:**', '**Pending sync:**', '**Pending resolution:**'):
-        if marker in text:
-            detail = next((line.strip('- ') for line in text.split(marker, 1)[1].splitlines() if line.strip()), '')
-            raise ValueError('CodeGraph is responding but automatic synchronization is not ready: ' + detail[:500])
+    return text
 
 
 def _probe(target: Path) -> None:
@@ -147,10 +182,17 @@ def check(target: Path) -> Readiness:
     if not (target / '.codegraph/codegraph.db').is_file():
         return Readiness(False, 'CodeGraph index is not initialized in this working tree')
     try:
-        # Bound both serial checks to twenty seconds, leaving Hook headroom.
+        # All retries share the original Hook budget, including the daemon probe.
         deadline = monotonic() + 20
-        status = index_status(target, executable)
-        problem = index_problem(status)
+        problem = index_problem(index_status(target, executable))
+        for delay in _SYNC_RETRY_DELAYS:
+            if problem not in (_PENDING_REFS, _PENDING_CHANGES) or deadline - monotonic() <= delay:
+                break
+            time.sleep(delay)
+            remaining = deadline - monotonic()
+            if remaining <= 0:
+                break
+            problem = index_problem(index_status(target, executable, timeout=min(15, remaining)))
         if problem:
             return Readiness(False, problem)
         remaining = deadline - monotonic()
@@ -159,6 +201,8 @@ def check(target: Path) -> Readiness:
         # A separate bounded process prevents an unresponsive Windows named pipe
         # from pinning a Hook thread; it only connects and cannot launch a daemon.
         result = run_command([sys.executable, str(Path(__file__).resolve()), '_probe', '--target', str(target)], target, min(12, remaining))
+        if result.returncode == _SYNC_NOT_READY:
+            return Readiness(False, result.stderr.strip()[-1500:])
         if result.returncode:
             return Readiness(False, 'CodeGraph is stopped or unhealthy: ' + result.stderr.strip()[-1500:])
         return Readiness(True, 'CodeGraph index is complete and its project MCP service responds')
@@ -178,6 +222,9 @@ def main() -> int:
         result = check(args.target)
         print(json.dumps(asdict(result)))
         return 0 if result.ready else 1
+    except _SyncNotReady as error:
+        print(str(error), file=sys.stderr)
+        return _SYNC_NOT_READY
     except (OSError, ValueError, subprocess.TimeoutExpired) as error:
         print(str(error), file=sys.stderr)
         return 1

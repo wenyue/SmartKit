@@ -119,6 +119,19 @@ class CodeGraphRuntimeTest(unittest.TestCase):
                 self.assertTrue(runtime.check(self.target).ready)
             self.assertEqual(run.call_args.args[2], expected)
 
+    def test_index_retries_stop_when_the_hook_budget_runs_out(self):
+        self.index()
+        pending = status(self.target)
+        pending['pendingChanges']['modified'] = 1
+        with mock.patch.object(runtime.shutil, 'which', return_value='codegraph'), \
+             mock.patch.object(runtime, 'monotonic', side_effect=[100, 114, 115, 119]), \
+             mock.patch('time.sleep'), \
+             mock.patch.object(runtime, 'run_command', return_value=completed(json.dumps(pending))) as run:
+            result = runtime.check(self.target)
+        self.assertFalse(result.ready)
+        self.assertIn('pending changes', result.message)
+        self.assertEqual([call.args[2] for call in run.call_args_list], [15, 5])
+
     def test_exhausted_check_budget_does_not_start_probe(self):
         self.index()
         with mock.patch.object(runtime.shutil, 'which', return_value='codegraph'), \
@@ -144,8 +157,28 @@ class CodeGraphRuntimeTest(unittest.TestCase):
         for changed in scenarios:
             with self.subTest(changed=changed), \
                  mock.patch.object(runtime.shutil, 'which', return_value='codegraph'), \
+                 mock.patch('time.sleep'), \
                  mock.patch.object(runtime, 'run_command', return_value=completed(json.dumps({**status(self.target), **changed}))):
                 self.assertFalse(runtime.check(self.target).ready)
+
+    def test_malformed_counters_do_not_get_a_sync_grace_period(self):
+        self.index()
+        for changed in (
+            {'index': {'state': 'complete'}},
+            {'index': {'state': 'complete', 'pendingRefs': False}},
+            {'pendingChanges': None},
+            {'pendingChanges': {'added': 1, 'modified': '0', 'removed': 0}},
+            {'pendingChanges': {'added': -1, 'modified': 0, 'removed': 0}},
+        ):
+            invalid = completed(json.dumps({**status(self.target), **changed}))
+            with self.subTest(changed=changed), \
+                 mock.patch.object(runtime.shutil, 'which', return_value='codegraph'), \
+                 mock.patch.object(runtime, 'run_command', side_effect=[invalid, completed(json.dumps(status(self.target))), completed()]), \
+                 mock.patch('time.sleep') as wait:
+                result = runtime.check(self.target)
+                self.assertFalse(result.ready)
+                self.assertIn('invalid', result.message)
+                wait.assert_not_called()
 
     def test_stopped_or_hung_daemon_is_not_ready(self):
         self.index()
@@ -155,21 +188,68 @@ class CodeGraphRuntimeTest(unittest.TestCase):
                  mock.patch.object(runtime, 'run_command', side_effect=[completed(json.dumps(status(self.target))), failure]):
                 self.assertFalse(runtime.check(self.target).ready)
 
+    def verify_statuses(self, *states: str) -> None:
+        replies = [b'{"id":1,"result":{}}\n']
+        for request_id, state in enumerate(states, start=2):
+            result = {'content': [{'type': 'text', 'text': '**CodeGraph Status**\n' + state}]}
+            replies.append((json.dumps({'id': request_id, 'result': result}) + '\n').encode())
+        output = io.BytesIO()
+        with mock.patch('time.sleep') as wait:
+            runtime.verify_health(io.BytesIO(b''.join(replies)), output, self.target)
+        self.assertEqual(wait.call_args_list, [mock.call(1), mock.call(2)][:len(states) - 1])
+        sent = [json.loads(line) for line in output.getvalue().splitlines()]
+        self.assertEqual(sent[-1]['params']['arguments']['projectPath'], str(self.target))
+
+    def test_health_waits_for_automatic_sync_after_recent_edit(self):
+        self.verify_statuses(
+            '**Pending sync:**\n- lib/router/routes/message_route.dart (edited 452ms ago, pending sync)',
+            '**Pending resolution:**\n- 2 references',
+            '',
+        )
+        self.verify_statuses('**Auto-sync recovering:**', '')
+
     def test_actual_health_response_and_degraded_watcher(self):
-        for marker in ('', '**Auto-sync disabled:**', '**Auto-sync recovering:**', '**Pending sync:**', '**Pending resolution:**'):
-            text, expected = '**CodeGraph Status**\n' + marker, not marker
-            replies = io.BytesIO(('\n'.join(json.dumps(item) for item in [
-                {'id': 1, 'result': {}},
-                {'id': 2, 'result': {'content': [{'type': 'text', 'text': text}]}},
-            ]) + '\n').encode())
-            output = io.BytesIO()
-            if expected:
-                runtime.verify_health(replies, output, self.target)
-                sent = [json.loads(line) for line in output.getvalue().splitlines()]
-                self.assertEqual(sent[-1]['params']['arguments']['projectPath'], str(self.target))
-            else:
-                with self.assertRaisesRegex(ValueError, 'synchronization'):
-                    runtime.verify_health(replies, output, self.target)
+        self.verify_statuses('')
+        with self.assertRaisesRegex(ValueError, 'disabled'):
+            self.verify_statuses('**Auto-sync disabled:**', '')
+        for marker in ('**Auto-sync recovering:**', '**Pending sync:**', '**Pending resolution:**'):
+            with self.subTest(marker=marker), self.assertRaisesRegex(ValueError, 'still pending.*latest'):
+                self.verify_statuses(marker, marker, marker + '\n- latest')
+
+    def test_session_does_not_warn_when_index_catches_up(self):
+        self.index()
+        pending = status(self.target)
+        pending['pendingChanges']['modified'] = 1
+        resolving = status(self.target)
+        resolving['index']['pendingRefs'] = 2
+        responses = [completed(json.dumps(item)) for item in (pending, resolving, status(self.target))]
+        with mock.patch('project_state.migrations.project_setup_version', return_value=None), \
+             mock.patch.object(runtime.shutil, 'which', return_value='codegraph'), \
+             mock.patch.object(runtime, 'run_command', side_effect=responses + [completed()]), \
+             mock.patch('time.sleep') as wait:
+            self.assertEqual(checker.check_project_codegraph(self.target, 'codex'), ())
+        self.assertEqual(wait.call_args_list, [mock.call(1), mock.call(2)])
+
+    @mock.patch('project_state.user_config.load', new=lambda: (None, {'language': 'zh'}))
+    def test_session_distinguishes_pending_sync_from_stopped_service(self):
+        self.index()
+        pending = 'CodeGraph automatic synchronization is still pending'
+        disabled = 'CodeGraph automatic synchronization is disabled'
+        for message, label in (
+            (pending + ': message_route.dart', '自动同步仍未完成。message_route.dart'),
+            (pending, '自动同步仍未完成'),
+            (disabled, '已禁用自动同步'),
+            ('diagnostic', '已停止或运行异常。diagnostic'),
+        ):
+            code = 1 if message == 'diagnostic' else runtime._SYNC_NOT_READY
+            failure = subprocess.CompletedProcess([], code, stderr=message)
+            with self.subTest(label=label), \
+                 mock.patch('project_state.migrations.project_setup_version', return_value=None), \
+                 mock.patch.object(runtime.shutil, 'which', return_value='codegraph'), \
+                 mock.patch.object(runtime, 'run_command', side_effect=[completed(json.dumps(status(self.target))), failure]):
+                notice, = checker.check_project_codegraph(self.target, 'codex')
+                self.assertIn(label, notice)
+                self.assertNotIn('automatic synchronization', notice)
 
     def test_probe_refuses_mismatched_daemon_identity(self):
         with self.assertRaisesRegex(ValueError, 'identity'):
