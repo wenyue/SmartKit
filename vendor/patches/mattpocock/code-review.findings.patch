@@ -1,16 +1,31 @@
 --- a/SKILL.md
 +++ b/SKILL.md
-@@ -57,6 +57,10 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
+@@ -57,19 +57,23 @@
 
  ### 4. Spawn both sub-agents in parallel
 
-+Ask each active reviewer to assess the need for added mechanisms within their axis. Trace what would happen without each addition, such as a compatibility fallback, cache, abstraction, callback, retry or exception to usual practice. Who would be affected? Which established obligations would go unmet? Weigh the benefit against the cost and check whether omission or a simpler approach preserves required behavior and safeguards. Tests and design records added in the same change can document an independent decision. A proposed design or a passing test alone cannot establish a requirement.
++Include these evidence and classification rules in each active reviewer’s brief. A proposed design or passing test alone cannot establish a requirement. A design record or test added with the change can document an independently established commitment.
 +
-+Give both sub-agents this finding classification along with their axis-specific brief: distinguish **blocking findings**, supported by evidence of a defect or unmet requirement that must be resolved for correctness, the accepted spec, or a mandatory repo standard, from **optional improvements** that do not prevent acceptance. Explain the evidence and consequence of each finding. A smell label alone does not establish a blocker; its actual effect and repo context determine whether it warrants a change.
++Distinguish **blocking findings**, supported by evidence of a defect or unmet requirement that must be resolved for correctness, the accepted spec, or a mandatory repo standard, from **optional improvements** that do not prevent acceptance. Explain the evidence and consequence of each finding. Judge a smell by its effects and repo context. The label alone cannot establish a blocker.
 +
  Issue both sub-agent calls together, in the foreground, and aggregate the reports they return.
 
  **Standards sub-agent prompt** should include:
+
+ - The captured review scope, diffs, relevant file contents, and commit list from step 1.
+ - The list of standards-source files you found in step 3, **plus the smell baseline from step 3** pasted in full (the sub-agent has no other access to it).
+-- The brief: "Report, per file/hunk where relevant, (a) every place the diff violates a documented standard: cite the standard (file + the rule); and (b) any baseline smell you spot: name it and quote the hunk. Distinguish hard violations from judgement calls: documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Skip anything tooling enforces. Under 400 words."
++- The brief: "Report every violation of a documented standard by file or hunk, citing the source file and rule. Name each baseline smell you find and quote the hunk. A standard can be mandatory. Smells are always judgment calls, and repo standards override the baseline. Even without a spec, look for needless complexity. Trace what would change without each added mechanism and for whom. Weigh the benefit against the ongoing cost. Recommend removal or a simpler design only if it preserves required behavior and safeguards. Skip anything tooling enforces. Under 400 words."
+
+ **Spec sub-agent prompt** should include:
+
+ - The same captured review scope, diffs, relevant file contents, and commit list from step 1.
+ - The path or fetched contents of the spec.
+-- The brief: "Report: (a) requirements the spec asked for that are missing or partial; (b) behaviour in the diff that wasn't asked for (scope creep); (c) requirements that look implemented but where the implementation looks wrong. Quote the spec line for each finding. Under 400 words."
++- The brief: "Check whether each added behavior belongs to the agreed scope. What requested outcome or existing commitment would go unmet without it? Report missing or partial requirements, behavior beyond scope, and requirements that appear implemented incorrectly. Quote the relevant spec line for each finding. Under 400 words."
+
+ If the spec is missing, skip the Spec sub-agent and note this in the final report.
+
 @@ -77,6 +81,6 @@ If the spec is missing, skip the Spec sub-agent and note this in the final repor
 
  Present the two reports under `## Standards` and `## Spec` headings, verbatim or lightly cleaned. Do **not** merge or rerank findings, because the two axes are deliberately separate (see _Why two axes_).
